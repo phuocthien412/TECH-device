@@ -11,6 +11,7 @@ Thumbs.db
 backend/venv/
 venv/
 env/
+backend/env/
 .venv/
 
 # Byte-compiled / Optimized / DLL files
