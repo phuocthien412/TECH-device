@@ -12,16 +12,24 @@ class EmployeeCreate(BaseModel):
     employee_code: str = Field(..., min_length=3)
     email: EmailStr
     full_name: str
+    password: str = Field(..., min_length=6)
+    is_active: bool = True
+    role: str = Field(default="staff")
     department: Optional[str] = None
     position: Optional[str] = None
     phone: Optional[str] = None
-    profile_data: Optional[Dict[str, Any]] = {}
+    avatar: Optional[str] = None
+    profile_data: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class EmployeeUpdate(BaseModel):
     full_name: Optional[str] = None
+    password: Optional[str] = Field(default=None, min_length=6)
+    is_active: Optional[bool] = None
+    role: Optional[str] = None
     department: Optional[str] = None
     position: Optional[str] = None
     phone: Optional[str] = None
+    avatar: Optional[str] = None
     profile_data: Optional[Dict[str, Any]] = None
 
 class EmployeeResponse(BaseModel):
@@ -30,10 +38,12 @@ class EmployeeResponse(BaseModel):
     employee_code: str
     email: EmailStr
     full_name: str
+    role: str = "staff"
     department: Optional[str] = None
     position: Optional[str] = None
     phone: Optional[str] = None
-    profile_data: Dict[str, Any]
+    avatar: Optional[str] = None
+    profile_data: Dict[str, Any] = Field(default_factory=dict)
     is_active: bool
     
     created_at: Optional[datetime] = None

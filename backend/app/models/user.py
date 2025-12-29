@@ -11,20 +11,7 @@ class UserRole(str, Enum):
     ADMIN = "admin"
     MANAGER = "manager"
     STAFF = "staff"
-
-# app/models/user.py
-# Version: 4.0 - Native Mongo Model (No Beanie)
-
-from pydantic import BaseModel, EmailStr, Field
-from enum import Enum
-from datetime import datetime
-from typing import Optional, List
-
-# Định nghĩa Enum
-class UserRole(str, Enum):
-    ADMIN = "admin"
-    MANAGER = "manager"
-    STAFF = "staff"
+    CLIENT = "client"
 
 # Class này dùng để định nghĩa cấu trúc dữ liệu khi lưu xuống Mongo
 class UserInDB(BaseModel):
@@ -32,9 +19,9 @@ class UserInDB(BaseModel):
     email: EmailStr
     hashed_password: str
     full_name: str
-    role: UserRole = UserRole.STAFF
+    role: UserRole = UserRole.CLIENT
     is_active: bool = True
-    comparison_list: List[str] = [] # List of Device IDs
+    avatar: Optional[str] = None  # Relative/absolute path to avatar image
     
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)

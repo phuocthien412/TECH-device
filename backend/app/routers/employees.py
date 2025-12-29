@@ -1,50 +1,105 @@
 # app/routers/employees.py
-# Version: Native Mongo
+# Version: 1.1 - Employees with Notifications
 
 from typing import List, Any
 from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime
 from app.core.response import success, APIResponse
 from app.core.database import get_database
-from app.dependencies import get_current_user
+from app.core.auth import get_manager_or_admin_user
+from app.core.security import get_password_hash
 from app.models.employee import EmployeeInDB
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate, EmployeeResponse
+from app.models.user import UserInDB, UserRole
+from app.services.notification_service import create_crud_notification
+from app.models.notification import NotificationAction, NotificationModule
 
 router = APIRouter()
 
-@router.post("/", response_model=APIResponse[dict])
+def _get_role(user: Any) -> str:
+    if hasattr(user, "role"):
+        return str(user.role)
+    if isinstance(user, dict):
+        return str(user.get("role", ""))
+    return ""
+
+
+@router.post("", response_model=APIResponse[dict])
 async def create_employee(
-    payload: EmployeeCreate, 
-    current_user = Depends(get_current_user)
+    payload: EmployeeCreate,
+    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can create employees
 ) -> Any:
     db = get_database()
-    
-    # Check trùng (Dùng query $or của Mongo)
+
+    current_role = _get_role(current_user)
+
+    # Enforce role assignment rules
+    if payload.role == UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Không được gán quyền admin")
+    if current_role == UserRole.MANAGER.value and payload.role != UserRole.STAFF.value:
+        raise HTTPException(status_code=403, detail="Manager chỉ được gán quyền staff")
+
     existing = await db["employees"].find_one({
         "$or": [{"employee_code": payload.employee_code}, {"email": payload.email}]
     })
     if existing:
         raise HTTPException(status_code=400, detail="Mã NV hoặc Email đã tồn tại")
-    
-    # Tạo object model
-    new_emp = EmployeeInDB(**payload.model_dump())
-    
-    # Insert
+
+    payload_data = payload.model_dump(exclude={"password"})
+    hashed_password = get_password_hash(payload.password)
+    new_emp = EmployeeInDB(**payload_data, hashed_password=hashed_password)
+
     result = await db["employees"].insert_one(new_emp.model_dump())
+
+    # Sync with users collection for authentication
+    try:
+        normalized_role = UserRole(payload.role)
+    except Exception:
+        normalized_role = UserRole.STAFF
+
+    user_payload = UserInDB(
+        email=payload.email,
+        hashed_password=hashed_password,
+        full_name=payload.full_name,
+        role=normalized_role,
+        is_active=payload.is_active,
+        avatar=payload.avatar
+    )
+    await db["users"].update_one(
+        {"email": payload.email},
+        {"$set": user_payload.model_dump(exclude_none=True)},
+        upsert=True
+    )
+
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
     
+    await create_crud_notification(
+        action=NotificationAction.CREATE,
+        module=NotificationModule.EMPLOYEES,
+        resource_name=payload.full_name,
+        resource_id=str(result.inserted_id),
+        user_id=user_id
+    )
+
     return success(
-        data={"id": str(result.inserted_id), "code": new_emp.employee_code}, 
+        data={"id": str(result.inserted_id), "code": new_emp.employee_code},
         message="Tạo nhân viên thành công"
     )
 
-@router.get("/", response_model=APIResponse[List[EmployeeResponse]])
+
+@router.get("", response_model=APIResponse[List[EmployeeResponse]])
 async def get_employees(
-    skip: int = 0, 
-    limit: int = 100, 
-    current_user = Depends(get_current_user)
+    skip: int = 0,
+    limit: int = 100,
+    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can view employees
 ) -> Any:
     db = get_database()
-    cursor = db["employees"].find({"is_active": True}).skip(skip).limit(limit)
+    cursor = db["employees"].find({}).skip(skip).limit(limit)
     employees = await cursor.to_list(length=limit)
     return success(data=employees, message="Lấy danh sách thành công")
 
@@ -52,17 +107,16 @@ async def get_employees(
 @router.get("/{employee_code}", response_model=APIResponse[EmployeeResponse])
 async def get_employee_by_code(
     employee_code: str,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can view employee details
 ) -> Any:
     db = get_database()
     employee = await db["employees"].find_one({
-        "employee_code": employee_code,
-        "is_active": True
+        "employee_code": employee_code
     })
-    
+
     if not employee:
-        raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên hoặc nhân viên đã bị vô hiệu hóa")
-        
+        raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+
     return success(data=employee, message="Lấy thông tin nhân viên thành công")
 
 
@@ -70,68 +124,82 @@ async def get_employee_by_code(
 async def update_employee(
     employee_code: str,
     payload: EmployeeUpdate,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can update employees
 ) -> Any:
     db = get_database()
-    
-    # Tìm nhân viên
+
     employee = await db["employees"].find_one({"employee_code": employee_code})
     if not employee:
         raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
-    
-    # Lấy dữ liệu cần update (bỏ qua field None)
+
     update_data = payload.model_dump(exclude_unset=True)
-    
+    current_role = _get_role(current_user)
+
+    # Prevent managers from changing admin roles and from assigning higher roles
+    if update_data.get("role"):
+        if employee.get("role") == UserRole.ADMIN.value and current_role == UserRole.MANAGER.value:
+            raise HTTPException(status_code=403, detail="Manager không được chỉnh quyền của admin")
+        if update_data["role"] == UserRole.ADMIN.value:
+            raise HTTPException(status_code=403, detail="Không được gán quyền admin")
+        if current_role == UserRole.MANAGER.value and update_data["role"] != UserRole.STAFF.value:
+            raise HTTPException(status_code=403, detail="Manager chỉ được gán quyền staff")
+
+    if "password" in update_data:
+        plain_password = update_data.pop("password")
+        if plain_password:
+            update_data["hashed_password"] = get_password_hash(plain_password)
+
     if update_data:
         await db["employees"].update_one(
             {"employee_code": employee_code},
-            {"$set": update_data}
+            {"$set": {**update_data, "updated_at": datetime.now()}}
         )
+
+        # Keep user document in sync to ensure login respects employee status
+        user_update: dict = {}
+        if "full_name" in update_data:
+            user_update["full_name"] = update_data["full_name"]
+        if "hashed_password" in update_data:
+            user_update["hashed_password"] = update_data["hashed_password"]
+        if "is_active" in update_data:
+            user_update["is_active"] = update_data["is_active"]
+        if "role" in update_data:
+            try:
+                user_update["role"] = UserRole(update_data["role"])
+            except Exception:
+                user_update["role"] = UserRole.STAFF
+        if "avatar" in update_data:
+            user_update["avatar"] = update_data["avatar"]
+        if user_update:
+            if "hashed_password" not in user_update and employee.get("hashed_password"):
+                user_update["hashed_password"] = employee.get("hashed_password")
+            if "full_name" not in user_update and employee.get("full_name"):
+                user_update["full_name"] = employee.get("full_name")
+            if "role" not in user_update:
+                try:
+                    user_update["role"] = UserRole(employee.get("role", UserRole.STAFF))
+                except Exception:
+                    user_update["role"] = UserRole.STAFF
+            await db["users"].update_one(
+                {"email": employee["email"]},
+                {"$set": {**user_update, "updated_at": datetime.now()}},
+                upsert=True
+            )
+
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
     
-        
-    
-        return success(data={"employee_code": employee_code}, message="Cập nhật thành công")
-    
-    
-    
-    
-    
-    @router.delete("/{employee_code}", response_model=APIResponse[dict])
-    
-    async def delete_employee(
-    
-        employee_code: str,
-    
-        current_user = Depends(get_current_user)
-    
-    ) -> Any:
-    
-        db = get_database()
-    
-        
-    
-        # Tìm nhân viên
-    
-        employee = await db["employees"].find_one({"employee_code": employee_code, "is_active": True})
-    
-        if not employee:
-    
-            raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên hoặc đã bị vô hiệu hóa")
-    
-            
-    
-        # Soft delete
-    
-        await db["employees"].update_one(
-    
-            {"employee_code": employee_code},
-    
-            {"$set": {"is_active": False, "updated_at": datetime.now()}}
-    
-        )
-    
-        
-    
-        return success(data={"employee_code": employee_code}, message="Vô hiệu hóa nhân viên thành công")
-    
-    
+    employee_name = employee.get("full_name", "Employee")
+    await create_crud_notification(
+        action=NotificationAction.UPDATE,
+        module=NotificationModule.EMPLOYEES,
+        resource_name=employee_name,
+        resource_id=employee_code,
+        user_id=user_id
+    )
+
+    return success(data={"employee_code": employee_code}, message="Cập nhật thành công")

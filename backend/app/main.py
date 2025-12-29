@@ -6,13 +6,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 import logging
 import os
 
 from app.core.database import db_manager
 from app.core.config import settings
 from app.core.response import success, fail
-from app.routers import auth, users, cmp, brands, admin, uploads, comparisons, categories
+from app.routers import auth, users, cmp, brands, admin, uploads, categories, employees, notifications
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -35,16 +36,29 @@ app = FastAPI(
 )
 
 # CORS
+# Phân biệt môi trường: development sử dụng origins cụ thể, production sử dụng wildcard
+if settings.DEBUG_MODE:
+    # Development: Sử dụng origins cụ thể để tương thích với withCredentials=true
+    cors_origins = settings.BACKEND_CORS_ORIGINS
+else:
+    # Production: Sử dụng wildcard (cần tắt withCredentials hoặc cấu hình origins cụ thể)
+    cors_origins = ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify domains
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Static Files
-upload_dir = "uploads"
+static_dir = "static"
+if not os.path.exists(static_dir):
+    os.makedirs(static_dir)
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+upload_dir = os.path.join(static_dir, "uploads")
 if not os.path.exists(upload_dir):
     os.makedirs(upload_dir)
 app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
@@ -52,16 +66,28 @@ app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 # Exception Handlers
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
-    return fail(message="Validation Error", error_code="VALIDATION_ERROR")
+    error_response = fail(message="Validation Error", error_code="VALIDATION_ERROR")
+    return JSONResponse(
+        status_code=422,
+        content=error_response.model_dump()
+    )
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
-    return fail(message=exc.detail, error_code=str(exc.status_code))
+    error_response = fail(message=exc.detail, error_code=str(exc.status_code))
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_response.model_dump()
+    )
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request, exc):
     logger.error(f"Unhandled error: {exc}")
-    return fail(message="Internal Server Error", error_code="INTERNAL_ERROR")
+    error_response = fail(message="Internal Server Error", error_code="INTERNAL_ERROR")
+    return JSONResponse(
+        status_code=500,
+        content=error_response.model_dump()
+    )
 
 # Routers
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
@@ -71,7 +97,8 @@ app.include_router(brands.router, prefix="/api/v1/brands", tags=["Brands"])
 app.include_router(categories.router, prefix="/api/v1/categories", tags=["Categories"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])
 app.include_router(uploads.router, prefix="/api/v1/uploads", tags=["Uploads"])
-app.include_router(comparisons.router, prefix="/api/v1/comparisons", tags=["Comparisons"])
+app.include_router(employees.router, prefix="/api/v1/employees", tags=["Employees"])
+app.include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"])
 
 @app.get("/", tags=["System"])
 async def root():

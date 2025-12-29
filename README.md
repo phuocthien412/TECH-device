@@ -41,14 +41,13 @@ Dự án tuân thủ tuyệt đối tiêu chuẩn **"Military Standard"** (Tiêu
 
 ## 3. 📦 Nghiệp vụ Cốt lõi (Core Business Modules)
 
-### 3.1. Module CMP (Comparison - So sánh Thiết bị) - *Isolated*
+### 3.1. Module CMP - *Isolated*
 Module phức tạp nhất, thiết kế tách biệt để dễ bảo trì.
 * **Smart Import Engine:** Upload hàng loạt file CSV/Excel. Backend dùng `Pandas` để làm sạch dữ liệu, tự động detect cấu trúc phân cấp (Indent) và mapping field.
 * **Dual Mode Editor:**
     * *Visual Mode:* Sửa thông số trên giao diện form.
     * *Raw Mode:* Sửa trực tiếp cấu trúc JSON (Dành cho Power User).
 * **Dynamic Attributes:** Không giới hạn số lượng trường thông số kỹ thuật (Schemaless).
-* **Comparison Matrix:** Thuật toán Merge thông minh để hiển thị bảng so sánh thiết bị ngang hàng.
 
 ### 3.2. Module HRM (Human Resource - Quản lý Nhân viên)
 Hệ thống quản lý nhân sự với khả năng tùy biến cao.
@@ -88,7 +87,7 @@ backend/
 │   │
 │   ├── services/              # BUSINESS LOGIC (Xử lý phức tạp)
 │   │   ├── importer.py        # Logic Pandas xử lý Excel/CSV
-│   │   └── comparator.py      # Logic so sánh thiết bị
+│   │ 
 │   │
 │   ├── schemas/               # Pydantic DTOs (Request/Response Model)
 │   │   └── ...
@@ -116,7 +115,6 @@ backend/
 Mọi file code (Backend & Frontend) phải có Header:
 ```python
 # app/routers/cmp.py
-# Version: 1.0 - Init Comparison Module API
 ```
 
 ### 5.3. Quy tắc API Response (Unified Schema)

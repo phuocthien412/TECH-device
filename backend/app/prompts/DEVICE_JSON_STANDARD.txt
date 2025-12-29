@@ -11,6 +11,9 @@ This structure corresponds directly to the `raw_data` field in MongoDB.
   "general_info": {
     "Product": "Device Name (Required)",
     "Part Number": "SKU1\nSKU2 (Optional)",
+    "Switch Type": "L2/L3/Core Switch (Optional)",
+    "Network OS": "Operating System Version (Optional)",
+    "Routing / Switching": "Layer 2/3 capabilities (Optional)",
     "Description": "Brief description",
     "Product Type": "Access Point / Switch / Gateway",
     "Brand": "Aruba / Cisco / Unifi (Optional, if known)",
@@ -19,20 +22,20 @@ This structure corresponds directly to the `raw_data` field in MongoDB.
   },
   "specifications": [
     {
-      "category": "Performance",
+      "category": "Management",
       "attributes": [
         {
-          "key": "Max Data Rate",
-          "value": "1.2 Gbps"
+          "key": "Management",
+          "value": "Web GUI, CLI, SNMP"
         },
         {
-          "key": "Radio",
-          "value": "5GHz 802.11ax"
+          "key": "Included Accessories",
+          "value": "Power cord, mounting brackets"
         }
       ]
     },
     {
-      "category": "Physical Characteristics",
+      "category": "Physical Properties",
       "attributes": [
         {
           "key": "Dimensions",
@@ -45,11 +48,220 @@ This structure corresponds directly to the `raw_data` field in MongoDB.
       ]
     },
     {
+      "category": "Port Types",
+      "attributes": [
+        {
+          "key": "LAN Ports",
+          "value": "24x 1GbE"
+        },
+        {
+          "key": "Dual Personality Ports",
+          "value": "4x SFP+/10GBASE-T"
+        },
+        {
+          "key": "1/2.5/5/10GbE",
+          "value": "4x Multi-gigabit ports"
+        },
+        {
+          "key": "SFP Ports",
+          "value": "2x SFP"
+        },
+        {
+          "key": "SFP+ Ports",
+          "value": "4x SFP+"
+        },
+        {
+          "key": "SFP28 Ports",
+          "value": "2x SFP28"
+        },
+        {
+          "key": "SFP56 Ports",
+          "value": "2x SFP56"
+        },
+        {
+          "key": "XFP Ports",
+          "value": "2x XFP"
+        },
+        {
+          "key": "X2 Ports",
+          "value": "2x X2"
+        },
+        {
+          "key": "CX4 Ports",
+          "value": "4x CX4"
+        },
+        {
+          "key": "10GBASE-T Ports",
+          "value": "8x 10GBASE-T"
+        },
+        {
+          "key": "QSFP+ Ports",
+          "value": "2x QSFP+"
+        },
+        {
+          "key": "QSFP28 Ports",
+          "value": "4x QSFP28"
+        },
+        {
+          "key": "QSFP56 Ports",
+          "value": "2x QSFP56"
+        },
+        {
+          "key": "QSFP-DD Ports",
+          "value": "2x QSFP-DD"
+        },
+        {
+          "key": "Module Slots",
+          "value": "2x Hot-swappable modules"
+        },
+        {
+          "key": "Console Port",
+          "value": "1x RJ45 Console"
+        }
+      ]
+    },
+    {
+      "category": "Power Supplies",
+      "attributes": [
+        {
+          "key": "Power supply slots",
+          "value": "2x Redundant PSU slots"
+        },
+        {
+          "key": "Power supply requirements",
+          "value": "AC 100-240V, 50-60Hz"
+        }
+      ]
+    },
+    {
+      "category": "Memory and Processor",
+      "attributes": [
+        {
+          "key": "Memory and Processor",
+          "value": "ARM Cortex A9, 1GB RAM"
+        },
+        {
+          "key": "Gigabit Module",
+          "value": "Built-in gigabit switching"
+        },
+        {
+          "key": "10Gb Module",
+          "value": "Optional 10Gb uplink module"
+        },
+        {
+          "key": "Management Module",
+          "value": "Integrated management processor"
+        },
+        {
+          "key": "Fabric Module",
+          "value": "High-speed switching fabric"
+        },
+        {
+          "key": "I/O Module",
+          "value": "Modular I/O expansion"
+        }
+      ]
+    },
+    {
+      "category": "Mounting",
+      "attributes": [
+        {
+          "key": "Mounting",
+          "value": "19-inch rack mount, desktop"
+        }
+      ]
+    },
+    {
+      "category": "Performance",
+      "attributes": [
+        {
+          "key": "100 Mb Latency",
+          "value": "< 10 microseconds"
+        },
+        {
+          "key": "1000 Mb Latency",
+          "value": "< 5 microseconds"
+        },
+        {
+          "key": "10 Gbps Latency",
+          "value": "< 3 microseconds"
+        },
+        {
+          "key": "40 Gbps Latency",
+          "value": "< 2 microseconds"
+        },
+        {
+          "key": "Throughput",
+          "value": "128 Gbps non-blocking"
+        },
+        {
+          "key": "Switching Capacity",
+          "value": "256 Gbps"
+        },
+        {
+          "key": "Switch Fabric Speed",
+          "value": "480 Gbps"
+        },
+        {
+          "key": "Routing Table Size",
+          "value": "32K IPv4, 16K IPv6"
+        },
+        {
+          "key": "MAC Address Table Size",
+          "value": "128K entries"
+        },
+        {
+          "key": "MACsec Capable Hardware",
+          "value": "Yes, hardware-accelerated"
+        },
+        {
+          "key": "MACsec Software Support",
+          "value": "IEEE 802.1AE compliant"
+        },
+        {
+          "key": "MACsec with EAP-TLS",
+          "value": "Supported"
+        },
+        {
+          "key": "MACsec Capable Uplink Ports",
+          "value": "All SFP+ ports"
+        }
+      ]
+    },
+    {
       "category": "Electrical Characteristics",
       "attributes": [
         {
-          "key": "Power Input",
-          "value": "DC 12V"
+          "key": "Description",
+          "value": "AC/DC Power specifications"
+        },
+        {
+          "key": "Voltage",
+          "value": "AC 100-240V"
+        },
+        {
+          "key": "Current",
+          "value": "2.5A @ 120V"
+        },
+        {
+          "key": "Frequency",
+          "value": "50-60Hz"
+        },
+        {
+          "key": "Maximum Power Consumption",
+          "value": "150W"
+        },
+        {
+          "key": "Maximum Heat Dissipation",
+          "value": "512 BTU/hr"
+        },
+        {
+          "key": "PoE power",
+          "value": "370W PoE+ budget"
+        },
+        {
+          "key": "Notes",
+          "value": "Power consumption varies with PoE load"
         }
       ]
     }

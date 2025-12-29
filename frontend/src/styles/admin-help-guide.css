@@ -1,0 +1,70 @@
+.admin-help-guide-container {
+    padding: 24px;
+}
+
+.admin-help-guide-title {
+    /* Title level={2} */
+}
+
+.admin-help-guide-description {
+    font-size: 16px;
+    margin-bottom: 24px;
+}
+
+.admin-help-guide-tabs {
+    /* Tabs component */
+}
+
+.admin-help-guide-divider {
+    /* Divider component */
+}
+
+.admin-help-guide-alert {
+    margin-top: 24px;
+}
+
+.admin-help-guide-list-item {
+    /* List.Item component */
+}
+
+.admin-help-guide-card {
+    width: 100%;
+}
+
+.admin-help-guide-card-content {
+    /* Space component */
+}
+
+.admin-help-guide-card-number {
+    font-size: 18px;
+    color: #1890ff;
+}
+
+.admin-help-guide-card-text {
+    font-size: 15px;
+}
+
+.admin-help-guide-collapse {
+    /* Collapse component */
+}
+
+.admin-help-guide-collapse-label {
+    /* Text strong */
+}
+
+.admin-help-guide-collapse-content {
+    /* Paragraph or List */
+}
+
+.admin-help-guide-feature-item {
+    font-size: 15px;
+}
+
+.admin-help-guide-tips-item {
+    font-size: 15px;
+}
+
+.admin-help-guide-faq-item {
+    font-size: 15px;
+}
+

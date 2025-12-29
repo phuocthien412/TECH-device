@@ -37,6 +37,7 @@ class CategoryInDB(MongoBaseModel):
     parent_id: Optional[PyObjectId] = None # Reference tới Category cha (nếu có)
     name: str
     slug: str
+    image: Optional[str] = None
     highlight_keys: List[str] = Field(default_factory=list) # Các key quan trọng để so sánh
     is_active: bool = True
     display_order: int = 0

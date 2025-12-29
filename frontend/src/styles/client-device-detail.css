@@ -1,0 +1,158 @@
+.client-device-detail-root {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.client-device-detail-root.is-mobile {
+  padding: 16px;
+}
+
+.client-device-detail-spinner {
+  display: block;
+  margin: 100px auto;
+}
+
+.client-device-detail-breadcrumb {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
+.client-device-detail-breadcrumb.is-mobile {
+  font-size: 12px;
+}
+
+.client-device-detail-breadcrumb-link {
+  cursor: pointer;
+  color: #1890ff;
+}
+
+.client-device-detail-breadcrumb-separator {
+  margin: 0 8px;
+}
+
+.client-device-detail-breadcrumb-current {
+  color: #262626;
+  font-weight: 500;
+}
+
+.client-device-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 0;
+}
+
+.client-device-detail-header.is-mobile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.client-device-detail-compare-btn.is-active {
+  background-color: #52c41a;
+  border-color: #52c41a;
+  color: #fff;
+}
+
+.client-device-detail-media {
+  text-align: center;
+  padding: 24px;
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.client-device-detail-media.is-mobile {
+  padding: 16px;
+}
+
+.client-device-detail-primary {
+  margin-bottom: 16px;
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.client-device-detail-primary-image {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.client-device-detail-image-placeholder {
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafafa;
+  border-radius: 4px;
+}
+
+.client-device-detail-placeholder-icon {
+  font-size: 64px;
+  color: #1890ff;
+}
+
+.client-device-detail-thumbnails {
+  margin-bottom: 4px;
+}
+
+.client-device-detail-thumbnail-list {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.client-device-detail-thumbnail {
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  padding: 4px;
+  background: #fff;
+  cursor: pointer;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: none;
+}
+
+.client-device-detail-thumbnail.is-active {
+  border: 2px solid #1890ff;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.3);
+}
+
+.client-device-detail-thumbnail-image {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.client-device-detail-title {
+  margin-top: 16px !important;
+}
+
+.client-device-detail-overview {
+  margin-bottom: 16px;
+}
+
+.client-device-detail-info-card {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 575px) {
+  .client-device-detail-thumbnail {
+    width: 60px;
+    height: 60px;
+  }
+
+  .client-device-detail-thumbnail-image {
+    width: 48px;
+    height: 48px;
+  }
+}
+

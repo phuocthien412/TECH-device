@@ -1,0 +1,60 @@
+.admin-user-list-container {
+    padding: 24px;
+}
+
+.admin-user-list-card {
+    /* Card component - padding handled by containerPadding */
+}
+
+.admin-user-list-card-mobile {
+    padding: 12px;
+}
+
+.admin-user-list-card-tablet {
+    padding: 16px;
+}
+
+.admin-user-list-card-desktop {
+    padding: 24px;
+}
+
+.admin-user-list-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-user-list-name-cell-mobile {
+    gap: 8px;
+}
+
+.admin-user-list-name-content {
+    line-height: 1.2;
+}
+
+.admin-user-list-name-text {
+    /* Text strong */
+}
+
+.admin-user-list-name-email {
+    color: #888;
+    font-size: 12px;
+}
+
+.admin-user-list-role-tag {
+    text-transform: capitalize;
+}
+
+.admin-user-list-status-cell {
+    /* Space component */
+}
+
+.admin-user-list-status-tag {
+    /* Tag component */
+}
+
+.admin-user-list-spinner {
+    display: block;
+    margin: 100px auto;
+}
+

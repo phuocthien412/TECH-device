@@ -13,7 +13,7 @@ const NotFound: React.FC = () => {
             title="404"
             subTitle="Sorry, the page you visited does not exist."
             extra={
-                <Button type="primary" onClick={() => navigate('/')}>
+                <Button type="primary" onClick={() => navigate('/client/dashboard')}> 
                     Back Home
                 </Button>
             }

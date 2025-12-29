@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Card, Input, Typography, Alert, Button } from 'antd';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
+import { useTranslation } from 'react-i18next';
+import '../../styles/admin-prompt-manager.css';
 
 const { Title, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -12,6 +14,7 @@ const PromptManager: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const { notify, contextHolder } = useNotify();
+    const { t } = useTranslation();
 
     useEffect(() => {
         fetchPrompt();
@@ -20,11 +23,11 @@ const PromptManager: React.FC = () => {
     const fetchPrompt = async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get('/prompts/standard-import');
+            const response = await axiosClient.get('/cmp/import/standard-prompt');
             // @ts-ignore
             setPrompt(response || '');
         } catch (error) {
-            notify('error', 'Failed to fetch prompt');
+            notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.fetch_error'));
         } finally {
             setLoading(false);
         }
@@ -33,47 +36,48 @@ const PromptManager: React.FC = () => {
     const handleSave = async () => {
         try {
             setSaving(true);
-            await axiosClient.put('/prompts/standard-import', { content: prompt });
-            notify('success', 'Prompt saved successfully');
+            await axiosClient.put('/cmp/import/standard-prompt', { content: prompt });
+            notify('success', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.save_success'));
         } catch (error) {
-            notify('error', 'Failed to save prompt');
+            notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.save_error'));
         } finally {
             setSaving(false);
         }
     };
 
     return (
-        <div style={{ padding: 24 }}>
+        <div className="admin-prompt-manager-container">
             {contextHolder}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <div>
-                    <Title level={2} style={{ margin: 0 }}>AI Prompt Manager</Title>
-                    <Paragraph style={{ margin: 0 }}>
-                        Edit the system prompt used for AI-assisted data import.
+            <div className="admin-prompt-manager-header">
+                <div className="admin-prompt-manager-header-content">
+                    <Title level={2} className="admin-prompt-manager-title">{t('admin.prompt_manager.title')}</Title>
+                    <Paragraph className="admin-prompt-manager-subtitle">
+                        {t('admin.prompt_manager.subtitle')}
                     </Paragraph>
                 </div>
-                <Button type="primary" onClick={handleSave} loading={saving}>
-                    Save Changes
+                <Button type="primary" onClick={handleSave} loading={saving} className="admin-prompt-manager-save-button">
+                    {t('admin.prompt_manager.save_button')}
                 </Button>
             </div>
 
             <Card
-                title="Import Instruction Prompt (Standard)"
+                title={t('admin.prompt_manager.card_title')}
                 loading={loading}
+                className="admin-prompt-manager-card"
             >
                 <Alert
-                    message="Editable Prompt"
-                    description="This prompt is now stored in the database. Changes will be applied immediately to the import process."
+                    title={t('admin.prompt_manager.alert_title')}
+                    description={t('admin.prompt_manager.alert_description')}
                     type="info"
                     showIcon
-                    style={{ marginBottom: 16 }}
+                    className="admin-prompt-manager-alert"
                 />
 
                 <TextArea
                     rows={25}
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    style={{ fontFamily: 'monospace', fontSize: '14px' }}
+                    className="admin-prompt-manager-textarea"
                 />
             </Card>
         </div>

@@ -1,46 +1,55 @@
 // src/App.tsx
-// Version: 1.2 - Dynamic Theme & i18n
-import React from 'react';
+// Version: 1.3 - Admin Profile Route Added
+import React, { Suspense, lazy } from 'react';
 import { ConfigProvider, theme } from 'antd';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AdminLayout from './components/layout/AdminLayout';
 import LoginPage from './modules/auth/LoginPage';
 import RegisterPage from './modules/auth/RegisterPage';
-import EmployeeList from './modules/hrm/EmployeeList';
-import DeviceList from './modules/cmp/DeviceList';
-import DeviceDetail from './modules/cmp/DeviceDetail';
-import ComparisonMatrix from './modules/cmp/ComparisonMatrix';
-import BrandManager from './modules/cmp/BrandManager';
-import CategoryManager from './modules/cmp/CategoryManager';
-import PromptManager from './modules/admin/PromptManager';
-import Dashboard from './modules/admin/Dashboard';
+// Lazy-loaded admin modules to reduce initial bundle size
+const Dashboard = lazy(() => import('./modules/admin/Dashboard'));
+const AdminProfile = lazy(() => import('./modules/admin/AdminProfile'));
+const UserList = lazy(() => import('./modules/admin/UserList'));
+const HelpGuide = lazy(() => import('./modules/admin/HelpGuide'));
+const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
+const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
+const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
+const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
+const DeviceDetail = lazy(() => import('./modules/cmp/DeviceDetail'));
+const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));
+const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
 import { useAppStore } from './store/useAppStore';
 import './i18n/config';
 
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import AdminProtectedRoute from './components/auth/AdminProtectedRoute';
 import ClientLayout from './components/layout/ClientLayout';
 import ClientProductList from './modules/client/ClientProductList';
 import ClientDeviceDetail from './modules/client/ClientDeviceDetail';
-import ClientComparison from './modules/client/ClientComparison';
 import ClientDashboard from './modules/client/ClientDashboard';
+import ClientSearchPage from './modules/client/ClientSearchPage';
 
 import { premiumTheme } from './theme/themeConfig';
 import NotFound from './components/common/NotFound';
+import Unauthorized from './components/common/Unauthorized';
 
 import { notificationService } from './services/notificationService';
+import ManagerProtectedRoute from './components/auth/ManagerProtectedRoute';
+
+const withSuspense = (element: React.ReactElement) => (
+  <Suspense fallback={<div style={{ padding: 24 }}>Loading...</div>}>
+    {element}
+  </Suspense>
+);
 
 const App: React.FC = () => {
   const { theme: appTheme } = useAppStore();
 
-  // Check for flash messages on mount and route changes (if we wrapped it in a component under Router)
-  // Since App is outside Router, we can't use useLocation here easily without moving Router up.
-  // But we can check on mount.
   React.useEffect(() => {
     notificationService.checkFlash();
   }, []);
 
   return (
-    // ConfigProvider: Tùy chỉnh Theme Ant Design toàn cục
     <ConfigProvider
       theme={{
         ...premiumTheme,
@@ -59,35 +68,43 @@ const App: React.FC = () => {
             <Route path="/client" element={<ClientLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<ClientDashboard />} />
+              <Route path="search" element={<ClientSearchPage />} />
               <Route path="products" element={<ClientProductList />} />
               <Route path="products/:id" element={<ClientDeviceDetail />} />
-              <Route path="compare" element={<ClientComparison />} />
             </Route>
           </Route>
 
-          {/* Admin Routes (Protected) */}
-          <Route element={<ProtectedRoute />}>
+          {/* Admin Routes (Admin Role Protected) */}
+          <Route element={<AdminProtectedRoute />}>
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              <Route path="dashboard" element={<Dashboard />} />
-
-              {/* Module HRM */}
-              <Route path="hrm/employees" element={<EmployeeList />} />
+              <Route path="dashboard" element={withSuspense(<Dashboard />)} />
+              <Route path="profile" element={withSuspense(<AdminProfile />)} />
+              <Route path="help" element={withSuspense(<HelpGuide />)} />
+              <Route path="notifications" element={withSuspense(<NotificationList />)} />
 
               {/* Module CMP */}
-              <Route path="cmp/devices" element={<DeviceList />} />
-              <Route path="cmp/devices/:id" element={<DeviceDetail />} />
-              <Route path="cmp/compare" element={<ComparisonMatrix />} />
-              <Route path="cmp/brands" element={<BrandManager />} />
-              <Route path="cmp/categories" element={<CategoryManager />} />
+              <Route path="cmp/devices" element={withSuspense(<DeviceList />)} />
+              <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
+              <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
+              <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
 
-              {/* Admin Configs */}
-              <Route path="settings/prompts" element={<PromptManager />} />
+              {/* Manager+ Modules */}
+              <Route element={<ManagerProtectedRoute />}>
+                <Route path="users" element={withSuspense(<UserList />)} />
+                <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
+
+                {/* Admin Configs */}
+                <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
+              </Route>
             </Route>
-
-            {/* Catch-all Redirect */}
-            <Route path="*" element={<NotFound />} />
           </Route>
+
+          {/* Unauthorized Access Route */}
+          <Route path="/unauthorized" element={<Unauthorized />} />
+
+          {/* Catch-all Redirect */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
     </ConfigProvider>

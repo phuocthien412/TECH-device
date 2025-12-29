@@ -1,57 +1,66 @@
 # app/routers/users.py
-# Version: Native Mongo
+# Version: 1.2 - User management with Notifications
 
 from typing import List, Any
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime
+from bson import ObjectId
+
 from app.core.response import success, APIResponse
 from app.core.database import get_database
-from app.dependencies import get_current_user, get_current_admin
-from app.schemas.user import UserResponse
-from pydantic import BaseModel
+from app.dependencies import get_current_user
+from app.core.auth import get_manager_or_admin_user
+from app.schemas.user import UserResponse, UserUpdate
+from app.core.security import get_password_hash, verify_password
+from app.services.notification_service import create_crud_notification
+from app.models.notification import NotificationAction, NotificationModule
 
 router = APIRouter()
+
 
 @router.get("/me", response_model=APIResponse[UserResponse])
 async def read_user_me(
     current_user: Any = Depends(get_current_user)
 ) -> Any:
-    # current_user is UserInDB, but we hacked an 'id' into it in dependency?
-    # No, UserInDB checks fields. 
-    # Let's just return the data. The dependency injects the user document.
-    # To be safe, we construct the response manually.
-    
-    # If current_user is a Pydantic model, dump it.
-    user_data = current_user.model_dump() if hasattr(current_user, 'model_dump') else current_user
-    
-    # Ensure ID is present (UserInDB might not have it)
+    """
+    Return current authenticated user profile.
+    """
+    user_data = current_user.model_dump() if hasattr(current_user, "model_dump") else current_user
+
     if "id" not in user_data and hasattr(current_user, "id"):
-         user_data["id"] = current_user.id
-         
-    # We need the ID from the token or DB doc. 
-    # The dependency currently returns UserInDB which LOSES the _id because it's not in the schema.
-    # This is a bug in the dependency/model design.
-    
-    return success(data=user_data, message="Lấy hồ sơ cá nhân thành công")
+        user_data["id"] = current_user.id
+
+    return success(data=user_data, message="Get profile successfully")
+
 
 @router.get("/", response_model=APIResponse[List[UserResponse]])
 async def read_users(
     skip: int = 0,
     limit: int = 100,
-    current_user: dict = Depends(get_current_admin)
+    current_user: Any = Depends(get_manager_or_admin_user)  # Only admin/manager can list users
 ) -> Any:
     db = get_database()
-    # Query list bằng Motor
-    cursor = db["users"].find().skip(skip).limit(limit)
+    cursor = db["users"].find({"role": {"$ne": "admin"}}).skip(skip).limit(limit)
     users = await cursor.to_list(length=limit)
-    return success(data=users, message="Lấy danh sách nhân viên thành công")
 
-@router.get("/compare-list", response_model=APIResponse[List[str]])
-async def get_compare_list(
-    current_user = Depends(get_current_user)
+    normalized_users = []
+    for user in users:
+        if "_id" in user:
+            user["_id"] = str(user["_id"])
+            user["id"] = user["_id"]
+        normalized_users.append(user)
+
+    return success(data=normalized_users, message="Get user list successfully")
+
+
+@router.put("/me", response_model=APIResponse[UserResponse])
+async def update_user_me(
+    payload: UserUpdate,
+    current_user=Depends(get_current_user)
 ) -> Any:
-    """Get user's comparison list"""
+    """Update current user profile."""
     db = get_database()
-    # current_user might be UserInDB or dict depending on dependency implementation
+
     user_id = None
     if hasattr(current_user, "id"):
         user_id = current_user.id
@@ -59,98 +68,137 @@ async def get_compare_list(
         user_id = current_user["_id"]
 
     if not user_id:
-        return success(data=[], message="User ID not found")
-# app/routers/users.py
-# Version: Native Mongo
+        return success(data=None, message="User not identified")
 
-from typing import List, Any
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel # Added for CompareListRequest
-from app.core.response import success, APIResponse
-from app.core.database import get_database
-from app.dependencies import get_current_user, get_current_admin
-from app.schemas.user import UserResponse
+    if isinstance(user_id, str):
+        try:
+            user_id = ObjectId(user_id)
+        except Exception:
+            return success(data=None, message="Invalid User ID format")
 
-router = APIRouter()
+    current_hashed_password = getattr(current_user, "hashed_password", None)
 
-@router.get("/me", response_model=APIResponse[UserResponse])
-async def read_user_me(
-    current_user: Any = Depends(get_current_user)
-) -> Any:
-    # current_user is UserInDB, but we hacked an 'id' into it in dependency?
-    # No, UserInDB checks fields. 
-    # Let's just return the data. The dependency injects the user document.
-    # To be safe, we construct the response manually.
-    
-    # If current_user is a Pydantic model, dump it.
-    user_data = current_user.model_dump() if hasattr(current_user, 'model_dump') else current_user
-    
-    # Ensure ID is present (UserInDB might not have it)
-    if "id" not in user_data and hasattr(current_user, "id"):
-         user_data["id"] = current_user.id
-         
-    # We need the ID from the token or DB doc. 
-    # The dependency currently returns UserInDB which LOSES the _id because it's not in the schema.
-    # This is a bug in the dependency/model design.
-    
-    return success(data=user_data, message="Lấy hồ sơ cá nhân thành công")
+    if payload.password:
+        if not payload.old_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is required to change password"
+            )
 
-@router.get("/", response_model=APIResponse[List[UserResponse]])
-async def read_users(
-    skip: int = 0,
-    limit: int = 100,
-    current_user: dict = Depends(get_current_admin)
-) -> Any:
-    db = get_database()
-    # Query list bằng Motor
-    cursor = db["users"].find().skip(skip).limit(limit)
-    users = await cursor.to_list(length=limit)
-    return success(data=users, message="Lấy danh sách nhân viên thành công")
+        if not current_hashed_password:
+            existing_user = await db["users"].find_one({"_id": user_id})
+            current_hashed_password = existing_user.get("hashed_password") if existing_user else None
 
-@router.get("/compare-list", response_model=APIResponse[List[str]])
-async def get_compare_list(
-    current_user = Depends(get_current_user)
-) -> Any:
-    """Get user's comparison list"""
-    db = get_database()
-    # current_user might be UserInDB or dict depending on dependency implementation
-    user_id = None
-    if hasattr(current_user, "id"):
-        user_id = current_user.id
-    elif isinstance(current_user, dict) and "_id" in current_user:
-        user_id = current_user["_id"]
+        if not current_hashed_password or not verify_password(payload.old_password, current_hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is incorrect"
+            )
 
-    if not user_id:
-        return success(data=[], message="User ID not found")
+    update_data = {}
+    if payload.full_name:
+        update_data["full_name"] = payload.full_name
+    if payload.password:
+        update_data["hashed_password"] = get_password_hash(payload.password)
+    if payload.avatar is not None:
+        update_data["avatar"] = payload.avatar
+    if update_data:
+        update_data["updated_at"] = datetime.now()
 
-    user = await db["users"].find_one({"_id": user_id})
-    compare_list = user.get("comparison_list", []) if user else []
-        
-    return success(data=compare_list, message="Get compare list success")
-
-class CompareListRequest(BaseModel):
-    device_ids: List[str]
-
-@router.put("/compare-list", response_model=APIResponse[List[str]])
-async def update_compare_list(
-    payload: CompareListRequest,
-    current_user = Depends(get_current_user)
-) -> Any:
-    """Update user's comparison list"""
-    db = get_database()
-    
-    user_id = None
-    if hasattr(current_user, "id"):
-        user_id = current_user.id
-    elif isinstance(current_user, dict) and "_id" in current_user:
-        user_id = current_user["_id"]
-        
-    if not user_id:
-         return success(data=payload.device_ids, message="User not identified")
+    if not update_data:
+        return success(data=current_user, message="No changes detected")
 
     await db["users"].update_one(
         {"_id": user_id},
-        {"$set": {"comparison_list": payload.device_ids}}
+        {"$set": update_data}
     )
+
+    updated_user = await db["users"].find_one({"_id": user_id})
+
+    if updated_user and updated_user.get("email"):
+        employee_update = {}
+        if payload.full_name:
+            employee_update["full_name"] = payload.full_name
+        if payload.password:
+            employee_update["hashed_password"] = get_password_hash(payload.password)
+        if payload.avatar is not None:
+            employee_update["avatar"] = payload.avatar
+        if employee_update:
+            employee_update["updated_at"] = datetime.now()
+            await db["employees"].update_one(
+                {"email": updated_user["email"]},
+                {"$set": employee_update}
+            )
+
+    if updated_user and "_id" in updated_user:
+        updated_user["_id"] = str(updated_user["_id"])
+        updated_user["id"] = updated_user["_id"]
+
+    return success(data=updated_user, message="Profile updated successfully")
+
+
+@router.patch("/{user_id}/status", response_model=APIResponse[UserResponse])
+async def update_user_status(
+    user_id: str,
+    is_active: bool,
+    current_user: Any = Depends(get_manager_or_admin_user)
+) -> Any:
+    """Toggle user active/inactive status (manager or admin only)."""
+    db = get_database()
+
+    try:
+        obj_id = ObjectId(user_id)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid user id format"
+        )
+
+    existing_user = await db["users"].find_one({"_id": obj_id})
+    if not existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    if existing_user.get("role") == "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin accounts cannot be modified"
+        )
+
+    await db["users"].update_one(
+        {"_id": obj_id},
+        {"$set": {"is_active": is_active, "updated_at": datetime.now()}}
+    )
+
+    if existing_user.get("email"):
+        await db["employees"].update_one(
+            {"email": existing_user["email"]},
+            {"$set": {"is_active": is_active, "updated_at": datetime.now()}},
+            upsert=False
+        )
+
+    updated_user = await db["users"].find_one({"_id": obj_id})
+    if updated_user and "_id" in updated_user:
+        updated_user["_id"] = str(updated_user["_id"])
+        updated_user["id"] = updated_user["_id"]
+
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
     
-    return success(data=payload.device_ids, message="Update compare list success")
+    user_name = updated_user.get("full_name") or updated_user.get("email", "User")
+    await create_crud_notification(
+        action=NotificationAction.STATUS_CHANGE,
+        module=NotificationModule.USERS,
+        resource_name=user_name,
+        resource_id=str(obj_id),
+        user_id=user_id,
+        additional_info=f"Status changed to {'Active' if is_active else 'Inactive'}"
+    )
+
+    return success(data=updated_user, message="Account status updated successfully")
+

@@ -37,7 +37,6 @@ backend/
     *   **Smart Import**: Parses complex CSV/JSON files using Pandas.
     *   **Dynamic Specs**: Uses schemaless MongoDB documents to store flexible device attributes.
 3.  **HRM (`/employees`)**: Human Resource Management with dynamic profile fields.
-4.  **Comparisons (`/comparisons`)**: Dedicated collection for storing user comparison lists.
 
 ---
 

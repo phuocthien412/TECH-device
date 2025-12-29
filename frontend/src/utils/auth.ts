@@ -1,0 +1,53 @@
+// src/utils/auth.ts
+// Role-based access control utilities
+
+export const USER_ROLES = {
+    ADMIN: 'admin',
+    MANAGER: 'manager', 
+    STAFF: 'staff',
+    CLIENT: 'client'
+} as const;
+
+export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
+
+// Get user role from localStorage or API response
+export const getUserRole = (): UserRole | null => {
+    try {
+        const userRole = localStorage.getItem('userRole');
+        return userRole as UserRole || null;
+    } catch {
+        return null;
+    }
+};
+
+// Set user role in localStorage
+export const setUserRole = (role: UserRole): void => {
+    localStorage.setItem('userRole', role);
+};
+
+// Clear user role from localStorage
+export const clearUserRole = (): void => {
+    localStorage.removeItem('userRole');
+};
+
+// Check if user has admin access (admin, manager, staff)
+export const hasAdminAccess = (role: UserRole | null): boolean => {
+    if (!role) return false;
+    return (role === USER_ROLES.ADMIN || role === USER_ROLES.MANAGER || role === USER_ROLES.STAFF);
+};
+
+// Check if user has manager-or-above access (admin or manager)
+export const hasManagerAccess = (role: UserRole | null): boolean => {
+    if (!role) return false;
+    return role === USER_ROLES.ADMIN || role === USER_ROLES.MANAGER;
+};
+
+// Check if user is client only
+export const isClientOnly = (role: UserRole | null): boolean => {
+    return role === USER_ROLES.CLIENT;
+};
+
+// Check specific role
+export const hasRole = (role: UserRole | null, requiredRole: UserRole): boolean => {
+    return role === requiredRole;
+};

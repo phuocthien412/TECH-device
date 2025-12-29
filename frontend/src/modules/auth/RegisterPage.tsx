@@ -1,11 +1,21 @@
 // src/modules/auth/RegisterPage.tsx
-// Version: 1.1 - Registration Page with SweetAlert
-import React, { useState } from 'react';
-import { Form, Input, Button, Card, Typography, Layout, theme } from 'antd';
-import { UserOutlined, LockOutlined, MailOutlined, UserAddOutlined } from '@ant-design/icons';
+// Version: 1.2 - Redesigned UI with Animations & Logo
+import React, { useState, useEffect } from 'react';
+import { Form, Input, Button, Card, Typography, Layout, Space } from 'antd';
+import { UserOutlined, LockOutlined, MailOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
+import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
+import '../../styles/auth.css';
+
+interface RegisterFormData {
+    full_name: string;
+    email: string;
+    password: string;
+    confirm_password: string;
+    captcha: string;
+}
 
 const { Title, Text } = Typography;
 const { Content, Footer } = Layout;
@@ -13,13 +23,22 @@ const { Content, Footer } = Layout;
 const RegisterPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    const {
-        token: { colorPrimary },
-    } = theme.useToken();
 
-    const onFinish = async (values: any) => {
+    useEffect(() => {
+        loadCaptchaEnginge(6);
+    }, []);
+
+
+    const onFinish = async (values: RegisterFormData) => {
         if (values.password !== values.confirm_password) {
             notificationService.alert('Error', 'Passwords do not match!', 'error');
+            return;
+        }
+
+        // Validate CAPTCHA
+        if (!validateCaptcha(values.captcha)) {
+            notificationService.alert('Error', 'CAPTCHA không đúng!', 'error');
+            loadCaptchaEnginge(6); // Reload captcha
             return;
         }
 
@@ -29,7 +48,7 @@ const RegisterPage: React.FC = () => {
                 email: values.email,
                 password: values.password,
                 full_name: values.full_name,
-                role: 'client' // Default role
+                role: 'client' // Default role for new registrations
             };
 
             await axiosClient.post('/auth/register', registerData);
@@ -38,47 +57,44 @@ const RegisterPage: React.FC = () => {
             setTimeout(() => {
                 navigate('/login');
             }, 2000);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Register error:', error);
-            notificationService.alert('Error', error.response?.data?.detail || 'Something went wrong', 'error');
+            let errorMessage = 'Something went wrong';
+            
+            if (error && typeof error === 'object' && 'response' in error) {
+                const axiosError = error as { response?: { data?: { detail?: string }; }; };
+                errorMessage = axiosError.response?.data?.detail || errorMessage;
+            } else if (error instanceof Error) {
+                errorMessage = error.message;
+            }
+            
+            notificationService.alert('Error', errorMessage, 'error');
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <Layout style={{ minHeight: '100vh' }}>
-            <Content
-                style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    flexDirection: 'column',
-                }}
-            >
-                <div style={{ marginBottom: 32, textAlign: 'center' }}>
-                    <div
-                        style={{
-                            width: 64,
-                            height: 64,
-                            background: colorPrimary,
-                            borderRadius: '50%',
-                            margin: '0 auto 16px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
-                    >
-                        <UserAddOutlined style={{ fontSize: 32, color: '#fff' }} />
+        <Layout className="auth-layout">
+            {/* Modern Background with Glassmorphism feel */}
+            <div className="auth-background" />
+            
+            {/* Decorative Elements */}
+            <div className="auth-decorative-circle-1" />
+            <div className="auth-decorative-circle-2" />
+
+            <Content className="auth-content">
+                <div className="animate-fade-in-up auth-header">
+                    <div className="auth-logo-container">
+                        <img src="/images/aitc.png" alt="AITC Logo" className="auth-logo-img" />
                     </div>
-                    <Title level={2} style={{ margin: 0 }}>
+                    <Title level={2} className="auth-subtitle">
                         Create Account
                     </Title>
-                    <Text type="secondary">Join Nexus Core today</Text>
                 </div>
 
                 <Card
-                    style={{ width: 400, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    className="animate-fade-in-up glass-card auth-card"
                     bordered={false}
                 >
                     <Form
@@ -91,7 +107,11 @@ const RegisterPage: React.FC = () => {
                             name="full_name"
                             rules={[{ required: true, message: 'Please input your full name!' }]}
                         >
-                            <Input prefix={<UserOutlined />} placeholder="Full Name" />
+                            <Input
+                                prefix={<UserOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
+                                placeholder="Full Name"
+                                className="auth-input"
+                            />
                         </Form.Item>
 
                         <Form.Item
@@ -101,38 +121,77 @@ const RegisterPage: React.FC = () => {
                                 { type: 'email', message: 'Invalid email!' },
                             ]}
                         >
-                            <Input prefix={<MailOutlined />} placeholder="Email" />
+                            <Input
+                                prefix={<MailOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
+                                placeholder="Email"
+                                className="auth-input"
+                            />
                         </Form.Item>
 
                         <Form.Item
                             name="password"
                             rules={[{ required: true, message: 'Please input your password!' }]}
                         >
-                            <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+                            <Input.Password
+                                prefix={<LockOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
+                                placeholder="Password"
+                                className="auth-input"
+                            />
                         </Form.Item>
 
                         <Form.Item
                             name="confirm_password"
                             rules={[{ required: true, message: 'Please confirm your password!' }]}
                         >
-                            <Input.Password prefix={<LockOutlined />} placeholder="Confirm Password" />
+                            <Input.Password
+                                prefix={<LockOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
+                                placeholder="Confirm Password"
+                                className="auth-input"
+                            />
+                        </Form.Item>
+
+                        <Form.Item
+                            name="captcha"
+                            rules={[{ required: true, message: 'Vui lòng nhập mã CAPTCHA!' }]}
+                        >
+                            <Space orientation="vertical" style={{ width: '100%' }}>
+                                <div className="auth-captcha-container">
+                                    <LoadCanvasTemplate />
+                                    <Button 
+                                        type="text" 
+                                        icon={<ReloadOutlined />} 
+                                        onClick={() => loadCaptchaEnginge(6)}
+                                        title="Tải lại CAPTCHA"
+                                    />
+                                </div>
+                                <Input
+                                    placeholder="Nhập mã CAPTCHA"
+                                    className="auth-input"
+                                />
+                            </Space>
                         </Form.Item>
 
                         <Form.Item>
-                            <Button type="primary" htmlType="submit" block loading={loading}>
+                            <Button
+                                type="primary"
+                                htmlType="submit"
+                                block
+                                loading={loading}
+                                className="auth-submit-button"
+                            >
                                 Register
                             </Button>
                         </Form.Item>
 
-                        <div style={{ textAlign: 'center' }}>
+                        <div className="auth-footer-text">
                             <Text>Already have an account? </Text>
-                            <Link to="/login">Login now</Link>
+                            <Link to="/login" className="auth-link">Login now</Link>
                         </div>
                     </Form>
                 </Card>
             </Content>
-            <Footer style={{ textAlign: 'center' }}>
-                Nexus Core ©2025 Created by DeepMind Agent
+            <Footer className="auth-footer">
+                AITC ©2025
             </Footer>
         </Layout>
     );

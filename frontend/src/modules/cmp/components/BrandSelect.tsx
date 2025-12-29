@@ -21,9 +21,10 @@ const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder 
     const fetchBrands = async () => {
         setLoading(true);
         try {
-            const response = await axiosClient.get('/brands');
-            // @ts-ignore
-            setBrands(response.data || []);
+            const response = await axiosClient.get('/brands', { params: { is_active: true } });
+            // @ts-ignore - API wraps payload under data
+            const brandData = response.data?.data || response.data || [];
+            setBrands(brandData.filter((b: any) => b.is_active !== false));
         } catch (error) {
             console.error('Failed to fetch brands');
         } finally {

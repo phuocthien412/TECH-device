@@ -9,10 +9,13 @@ from datetime import datetime
 class EmployeeInDB(BaseModel):
     employee_code: str
     email: EmailStr
+    hashed_password: str
+    role: str = "staff"
     full_name: str
     department: Optional[str] = None
     position: Optional[str] = None
     phone: Optional[str] = None
+    avatar: Optional[str] = None
     
     # Trường động (Dynamic Fields) - Lưu JSON tự do
     profile_data: Dict[str, Any] = Field(default_factory=dict)

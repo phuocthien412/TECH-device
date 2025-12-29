@@ -63,7 +63,7 @@ const JsonSpecEditor: React.FC<JsonSpecEditorProps> = ({ data, onChange }) => {
         <div>
             <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Alert
-                    message="Raw JSON Editor"
+                    title="Raw JSON Editor"
                     description="Edit the full device data structure directly. Useful for bulk updates or advanced properties."
                     type="warning"
                     showIcon
@@ -76,7 +76,7 @@ const JsonSpecEditor: React.FC<JsonSpecEditorProps> = ({ data, onChange }) => {
 
             {error && (
                 <Alert
-                    message="JSON Error"
+                    title="JSON Error"
                     description={error}
                     type="error"
                     showIcon

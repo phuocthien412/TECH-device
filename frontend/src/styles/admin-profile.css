@@ -1,0 +1,56 @@
+.admin-profile-container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.admin-profile-title {
+    margin-bottom: 24px;
+}
+
+.admin-profile-avatar-wrapper {
+    /* Styles handled by ref-based sizing */
+}
+
+.admin-profile-avatar-row {
+    /* Row gutter handled by Ant Design */
+}
+
+.admin-profile-avatar-col {
+    text-align: center;
+}
+
+.admin-profile-avatar-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-profile-avatar-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.admin-profile-avatar-hint {
+    align-self: center;
+}
+
+.admin-profile-password-section {
+    margin-top: 24px;
+}
+
+.admin-profile-password-hint {
+    display: block;
+    margin-bottom: 16px;
+}
+
+.admin-profile-submit-button {
+    margin-top: 24px;
+}
+
+.admin-profile-spinner {
+    display: block;
+    margin: 100px auto;
+}
+

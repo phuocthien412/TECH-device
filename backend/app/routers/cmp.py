@@ -1,12 +1,15 @@
 # app/routers/cmp.py
-# Version: 3.0 - CMP Module (Smart Import, Search, Compare, CRUD)
+# Version: 3.2 - CMP Module with Notifications
 from typing import Any, List, Optional, Dict
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
+from app.core.auth import get_admin_user
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
+from app.services.notification_service import create_crud_notification, create_notification
+from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from datetime import datetime
 from bson import ObjectId
 
@@ -17,12 +20,22 @@ router = APIRouter()
 @router.post("/import/save", response_model=APIResponse[Any])
 async def save_import(
     payload: Any = Body(...),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can import devices
 ) -> Any:
     db = get_database()
     
     items = payload if isinstance(payload, list) else [payload]
     results = []
+    brand_cache: Dict[str, Optional[str]] = {}
+    category_cache: Dict[str, Optional[str]] = {}
+    
+    def is_valid_objectid(id_string: str) -> bool:
+        """Check if string is a valid ObjectId format"""
+        try:
+            ObjectId(id_string)
+            return True
+        except:
+            return False
     
     for item in items:
         device_name = item.get("name")
@@ -36,13 +49,33 @@ async def save_import(
             "updated_at": datetime.now()
         }
         
-        brand_id = item.get("brand_id")
-        if brand_id:
-            device_doc["brand_id"] = ObjectId(brand_id)
+        # Handle brand - could be ID or name
+        brand_value = item.get("brand_id") or item.get("brand")
+        if brand_value:
+            if is_valid_objectid(brand_value):
+                brand_obj_id = ObjectId(brand_value)
+                device_doc["brand_id"] = brand_obj_id
+                if brand_value not in brand_cache:
+                    brand_doc = await db["cmp_brands"].find_one({"_id": brand_obj_id}, {"name": 1})
+                    brand_cache[brand_value] = brand_doc.get("name") if brand_doc else None
+                if brand_cache.get(brand_value):
+                    device_doc["brand"] = brand_cache[brand_value]
+            else:
+                device_doc["brand"] = brand_value
             
-        category_id = item.get("category_id")
-        if category_id:
-            device_doc["category_id"] = ObjectId(category_id)
+        # Handle category - could be ID or name
+        category_value = item.get("category_id") or item.get("category")
+        if category_value:
+            if is_valid_objectid(category_value):
+                category_obj_id = ObjectId(category_value)
+                device_doc["category_id"] = category_obj_id
+                if category_value not in category_cache:
+                    category_doc = await db["cmp_categories"].find_one({"_id": category_obj_id}, {"name": 1})
+                    category_cache[category_value] = category_doc.get("name") if category_doc else None
+                if category_cache.get(category_value):
+                    device_doc["category"] = category_cache[category_value]
+            else:
+                device_doc["category"] = category_value
         
         existing = await db["cmp_devices"].find_one({"name": device_name})
         
@@ -58,6 +91,22 @@ async def save_import(
             action = "Created"
             
         results.append({"name": device_name, "action": action})
+    
+    # Create notification for bulk import
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+    
+    await create_notification(
+        type=NotificationType.SUCCESS,
+        action=NotificationAction.CREATE,
+        module=NotificationModule.DEVICES,
+        title=f"Devices Imported",
+        message=f"Successfully imported {len(results)} device(s)",
+        user_id=user_id
+    )
         
     return success(
         data=results,
@@ -72,18 +121,14 @@ async def upload_device_csv(
     category_id: Optional[str] = Form(None),
     current_user = Depends(get_current_user)
 ) -> Any:
-    # Deprecated or kept for backward compatibility? 
-    # Let's redirect logic to preview/save if we wanted, but for now keep as "Quick Import"
-    # Or better, rename this endpoint to /import/preview to reuse logic?
-    # The user wants a 2-step process.
-    # Let's implement /import/preview separately that returns the JSON.
-    pass
+    # This endpoint is deprecated, redirect to the new preview/save flow
+    raise HTTPException(status_code=410, detail="This endpoint is deprecated. Use /import/preview and /import/save instead.")
 
 @router.post("/import/preview", response_model=APIResponse[dict])
 async def preview_import(
     file: Optional[UploadFile] = File(None),
     content: Optional[str] = Form(None),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can preview imports
 ) -> Any:
     if not file and not content:
         raise HTTPException(status_code=400, detail="Either file or text content is required")
@@ -213,18 +258,105 @@ async def get_devices(
     db = get_database()
     query = {}
     
+    def is_valid_objectid(id_string: str) -> bool:
+        """Check if string is a valid ObjectId format"""
+        try:
+            ObjectId(id_string)
+            return True
+        except:
+            return False
+    
     if search:
-        query["name"] = {"$regex": search, "$options": "i"}
+        # Multi-field search: split search terms and search across multiple fields
+        search_terms = search.strip().split()
+        if search_terms:
+            search_conditions = []
+            for term in search_terms:
+                term_conditions = [
+                    {"name": {"$regex": term, "$options": "i"}},
+                    {"brand": {"$regex": term, "$options": "i"}},
+                    {"category": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Product Type": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Switch Type": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}}
+                ]
+                search_conditions.append({"$or": term_conditions})
+            
+            # All search terms must match (AND logic between terms, OR logic within each term's fields)
+            query["$and"] = search_conditions
         
     if brand_id:
-        query["brand_id"] = ObjectId(brand_id)
+        if is_valid_objectid(brand_id):
+            query["brand_id"] = ObjectId(brand_id)
+        else:
+            query["brand"] = {"$regex": brand_id, "$options": "i"}
         
     if category_id:
-        query["category_id"] = ObjectId(category_id)
+        if is_valid_objectid(category_id):
+            query["category_id"] = ObjectId(category_id)
+        else:
+            query["category"] = {"$regex": category_id, "$options": "i"}
         
     cursor = db["cmp_devices"].find(query).skip(skip).limit(limit)
     devices = await cursor.to_list(length=limit)
     return success(data=devices, message="Lấy danh sách thiết bị thành công")
+
+@router.get("/devices/count", response_model=APIResponse[Dict[str, int]])
+async def get_devices_count(
+    search: Optional[str] = None,
+    brand_id: Optional[str] = None,
+    category_id: Optional[str] = None,
+    current_user = Depends(get_current_user)
+) -> Any:
+    """Get total count of devices with optional filters"""
+    db = get_database()
+    query = {}
+    
+    def is_valid_objectid(id_string: str) -> bool:
+        """Check if string is a valid ObjectId format"""
+        try:
+            ObjectId(id_string)
+            return True
+        except:
+            return False
+    
+    if search:
+        # Multi-field search: split search terms and search across multiple fields
+        search_terms = search.strip().split()
+        if search_terms:
+            search_conditions = []
+            for term in search_terms:
+                term_conditions = [
+                    {"name": {"$regex": term, "$options": "i"}},
+                    {"brand": {"$regex": term, "$options": "i"}},
+                    {"category": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Product Type": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Switch Type": {"$regex": term, "$options": "i"}},
+                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}}
+                ]
+                search_conditions.append({"$or": term_conditions})
+            
+            # All search terms must match (AND logic between terms, OR logic within each term's fields)
+            query["$and"] = search_conditions
+        
+    if brand_id:
+        if is_valid_objectid(brand_id):
+            query["brand_id"] = ObjectId(brand_id)
+        else:
+            query["brand"] = {"$regex": brand_id, "$options": "i"}
+        
+    if category_id:
+        if is_valid_objectid(category_id):
+            query["category_id"] = ObjectId(category_id)
+        else:
+            query["category"] = {"$regex": category_id, "$options": "i"}
+    
+    count = await db["cmp_devices"].count_documents(query)
+    return success(data={"count": count}, message="Lấy số lượng thiết bị thành công")
 
 @router.get("/devices/{device_id}", response_model=APIResponse[DeviceResponse])
 async def get_device_detail(
@@ -241,19 +373,38 @@ async def get_device_detail(
 async def update_device(
     device_id: str,
     payload: DeviceUpdate,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can update devices
 ) -> Any:
     db = get_database()
     
     update_data = payload.model_dump(exclude_unset=True)
     if not update_data:
         return success(message="No changes")
+    
+    def is_valid_objectid(id_string: str) -> bool:
+        """Check if string is a valid ObjectId format"""
+        try:
+            ObjectId(id_string)
+            return True
+        except:
+            return False
         
-    # Convert IDs if present
+    # Convert IDs if present and valid
     if "brand_id" in update_data and update_data["brand_id"]:
-        update_data["brand_id"] = ObjectId(update_data["brand_id"])
+        if is_valid_objectid(update_data["brand_id"]):
+            update_data["brand_id"] = ObjectId(update_data["brand_id"])
+        else:
+            # If not valid ObjectId, remove brand_id and use brand field instead
+            brand_name = update_data.pop("brand_id")
+            update_data["brand"] = brand_name
+            
     if "category_id" in update_data and update_data["category_id"]:
-        update_data["category_id"] = ObjectId(update_data["category_id"])
+        if is_valid_objectid(update_data["category_id"]):
+            update_data["category_id"] = ObjectId(update_data["category_id"])
+        else:
+            # If not valid ObjectId, remove category_id and use category field instead
+            category_name = update_data.pop("category_id")
+            update_data["category"] = category_name
         
     update_data["updated_at"] = datetime.now()
     
@@ -264,66 +415,57 @@ async def update_device(
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Device not found")
+    
+    # Get device name for notification
+    device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+    device_name = device.get("name", "Device") if device else "Device"
+    
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+    
+    await create_crud_notification(
+        action=NotificationAction.UPDATE,
+        module=NotificationModule.DEVICES,
+        resource_name=device_name,
+        resource_id=device_id,
+        user_id=user_id
+    )
         
     return success(message="Device updated successfully")
 
-@router.post("/compare", response_model=APIResponse[dict])
-async def compare_devices(
-    device_ids: List[str] = Body(..., embed=True),
-    current_user = Depends(get_current_user)
+@router.delete("/devices/{device_id}", response_model=APIResponse[dict])
+async def delete_device(
+    device_id: str,
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can delete devices
 ) -> Any:
-    if len(device_ids) < 2:
-        raise HTTPException(status_code=400, detail="Cần ít nhất 2 thiết bị để so sánh")
-    if len(device_ids) > 5:
-        raise HTTPException(status_code=400, detail="Tối đa 5 thiết bị")
-        
     db = get_database()
-    object_ids = [ObjectId(id) for id in device_ids]
     
-    cursor = db["cmp_devices"].find({"_id": {"$in": object_ids}})
-    devices = await cursor.to_list(length=len(device_ids))
+    # Get device name before deletion
+    device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+    device_name = device.get("name", "Device") if device else "Device"
     
-    if not devices:
-        raise HTTPException(status_code=404, detail="Không tìm thấy thiết bị")
-        
-    all_specs_keys = set()
+    result = await db["cmp_devices"].delete_one({"_id": ObjectId(device_id)})
     
-    def get_flat_keys(d, prefix=""):
-        keys = set()
-        for k, v in d.items():
-            if isinstance(v, dict):
-                keys.update(get_flat_keys(v, f"{prefix}{k}."))
-            else:
-                keys.add(f"{prefix}{k}")
-        return keys
-
-    for d in devices:
-        specs = d.get("specs", {})
-        all_specs_keys.update(get_flat_keys(specs))
-        
-    sorted_keys = sorted(list(all_specs_keys))
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Device not found")
     
-    matrix = {}
-    for key in sorted_keys:
-        row_values = []
-        parts = key.split(".")
-        
-        for d in devices:
-            val = d.get("specs", {})
-            for part in parts:
-                if isinstance(val, dict):
-                    val = val.get(part)
-                else:
-                    val = None
-                    break
-            row_values.append(val or "N/A")
-            
-        matrix[key] = row_values
-        
-    return success(
-        data={
-            "devices": [{"id": str(d["_id"]), "name": d["name"]} for d in devices],
-            "matrix": matrix
-        },
-        message="So sánh thành công"
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+    
+    await create_crud_notification(
+        action=NotificationAction.DELETE,
+        module=NotificationModule.DEVICES,
+        resource_name=device_name,
+        resource_id=device_id,
+        user_id=user_id
     )
+        
+    return success(message="Device deleted successfully")

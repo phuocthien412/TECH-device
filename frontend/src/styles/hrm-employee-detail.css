@@ -1,0 +1,99 @@
+.hrm-employee-detail-modal-title {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.hrm-employee-detail-modal-title-icon {
+    margin-right: 8px;
+}
+
+.hrm-employee-detail-spinner-container {
+    text-align: center;
+    padding: 50px;
+}
+
+.hrm-employee-detail-header-card {
+    margin-bottom: 16px;
+    background: #f5f5f5;
+}
+
+.hrm-employee-detail-header-row {
+    /* Row gutter={16} align="middle" */
+}
+
+.hrm-employee-detail-header-avatar {
+    background-color: #ffffffff;
+}
+
+.hrm-employee-detail-header-content {
+    flex: auto;
+}
+
+.hrm-employee-detail-header-name {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.hrm-employee-detail-header-code {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.hrm-employee-detail-header-code-icon {
+    margin-right: 6px;
+}
+
+.hrm-employee-detail-header-tags {
+    /* Tags */
+}
+
+.hrm-employee-detail-header-tag {
+    margin-right: 8px;
+}
+
+.hrm-employee-detail-divider {
+    /* Divider component */
+}
+
+.hrm-employee-detail-divider-text {
+    /* strong */
+}
+
+.hrm-employee-detail-descriptions {
+    /* Descriptions component */
+}
+
+.hrm-employee-detail-descriptions-item-label {
+    /* Icon + text */
+}
+
+.hrm-employee-detail-descriptions-item-label-icon {
+    margin-right: 6px;
+}
+
+.hrm-employee-detail-email-link {
+    /* a href */
+}
+
+.hrm-employee-detail-not-updated {
+    color: #999;
+}
+
+.hrm-employee-detail-additional-info-card {
+    background: #fafafa;
+}
+
+.hrm-employee-detail-additional-info-pre {
+    margin: 0;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.hrm-employee-detail-empty {
+    text-align: center;
+    padding: 50px;
+    color: #999;
+}
+

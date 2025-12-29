@@ -1,30 +1,34 @@
-# app/schemas/user.py
-# Version: 1.0 - User DTOs
+﻿# app/schemas/user.py
+# Version: 1.1 - User DTOs with avatar field support
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from typing import Optional
 from app.models.user import UserRole
 from app.core.utils import PyObjectId
 
-# Dùng cho API Login (Client gửi lên)
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
     remember_me: bool = False
 
-# Dùng cho API Đăng ký (Client gửi lên)
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=6, description="Mật khẩu tối thiểu 6 ký tự")
+    password: str = Field(min_length=6, description="M Â§-t kh Â§cu t Â¯`i thi Â¯Å¸u 6 kAÂ« t Â¯Ã±")
     full_name: str
-    role: UserRole = UserRole.STAFF  # Mặc định là nhân viên
+    role: UserRole = UserRole.CLIENT 
 
-# Dùng để trả về thông tin User (Server trả về - Ẩn password đi)
+class UserUpdate(BaseModel):
+    full_name: Optional[str] = None
+    password: Optional[str] = Field(None, min_length=6, description="M Â§-t kh Â§cu m Â¯>i (n Â§Â¨u mu Â¯`n Å½` Â¯i)")
+    old_password: Optional[str] = Field(None, min_length=6, description="Current password (required when changing password)")
+    avatar: Optional[str] = None
+
 class UserResponse(BaseModel):
     id: PyObjectId = Field(alias="_id")  # Map _id from Mongo to id in JSON
     email: EmailStr
     full_name: Optional[str] = None
     role: UserRole
     is_active: bool
+    avatar: Optional[str] = None
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)

@@ -1,11 +1,20 @@
-import React from 'react';
-import { Layout, Menu, theme, Button, Space, Breadcrumb } from 'antd';
+import React, { useState } from 'react';
+import { Layout, Menu, theme, Button, Space, Breadcrumb, Input, Dropdown, Grid, Drawer, Typography } from 'antd';
+
+const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import { LaptopOutlined, LogoutOutlined } from '@ant-design/icons';
+import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined } from '@ant-design/icons';
+import { SearchContext } from '../context/SearchContext';
+import { useTranslation } from 'react-i18next';
+import { useAppStore } from '../../store/useAppStore';
+import { Switch } from 'antd';
+import { getUserRole, hasAdminAccess, clearUserRole } from '../../utils/auth';
+import '../../styles/client-responsive.css';
+import Footer from './Footer';
 
-const { Header, Content, Footer } = Layout;
+const { Header, Content } = Layout;
 
 const ClientLayout: React.FC = () => {
     const {
@@ -14,96 +23,281 @@ const ClientLayout: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { notify } = useNotify();
+    const [searchText, setSearchText] = useState('');
+    const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
+    const [userRole] = useState(getUserRole());
+    const { t, i18n } = useTranslation();
+    const { language, setLanguage } = useAppStore();
+    const screens = Grid.useBreakpoint();
 
     const handleLogout = async () => {
         try {
             await axiosClient.post('/auth/logout');
             localStorage.removeItem('isLoggedIn');
-            notify('success', 'Logged out successfully');
+            clearUserRole(); // Clear user role on logout
+            notify('success', t('client.layout.logout') + ' ' + t('common.success'));
             navigate('/login');
-        } catch (error) {
-            notify('error', 'Logout failed');
+        } catch {
+            notify('error', t('client.layout.logout') + ' ' + t('common.error'));
         }
+    };
+
+    const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            const query = searchText.trim();
+            if (query) {
+                navigate(`/client/search?q=${encodeURIComponent(query)}`);
+            } else {
+                navigate('/client/search');
+            }
+        }
+    };
+
+    const handleMenuClick = ({ key }: { key: string }) => {
+        navigate(key);
+        setMobileMenuVisible(false);
+    };
+
+    const changeLanguage = (lang: 'vi' | 'en') => {
+        i18n.changeLanguage(lang);
+        setLanguage(lang);
+    };
+
+    const languageMenu = {
+        items: [
+            {
+                key: 'lang',
+                label: (
+                    <Space>
+                        <GlobalOutlined />
+                        <span>{t('common.language')}</span>
+                        <Switch
+                            checkedChildren="EN"
+                            unCheckedChildren="VI"
+                            checked={language === 'en'}
+                            onChange={(checked) => changeLanguage(checked ? 'en' : 'vi')}
+                            onClick={(_, e) => e.stopPropagation()}
+                        />
+                    </Space>
+                ),
+            },
+        ],
     };
 
     const menuItems = [
         {
             key: '/client/dashboard',
-            label: 'Dashboard',
+            label: t('client.layout.menu_dashboard'),
+            icon: <AppstoreOutlined />,
         },
         {
             key: '/client/products',
-            label: 'Products',
+            label: t('client.layout.menu_products'),
             icon: <LaptopOutlined />,
         },
         {
-            key: '/client/compare',
-            label: 'Compare',
+            key: '/client/search',
+            label: t('client.layout.menu_search'),
+            icon: <SearchOutlined />,
         }
     ];
 
     return (
-        <Layout style={{ minHeight: '100vh' }}>
-            <Header style={{ display: 'flex', alignItems: 'center', background: colorBgContainer, padding: '0 24px', boxShadow: '0 2px 8px #f0f1f2' }}>
-                <div className="demo-logo" style={{ marginRight: 48, fontWeight: 'bold', fontSize: 18 }}>
-                    NEXUS PORTAL
-                </div>
-                <Menu
-                    theme="light"
-                    mode="horizontal"
-                    selectedKeys={[location.pathname]}
-                    items={menuItems}
-                    onClick={({ key }) => navigate(key)}
-                    style={{ flex: 1, borderBottom: 'none' }}
-                />
-                <Space>
-                    {/* Check if user is admin/staff - For now, simple check or rely on backend protection. 
-                        Ideally, decode token or check user profile. 
-                        Let's assume we can check localStorage 'userRole' if we saved it, or just show it and let backend block.
-                        Better: Check if we have a way to know role. 
-                        For now, let's just show it. Or better, check if we can get user info.
-                    */}
-                    <Button type="primary" ghost onClick={() => navigate('/admin/dashboard')}>
-                        Admin Portal
-                    </Button>
-                    <Button type="text" danger icon={<LogoutOutlined />} onClick={handleLogout}>
-                        Logout
-                    </Button>
-                </Space>
-            </Header>
-            <Content style={{ padding: '24px 48px' }}>
-                <div
-                    style={{
+        <SearchContext.Provider value={{ searchText, setSearchText }}>
+            <Layout style={{ minHeight: '100vh' }}>
+                <Header style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    background: colorBgContainer, 
+                    padding: screens.xs ? '0 16px' : '0 24px', 
+                    boxShadow: '0 2px 8px #f0f1f2',
+                    height: 64,
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1000
+                }}>
+                    <div className="demo-logo" style={{ 
+                        marginRight: screens.md ? 48 : 16, 
+                        whiteSpace: 'nowrap',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px'
+                    }}>
+                        <img 
+                            src="/images/customer-logo.png" 
+                            alt="Customer Logo" 
+                            style={{ 
+                                height: screens.xs ? 32 : 40, 
+                                objectFit: 'contain' 
+                            }} 
+                        />
+                    </div>
+                    
+                    {/* Desktop Menu */}
+                    {screens.lg && (
+                        <Menu
+                            theme="light"
+                            mode="horizontal"
+                            selectedKeys={[location.pathname]}
+                            items={menuItems}
+                            onClick={handleMenuClick}
+                            style={{ flex: 1, borderBottom: 'none' }}
+                        />
+                    )}
+
+                    {/* Search Input */}
+                    {screens.md && (
+                        <Input
+                            placeholder={t('client.layout.search_placeholder')}
+                            prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            onKeyPress={handleSearchKeyPress}
+                            style={{
+                                width: screens.lg ? 300 : 200,
+                                marginRight: 16,
+                                borderRadius: '6px'
+                            }}
+                            allowClear
+                            suffix={
+                                searchText && (
+                                    <Text type="secondary" style={{ fontSize: '10px' }}>
+                                        {t('client.layout.search_hint')}
+                                    </Text>
+                                )
+                            }
+                        />
+                    )}
+                    
+                    <Space size={screens.xs ? 'small' : 'middle'}>
+                        {/* Language Dropdown */}
+                        <Dropdown menu={languageMenu} placement="bottomRight" trigger={['click']}>
+                            <Button icon={<GlobalOutlined />} size={screens.xs ? 'small' : 'middle'} />
+                        </Dropdown>
+                        
+                        {/* Admin Portal Button - Hide for client role */}
+                        {screens.sm && hasAdminAccess(userRole) && (
+                            <Button 
+                                type="primary" 
+                                ghost 
+                                onClick={() => navigate('/admin/dashboard')}
+                                size={screens.xs ? 'small' : 'middle'}
+                            >
+                                {screens.md ? t('client.layout.admin_portal') : 'Admin'}
+                            </Button>
+                        )}
+                        
+                        {/* Logout Button */}
+                        <Button 
+                            type="text" 
+                            danger 
+                            icon={<LogoutOutlined />} 
+                            onClick={handleLogout}
+                            size={screens.xs ? 'small' : 'middle'}
+                        >
+                            {screens.md && t('client.layout.logout')}
+                        </Button>
+                        
+                        {/* Mobile Menu Toggle */}
+                        {!screens.lg && (
+                            <Button
+                                type="text"
+                                icon={<MenuOutlined />}
+                                onClick={() => setMobileMenuVisible(true)}
+                                size={screens.xs ? 'small' : 'middle'}
+                            />
+                        )}
+                    </Space>
+                </Header>
+                
+                {/* Mobile Search - Sticky below header */}
+                {!screens.md && (
+                    <div style={{ 
+                        padding: '8px 16px',
                         background: colorBgContainer,
-                        minHeight: 280,
-                        padding: 24,
-                        borderRadius: borderRadiusLG,
-                    }}
+                        borderBottom: '1px solid #f0f0f0',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
+                        position: 'sticky',
+                        top: 64,
+                        zIndex: 999
+                    }}>
+                        <Input
+                            placeholder={t('client.layout.search_placeholder')}
+                            prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            onKeyPress={handleSearchKeyPress}
+                            size="middle"
+                            style={{
+                                borderRadius: '20px'
+                            }}
+                            allowClear
+                        />
+                    </div>
+                )}
+                
+                <Content style={{ padding: screens.xs ? '16px' : screens.md ? '24px 32px' : '24px 48px' }}>
+                    <div
+                        style={{
+                            background: colorBgContainer,
+                            minHeight: 280,
+                            padding: screens.xs ? 16 : 24,
+                            borderRadius: borderRadiusLG,
+                        }}
+                    >
+                        {/* Hide default breadcrumb for pages with custom breadcrumb */}
+                        {!location.pathname.includes('/products/') && (
+                            <Breadcrumb 
+                                style={{ marginBottom: 16 }}
+                                items={[
+                                    {
+                                        title: <Link to="/client/dashboard">{t('client.layout.home')}</Link>
+                                    },
+                                    ...location.pathname.split('/').filter(i => i && i !== 'client').map((item, index, arr) => {
+                                        const url = `/client/${arr.slice(0, index + 1).join('/')}`;
+                                        // Map path segments to translation keys
+                                        const breadcrumbKey = `client.layout.breadcrumb.${item}`;
+                                        const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey ? t(breadcrumbKey) : item.charAt(0).toUpperCase() + item.slice(1);
+                                        return {
+                                            title: index === arr.length - 1 ? breadcrumbLabel : <Link to={url}>{breadcrumbLabel}</Link>
+                                        };
+                                    })
+                                ]}
+                            />
+                        )}
+                        <Outlet />
+                    </div>
+                </Content>
+                
+                <Footer />
+                
+                {/* Mobile Menu Drawer */}
+                <Drawer
+                    title="Menu"
+                    placement="right"
+                    onClose={() => setMobileMenuVisible(false)}
+                    open={mobileMenuVisible}
+                    size="default"
+                    styles={{ body: { width: 280 } }}
                 >
-                    <Breadcrumb style={{ marginBottom: 16 }}>
-                        <Breadcrumb.Item>
-                            <Link to="/client/dashboard">Home</Link>
-                        </Breadcrumb.Item>
-                        {location.pathname.split('/').filter(i => i && i !== 'client').map((item, index, arr) => {
-                            const url = `/client/${arr.slice(0, index + 1).join('/')}`;
-                            return (
-                                <Breadcrumb.Item key={index} style={{ textTransform: 'capitalize' }}>
-                                    {index === arr.length - 1 ? (
-                                        item
-                                    ) : (
-                                        <Link to={url}>{item}</Link>
-                                    )}
-                                </Breadcrumb.Item>
-                            );
-                        })}
-                    </Breadcrumb>
-                    <Outlet />
-                </div>
-            </Content>
-            <Footer style={{ textAlign: 'center' }}>
-                Nexus Portal ©{new Date().getFullYear()} Created by Antigravity
-            </Footer>
-        </Layout>
+                    <Menu
+                        mode="vertical"
+                        selectedKeys={[location.pathname]}
+                        items={[
+                            ...menuItems,
+                            // Show admin portal menu item only for users with admin access
+                            ...(hasAdminAccess(userRole) ? [{
+                                key: '/admin/dashboard',
+                                label: t('client.layout.admin_portal'),
+                                icon: <RocketOutlined />
+                            }] : [])
+                        ]}
+                        onClick={handleMenuClick}
+                        style={{ border: 'none' }}
+                    />
+                </Drawer>
+            </Layout>
+        </SearchContext.Provider>
     );
 };
 

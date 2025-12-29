@@ -44,7 +44,6 @@ frontend/
 1.  **Client Portal (`/client`)**:
     *   **Consumer-Grade UI**: Modern, visual-first design with glassmorphism effects.
     *   **Product Catalog**: Grid/List views for browsing devices.
-    *   **Comparison Matrix**: Dynamic side-by-side comparison of up to 3 devices.
 2.  **Admin Portal (`/admin`)**:
     *   **High-Density UI**: Ant Design Pro style for efficient management.
     *   **Visual Spec Editor**: Drag-and-drop interface for managing complex device specifications (`@dnd-kit`).

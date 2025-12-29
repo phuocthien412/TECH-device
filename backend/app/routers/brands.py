@@ -1,20 +1,23 @@
 # app/routers/brands.py
-# Version: 1.0 - Brand Management
-from typing import List, Any
+# Version: 1.2 - Brand Management with Notifications
+from typing import List, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime
 from bson import ObjectId
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
+from app.core.auth import get_admin_user
 from app.schemas.brand import BrandCreate, BrandUpdate, BrandResponse
+from app.services.notification_service import create_crud_notification
+from app.models.notification import NotificationAction, NotificationModule
 
 router = APIRouter()
 
 @router.post("", response_model=APIResponse[dict])
 async def create_brand(
     payload: BrandCreate,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can create
 ) -> Any:
     db = get_database()
     
@@ -28,9 +31,25 @@ async def create_brand(
     brand_doc["updated_at"] = datetime.now()
     
     result = await db["cmp_brands"].insert_one(brand_doc)
+    brand_id = str(result.inserted_id)
+    
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+    
+    await create_crud_notification(
+        action=NotificationAction.CREATE,
+        module=NotificationModule.BRANDS,
+        resource_name=payload.name,
+        resource_id=brand_id,
+        user_id=user_id
+    )
     
     return success(
-        data={"id": str(result.inserted_id), "name": payload.name},
+        data={"id": brand_id, "name": payload.name},
         message="Brand created successfully"
     )
 
@@ -38,10 +57,14 @@ async def create_brand(
 async def get_brands(
     skip: int = 0,
     limit: int = 100,
+    is_active: Optional[bool] = None,
     current_user = Depends(get_current_user)
 ) -> Any:
     db = get_database()
-    cursor = db["cmp_brands"].find().skip(skip).limit(limit)
+    query = {}
+    if is_active is not None:
+        query["is_active"] = is_active
+    cursor = db["cmp_brands"].find(query).skip(skip).limit(limit)
     brands = await cursor.to_list(length=limit)
     return success(data=brands, message="Brands retrieved successfully")
 
@@ -49,7 +72,7 @@ async def get_brands(
 async def update_brand(
     brand_id: str,
     payload: BrandUpdate,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can update
 ) -> Any:
     db = get_database()
     
@@ -66,13 +89,32 @@ async def update_brand(
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Brand not found")
+    
+    # Get brand name for notification
+    brand = await db["cmp_brands"].find_one({"_id": ObjectId(brand_id)})
+    brand_name = brand.get("name", "Brand") if brand else "Brand"
+    
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+    
+    await create_crud_notification(
+        action=NotificationAction.UPDATE,
+        module=NotificationModule.BRANDS,
+        resource_name=brand_name,
+        resource_id=brand_id,
+        user_id=user_id
+    )
         
     return success(message="Brand updated successfully")
 
 @router.delete("/{brand_id}", response_model=APIResponse[dict])
 async def delete_brand(
     brand_id: str,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_admin_user)  # Only admin/manager/staff can delete
 ) -> Any:
     db = get_database()
     
@@ -81,9 +123,28 @@ async def delete_brand(
     if device_count > 0:
         raise HTTPException(status_code=400, detail=f"Cannot delete brand. It is used by {device_count} devices.")
         
+    # Get brand name before deletion
+    brand = await db["cmp_brands"].find_one({"_id": ObjectId(brand_id)})
+    brand_name = brand.get("name", "Brand") if brand else "Brand"
+    
     result = await db["cmp_brands"].delete_one({"_id": ObjectId(brand_id)})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Brand not found")
+    
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+    
+    await create_crud_notification(
+        action=NotificationAction.DELETE,
+        module=NotificationModule.BRANDS,
+        resource_name=brand_name,
+        resource_id=brand_id,
+        user_id=user_id
+    )
         
     return success(message="Brand deleted successfully")

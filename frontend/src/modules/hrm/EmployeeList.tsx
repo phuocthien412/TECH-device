@@ -1,14 +1,35 @@
 // src/modules/hrm/EmployeeList.tsx
-// Version: 1.1 - Employee List with i18n
+// Version: 1.5 - Modern Responsive Employee List with Mobile Support
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Card, Tag, Popconfirm, Tooltip } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Card, Tag, Tooltip, Avatar, Typography, Grid } from 'antd';
+import { PlusOutlined, EditOutlined, ReloadOutlined, EyeOutlined, UserOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/employee';
 import EmployeeForm from './EmployeeForm';
+import EmployeeDetail from './EmployeeDetail';
+import { useAppStore } from '../../store/useAppStore';
+import '../../styles/hrm-employee-list.css';
+const { Text } = Typography;
+const { useBreakpoint } = Grid;
+
+interface ApiResponse<T> {
+    data: T;
+    message?: string;
+    success?: boolean;
+}
+
+interface ApiError {
+    response?: {
+        data?: {
+            detail?: string;
+        };
+    };
+}
+
+type EmployeeFormValues = EmployeeCreate & Partial<EmployeeUpdate> & { confirm_password?: string };
 
 const EmployeeList: React.FC = () => {
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -16,21 +37,37 @@ const EmployeeList: React.FC = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [detailVisible, setDetailVisible] = useState(false);
+    const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
+    const screens = useBreakpoint();
+    const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+    const { user: currentUser } = useAppStore();
+    const isManagerUser = currentUser?.role === 'manager';
+    
+    const isMobile = !screens.md;
+    const isTablet = screens.md && !screens.lg;
 
-    // Fetch Data
+    const getImageUrl = (path?: string) => {
+        if (!path || path.trim() === '') return '';
+        if (path.startsWith('http')) return path;
+        return `${FILE_BASE_URL}${path}`;
+    };
+
     const fetchEmployees = async () => {
         setLoading(true);
         try {
-            const response = await axiosClient.get<any, Employee[]>('/employees');
-            // @ts-ignore
-            if (response.data) {
-                // @ts-ignore
-                setEmployees(response.data);
-            }
-        } catch (error) {
+            const response = await axiosClient.get<ApiResponse<Employee[]>>('/employees');
+            const data = response as unknown as ApiResponse<Employee[]>;
+            const currentEmail = currentUser?.email;
+            const filtered = (data.data ?? []).filter((emp) => {
+                if (currentEmail && emp.email === currentEmail) return false;
+                return true;
+            });
+            setEmployees(filtered);
+        } catch {
             notify('error', t('common.error'), 'Không thể lấy danh sách nhân viên');
         } finally {
             setLoading(false);
@@ -39,40 +76,57 @@ const EmployeeList: React.FC = () => {
 
     useEffect(() => {
         fetchEmployees();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Create / Update Handler
-    const handleSubmit = async (values: EmployeeCreate | EmployeeUpdate) => {
+    const handleSubmit = async (values: EmployeeFormValues) => {
         setSubmitting(true);
         try {
+            const { confirm_password, ...restValues } = values as EmployeeFormValues & {
+                confirm_password?: string;
+            };
+            // Remove confirm_password from values
+            void confirm_password;
+
             if (editingEmployee) {
-                // Update
-                await axiosClient.put(`/employees/${editingEmployee.employee_code}`, values);
-                notify('success', t('common.success'), 'Cập nhật thành công');
+                const { employee_code, email, ...rest } = restValues as EmployeeUpdate & {
+                    employee_code?: string;
+                    email?: string;
+                };
+                // Remove employee_code and email from payload (immutable fields)
+                void employee_code;
+                void email;
+                const payload: EmployeeUpdate = { ...rest };
+
+                if (!payload.password) {
+                    delete payload.password;
+                }
+                if (!payload.role) {
+                    payload.role = editingEmployee.role || 'staff';
+                }
+
+                await axiosClient.put(`/employees/${editingEmployee.employee_code}`, payload);
+                notify('success', t('common.success'), 'Cập nhật nhân viên thành công');
             } else {
-                // Create
-                await axiosClient.post('/employees', values);
-                notify('success', t('common.success'), 'Thêm mới thành công');
+                const payload = restValues as EmployeeCreate;
+                if (!payload.role) {
+                    payload.role = 'staff';
+                }
+                await axiosClient.post('/employees', payload);
+                notify('success', t('common.success'), 'Thêm nhân viên thành công');
             }
             setModalVisible(false);
+            setEditingEmployee(null);
             fetchEmployees();
-        } catch (error: any) {
-            notify('error', t('common.error'), error.response?.data?.detail || 'Có lỗi xảy ra');
+        } catch (error: unknown) {
+            const apiError = error as ApiError;
+            notify('error', t('common.error'), apiError.response?.data?.detail || 'Có lỗi xảy ra');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // Delete Handler
-    const handleDelete = async (employeeCode: string) => {
-        try {
-            await axiosClient.delete(`/employees/${employeeCode}`);
-            notify('success', t('common.success'), 'Đã xóa nhân viên');
-            fetchEmployees();
-        } catch (error) {
-            notify('error', t('common.error'), 'Xóa thất bại');
-        }
-    };
+
 
     const openCreateModal = () => {
         setEditingEmployee(null);
@@ -84,112 +138,179 @@ const EmployeeList: React.FC = () => {
         setModalVisible(true);
     };
 
+    const openDetailModal = (employeeCode: string) => {
+        setSelectedEmployeeCode(employeeCode);
+        setDetailVisible(true);
+    };
+
     const columns: ColumnsType<Employee> = [
         {
             title: t('hrm.code'),
             dataIndex: 'employee_code',
             key: 'employee_code',
-            width: 100,
-            fixed: 'left',
-            render: (text) => <Tag color="blue">{text}</Tag>,
+            width: isMobile ? 80 : 100,
+            fixed: isMobile ? undefined : 'left',
+            render: (text: string) => <Tag color="blue" className="hrm-employee-list-code-cell">{text}</Tag>,
         },
         {
             title: t('hrm.name'),
             dataIndex: 'full_name',
             key: 'full_name',
-            width: 200,
+            width: isMobile ? 200 : isTablet ? 220 : 260,
+            render: (_: string, record) => (
+                <Space size={isMobile ? 8 : 12} className={isMobile ? 'hrm-employee-list-name-cell hrm-employee-list-name-cell-mobile' : 'hrm-employee-list-name-cell'}>
+                    <Avatar
+                        size={isMobile ? 36 : 46}
+                        src={record.avatar ? getImageUrl(record.avatar) : undefined}
+                        icon={<UserOutlined />}
+                        className="hrm-employee-list-name-avatar"
+                    />
+                    <div className="hrm-employee-list-name-content">
+                        <Text strong className={isMobile ? 'hrm-employee-list-name-text hrm-employee-list-name-text-mobile' : 'hrm-employee-list-name-text'}>{record.full_name}</Text>
+                    </div>
+                </Space>
+            ),
         },
         {
             title: t('hrm.email'),
             dataIndex: 'email',
             key: 'email',
-            width: 250,
+            width: isMobile ? 180 : isTablet ? 200 : 250,
+            responsive: ['md'],
+            ellipsis: true,
+        },
+        {
+            title: t('hrm.role'),
+            dataIndex: 'role',
+            key: 'role',
+            width: isMobile ? 90 : 120,
+            responsive: ['lg'],
+            render: (role: string | undefined) => <Tag color="purple" className="hrm-employee-list-role-tag">{role || 'staff'}</Tag>,
         },
         {
             title: t('hrm.department'),
             dataIndex: 'department',
             key: 'department',
             width: 150,
+            responsive: ['xl'],
         },
         {
             title: t('hrm.position'),
             dataIndex: 'position',
             key: 'position',
             width: 150,
+            responsive: ['xl'],
         },
         {
             title: t('hrm.status'),
             dataIndex: 'is_active',
             key: 'is_active',
-            width: 100,
-            render: (active) => (
-                <Tag color={active ? 'success' : 'error'}>
-                    {active ? t('hrm.active') : t('hrm.inactive')}
+            width: isMobile ? 90 : 120,
+            render: (_: boolean, record) => (
+                <Tag color={record.is_active ? 'success' : 'error'} className="hrm-employee-list-status-tag">
+                    {record.is_active ? t('hrm.active') : t('hrm.inactive')}
                 </Tag>
             ),
         },
         {
             title: t('hrm.actions'),
             key: 'action',
-            width: 150,
-            fixed: 'right',
+            width: isMobile ? 100 : 150,
+            fixed: isMobile ? undefined : 'right',
             render: (_, record) => (
-                <Space size="middle">
-                    <Tooltip title={t('common.edit')}>
+                <Space size={isMobile ? 4 : 'middle'} className={isMobile ? 'hrm-employee-list-action-cell hrm-employee-list-action-cell-mobile' : 'hrm-employee-list-action-cell'}>
+                    <Tooltip title="Xem chi tiết">
                         <Button
                             type="text"
-                            icon={<EditOutlined />}
-                            onClick={() => openEditModal(record)}
-                            style={{ color: '#faad14' }}
+                            size={isMobile ? 'small' : 'middle'}
+                            icon={<EyeOutlined />}
+                            onClick={() => openDetailModal(record.employee_code)}
+                            className="hrm-employee-list-view-button"
                         />
                     </Tooltip>
-                    <Popconfirm
-                        title={t('common.confirm_delete')}
-                        onConfirm={() => handleDelete(record.employee_code)}
-                        okText={t('common.delete')}
-                        cancelText={t('common.cancel')}
-                    >
-                        <Tooltip title={t('common.delete')}>
-                            <Button type="text" icon={<DeleteOutlined />} danger />
+                    {!(isManagerUser && record.role === 'admin') && (
+                        <Tooltip title={t('common.edit')}>
+                            <Button
+                                type="text"
+                                size={isMobile ? 'small' : 'middle'}
+                                icon={<EditOutlined />}
+                                onClick={() => openEditModal(record)}
+                                className="hrm-employee-list-edit-button"
+                            />
                         </Tooltip>
-                    </Popconfirm>
+                    )}
                 </Space>
             ),
         },
     ];
 
     return (
-        <div style={{ padding: 24 }}>
+        <div className={isMobile ? 'hrm-employee-list-container hrm-employee-list-container-mobile' : isTablet ? 'hrm-employee-list-container hrm-employee-list-container-tablet' : 'hrm-employee-list-container'}>
             {contextHolder}
             <Card
-                title={t('hrm.title')}
+                title={<span className={isMobile ? 'hrm-employee-list-card-title hrm-employee-list-card-title-mobile' : 'hrm-employee-list-card-title'}>{t('hrm.title')}</span>}
                 extra={
-                    <Space>
-                        <Button icon={<ReloadOutlined />} onClick={fetchEmployees}>
-                            {t('common.refresh')}
+                    <Space size={isMobile ? 4 : 8} wrap className={isMobile ? 'hrm-employee-list-card-extra hrm-employee-list-card-extra-mobile' : 'hrm-employee-list-card-extra'}>
+                        <Button 
+                            icon={<ReloadOutlined />} 
+                            onClick={fetchEmployees}
+                            size={isMobile ? 'small' : 'middle'}
+                        >
+                            {!isMobile && t('common.refresh')}
                         </Button>
-                        <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-                            {t('hrm.add_employee')}
+                        <Button 
+                            type="primary" 
+                            icon={<PlusOutlined />} 
+                            onClick={openCreateModal}
+                            size={isMobile ? 'small' : 'middle'}
+                        >
+                            {isMobile ? t('common.add') : t('hrm.add_employee')}
                         </Button>
                     </Space>
                 }
+                className="hrm-employee-list-card"
+                styles={{
+                    header: {
+                        padding: isMobile ? '12px 16px' : '16px 24px'
+                    },
+                    body: {
+                        padding: isMobile ? 8 : isTablet ? 12 : 16
+                    }
+                }}
             >
                 <Table
                     columns={columns}
                     dataSource={employees}
-                    rowKey="_id"
+                    rowKey={(record) => record._id || record.employee_code}
                     loading={loading}
-                    scroll={{ x: 1000 }}
-                    pagination={{ pageSize: 10 }}
+                    scroll={{ x: isMobile ? 600 : isTablet ? 900 : 1200 }}
+                    pagination={{ 
+                        pageSize: 10,
+                        showTotal: (total) => `${total} ${t('hrm.employees') || 'nhân viên'}`,
+                        size: isMobile ? 'small' : 'default'
+                    }}
+                    size={isMobile ? 'small' : 'middle'}
                 />
             </Card>
 
             <EmployeeForm
                 visible={modalVisible}
-                onCancel={() => setModalVisible(false)}
+                onCancel={() => {
+                    setModalVisible(false);
+                    setEditingEmployee(null);
+                }}
                 onSubmit={handleSubmit}
                 initialValues={editingEmployee}
                 loading={submitting}
+            />
+
+            <EmployeeDetail
+                visible={detailVisible}
+                onCancel={() => {
+                    setDetailVisible(false);
+                    setSelectedEmployeeCode(null);
+                }}
+                employeeCode={selectedEmployeeCode}
             />
         </div>
     );

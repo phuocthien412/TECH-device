@@ -3,7 +3,7 @@
 import axios from 'axios';
 
 const axiosClient = axios.create({
-    baseURL: 'http://localhost:8000/api/v1', // Trỏ về Backend FastAPI
+    baseURL: import.meta.env.VITE_FILE_BASE_URL+'/api/v1', // Trỏ về Backend FastAPI
     headers: {
         'Content-Type': 'application/json',
     },
@@ -17,12 +17,29 @@ axiosClient.interceptors.response.use(
         return response.data;
     },
     (error) => {
+        console.error('Axios interceptor error:', error);
+        
         // Xử lý lỗi 401 (Unauthorized) -> Đá về trang login
         if (error.response?.status === 401) {
             localStorage.removeItem('isLoggedIn');
             window.location.href = '/login';
+            return Promise.reject(new Error('Unauthorized access'));
         }
-        return Promise.reject(error);
+        
+        // Ensure we always have an error message
+        const errorMessage = error.response?.data?.detail || 
+                           error.response?.data?.message || 
+                           error.message || 
+                           'Network error occurred';
+        
+        // Create a more structured error for better handling
+        const structuredError = {
+            ...error,
+            message: errorMessage,
+            response: error.response
+        };
+        
+        return Promise.reject(structuredError);
     }
 );
 

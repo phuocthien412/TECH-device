@@ -1,0 +1,110 @@
+.hrm-employee-list-container {
+    padding: 24px;
+}
+
+.hrm-employee-list-container-mobile {
+    padding: 12px;
+}
+
+.hrm-employee-list-container-tablet {
+    padding: 16px;
+}
+
+.hrm-employee-list-card {
+    /* Card component */
+}
+
+.hrm-employee-list-card-title {
+    font-size: 18px;
+}
+
+.hrm-employee-list-card-title-mobile {
+    font-size: 16px;
+}
+
+.hrm-employee-list-card-header {
+    padding: 16px 24px;
+}
+
+.hrm-employee-list-card-header-mobile {
+    padding: 12px 16px;
+}
+
+.hrm-employee-list-card-body {
+    padding: 16px;
+}
+
+.hrm-employee-list-card-body-mobile {
+    padding: 8px;
+}
+
+.hrm-employee-list-card-body-tablet {
+    padding: 12px;
+}
+
+.hrm-employee-list-card-extra {
+    /* Space component */
+}
+
+.hrm-employee-list-card-extra-mobile {
+    gap: 4px;
+}
+
+.hrm-employee-list-code-cell {
+    /* Tag color="blue" */
+}
+
+.hrm-employee-list-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hrm-employee-list-name-cell-mobile {
+    gap: 8px;
+}
+
+.hrm-employee-list-name-avatar {
+    /* Avatar component */
+}
+
+.hrm-employee-list-name-content {
+    line-height: 1.2;
+}
+
+.hrm-employee-list-name-text {
+    font-size: 14px;
+}
+
+.hrm-employee-list-name-text-mobile {
+    font-size: 13px;
+}
+
+.hrm-employee-list-email-cell {
+    /* ellipsis handled by Ant Design */
+}
+
+.hrm-employee-list-role-tag {
+    /* Tag color="purple" */
+}
+
+.hrm-employee-list-status-tag {
+    /* Tag color based on is_active */
+}
+
+.hrm-employee-list-action-cell {
+    /* Space component */
+}
+
+.hrm-employee-list-action-cell-mobile {
+    gap: 4px;
+}
+
+.hrm-employee-list-view-button {
+    color: #1890ff;
+}
+
+.hrm-employee-list-edit-button {
+    color: #faad14;
+}
+

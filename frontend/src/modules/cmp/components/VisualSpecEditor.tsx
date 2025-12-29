@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Input, Button, Card, Typography, Space, Badge, Tooltip, Divider } from 'antd';
+import { Input, Button, Card, Typography, Space, Badge, Tooltip, Divider, Grid } from 'antd';
 import { PlusOutlined, DeleteOutlined, HolderOutlined, DragOutlined, DownOutlined, RightOutlined, CompressOutlined, ExpandOutlined, UndoOutlined, ReloadOutlined } from '@ant-design/icons';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay, defaultDropAnimationSideEffects, type DropAnimation, type DragStartEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -109,6 +109,7 @@ interface VisualSpecEditorProps {
 const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) => {
     const [activeId, setActiveId] = useState<string | null>(null);
     const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+    const screens = Grid.useBreakpoint();
 
     // History Management
     const [history, setHistory] = useState<any[]>([]);
@@ -315,7 +316,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
     return (
         <div>
             {/* General Info Section */}
-            <Card title="General Information" style={{ marginBottom: 24, borderRadius: 8 }} bordered={false} className="shadow-sm">
+            <Card title="General Information" style={{ marginBottom: 24, borderRadius: 8 }} variant="borderless" className="shadow-sm">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     {Object.entries(data.general_info || {}).map(([key, value]) => (
                         <div key={key} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
@@ -368,8 +369,16 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
             </Card>
 
             {/* Specifications Section */}
-            <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Space align="center">
+            <div
+                style={{
+                    marginBottom: 16,
+                    display: 'flex',
+                    flexDirection: screens.md ? 'row' : 'column',
+                    alignItems: screens.md ? 'center' : 'stretch',
+                    gap: 12
+                }}
+            >
+                <Space align="center" style={{ flex: 1, minWidth: 220 }}>
                     <Title level={4} style={{ margin: 0 }}>Specifications</Title>
                     <Space>
                         <Tooltip title="Collapse All">
@@ -399,6 +408,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                         }];
                         updateSpecs(newSpecs);
                     }}
+                    block={!screens.md}
                 >
                     Add Category
                 </Button>
@@ -436,8 +446,8 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                     newSpecs[index].category = e.target.value;
                                                     updateSpecs(newSpecs);
                                                 }}
-                                                style={{ width: 300, fontWeight: 'bold', fontSize: 16 }}
-                                                bordered={false}
+                                                style={{ flex: 1, fontWeight: 'bold', fontSize: 16, minWidth: 150 }}
+                                                variant="borderless"
                                                 placeholder="Category Name"
                                                 onClick={(e) => e.stopPropagation()}
                                             />
@@ -461,7 +471,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                         />
                                     }
                                     style={{ background: '#fafafa', borderRadius: 8, border: '1px solid #f0f0f0' }}
-                                    bodyStyle={{ padding: isCollapsed ? '0px' : '16px', display: isCollapsed ? 'none' : 'block' }}
+                                    styles={{ body: { padding: isCollapsed ? '0px' : '16px', display: isCollapsed ? 'none' : 'block' } }}
                                 >
                                     {!isCollapsed && (
                                         <>
@@ -471,30 +481,32 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                             >
                                                 {(spec.attributes || []).map((attr: any, attrIndex: number) => (
                                                     <SortableAttribute key={attr._id} id={attr._id} isDragging={activeId === attr._id}>
-                                                        <Input
-                                                            placeholder="Key"
-                                                            value={attr.key}
-                                                            onChange={(e) => {
-                                                                const newSpecs = [...data.specifications];
-                                                                newSpecs[index].attributes[attrIndex].key = e.target.value;
-                                                                updateSpecs(newSpecs);
-                                                            }}
-                                                            style={{ width: '30%', marginRight: 8, fontWeight: 500 }}
-                                                            bordered={false}
-                                                        />
-                                                        <div style={{ width: 1, height: 20, background: '#eee', marginRight: 8 }} />
-                                                        <Input.TextArea
-                                                            placeholder="Value"
-                                                            value={attr.value}
-                                                            onChange={(e) => {
-                                                                const newSpecs = [...data.specifications];
-                                                                newSpecs[index].attributes[attrIndex].value = e.target.value;
-                                                                updateSpecs(newSpecs);
-                                                            }}
-                                                            style={{ flex: 1, marginRight: 8, resize: 'vertical' }}
-                                                            autoSize={{ minRows: 1, maxRows: 6 }}
-                                                            bordered={false}
-                                                        />
+                                                        <div style={{ flex: 1, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                                            <Input
+                                                                placeholder="Key"
+                                                                value={attr.key}
+                                                                onChange={(e) => {
+                                                                    const newSpecs = [...data.specifications];
+                                                                    newSpecs[index].attributes[attrIndex].key = e.target.value;
+                                                                    updateSpecs(newSpecs);
+                                                                }}
+                                                                style={{ flex: '1 1 120px', fontWeight: 500 }}
+                                                                variant="borderless"
+                                                            />
+                                                            <div style={{ width: 1, background: '#eee', alignSelf: 'stretch' }} />
+                                                            <Input.TextArea
+                                                                placeholder="Value"
+                                                                value={attr.value}
+                                                                onChange={(e) => {
+                                                                    const newSpecs = [...data.specifications];
+                                                                    newSpecs[index].attributes[attrIndex].value = e.target.value;
+                                                                    updateSpecs(newSpecs);
+                                                                }}
+                                                                style={{ flex: '2 1 200px', resize: 'vertical' }}
+                                                                autoSize={{ minRows: 1, maxRows: 6 }}
+                                                                variant="borderless"
+                                                            />
+                                                        </div>
                                                         <Button
                                                             type="text"
                                                             icon={<DeleteOutlined />}

@@ -1,0 +1,212 @@
+.admin-dashboard-container {
+    padding: 24px;
+}
+
+.admin-dashboard-header {
+    margin-bottom: 32px;
+}
+
+.admin-dashboard-title {
+    margin: 0;
+}
+
+.admin-dashboard-subtitle {
+    /* Typography.Text type="secondary" */
+}
+
+.admin-dashboard-stat-card {
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(24, 144, 255, 0.1);
+}
+
+.admin-dashboard-stat-card-users {
+    box-shadow: 0 20px 60px rgba(24, 144, 255, 0.1);
+}
+
+.admin-dashboard-stat-card-devices {
+    box-shadow: 0 20px 60px rgba(16, 196, 92, 0.1);
+}
+
+.admin-dashboard-stat-card-brands {
+    box-shadow: 0 20px 60px rgba(250, 173, 20, 0.15);
+}
+
+.admin-dashboard-stat-card-categories {
+    box-shadow: 0 20px 60px rgba(19, 194, 194, 0.15);
+}
+
+.admin-dashboard-chart-container {
+    width: 100%;
+    height: 300px;
+    min-height: 300px;
+}
+
+.admin-dashboard-cpu-card {
+    border-radius: 16px;
+    height: 320px;
+}
+
+.admin-dashboard-cpu-container {
+    text-align: center;
+    padding: 16px 0;
+    height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.admin-dashboard-cpu-desc {
+    margin-top: 16px;
+}
+
+.admin-dashboard-memory-card {
+    border-radius: 16px;
+    height: 320px;
+}
+
+.admin-dashboard-memory-container {
+    text-align: center;
+    padding: 16px 0;
+    height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.admin-dashboard-trend-card {
+    border-radius: 16px;
+    height: 320px;
+}
+
+.admin-dashboard-trend-container {
+    height: 240px;
+    padding: 16px 0;
+}
+
+.admin-dashboard-trend-bar-container {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 100%;
+}
+
+.admin-dashboard-trend-bar-item {
+    text-align: center;
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.admin-dashboard-trend-bar-wrapper {
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.admin-dashboard-trend-bar {
+    width: 24px;
+    background: linear-gradient(180deg, #40a9ff 0%, #69c0ff 100%);
+    border-radius: 8px;
+    transition: height 0.3s ease;
+}
+
+.admin-dashboard-trend-label {
+    display: block;
+    font-size: 12px;
+}
+
+.admin-dashboard-trend-value {
+    font-size: 11px;
+}
+
+.admin-dashboard-recent-devices-card {
+    border-radius: 16px;
+}
+
+.admin-dashboard-recent-devices-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.admin-dashboard-recent-device-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.admin-dashboard-recent-device-avatar {
+    background-color: #f5f5f5;
+    margin-right: 16px;
+}
+
+.admin-dashboard-recent-device-content {
+    flex: 1;
+}
+
+.admin-dashboard-recent-device-name {
+    font-weight: 600;
+}
+
+.admin-dashboard-recent-device-meta {
+    /* Space component handles spacing */
+}
+
+.admin-dashboard-recent-device-meta-separator {
+    color: #d9d9d9;
+}
+
+.admin-dashboard-recent-device-avatar {
+    background-color: #f5f5f5;
+    margin-right: 16px;
+}
+
+.admin-dashboard-taxonomy-card {
+    border-radius: 16px;
+    margin-bottom: 24px;
+}
+
+.admin-dashboard-taxonomy-space {
+    width: 100%;
+}
+
+.admin-dashboard-taxonomy-section {
+    /* Space orientation="vertical" */
+}
+
+.admin-dashboard-taxonomy-title {
+    /* Text strong */
+}
+
+.admin-dashboard-taxonomy-content {
+    margin-top: 12px;
+}
+
+.admin-dashboard-top-category-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.admin-dashboard-top-category-content {
+    flex: 1;
+}
+
+.admin-dashboard-top-category-tag {
+    margin-left: 12px;
+}
+
+.admin-dashboard-top-brands-space {
+    margin-top: 12px;
+}
+
+.admin-dashboard-spinner {
+    display: block;
+    margin: 80px auto;
+}
+

@@ -1,155 +1,236 @@
-import React, { useState, useEffect } from 'react';
-import { Table, Input, Space, Tag, Button, Typography, message } from 'antd';
-import { SearchOutlined, PlusOutlined, CheckOutlined } from '@ant-design/icons';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+    Table,
+    Space,
+    Tag,
+    Button,
+    Typography,
+    message,
+    Card,
+    Spin,
+    Empty,
+    Tooltip,
+    Row,
+    Col,
+    Grid
+} from 'antd';
+import {
+    EyeOutlined,
+    LaptopOutlined,
+    SearchOutlined
+} from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import '../../styles/client-product-list.css';
+const { Title, Text } = Typography;
 
-const { Title } = Typography;
+const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+
+const getImageUrl = (path?: string) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${FILE_BASE_URL}${path}`;
+};
 
 interface Device {
     _id: string;
     name: string;
     brand_id?: string;
+    brand?: string;
+    category?: string;
+    category_id?: string;
+    image?: string;
+    specs?: Record<string, unknown>;
+    raw_data?: {
+        image?: string;
+        images?: string[];
+        general_info?: {
+            Product?: string;
+            'Part Number'?: string;
+            'Switch Type'?: string;
+            'Network OS'?: string;
+            'Routing / Switching'?: string;
+            Description?: string;
+            'Product Type'?: string;
+            Brand?: string;
+            Price?: string;
+            [key: string]: unknown;
+        };
+        specifications?: Array<{
+            category: string;
+            attributes: Array<{
+                key: string;
+                value: string;
+            }>;
+        }>;
+    };
 }
 
 const ClientProductList: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [devices, setDevices] = useState<Device[]>([]);
-    const [searchText, setSearchText] = useState('');
-    const [compareList, setCompareList] = useState<string[]>([]);
     const navigate = useNavigate();
+    const { t } = useTranslation();
+    const screens = Grid.useBreakpoint();
 
-    useEffect(() => {
-        fetchDevices();
-    }, []);
-
-    const fetchDevices = async () => {
+    const fetchDevices = useCallback(async () => {
         try {
             setLoading(true);
             const response = await axiosClient.get('/cmp/devices');
-            // @ts-ignore
-            setDevices(response.data || []);
-
-            // Load compare list from Backend
-            try {
-                const cmpRes = await axiosClient.get('/comparisons');
-                // @ts-ignore
-                const savedIds = cmpRes.data || [];
-                setCompareList(savedIds);
-                localStorage.setItem('compareList', JSON.stringify(savedIds));
-            } catch (e) {
-                // Fallback to local storage if not logged in or error
-                const saved = localStorage.getItem('compareList');
-                if (saved) {
-                    setCompareList(JSON.parse(saved));
-                }
-            }
-        } catch (error) {
-            message.error('Failed to load products');
+            setDevices((response as { data: Device[] }).data || []);
+        } catch {
+            message.error(t('client.product_list.fetch_error'));
         } finally {
             setLoading(false);
         }
-    };
+    }, [t]);
 
-    const toggleCompare = async (id: string) => {
-        let newList;
-        if (compareList.includes(id)) {
-            newList = compareList.filter(item => item !== id);
-        } else {
-            if (compareList.length >= 3) {
-                message.warning('You can compare up to 3 devices');
-                return;
-            }
-            newList = [...compareList, id];
-        }
-        setCompareList(newList);
-        localStorage.setItem('compareList', JSON.stringify(newList));
+    useEffect(() => {
+        fetchDevices();
+    }, [fetchDevices]);
 
-        // Sync with Backend
-        try {
-            await axiosClient.put('/comparisons', { device_ids: newList });
-        } catch (error) {
-            console.error('Failed to sync compare list', error);
-        }
-    };
 
-    const handleClearAll = async () => {
-        setCompareList([]);
-        localStorage.removeItem('compareList');
-        try {
-            await axiosClient.put('/comparisons', { device_ids: [] });
-            message.success('Selection cleared');
-        } catch (error) {
-            console.error('Failed to clear compare list', error);
-        }
-    };
 
     const columns = [
         {
-            title: 'Name',
-            dataIndex: 'name',
-            key: 'name',
-            filteredValue: [searchText],
-            onFilter: (value: any, record: Device) => {
-                return record.name.toLowerCase().includes((value as string).toLowerCase());
-            },
-            render: (text: string) => <b>{text}</b>
+            title: t('client.shared.product'),
+            key: 'product',
+            width: screens.xs ? 250 : 300,
+            render: (_: unknown, record: Device) => {
+                // Get image URL similar to detail page
+                const images: string[] = [];
+                if (record.raw_data?.images && Array.isArray(record.raw_data.images)) {
+                    record.raw_data.images.forEach((img: string) => {
+                        if (img) images.push(getImageUrl(img));
+                    });
+                } else if (record.raw_data?.image) {
+                    images.push(getImageUrl(record.raw_data.image));
+                } else if (record.image) {
+                    images.push(getImageUrl(record.image));
+                }
+                const primaryImage = images.length > 0 ? images[0] : null;
+
+                return (
+                    <div className={screens.xs ? 'client-product-list-product-cell client-product-list-product-cell-mobile' : 'client-product-list-product-cell'}>
+                        <div className={screens.xs ? 'client-product-list-product-image-wrapper client-product-list-product-image-wrapper-mobile' : 'client-product-list-product-image-wrapper'}>
+                            {primaryImage ? (
+                                <img
+                                    src={primaryImage}
+                                    alt={record.name}
+                                    className="client-product-list-product-image"
+                                    onError={(e) => {
+                                        const target = e.target as HTMLImageElement;
+                                        target.style.display = 'none';
+                                        target.nextElementSibling?.setAttribute('style', 'display: flex; font-size: 24px; color: #1890ff;');
+                                    }}
+                                />
+                            ) : null}
+                        </div>
+                        <div className={screens.xs ? 'client-product-list-product-content client-product-list-product-content-mobile' : 'client-product-list-product-content'}>
+                            <div className={screens.xs ? 'client-product-list-product-name client-product-list-product-name-mobile' : 'client-product-list-product-name'}>
+                                {record.name}
+                            </div>
+                            <div className={screens.xs ? 'client-product-list-product-tags client-product-list-product-tags-mobile' : 'client-product-list-product-tags'}>
+                                {record.brand && (
+                                    <Tag color="blue" className="client-product-list-product-tag">
+                                        {record.brand}
+                                    </Tag>
+                                )}
+                                {record.category && (
+                                    <Tag color="green" className="client-product-list-product-tag">
+                                        {record.category}
+                                    </Tag>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
         },
         {
-            title: 'Brand',
-            dataIndex: 'brand_id', // This might be an ID, ideally backend populates name or we fetch brands
-            key: 'brand',
-            render: (brandId: string) => <Tag>{brandId || 'N/A'}</Tag> // Placeholder until population
-        },
-        {
-            title: 'Action',
+            title: t('client.shared.actions'),
             key: 'action',
-            render: (_: any, record: Device) => (
-                <Space>
-                    <Button onClick={() => navigate(`/client/products/${record._id}`)}>
-                        View
-                    </Button>
-                    <Button
-                        type={compareList.includes(record._id) ? 'primary' : 'default'}
-                        icon={compareList.includes(record._id) ? <CheckOutlined /> : <PlusOutlined />}
-                        onClick={() => toggleCompare(record._id)}
-                    >
-                        {compareList.includes(record._id) ? 'Selected' : 'Compare'}
-                    </Button>
+            width: screens.xs ? 120 : 160,
+            render: (_: unknown, record: Device) => (
+                <Space size="small" className={screens.xs ? 'client-product-list-action-cell client-product-list-action-cell-mobile' : 'client-product-list-action-cell'}>
+                    <Tooltip title={t('client.product_list.view_details_tooltip')}>
+                        <Button
+                            type="default"
+                            size="small"
+                            icon={<EyeOutlined />}
+                            onClick={() => navigate(`/client/products/${record._id}`)}
+                            className={screens.xs ? 'client-product-list-view-button client-product-list-view-button-mobile' : 'client-product-list-view-button'}
+                        >
+                            {t('client.product_list.view_button')}
+                        </Button>
+                    </Tooltip>
                 </Space>
             )
         }
     ];
 
     return (
-        <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-                <Title level={2}>Product Catalog</Title>
-                <Space>
-                    <Input
-                        placeholder="Search products..."
-                        prefix={<SearchOutlined />}
-                        onChange={e => setSearchText(e.target.value)}
-                        style={{ width: 300 }}
-                    />
-                    <Button type="primary" onClick={() => navigate('/client/compare')} disabled={compareList.length < 2}>
-                        Compare Selected ({compareList.length})
-                    </Button>
-                    {compareList.length > 0 && (
-                        <Button danger onClick={handleClearAll}>
-                            Clear Selection
-                        </Button>
-                    )}
-                </Space>
-            </div>
+        <div className={screens.xs ? 'client-product-list-container client-product-list-container-mobile' : 'client-product-list-container'}>
+            <Card className="client-product-list-card">
+                <div className={screens.xs ? 'client-product-list-header client-product-list-header-mobile' : 'client-product-list-header'}>
+                    <Row justify="space-between" align="middle" className="client-product-list-title-row">
+                        <Col xs={24} sm={24} md={12} lg={8}>
+                            <Title level={2} className="client-product-list-title">
+                                <LaptopOutlined className="client-product-list-title-icon" />
+                                {t('client.product_list.title')}
+                            </Title>
+                            <Text type="secondary" className="client-product-list-subtitle">
+                                {t('client.product_list.subtitle')}
+                            </Text>
+                        </Col>
+                        <Col xs={24} sm={24} md={12} lg={16}>
+                            <Space size="middle" wrap className="client-product-list-actions">
+                                <Button
+                                    icon={<SearchOutlined />}
+                                    onClick={() => navigate('/client/search')}
+                                    style={{ borderRadius: '8px' }}
+                                >
+                                    {t('client.product_list.advanced_search')}
+                                </Button>
+                            </Space>
+                        </Col>
+                    </Row>
 
-            <Table
-                columns={columns}
-                dataSource={devices}
-                rowKey="_id"
-                loading={loading}
-                pagination={{ pageSize: 10 }}
-            />
+                </div>
+
+                <Spin spinning={loading} size="large">
+                    <Table
+                        columns={columns}
+                        dataSource={devices}
+                        rowKey="_id"
+                        loading={loading}
+                        scroll={{ 
+                            x: screens.xs ? 400 : 'max-content',
+                            y: screens.xs ? 400 : undefined
+                        }}
+                        pagination={{
+                            pageSize: 10,
+                            showTotal: (total) => `${total} ${t('client.product_list.items') || 'items'}`,
+                            style: { marginTop: '16px' }
+                        }}
+                        locale={{
+                            emptyText: (
+                                <Empty
+                                    description={t('client.product_list.empty_state')}
+                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                    style={{ padding: screens.xs ? '20px 0' : '40px 0' }}
+                                />
+                            )
+                        }}
+                        style={{
+                            borderRadius: '8px',
+                            overflow: 'hidden'
+                        }}
+                        size={screens.xs ? 'small' : 'middle'}
+                    />
+                </Spin>
+            </Card>
         </div>
     );
 };

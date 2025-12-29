@@ -21,13 +21,14 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
     const fetchCategories = async () => {
         setLoading(true);
         try {
-            const response = await axiosClient.get('/categories');
-            // @ts-ignore
-            const categories = response.data || [];
+            const response = await axiosClient.get('/categories', { params: { is_active: true } });
+            // @ts-ignore - backend wraps data under `.data`
+            const categories = response.data?.data || response.data || [];
+            const activeCategories = categories.filter((c: any) => c.is_active !== false);
 
             // Build Map for easy lookup
             const catMap = new Map<string, any>();
-            categories.forEach((c: any) => catMap.set(c._id, c));
+            activeCategories.forEach((c: any) => catMap.set(c._id, c));
 
             // Helper to get full path
             const getPath = (cat: any): string => {
@@ -39,7 +40,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
             };
 
             // Generate Options
-            const opts = categories.map((c: any) => ({
+            const opts = activeCategories.map((c: any) => ({
                 label: getPath(c),
                 value: c.name // We are saving the Name, not ID, based on current DeviceList implementation. 
                 // Ideally should save ID, but keeping consistency with current data.

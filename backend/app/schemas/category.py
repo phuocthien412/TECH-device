@@ -11,6 +11,7 @@ class CategoryBase(BaseModel):
     slug: str = Field(..., min_length=1)
     parent_id: Optional[PyObjectId] = None
     description: Optional[str] = None
+    image: Optional[str] = None
     is_active: bool = True
 
 class CategoryCreate(CategoryBase):
@@ -21,6 +22,7 @@ class CategoryUpdate(BaseModel):
     slug: Optional[str] = None
     parent_id: Optional[PyObjectId] = None
     description: Optional[str] = None
+    image: Optional[str] = None
     is_active: Optional[bool] = None
 
 class CategoryResponse(CategoryBase):

@@ -1,0 +1,40 @@
+.admin-prompt-manager-container {
+    padding: 24px;
+}
+
+.admin-prompt-manager-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.admin-prompt-manager-header-content {
+    /* Title and Paragraph */
+}
+
+.admin-prompt-manager-title {
+    margin: 0;
+}
+
+.admin-prompt-manager-subtitle {
+    margin: 0;
+}
+
+.admin-prompt-manager-save-button {
+    /* Button component */
+}
+
+.admin-prompt-manager-card {
+    /* Card component */
+}
+
+.admin-prompt-manager-alert {
+    margin-bottom: 16px;
+}
+
+.admin-prompt-manager-textarea {
+    font-family: monospace;
+    font-size: 14px;
+}
+

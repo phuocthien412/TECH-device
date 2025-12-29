@@ -1,0 +1,103 @@
+.client-search-container {
+    padding: 24px;
+    background-color: #f5f5f5;
+    min-height: 100vh;
+}
+
+.client-search-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.client-search-header-card {
+    margin-bottom: 24px;
+    border-radius: 8px;
+}
+
+.client-search-title {
+    margin-top: 0;
+    color: #1890ff;
+}
+
+.client-search-title-icon {
+    margin-right: 12px;
+    color: #1890ff;
+}
+
+.client-search-subtitle {
+    /* Typography.Text type="secondary" */
+}
+
+.client-search-filters-row {
+    margin-top: 24px;
+}
+
+.client-search-keyword-input {
+    border-radius: 20px;
+    width: 100%;
+}
+
+.client-search-keyword-hint {
+    font-size: 12px;
+    margin-top: 8px;
+    display: block;
+}
+
+.client-search-select {
+    width: 100%;
+}
+
+.client-search-select-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.client-search-select-avatar {
+    background-color: #f0f0f0;
+}
+
+.client-search-results-title {
+    /* Title level={4} */
+}
+
+.client-search-results-grid {
+    /* Row gutter={[16, 16]} */
+}
+
+.client-search-device-card {
+    /* Card hoverable */
+}
+
+.client-search-device-card-cover {
+    height: 200px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+}
+
+.client-search-device-card-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.client-search-device-card-icon {
+    font-size: 64px;
+    color: #d9d9d9;
+}
+
+.client-search-device-card-meta {
+    /* Card.Meta */
+}
+
+.client-search-device-card-tags {
+    width: 100%;
+}
+
+.client-search-device-card-tags-row {
+    /* div */
+}
+

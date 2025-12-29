@@ -9,6 +9,9 @@ interface FlashMessage {
     text: string;
 }
 
+const ACCOUNT_LOCK_TITLE = 'Tài khoản bị khóa';
+const ACCOUNT_LOCK_TEXT = 'Email của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.';
+
 export const notificationService = {
     // SweetAlert2 Popups
     alert: (title: string, text: string, icon: 'success' | 'error' | 'warning' | 'info' = 'info') => {
@@ -35,6 +38,16 @@ export const notificationService = {
     // Ant Design Toast
     toast: (type: 'success' | 'error' | 'warning' | 'info', content: string) => {
         message[type](content);
+    },
+
+    accountLocked: (email?: string) => {
+        const label = email ? `Tài khoản ${email} đã bị khóa.` : ACCOUNT_LOCK_TEXT;
+        return Swal.fire({
+            title: ACCOUNT_LOCK_TITLE,
+            text: label,
+            icon: 'error',
+            confirmButtonColor: '#d33'
+        });
     },
 
     // Flash Messages (LocalStorage)
