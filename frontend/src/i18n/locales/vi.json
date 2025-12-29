@@ -1,0 +1,52 @@
+{
+    "common": {
+        "login": "Đăng nhập",
+        "logout": "Đăng xuất",
+        "dashboard": "Bảng điều khiển",
+        "hrm": "Quản lý Nhân sự",
+        "cmp": "Quản lý Thiết bị",
+        "profile": "Hồ sơ cá nhân",
+        "settings": "Cài đặt",
+        "theme": "Giao diện",
+        "language": "Ngôn ngữ",
+        "light": "Sáng",
+        "dark": "Tối",
+        "vietnamese": "Tiếng Việt",
+        "english": "Tiếng Anh",
+        "success": "Thành công",
+        "error": "Lỗi",
+        "cancel": "Hủy bỏ",
+        "save": "Lưu",
+        "add": "Thêm mới",
+        "edit": "Chỉnh sửa",
+        "delete": "Xóa",
+        "confirm_delete": "Bạn có chắc chắn muốn xóa?",
+        "refresh": "Làm mới"
+    },
+    "login": {
+        "title": "Đăng nhập hệ thống",
+        "subtitle": "Cổng thông tin quản trị chuẩn quân sự",
+        "email_placeholder": "Email (admin@example.com)",
+        "password_placeholder": "Mật khẩu",
+        "submit": "Đăng nhập",
+        "default_credential": "Mặc định: admin@example.com / YourStrongPassword123!",
+        "success_msg": "Đăng nhập thành công",
+        "welcome_back": "Chào mừng bạn quay trở lại!",
+        "failed_msg": "Đăng nhập thất bại"
+    },
+    "hrm": {
+        "title": "Quản lý Nhân sự",
+        "add_employee": "Thêm nhân viên",
+        "edit_employee": "Cập nhật Nhân viên",
+        "code": "Mã NV",
+        "name": "Họ và Tên",
+        "email": "Email",
+        "department": "Phòng ban",
+        "position": "Chức vụ",
+        "phone": "Số điện thoại",
+        "status": "Trạng thái",
+        "active": "Hoạt động",
+        "inactive": "Đã khóa",
+        "actions": "Hành động"
+    }
+}

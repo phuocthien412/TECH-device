@@ -1,0 +1,76 @@
+# DEVICE JSON STANDARD (Single Source of Truth)
+
+This document defines the strict JSON structure for all devices in the Nexus Core system.
+Any AI agent generating device data MUST follow this structure exactly.
+This structure corresponds directly to the `raw_data` field in MongoDB.
+
+## JSON Structure
+
+```json
+{
+  "general_info": {
+    "Product": "Device Name (Required)",
+    "Part Number": "SKU1\nSKU2 (Optional)",
+    "Description": "Brief description",
+    "Product Type": "Access Point / Switch / Gateway",
+    "Brand": "Aruba / Cisco / Unifi (Optional, if known)",
+    "Price": "$100 - $200 (Optional)",
+    "...": "Any other general key-value pairs"
+  },
+  "specifications": [
+    {
+      "category": "Performance",
+      "attributes": [
+        {
+          "key": "Max Data Rate",
+          "value": "1.2 Gbps"
+        },
+        {
+          "key": "Radio",
+          "value": "5GHz 802.11ax"
+        }
+      ]
+    },
+    {
+      "category": "Physical Characteristics",
+      "attributes": [
+        {
+          "key": "Dimensions",
+          "value": "86mm x 50mm x 150mm"
+        },
+        {
+          "key": "Weight",
+          "value": "360g"
+        }
+      ]
+    },
+    {
+      "category": "Electrical Characteristics",
+      "attributes": [
+        {
+          "key": "Power Input",
+          "value": "DC 12V"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Rules
+1.  **`general_info`**:
+    *   Must be a flat object of key-value pairs.
+    *   "Product" key is MANDATORY.
+    *   Values should be strings.
+2.  **`specifications`**:
+    *   Must be an array of objects.
+    *   Each object must have `category` (string) and `attributes` (array).
+    *   `attributes` must contain objects with `key` and `value`.
+    *   **Do NOT** use nested objects inside `value`. Convert them to string representations or separate keys.
+3.  **`_id`**:
+    *   Do NOT include `_id` in the prompt output. The backend/frontend will generate it automatically for UI handling.
+
+## Usage
+*   **Prompting**: When asking an AI to extract data from a datasheet, provide this structure as the target format.
+*   **Database**: This JSON is stored in the `raw_data` field of the `cmp_devices` collection.
+*   **Frontend**: The Visual Editor consumes this structure directly.

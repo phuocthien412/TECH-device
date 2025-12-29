@@ -1,0 +1,64 @@
+# --- OS & IDE Files (File hệ thống và trình soạn thảo) ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- Python Backend ---
+# Virtual Environment
+backend/venv/
+venv/
+env/
+.venv/
+
+# Byte-compiled / Optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / Packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Logs
+*.log
+
+# --- Node.js Frontend ---
+# Dependencies
+frontend/node_modules/
+node_modules/
+.npm
+
+# Production Build
+frontend/dist/
+frontend/build/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Testing & Cache
+coverage/
+.nyc_output/
+.eslintcache
+
+# --- EXCEPTIONS (THEO YÊU CẦU CỦA BẠN) ---
+# Mặc định Git sẽ theo dõi .env nếu không liệt kê ở đây.
+# Chúng ta KHÔNG ignore .env để bạn có thể commit nó lên.

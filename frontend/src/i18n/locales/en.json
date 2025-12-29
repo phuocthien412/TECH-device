@@ -1,0 +1,52 @@
+{
+    "common": {
+        "login": "Login",
+        "logout": "Logout",
+        "dashboard": "Dashboard",
+        "hrm": "HR Management",
+        "cmp": "Device Management",
+        "profile": "Profile",
+        "settings": "Settings",
+        "theme": "Theme",
+        "language": "Language",
+        "light": "Light",
+        "dark": "Dark",
+        "vietnamese": "Vietnamese",
+        "english": "English",
+        "success": "Success",
+        "error": "Error",
+        "cancel": "Cancel",
+        "save": "Save",
+        "add": "Add New",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirm_delete": "Are you sure you want to delete?",
+        "refresh": "Refresh"
+    },
+    "login": {
+        "title": "System Login",
+        "subtitle": "Military Standard Admin Portal",
+        "email_placeholder": "Email (admin@example.com)",
+        "password_placeholder": "Password",
+        "submit": "Login",
+        "default_credential": "Default: admin@example.com / YourStrongPassword123!",
+        "success_msg": "Login Successful",
+        "welcome_back": "Welcome back!",
+        "failed_msg": "Login Failed"
+    },
+    "hrm": {
+        "title": "Employee Management",
+        "add_employee": "Add Employee",
+        "edit_employee": "Update Employee",
+        "code": "Employee Code",
+        "name": "Full Name",
+        "email": "Email",
+        "department": "Department",
+        "position": "Position",
+        "phone": "Phone Number",
+        "status": "Status",
+        "active": "Active",
+        "inactive": "Inactive",
+        "actions": "Actions"
+    }
+}
