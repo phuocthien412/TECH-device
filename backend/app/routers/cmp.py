@@ -5,7 +5,7 @@ from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Q
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import get_admin_user
+from app.core.auth import require_permissions
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.services.notification_service import create_crud_notification, create_notification
@@ -20,7 +20,7 @@ router = APIRouter()
 @router.post("/import/save", response_model=APIResponse[Any])
 async def save_import(
     payload: Any = Body(...),
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can import devices
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
     
@@ -128,7 +128,7 @@ async def upload_device_csv(
 async def preview_import(
     file: Optional[UploadFile] = File(None),
     content: Optional[str] = Form(None),
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can preview imports
+    current_user = Depends(require_permissions(["devices.manage"]))  # Only admin/manager/staff can preview imports
 ) -> Any:
     if not file and not content:
         raise HTTPException(status_code=400, detail="Either file or text content is required")
@@ -373,7 +373,7 @@ async def get_device_detail(
 async def update_device(
     device_id: str,
     payload: DeviceUpdate,
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can update devices
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
     
@@ -440,7 +440,7 @@ async def update_device(
 @router.delete("/devices/{device_id}", response_model=APIResponse[dict])
 async def delete_device(
     device_id: str,
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can delete devices
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
     

@@ -2,18 +2,22 @@
 # Version: 1.2 - User management with Notifications
 
 from typing import List, Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Body
 from datetime import datetime
 from bson import ObjectId
 
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import get_manager_or_admin_user
+from app.core.auth import require_permissions
 from app.schemas.user import UserResponse, UserUpdate
 from app.core.security import get_password_hash, verify_password
 from app.services.notification_service import create_crud_notification
 from app.models.notification import NotificationAction, NotificationModule
+from pydantic import BaseModel
+
+class UserRoleUpdate(BaseModel):
+    role: str
 
 router = APIRouter()
 
@@ -37,7 +41,8 @@ async def read_user_me(
 async def read_users(
     skip: int = 0,
     limit: int = 100,
-    current_user: Any = Depends(get_manager_or_admin_user)  # Only admin/manager can list users
+    current_user: Any = Depends(require_permissions(["users.manage"]))  # Only admin/manager can list users
+    # permission: users.manage
 ) -> Any:
     db = get_database()
     cursor = db["users"].find({"role": {"$ne": "admin"}}).skip(skip).limit(limit)
@@ -141,7 +146,7 @@ async def update_user_me(
 async def update_user_status(
     user_id: str,
     is_active: bool,
-    current_user: Any = Depends(get_manager_or_admin_user)
+    current_user: Any = Depends(require_permissions(["users.manage"]))
 ) -> Any:
     """Toggle user active/inactive status (manager or admin only)."""
     db = get_database()
@@ -202,3 +207,37 @@ async def update_user_status(
 
     return success(data=updated_user, message="Account status updated successfully")
 
+@router.put("/{user_id}/role", response_model=APIResponse[dict])
+async def update_user_role(
+    user_id: str,
+    payload: UserRoleUpdate = Body(..., description="Payload chứa field 'role'"),
+    current_user: Any = Depends(require_permissions(["users.manage"]))
+) -> Any:
+    """Cập nhật role động cho user."""
+    db = get_database()
+    try:
+        role_value = payload.role  # type: ignore[attr-defined]
+    except Exception:
+        raise HTTPException(status_code=400, detail="Thiếu field role")
+    try:
+        obj_id = ObjectId(user_id)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid user id format"
+        )
+    existing_user = await db["users"].find_one({"_id": obj_id})
+    if not existing_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if existing_user.get("role") == "admin":
+        raise HTTPException(status_code=403, detail="Không chỉnh sửa role của admin")
+
+    await db["users"].update_one(
+        {"_id": obj_id},
+        {"$set": {"role": role_value, "updated_at": datetime.now()}}
+    )
+    updated = await db["users"].find_one({"_id": obj_id})
+    if updated and "_id" in updated:
+        updated["_id"] = str(updated["_id"])
+        updated["id"] = updated["_id"]
+    return success(data=updated, message="Cập nhật role thành công")

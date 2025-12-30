@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime
 from app.core.response import success, APIResponse
 from app.core.database import get_database
-from app.core.auth import get_manager_or_admin_user
+from app.core.auth import require_permissions
 from app.core.security import get_password_hash
 from app.models.employee import EmployeeInDB
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate, EmployeeResponse
@@ -27,7 +27,7 @@ def _get_role(user: Any) -> str:
 @router.post("", response_model=APIResponse[dict])
 async def create_employee(
     payload: EmployeeCreate,
-    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can create employees
+    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can create employees
 ) -> Any:
     db = get_database()
 
@@ -96,7 +96,7 @@ async def create_employee(
 async def get_employees(
     skip: int = 0,
     limit: int = 100,
-    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can view employees
+    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employees
 ) -> Any:
     db = get_database()
     cursor = db["employees"].find({}).skip(skip).limit(limit)
@@ -107,7 +107,7 @@ async def get_employees(
 @router.get("/{employee_code}", response_model=APIResponse[EmployeeResponse])
 async def get_employee_by_code(
     employee_code: str,
-    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can view employee details
+    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employee details
 ) -> Any:
     db = get_database()
     employee = await db["employees"].find_one({
@@ -124,7 +124,7 @@ async def get_employee_by_code(
 async def update_employee(
     employee_code: str,
     payload: EmployeeUpdate,
-    current_user = Depends(get_manager_or_admin_user)  # Only manager/admin can update employees
+    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can update employees
 ) -> Any:
     db = get_database()
 
@@ -135,6 +135,12 @@ async def update_employee(
     update_data = payload.model_dump(exclude_unset=True)
     current_role = _get_role(current_user)
 
+    # Không đổi mật khẩu nếu payload không chứa password hoặc password rỗng
+    if "password" in update_data:
+        plain_password = update_data.pop("password")
+        if plain_password:
+            update_data["hashed_password"] = get_password_hash(plain_password)
+
     # Prevent managers from changing admin roles and from assigning higher roles
     if update_data.get("role"):
         if employee.get("role") == UserRole.ADMIN.value and current_role == UserRole.MANAGER.value:
@@ -143,11 +149,6 @@ async def update_employee(
             raise HTTPException(status_code=403, detail="Không được gán quyền admin")
         if current_role == UserRole.MANAGER.value and update_data["role"] != UserRole.STAFF.value:
             raise HTTPException(status_code=403, detail="Manager chỉ được gán quyền staff")
-
-    if "password" in update_data:
-        plain_password = update_data.pop("password")
-        if plain_password:
-            update_data["hashed_password"] = get_password_hash(plain_password)
 
     if update_data:
         await db["employees"].update_one(

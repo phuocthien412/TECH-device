@@ -1,8 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Body
 from app.core.response import success, APIResponse
 from app.core.database import get_database
-from app.dependencies import get_current_user
-from app.core.auth import get_admin_user, get_manager_or_admin_user
+from app.core.auth import require_permissions
 from typing import Any, Dict
 from datetime import datetime
 
@@ -11,7 +10,7 @@ router = APIRouter()
 @router.get("/configs/{key}", response_model=APIResponse[dict])
 async def get_system_config(
     key: str,
-    current_user = Depends(get_manager_or_admin_user)  # Only admin/manager can access configs
+    current_user = Depends(require_permissions(["configs.manage"]))
 ) -> Any:
     db = get_database()
     config = await db["system_configs"].find_one({"key": key})
@@ -27,7 +26,7 @@ async def get_system_config(
 async def update_system_config(
     key: str,
     payload: Dict[str, Any] = Body(...),
-    current_user = Depends(get_manager_or_admin_user)  # Only admin/manager can update configs
+    current_user = Depends(require_permissions(["configs.manage"]))
 ) -> Any:
     db = get_database()
     value = payload.get("value")
@@ -45,7 +44,7 @@ async def update_system_config(
 
 @router.get("/stats", response_model=APIResponse[dict])
 async def get_system_stats(
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can view system stats
+    current_user = Depends(require_permissions(["configs.manage"]))
 ) -> Any:
     """Get System Stats (CPU, RAM, Users, Devices)"""
     db = get_database()

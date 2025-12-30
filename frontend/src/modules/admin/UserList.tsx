@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Table, Tag, Switch, Card, Space, Button, Avatar, Tooltip, Typography, Modal, Grid } from 'antd';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Table, Tag, Switch, Card, Space, Button, Avatar, Tooltip, Typography, Modal, Grid, Select } from 'antd';
 import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import axiosClient from '../../api/axiosClient';
@@ -15,17 +15,12 @@ interface ApiResponse<T> {
     success?: boolean;
 }
 
-const roleColors: Record<string, string> = {
-    admin: 'red',
-    manager: 'blue',
-    staff: 'purple',
-    client: 'green',
-};
-
 const UserList: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
     const [updatingId, setUpdatingId] = useState<string | null>(null);
+    const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
+    const [roles, setRoles] = useState<{ key: string; name: string }[]>([]);
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const { user: currentUser } = useAppStore();
@@ -43,8 +38,13 @@ const UserList: React.FC = () => {
     const fetchUsers = async () => {
         setLoading(true);
         try {
-            const response = await axiosClient.get<ApiResponse<User[]>>('/users');
-            const data = response as unknown as ApiResponse<User[]>;
+            const [userRes, roleRes] = await Promise.all([
+                axiosClient.get<ApiResponse<User[]>>('/users'),
+                axiosClient.get('/roles').catch(() => ({ data: [] })),
+            ]);
+            const data = userRes as unknown as ApiResponse<User[]>;
+            const roleData = (roleRes as any).data as { key: string; name: string }[];
+            setRoles(roleData || []);
 
             const currentId = currentUser?.id || currentUser?._id;
             const currentEmail = currentUser?.email;
@@ -115,6 +115,40 @@ const UserList: React.FC = () => {
         }
     };
 
+    const availableRoles = useMemo(() => {
+        const base = roles.length
+            ? roles
+            : [
+                { key: 'manager', name: 'Manager' },
+                { key: 'staff', name: 'Staff' },
+                { key: 'client', name: 'Client' },
+            ];
+        if (currentUser?.role === 'manager') {
+            return base.filter((r) => r.key === 'staff');
+        }
+        return base.filter((r) => r.key !== 'admin'); // không chỉnh admin
+    }, [currentUser?.role, roles]);
+
+    const handleRoleChange = async (record: User, newRole: string) => {
+        if (record.role === newRole) return;
+        const id = record.id || record._id;
+        if (!id) {
+            notify('error', t('common.error'), 'Thiếu user id');
+            return;
+        }
+        setRoleUpdatingId(id);
+        try {
+            await axiosClient.put(`/users/${id}/role`, { role: newRole });
+            notify('success', t('common.success'), 'Cập nhật role thành công');
+            fetchUsers();
+        } catch (error: unknown) {
+            console.error('Failed to update role', error);
+            notify('error', t('common.error'), 'Cập nhật role thất bại (kiểm tra quyền roles.manage)');
+        } finally {
+            setRoleUpdatingId(null);
+        }
+    };
+
     const columns: ColumnsType<User> = [
         {
             title: t('admin.user_list.name'),
@@ -135,14 +169,19 @@ const UserList: React.FC = () => {
             ),
         },
         {
-            title: t('admin.user_list.role'),
+            title: 'Role',
             dataIndex: 'role',
             key: 'role',
-            width: 120,
-            render: (role: string) => (
-                <Tag color={roleColors[role] || 'default'} className="admin-user-list-role-tag">
-                    {role || t('common.na')}
-                </Tag>
+            width: 200,
+            render: (role: string, record) => (
+                <Select
+                    value={role}
+                    style={{ width: '100%' }}
+                    options={availableRoles.map((r) => ({ label: r.name || r.key, value: r.key }))}
+                    disabled={roleUpdatingId === (record.id || record._id) || role === 'admin'}
+                    loading={roleUpdatingId === (record.id || record._id)}
+                    onChange={(value) => handleRoleChange(record, value)}
+                />
             ),
         },
         {

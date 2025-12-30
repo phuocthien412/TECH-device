@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Layout, Menu, theme, Button, Space, Breadcrumb, Input, Dropdown, Grid, Drawer, Typography } from 'antd';
 
 const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined } from '@ant-design/icons';
+import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined } from '@ant-design/icons';
 import { SearchContext } from '../context/SearchContext';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../store/useAppStore';
@@ -26,9 +26,33 @@ const ClientLayout: React.FC = () => {
     const [searchText, setSearchText] = useState('');
     const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
     const [userRole] = useState(getUserRole());
+    const [adminAllowed, setAdminAllowed] = useState<boolean>(hasAdminAccess(userRole));
     const { t, i18n } = useTranslation();
     const { language, setLanguage } = useAppStore();
     const screens = Grid.useBreakpoint();
+
+    useEffect(() => {
+        const fetchPermissions = async () => {
+            if (!userRole || hasAdminAccess(userRole)) {
+                setAdminAllowed(hasAdminAccess(userRole));
+                return;
+            }
+            try {
+                const res = await axiosClient.get('/roles');
+                const list = (res as any).data as { key: string; permissions?: string[] }[];
+                const roleDoc = list?.find((r) => r.key === userRole);
+                if (roleDoc && Array.isArray(roleDoc.permissions) && roleDoc.permissions.length > 0) {
+                    setAdminAllowed(true);
+                } else {
+                    setAdminAllowed(false);
+                }
+            } catch (error) {
+                console.error('Failed to fetch role permissions', error);
+                setAdminAllowed(false);
+            }
+        };
+        fetchPermissions();
+    }, [userRole]);
 
     const handleLogout = async () => {
         try {
@@ -99,7 +123,8 @@ const ClientLayout: React.FC = () => {
             key: '/client/search',
             label: t('client.layout.menu_search'),
             icon: <SearchOutlined />,
-        }
+        },
+        // Profile link giữ ở header, không cần trong menu bên trái
     ];
 
     return (
@@ -174,9 +199,18 @@ const ClientLayout: React.FC = () => {
                         <Dropdown menu={languageMenu} placement="bottomRight" trigger={['click']}>
                             <Button icon={<GlobalOutlined />} size={screens.xs ? 'small' : 'middle'} />
                         </Dropdown>
+
+                        {/* Profile Button */}
+                        <Button
+                            icon={<UserOutlined />}
+                            size={screens.xs ? 'small' : 'middle'}
+                            onClick={() => navigate('/client/profile')}
+                        >
+                            {screens.md && t('client.layout.menu_profile')}
+                        </Button>
                         
-                        {/* Admin Portal Button - Hide for client role */}
-                        {screens.sm && hasAdminAccess(userRole) && (
+                        {/* Admin Portal Button - chỉ hiện khi role có quyền */}
+                        {screens.sm && adminAllowed && (
                             <Button 
                                 type="primary" 
                                 ghost 
@@ -286,7 +320,7 @@ const ClientLayout: React.FC = () => {
                         items={[
                             ...menuItems,
                             // Show admin portal menu item only for users with admin access
-                            ...(hasAdminAccess(userRole) ? [{
+                            ...(adminAllowed ? [{
                                 key: '/admin/dashboard',
                                 label: t('client.layout.admin_portal'),
                                 icon: <RocketOutlined />

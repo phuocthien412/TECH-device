@@ -7,7 +7,7 @@ from bson import ObjectId
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import get_admin_user
+from app.core.auth import require_permissions
 from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
 from app.services.notification_service import create_crud_notification
 from app.models.notification import NotificationAction, NotificationModule
@@ -17,7 +17,7 @@ router = APIRouter()
 @router.post("", response_model=APIResponse[dict])
 async def create_category(
     payload: CategoryCreate,
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can create
+    current_user = Depends(require_permissions(["categories.manage"]))
 ) -> Any:
     db = get_database()
     
@@ -72,7 +72,7 @@ async def get_categories(
 async def update_category(
     category_id: str,
     payload: CategoryUpdate,
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can update
+    current_user = Depends(require_permissions(["categories.manage"]))
 ) -> Any:
     db = get_database()
     
@@ -114,7 +114,7 @@ async def update_category(
 @router.delete("/{category_id}", response_model=APIResponse[dict])
 async def delete_category(
     category_id: str,
-    current_user = Depends(get_admin_user)  # Only admin/manager/staff can delete
+    current_user = Depends(require_permissions(["categories.manage"]))
 ) -> Any:
     db = get_database()
     

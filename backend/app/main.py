@@ -13,7 +13,7 @@ import os
 from app.core.database import db_manager
 from app.core.config import settings
 from app.core.response import success, fail
-from app.routers import auth, users, cmp, brands, admin, uploads, categories, employees, notifications
+from app.routers import auth, users, cmp, brands, admin, uploads, categories, employees, notifications, roles
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -38,11 +38,9 @@ app = FastAPI(
 # CORS
 # Phân biệt môi trường: development sử dụng origins cụ thể, production sử dụng wildcard
 if settings.DEBUG_MODE:
-    # Development: Sử dụng origins cụ thể để tương thích với withCredentials=true
-    cors_origins = settings.BACKEND_CORS_ORIGINS
-else:
-    # Production: Sử dụng wildcard (cần tắt withCredentials hoặc cấu hình origins cụ thể)
     cors_origins = ["*"]
+else:
+    cors_origins = settings.BACKEND_CORS_ORIGINS or ["*"]
 
 app.add_middleware(
     CORSMiddleware,
@@ -99,6 +97,7 @@ app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])
 app.include_router(uploads.router, prefix="/api/v1/uploads", tags=["Uploads"])
 app.include_router(employees.router, prefix="/api/v1/employees", tags=["Employees"])
 app.include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"])
+app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
 
 @app.get("/", tags=["System"])
 async def root():

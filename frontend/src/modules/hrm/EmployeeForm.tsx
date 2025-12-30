@@ -1,6 +1,6 @@
 // src/modules/hrm/EmployeeForm.tsx
 // Version: 1.2 - Employee Management Form with Status, Password Confirm & Role
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Form, Input, Row, Col, Switch, Select, Upload, Avatar, Button, Typography, message } from 'antd';
 import type { UploadProps } from 'antd';
 import { UploadOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons';
@@ -36,6 +36,8 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const { user: currentUser } = useAppStore();
     const currentRole = currentUser?.role;
+    const [roles, setRoles] = useState<{ key: string; name: string }[]>([]);
+    const [rolesLoading, setRolesLoading] = useState(false);
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
@@ -44,6 +46,27 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     };
 
     useEffect(() => {
+        const fetchRoles = async () => {
+            setRolesLoading(true);
+            try {
+                const res = await axiosClient.get('/roles');
+                const list = (res as any).data as { key: string; name: string }[];
+                setRoles(list || []);
+            } catch (error) {
+                console.error('Failed to fetch roles', error);
+                // fallback default
+                setRoles([
+                    { key: 'manager', name: t('hrm.role_manager') || 'Manager' },
+                    { key: 'staff', name: t('hrm.role_staff') || 'Staff' },
+                ]);
+            } finally {
+                setRolesLoading(false);
+            }
+        };
+
+        if (visible) {
+            fetchRoles();
+        }
         if (visible) {
             if (initialValues) {
                 form.setFieldsValue({ role: initialValues.role || 'staff', ...initialValues });
@@ -54,7 +77,21 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                 setAvatar(undefined);
             }
         }
-    }, [visible, initialValues, form]);
+    }, [visible, initialValues, form, t]);
+
+    const availableRoles = useMemo(() => {
+        const list = roles.length
+            ? roles
+            : [
+                { key: 'manager', name: t('hrm.role_manager') || 'Manager' },
+                { key: 'staff', name: t('hrm.role_staff') || 'Staff' },
+            ];
+
+        if (currentRole === 'manager') {
+            return list.filter((r) => r.key === 'staff');
+        }
+        return list.filter((r) => r.key !== 'admin'); // không cho tạo admin
+    }, [roles, currentRole, t]);
 
     const handleOk = () => {
         form
@@ -232,12 +269,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                         </Form.Item>
                     </Col>
                     <Col span={12}>
-                        <Form.Item
-                            name="position"
-                            label={t('hrm.position')}
-                        >
-                            <Input placeholder={t('hrm.position_placeholder')} />
-                        </Form.Item>
+                        {/* Position field removed per request */}
                     </Col>
                 </Row>
 
@@ -251,17 +283,15 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                         >
                             <Select
                                 disabled={currentRole === 'manager' && initialValues?.role === 'admin'}
+                                loading={rolesLoading}
                                 options={[
                                     ...(initialValues?.role === 'admin'
                                         ? [{ label: t('hrm.role_admin'), value: 'admin', disabled: true }]
                                         : []),
-                                    ...(currentRole === 'manager' && initialValues?.role === 'manager'
-                                        ? [{ label: t('hrm.role_manager'), value: 'manager', disabled: true }]
-                                        : []),
-                                    ...(currentRole === 'manager'
-                                        ? []
-                                        : [{ label: t('hrm.role_manager'), value: 'manager' }]),
-                                    { label: t('hrm.role_staff'), value: 'staff' },
+                                    ...availableRoles.map((r) => ({
+                                        label: r.name || r.key,
+                                        value: r.key,
+                                    })),
                                 ]}
                             />
                         </Form.Item>

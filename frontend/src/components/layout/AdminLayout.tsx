@@ -90,6 +90,7 @@ const AdminLayout: React.FC = () => {
             icon: <SettingOutlined />,
             label: t('common.settings'),
             children: [
+                { key: '/admin/settings/roles', label: 'Phân quyền role' },
                 { key: '/admin/settings/prompts', label: t('common.ai_prompts') },
             ]
         },
@@ -464,6 +465,8 @@ const AdminLayout: React.FC = () => {
                                         }
                                     } else if (parent === 'settings' && item === 'prompts') {
                                         breadcrumbKey = 'admin.layout.breadcrumb.prompts';
+                                    } else if (parent === 'settings' && item === 'roles') {
+                                        breadcrumbKey = 'admin.layout.breadcrumb.roles';
                                     }
                                 }
                                 

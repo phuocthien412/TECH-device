@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Form, Input, Button, Card, Typography, message, Spin, Upload, Avatar, Row, Col } from 'antd';
+import { Form, Input, Button, Card, Typography, message, Spin, Upload, Avatar, Row, Col, Tag, Space } from 'antd';
 import type { UploadProps } from 'antd';
 import { UserOutlined, LockOutlined, SaveOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
@@ -31,6 +31,7 @@ interface UserData {
     full_name?: string;
     email?: string;
     avatar?: string;
+    role?: string;
 }
 
 const AdminProfile: React.FC = () => {
@@ -55,7 +56,7 @@ const AdminProfile: React.FC = () => {
         const fetchProfile = async () => {
             try {
                 setLoading(true);
-                const response = await axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me');
+            const response = await axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me');
                 // axiosClient interceptor returns response.data from axios, which is the APIResponse object
                 // So response is already APIResponse<UserData>, and response.data is UserData
                 const userData = response.data;
@@ -185,7 +186,8 @@ const AdminProfile: React.FC = () => {
                 login({ 
                     ...user, 
                     full_name: updatedUser.full_name ?? user.full_name ?? '', 
-                    avatar: newAvatar
+                    avatar: newAvatar,
+                    role: updatedUser.role ?? user.role
                 });
                 setAvatarPreview(undefined); // Clear preview after successful save
             } else if (!updatedUser) {
@@ -220,7 +222,16 @@ const AdminProfile: React.FC = () => {
 
     return (
         <div className="admin-profile-container">
-            <Title level={2} className="admin-profile-title">{t('admin.profile.title')}</Title>
+            <Space align="center" size="middle" style={{ marginBottom: 8 }}>
+                <Title level={2} className="admin-profile-title" style={{ margin: 0 }}>
+                    {t('admin.profile.title')}
+                </Title>
+                {user?.role && (
+                    <Tag color="blue" style={{ fontSize: 12, padding: '2px 8px' }}>
+                        {user.role}
+                    </Tag>
+                )}
+            </Space>
             <Card>
                 <Form
                     form={form}

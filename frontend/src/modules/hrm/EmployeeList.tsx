@@ -194,13 +194,7 @@ const EmployeeList: React.FC = () => {
             width: 150,
             responsive: ['xl'],
         },
-        {
-            title: t('hrm.position'),
-            dataIndex: 'position',
-            key: 'position',
-            width: 150,
-            responsive: ['xl'],
-        },
+        // Position column removed per request
         {
             title: t('hrm.status'),
             dataIndex: 'is_active',

@@ -187,9 +187,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
                             >
                                 {employee.department || <span className="hrm-employee-detail-not-updated">{t('hrm.not_updated')}</span>}
                             </Descriptions.Item>
-                            <Descriptions.Item label={t('hrm.position')}>
-                                {employee.position || <span className="hrm-employee-detail-not-updated">{t('hrm.not_updated')}</span>}
-                            </Descriptions.Item>
+                        {/* Position removed */}
                             <Descriptions.Item label={t('hrm.role')}>
                                 <Tag color={getRoleColor(employee.role)}>
                                     {getRoleText(employee.role)}

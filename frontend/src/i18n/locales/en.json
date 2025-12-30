@@ -1,4 +1,4 @@
-{
+﻿{
     "common": {
         "login": "Login",
         "logout": "Logout",
@@ -496,7 +496,8 @@
         "layout": {
             "menu_dashboard": "Dashboard",
             "menu_products": "Products",
-            "menu_search": "Search",
+            "menu_search": "Search",      
+            "menu_profile": "Profile",
             "menu_compare": "Compare",
             "search_placeholder": "Search products... (Press Enter)",
             "search_hint": "Multi-field",
@@ -666,3 +667,4 @@
         }
     }
 }
+

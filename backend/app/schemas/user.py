@@ -3,7 +3,7 @@
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from typing import Optional
-from app.models.user import UserRole
+
 from app.core.utils import PyObjectId
 
 class UserLogin(BaseModel):
@@ -15,7 +15,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6, description="M Â§-t kh Â§cu t Â¯`i thi Â¯Å¸u 6 kAÂ« t Â¯Ã±")
     full_name: str
-    role: UserRole = UserRole.CLIENT 
+    role: str = "client" 
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
@@ -27,8 +27,9 @@ class UserResponse(BaseModel):
     id: PyObjectId = Field(alias="_id")  # Map _id from Mongo to id in JSON
     email: EmailStr
     full_name: Optional[str] = None
-    role: UserRole
+    role: str
     is_active: bool
     avatar: Optional[str] = None
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+

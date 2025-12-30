@@ -13,6 +13,7 @@ const UserList = lazy(() => import('./modules/admin/UserList'));
 const HelpGuide = lazy(() => import('./modules/admin/HelpGuide'));
 const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
 const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
+const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
 const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
 const DeviceDetail = lazy(() => import('./modules/cmp/DeviceDetail'));
@@ -28,6 +29,7 @@ import ClientProductList from './modules/client/ClientProductList';
 import ClientDeviceDetail from './modules/client/ClientDeviceDetail';
 import ClientDashboard from './modules/client/ClientDashboard';
 import ClientSearchPage from './modules/client/ClientSearchPage';
+import ClientProfile from './modules/client/ClientProfile';
 
 import { premiumTheme } from './theme/themeConfig';
 import NotFound from './components/common/NotFound';
@@ -71,6 +73,7 @@ const App: React.FC = () => {
               <Route path="search" element={<ClientSearchPage />} />
               <Route path="products" element={<ClientProductList />} />
               <Route path="products/:id" element={<ClientDeviceDetail />} />
+              <Route path="profile" element={<ClientProfile />} />
             </Route>
           </Route>
 
@@ -96,6 +99,7 @@ const App: React.FC = () => {
 
                 {/* Admin Configs */}
                 <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
+                <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
               </Route>
             </Route>
           </Route>
