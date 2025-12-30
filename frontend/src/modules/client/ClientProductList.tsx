@@ -109,23 +109,23 @@ const ClientProductList: React.FC = () => {
                 } else if (record.image) {
                     images.push(getImageUrl(record.image));
                 }
-                const primaryImage = images.length > 0 ? images[0] : null;
+                const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
 
                 return (
                     <div className={screens.xs ? 'client-product-list-product-cell client-product-list-product-cell-mobile' : 'client-product-list-product-cell'}>
                         <div className={screens.xs ? 'client-product-list-product-image-wrapper client-product-list-product-image-wrapper-mobile' : 'client-product-list-product-image-wrapper'}>
-                            {primaryImage ? (
-                                <img
-                                    src={primaryImage}
-                                    alt={record.name}
-                                    className="client-product-list-product-image"
-                                    onError={(e) => {
-                                        const target = e.target as HTMLImageElement;
-                                        target.style.display = 'none';
-                                        target.nextElementSibling?.setAttribute('style', 'display: flex; font-size: 24px; color: #1890ff;');
-                                    }}
-                                />
-                            ) : null}
+                            <img
+                                src={primaryImage}
+                                alt={record.name}
+                                className="client-product-list-product-image"
+                                style={{ objectFit: 'contain' }}
+                                onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                        target.src = '/images/customer-logo.png';
+                                    }
+                                }}
+                            />
                         </div>
                         <div className={screens.xs ? 'client-product-list-product-content client-product-list-product-content-mobile' : 'client-product-list-product-content'}>
                             <div className={screens.xs ? 'client-product-list-product-name client-product-list-product-name-mobile' : 'client-product-list-product-name'}>
@@ -205,7 +205,7 @@ const ClientProductList: React.FC = () => {
                         dataSource={devices}
                         rowKey="_id"
                         loading={loading}
-                        scroll={{ 
+                        scroll={{
                             x: screens.xs ? 400 : 'max-content',
                             y: screens.xs ? 400 : undefined
                         }}

@@ -75,18 +75,31 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.client-search-device-cover-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.8) 0%, transparent 70%);
+    opacity: 0.5;
 }
 
 .client-search-device-card-image {
-    max-width: 100%;
-    max-height: 100%;
+    max-width: 90%;
+    max-height: 90%;
     object-fit: contain;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    z-index: 1;
+    margin: auto;
+    display: block;
 }
 
-.client-search-device-card-icon {
-    font-size: 64px;
-    color: #d9d9d9;
+.client-search-device-card:hover .client-search-device-card-image {
+    transform: scale(1.08) translateY(-4px);
 }
 
 .client-search-device-card-meta {
@@ -100,4 +113,3 @@
 .client-search-device-card-tags-row {
     /* div */
 }
-

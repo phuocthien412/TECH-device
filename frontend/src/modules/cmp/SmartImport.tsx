@@ -6,10 +6,10 @@ import { UploadOutlined, FileTextOutlined, SaveOutlined, CheckCircleOutlined, Co
 import axiosClient from '../../api/axiosClient';
 import CategorySelect from './components/CategorySelect';
 import { useTranslation } from 'react-i18next';
-import { parseExcelToDevicesV2 } from '../../utils/excelParser';
-import { downloadExcelSample } from '../../utils/excelSampleGenerator';
+import { parseContractTrackingExcel } from '../../utils/excelParser';
 import { getJSONSampleString, getMinimalJSONString } from '../../utils/jsonSampleData';
 import type { UploadFile } from 'antd/es/upload';
+import * as XLSX from 'xlsx';
 
 interface Brand {
     _id: string;
@@ -47,7 +47,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     const [form] = Form.useForm();
     const [textData, setTextData] = useState('');
     const [jsonContent, setJsonContent] = useState('');
-    const [importMode, setImportMode] = useState<'json' | 'excel'>('json');
+    const [importMode, setImportMode] = useState<'json' | 'excel'>('excel');
     const [excelFileList, setExcelFileList] = useState<UploadFile[]>([]);
     const [excelFile, setExcelFile] = useState<File | null>(null);
 
@@ -62,7 +62,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
             setJsonContent('');
             form.resetFields();
             setTextData('');
-            setImportMode('json');
+            setImportMode('excel');
             setExcelFileList([]);
             setExcelFile(null);
         }
@@ -108,9 +108,29 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
         }
     };
 
-    // Generate and download sample Excel file based on JSON standard
+    // Generate and download sample Excel file for contract tracking
     const handleDownloadSampleExcel = () => {
-        downloadExcelSample();
+        try {
+            const customerSheet = XLSX.utils.aoa_to_sheet([
+                ['Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone', 'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)', 'DISTRIBUTOR', 'Email (Distributor)'],
+                ['CT-0001', 'Sample Deal', 'Sample End User', 'Nguyen Van A', 'a@example.com', '0909123456', 'Sample SI', 'Tran Thi B', 'b@si.com', '0912345678', 'Distributor X', 'distributor@example.com']
+            ]);
+
+            const deviceSheet = XLSX.utils.aoa_to_sheet([
+                ['Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER', 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA', 'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'],
+                ['CT-0001', 'Sample Deal', 'Sample SI', 'Aruba 7220 (RW) Controller', 'SN123456', '1', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday', '01/01/2025', '01/01/2026', 'Demo note'],
+                ['', '', '', 'ArubaUXI-Series.11ax_EthernetSensor', 'SN654321', '2', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday', '01/01/2025', '01/01/2026', '']
+            ]);
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, customerSheet, 'Customer_Requests');
+            XLSX.utils.book_append_sheet(workbook, deviceSheet, 'Devices');
+            XLSX.writeFile(workbook, 'aitc-tracking-contract-sample.xlsx');
+            message.success('Đã tạo file mẫu (.xlsx)');
+        } catch (error) {
+            console.error('Unable to download sample Excel', error);
+            message.error('Không thể tải file mẫu');
+        }
     };
 
 
@@ -118,63 +138,25 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     const handleExcelUpload = async (file: File) => {
         try {
             setLoading(true);
-            console.log('Parsing Excel file:', file.name);
-            const devices = await parseExcelToDevicesV2(file);
-            console.log('Parsed devices:', devices);
-            
+            const devices = await parseContractTrackingExcel(file);
+
             if (devices.length === 0) {
-                message.error('Không tìm thấy dữ liệu thiết bị trong file Excel');
-                setLoading(false);
+                message.warning('Không tìm thấy dữ liệu thiết bị trong file Excel');
                 return;
             }
 
-            // Convert to format expected by backend
-            const convertedDevices = devices.map(device => {
-                // Extract name from general_info.Product
-                const productName = device.general_info?.Product || 'Unknown Device';
-                const name = productName.split('\n')[0].trim();
-
-                // Build specs from general_info and specifications
-                const specs: Record<string, unknown> = {};
-                
-                // Add general_info fields to specs (except Product)
-                if (device.general_info) {
-                    Object.entries(device.general_info).forEach(([key, value]) => {
-                        if (key !== 'Product') {
-                            specs[key] = value;
-                        }
-                    });
-                }
-
-                // Add specifications to specs
-                if (device.specifications) {
-                    device.specifications.forEach(spec => {
-                        spec.attributes.forEach(attr => {
-                            specs[attr.key] = attr.value;
-                        });
-                    });
-                }
-
-                return {
-                    name,
-                    specs,
-                    raw_data: device
-                };
-            });
-
-            // Convert to JSON string for preview
-            const jsonString = convertedDevices.length === 1 
-                ? JSON.stringify(convertedDevices[0], null, 2)
-                : JSON.stringify(convertedDevices, null, 2);
+            const jsonString = devices.length === 1
+                ? JSON.stringify(devices[0], null, 2)
+                : JSON.stringify(devices, null, 2);
 
             setJsonContent(jsonString);
             setCurrentStep(1);
-            message.success(`Đã import ${devices.length} thiết bị từ file Excel`);
+            message.success(`Đã đọc ${devices.length} thiết bị từ file Excel`);
         } catch (error) {
             console.error('Error parsing Excel:', error);
             const errorMessage = error instanceof Error ? error.message : 'Lỗi khi đọc file Excel';
-            message.error(`Lỗi: ${errorMessage}`);
-            throw error; // Re-throw to be caught by handlePreview
+            message.error(errorMessage);
+            throw error;
         } finally {
             setLoading(false);
         }
@@ -239,7 +221,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     // Step 2: Save Data
     const handleSave = async () => {
         try {
-            const values = await form.validateFields(['brand_id', 'category_id']) as FormValues;
+            const values = (await form.validateFields(['brand_id', 'category_id']).catch(() => form.getFieldsValue())) as FormValues;
             let parsedJson: unknown;
             try {
                 parsedJson = JSON.parse(jsonContent);
@@ -250,20 +232,26 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
             setLoading(true);
 
+            const applyBrandCategory = (item: Record<string, unknown>): Record<string, unknown> => {
+                const specs = (item.specs || {}) as Record<string, unknown>;
+                const detectedBrand = (specs['brand'] as string) || (specs['Brand'] as string);
+                const detectedCategory = (specs['category'] as string) || (specs['Category'] as string);
+
+                return {
+                    ...item,
+                    brand_id: values.brand_id || item.brand_id,
+                    category_id: values.category_id || item.category_id,
+                    brand: values.brand_id ? undefined : (item.brand || detectedBrand),
+                    category: values.category_id ? undefined : (item.category || detectedCategory)
+                };
+            };
+
             // Handle both Single Object and Array
             let payload: unknown;
             if (Array.isArray(parsedJson)) {
-                payload = parsedJson.map(item => ({
-                    ...item as Record<string, unknown>,
-                    brand_id: values.brand_id,
-                    category_id: values.category_id
-                }));
+                payload = parsedJson.map(item => applyBrandCategory(item as Record<string, unknown>));
             } else {
-                payload = {
-                    ...parsedJson as Record<string, unknown>,
-                    brand_id: values.brand_id,
-                    category_id: values.category_id
-                };
+                payload = applyBrandCategory(parsedJson as Record<string, unknown>);
             }
 
             await axiosClient.post('/cmp/import/save', payload);
@@ -305,14 +293,14 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                     {/* Common Fields */}
                     <Row gutter={16}>
                         <Col span={12}>
-                            <Form.Item name="brand_id" label={t('cmp.smart_import.brand')} rules={[{ required: true }]}>
+                            <Form.Item name="brand_id" label={t('cmp.smart_import.brand')}>
                                 <Select placeholder={t('cmp.smart_import.select_brand')} allowClear>
                                     {brands.map(b => <Select.Option key={b._id} value={b._id}>{b.name}</Select.Option>)}
                                 </Select>
                             </Form.Item>
                         </Col>
                         <Col span={12}>
-                            <Form.Item name="category_id" label={t('cmp.smart_import.category')} rules={[{ required: true }]}>
+                            <Form.Item name="category_id" label={t('cmp.smart_import.category')}>
                                 <CategorySelect placeholder={t('cmp.smart_import.select_category')} />
                             </Form.Item>
                         </Col>
@@ -387,13 +375,12 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                         children: (
                                             <div>
                                                 <Alert
-                                                    message="Định dạng file Excel theo chuẩn JSON"
+                                                    message="Mẫu Excel AITC - Tracking Contract"
                                                     description={
                                                         <div>
-                                                            <p><strong>Cột A:</strong> Tên field theo chuẩn JSON (Product, Part Number, Physical Properties, Port Types, ...)</p>
-                                                            <p><strong>Cột B, C, D, ...:</strong> Từng model thiết bị (mỗi cột = 1 thiết bị)</p>
-                                                            <p><strong>Categories:</strong> Dòng không có dấu cách đầu = general_info, dòng có dấu cách = specifications</p>
-                                                            <p><strong>Lưu ý:</strong> Cấu trúc file Excel sẽ được convert theo đúng format JSON Standard</p>
+                                                            <p><strong>Sheet Customer_Requests:</strong> Contract_ID, Deal_Name, ENDUSER, thông tin liên hệ Distributor/SI.</p>
+                                                            <p><strong>Sheet Devices:</strong> Contract_ID, Deal_Name, SI, Product/Model, Serial Number, Quantity, Service Level Agreement, Year, Start/End Date, Note.</p>
+                                                            <p><strong>Quy tắc:</strong> Dòng thiết bị không có Contract_ID sẽ kế thừa giá trị dòng trước, dữ liệu Customer_Requests sẽ tự động ghép theo Contract_ID.</p>
                                                         </div>
                                                     }
                                                     type="info"

@@ -19,14 +19,183 @@ interface DeviceRawData {
     }>;
 }
 
-/**
- * Parse Excel file in horizontal format:
- * - Column A: field names (keys)
- * - Columns B, C, D, etc.: device models (each column = 1 device)
- * 
- * Auto-detect categories based on spacing:
- * - Rows without spaces or with leading spaces are categories
- */
+export interface ContractTrackingDevice {
+    name: string;
+    specs: Record<string, unknown>;
+    raw_data: Record<string, unknown>;
+}
+
+type RowValue = string | number | null;
+
+const CONTRACT_FIELD_MAP: Record<string, string> = {
+    contract_id: 'contract_id',
+    deal_name: 'deal_name',
+    enduser: 'end_user',
+    name_pic: 'customer_pic',
+    email: 'customer_email',
+    phone: 'customer_phone',
+    si: 'si',
+    name_pic_si: 'si_pic',
+    email_si: 'si_email',
+    phone_si: 'si_phone',
+    distributor: 'distributor',
+    email_distributor: 'distributor_email'
+};
+
+const DEVICE_FIELD_MAP: Record<string, string> = {
+    contract_id: 'contract_id',
+    deal_name: 'deal_name',
+    si: 'si',
+    product_model: 'product_model',
+    serial_number: 'serial_number',
+    quantity: 'quantity',
+    service_level_agreement_sla: 'service_level_agreement',
+    year: 'maintenance_year',
+    sla: 'sla',
+    start_date_dd_mm_yyyy: 'start_date',
+    end_date_dd_mm_yyyy: 'end_date',
+    note: 'note'
+};
+
+const padNumber = (value: number): string => String(value).padStart(2, '0');
+
+const normalizeHeader = (header: string): string =>
+    header
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+
+const cleanCellValue = (value: RowValue): string | number | undefined => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed === '' ? undefined : trimmed;
+    }
+    return value;
+};
+
+const normalizeExcelDate = (value: unknown): string | undefined => {
+    if (value === null || value === undefined || value === '') return undefined;
+
+    const convertParsedDate = (parsed: ReturnType<typeof XLSX.SSF.parse_date_code> | null): string | undefined => {
+        if (!parsed || !parsed.y || !parsed.m || !parsed.d) return undefined;
+        return `${parsed.y}-${padNumber(parsed.m)}-${padNumber(parsed.d)}`;
+    };
+
+    if (typeof value === 'number') {
+        return convertParsedDate(XLSX.SSF.parse_date_code(value));
+    }
+
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (!trimmed) return undefined;
+
+        if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+            return convertParsedDate(XLSX.SSF.parse_date_code(Number(trimmed)));
+        }
+
+        const parts = trimmed.split(/[-/]/).map(Number);
+        if (parts.length === 3 && parts.every(num => !Number.isNaN(num))) {
+            const [a, b, c] = parts;
+            if (a > 1900) return `${a}-${padNumber(b)}-${padNumber(c)}`;
+            if (c > 1900) return `${c}-${padNumber(b)}-${padNumber(a)}`;
+        }
+
+        const parsedDate = new Date(trimmed);
+        if (!Number.isNaN(parsedDate.getTime())) {
+            return parsedDate.toISOString().slice(0, 10);
+        }
+
+        return trimmed;
+    }
+
+    return String(value);
+};
+
+const sheetToRows = (sheet: XLSX.WorkSheet | undefined): RowValue[][] => {
+    if (!sheet) return [];
+    return XLSX.utils.sheet_to_json(sheet, {
+        header: 1,
+        defval: '',
+        raw: false
+    }) as RowValue[][];
+};
+
+const buildNormalizedRows = (rawRows: RowValue[][]): Array<Record<string, RowValue>> => {
+    if (!rawRows.length) return [];
+    const headers = rawRows[0].map(cell => normalizeHeader(String(cell || '')));
+
+    return rawRows
+        .slice(1)
+        .map(row => {
+            const normalizedRow: Record<string, RowValue> = {};
+            headers.forEach((header, index) => {
+                if (!header) return;
+                const cleaned = cleanCellValue(row[index]);
+                if (cleaned !== undefined) {
+                    normalizedRow[header] = cleaned;
+                }
+            });
+            return normalizedRow;
+        })
+        .filter(row => Object.keys(row).length > 0);
+};
+
+const mapRowByConfig = (
+    row: Record<string, RowValue>,
+    map: Record<string, string>
+): Record<string, RowValue> => {
+    const mapped: Record<string, RowValue> = {};
+    Object.entries(row).forEach(([key, value]) => {
+        const targetKey = map[key];
+        if (targetKey) {
+            mapped[targetKey] = value;
+        }
+    });
+    return mapped;
+};
+
+const detectBrand = (productModel?: string): string | undefined => {
+    if (!productModel) return undefined;
+    const name = productModel.toLowerCase();
+    if (name.startsWith('aruba')) return 'Aruba';
+    if (name.startsWith('hpe') || name.startsWith('hewlett')) return 'HPE';
+    if (name.startsWith('cisco')) return 'Cisco';
+    if (name.startsWith('dell')) return 'Dell';
+    if (name.startsWith('juniper')) return 'Juniper';
+    if (name.startsWith('fortinet') || name.startsWith('fortigate')) return 'Fortinet';
+    if (name.startsWith('palo alto') || name.startsWith('pa-')) return 'Palo Alto Networks';
+    if (name.startsWith('mikrotik')) return 'MikroTik';
+    if (name.startsWith('unifi') || name.startsWith('ubiquiti')) return 'Ubiquiti';
+    if (name.startsWith('huawei')) return 'Huawei';
+    if (name.startsWith('tp-link') || name.startsWith('tplink')) return 'TP-Link';
+    if (name.startsWith('ruckus')) return 'Ruckus';
+    if (name.startsWith('ruijie')) return 'Ruijie';
+    if (name.startsWith('sonicwall')) return 'SonicWall';
+    return productModel.split(' ')[0];
+};
+
+const detectCategory = (productModel?: string): string | undefined => {
+    if (!productModel) return undefined;
+    const lower = productModel.toLowerCase();
+    if (lower.includes('mobility conductor')) return 'Mobility Conductor';
+    if (lower.includes('controller')) return 'Controller';
+    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi')) return 'Access Point';
+    if (lower.includes('switch')) return 'Switch';
+    if (lower.includes('router')) return 'Router';
+    if (lower.includes('firewall') || lower.includes('fortigate') || lower.includes('pa-')) return 'Firewall';
+    if (lower.includes('gateway')) return 'Gateway';
+    if (lower.includes('ethenetsensor') || lower.includes('ethernet sensor') || lower.includes('ethernetsensor') || lower.includes('sensor')) {
+        return 'EthernetSensor';
+    }
+    if (lower.includes('server')) return 'Server';
+    if (lower.includes('storage') || lower.includes('nas') || lower.includes('san')) return 'Storage';
+    if (lower.includes('ups')) return 'UPS';
+    return undefined;
+};
+
 export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -207,55 +376,7 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
     };
 }
 
-/**
- * Detect if a row is a category based on spacing rules:
- * - Rows without spaces in the key
- * - Rows with leading spaces (but we check the original key, not the trimmed one)
- * For now, we'll use a simpler heuristic: 
- * - If key doesn't contain common attribute patterns, it might be a category
- * - Or we can check if the row has no value (category header)
- */
-function detectCategory(key: string): boolean {
-    // Simple heuristic: if key doesn't contain common separators and is short, might be category
-    // But actually, we need to check the original row format
-    // For now, let's use a pattern: if key is all caps or has specific patterns
-    
-    // Check if it looks like a category header (common category names)
-    const categoryPatterns = [
-        /^physical properties$/i,
-        /^dimensions$/i,
-        /^weight$/i,
-        /^management$/i,
-        /^port types$/i,
-        /^power supplies$/i,
-        /^memory and processor$/i,
-        /^mounting$/i,
-        /^performance$/i,
-        /^electrical characteristics$/i,
-        /^specifications?$/i
-    ];
 
-    // If it matches a category pattern
-    if (categoryPatterns.some(pattern => pattern.test(key))) {
-        return true;
-    }
-
-    // If key has no spaces and is not too long, might be a category
-    // But this is tricky, so let's be conservative
-    // Actually, the user said: "Tự detect category theo dòng không có dấu cách / có dấu cách ở đầu"
-    // So we need to check the original format, not the trimmed key
-    
-    // For now, return false - we'll handle categories differently
-    // We'll group attributes by detecting empty rows or specific patterns
-    return false;
-}
-
-/**
- * Alternative approach: Group attributes by detecting category headers
- * A category is detected when:
- * 1. The key row has no value (empty in device columns)
- * 2. Or the key matches known category patterns
- */
 export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -371,6 +492,163 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
             reject(new Error('Failed to read file'));
         };
 
+        reader.readAsBinaryString(file);
+    });
+}
+
+export function parseContractTrackingExcel(file: File): Promise<ContractTrackingDevice[]> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = (e) => {
+            try {
+                const data = e.target?.result;
+                if (!data) {
+                    reject(new Error('Failed to read file'));
+                    return;
+                }
+
+                const workbook = XLSX.read(data, { type: 'binary' });
+                if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                    reject(new Error('File Excel không có sheet nào'));
+                    return;
+                }
+
+                const normalizedSheetNames = workbook.SheetNames.map(name => name.toLowerCase());
+                const contractSheetName =
+                    workbook.SheetNames[normalizedSheetNames.findIndex(name => name.includes('customer'))] ||
+                    workbook.SheetNames[0];
+                const deviceSheetName =
+                    workbook.SheetNames[normalizedSheetNames.findIndex(name => name.includes('device'))] ||
+                    workbook.SheetNames[0];
+
+                const contractSheet = workbook.Sheets[contractSheetName];
+                const deviceSheet = workbook.Sheets[deviceSheetName];
+
+                if (!deviceSheet) {
+                    reject(new Error('KhÃ´ng tÃ¬m tháº¥y sheet Devices trong file Excel'));
+                    return;
+                }
+
+                const contractRows = buildNormalizedRows(sheetToRows(contractSheet));
+                const deviceRows = buildNormalizedRows(sheetToRows(deviceSheet));
+
+                if (deviceRows.length === 0) {
+                    reject(new Error('KhÃ´ng cÃ³ dÃ²ng thiáº¿t bá»‹ ná»o trong sheet Devices'));
+                    return;
+                }
+
+                const contractMap: Record<string, Record<string, RowValue>> = {};
+                contractRows.forEach(row => {
+                    const mapped = mapRowByConfig(row, CONTRACT_FIELD_MAP);
+                    const contractId = String(mapped.contract_id || row.contract_id || '').trim();
+                    if (!contractId) return;
+                    contractMap[contractId] = {
+                        ...mapped,
+                        contract_id: contractId
+                    };
+                });
+
+                const devices: ContractTrackingDevice[] = [];
+                let lastContractId = '';
+                let lastDealName = '';
+                let lastSi = '';
+
+                deviceRows.forEach(row => {
+                    const rawDeviceRow = { ...row };
+                    const mappedRow = mapRowByConfig(row, DEVICE_FIELD_MAP);
+
+                    const hasDeviceInfo =
+                        Boolean(mappedRow.product_model) ||
+                        Boolean(mappedRow.serial_number) ||
+                        Boolean(mappedRow.service_level_agreement) ||
+                        Boolean(mappedRow.quantity);
+
+                    if (!hasDeviceInfo) {
+                        return;
+                    }
+
+                    if (mappedRow.contract_id) {
+                        lastContractId = String(mappedRow.contract_id);
+                    } else if (lastContractId) {
+                        mappedRow.contract_id = lastContractId;
+                    }
+
+                    if (mappedRow.deal_name) {
+                        lastDealName = String(mappedRow.deal_name);
+                    } else if (lastDealName) {
+                        mappedRow.deal_name = lastDealName;
+                    }
+
+                    if (mappedRow.si) {
+                        lastSi = String(mappedRow.si);
+                    } else if (lastSi) {
+                        mappedRow.si = lastSi;
+                    }
+
+                    const contractInfo = mappedRow.contract_id ? contractMap[String(mappedRow.contract_id)] || {} : {};
+
+                    const startDate = normalizeExcelDate(mappedRow.start_date);
+                    const endDate = normalizeExcelDate(mappedRow.end_date);
+
+                    const specs: Record<string, unknown> = {};
+                    const pushSpec = (key: string, value: unknown) => {
+                        if (value === null || value === undefined) return;
+                        if (typeof value === 'string' && value.trim() === '') return;
+                        specs[key] = value;
+                    };
+
+                    pushSpec('contract_id', mappedRow.contract_id);
+                    pushSpec('deal_name', mappedRow.deal_name ?? contractInfo.deal_name);
+                    pushSpec('end_user', contractInfo.end_user);
+                    pushSpec('customer_pic', contractInfo.customer_pic);
+                    pushSpec('customer_email', contractInfo.customer_email);
+                    pushSpec('customer_phone', contractInfo.customer_phone);
+                    pushSpec('si', mappedRow.si ?? contractInfo.si);
+                    pushSpec('si_pic', contractInfo.si_pic);
+                    pushSpec('si_email', contractInfo.si_email);
+                    pushSpec('si_phone', contractInfo.si_phone);
+                    pushSpec('distributor', contractInfo.distributor);
+                    pushSpec('distributor_email', contractInfo.distributor_email);
+                    pushSpec('product_model', mappedRow.product_model);
+                    const detectedBrand = detectBrand(mappedRow.product_model as string);
+                    const detectedCategory = detectCategory(mappedRow.product_model as string);
+                    pushSpec('brand', detectedBrand);
+                    pushSpec('category', detectedCategory);
+                    pushSpec('serial_number', mappedRow.serial_number);
+                    pushSpec('quantity', mappedRow.quantity);
+                    pushSpec('service_level_agreement', mappedRow.service_level_agreement);
+                    pushSpec('maintenance_year', mappedRow.maintenance_year);
+                    pushSpec('sla', mappedRow.sla || mappedRow.service_level_agreement);
+                    pushSpec('start_date', startDate);
+                    pushSpec('end_date', endDate);
+                    pushSpec('note', mappedRow.note);
+
+                    const baseName =
+                        (mappedRow.product_model as string) ||
+                        (mappedRow.deal_name as string) ||
+                        (contractInfo.deal_name as string) ||
+                        (mappedRow.contract_id ? `Contract ${mappedRow.contract_id}` : 'Device');
+                    const serialSuffix = mappedRow.serial_number ? ` - ${mappedRow.serial_number}` : '';
+                    const name = `${baseName}${serialSuffix}`.trim();
+
+                    devices.push({
+                        name,
+                        specs,
+                        raw_data: {
+                            contract: contractInfo,
+                            device_row: { ...rawDeviceRow, contract_id: mappedRow.contract_id }
+                        }
+                    });
+                });
+
+                resolve(devices);
+            } catch (error) {
+                reject(error instanceof Error ? error : new Error('Lá»—i xá»­ lá½¹ file Excel má»›i'));
+            }
+        };
+
+        reader.onerror = () => reject(new Error('Failed to read file'));
         reader.readAsBinaryString(file);
     });
 }

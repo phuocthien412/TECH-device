@@ -79,136 +79,65 @@ const ClientDeviceDetail: React.FC = () => {
         }
     }, [id]);
 
-    const exportToExcel = () => {
+    
+const exportToExcel = () => {
         if (!device) return;
 
-        try {
-            // Generate data in the same format as excelSampleGenerator.ts
-            const data: string[][] = [];
-            
-            // Header row with device name
-            data.push(['Field', device.name]);
-            
-            // GENERAL INFO Section
-            data.push(['GENERAL INFO', '']);
-            data.push(['Product', device.name]);
-            data.push(['Brand', device.brand || 'N/A']);
-            data.push(['Category', device.category || 'N/A']);
-            data.push(['Product ID', device._id]);
-            data.push(['Created At', device.created_at ? new Date(device.created_at).toLocaleDateString() : 'N/A']);
-            data.push(['Updated At', device.updated_at ? new Date(device.updated_at).toLocaleDateString() : 'N/A']);
-            
-            // Add general_info fields if available
-            if (device.raw_data?.general_info) {
-                const importantFields = [
-                    'Part Number', 'Switch Type', 'Network OS',
-                    'Routing / Switching', 'Description', 'Product Type', 'Price'
-                ];
-                
-                // Add important fields first
-                importantFields.forEach(field => {
-                    const value = device.raw_data?.general_info?.[field];
-                    if (value) {
-                        let displayValue = String(value);
-                        if (field === 'Price' && typeof value === 'string' && !value.startsWith('$')) {
-                            displayValue = `$${value}`;
-                        }
-                        data.push([field, displayValue]);
-                    }
-                });
-                
-                // Add other fields not in important list
-                Object.entries(device.raw_data.general_info)
-                    .filter(([key]) => !['Product', 'Brand', ...importantFields].includes(key) && device.raw_data?.general_info?.[key])
-                    .forEach(([key, value]) => {
-                        data.push([key, String(value)]);
-                    });
-            }
-            
-            // Add specification sections (following same format as generator)
-            if (device.raw_data?.specifications && device.raw_data.specifications.length > 0) {
-                device.raw_data.specifications.forEach(category => {
-                    // Empty separator row
-                    data.push(['', '']);
-                    
-                    // Category header
-                    data.push([category.category, '']);
-                    
-                    // Category fields (with 2 spaces prefix to indicate specifications)
-                    category.attributes.forEach(attr => {
-                        data.push([`  ${attr.key}`, String(attr.value)]);
-                    });
-                });
-            } else if (device.specs && Object.keys(device.specs).length > 0) {
-                // Fallback to flat specs
-                data.push(['', '']);
-                data.push(['SPECIFICATIONS', '']);
-                Object.entries(device.specs).forEach(([key, value]) => {
-                    data.push([`  ${key}`, String(value)]);
-                });
-            }
+        const getSpec = (key: string): string => {
+            const value = device.specs?.[key];
+            if (value === undefined || value === null) return '';
+            if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+            return Array.isArray(value) ? value.join(', ') : String(value);
+        };
 
-            // Create workbook and worksheet (same as excelSampleGenerator.ts)
-            const workbook = XLSX.utils.book_new();
-            const worksheet = XLSX.utils.aoa_to_sheet(data);
-            
-            // Set column widths for better readability (same format)
-            const columnWidths = [
-                { wch: 35 }, // Field column (wider for device details)
-                { wch: 60 }, // Value column (wider for longer content)
+        try {
+            const customerHeaders = ['Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone', 'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)', 'DISTRIBUTOR', 'Email (Distributor)'];
+            const customerRow = [
+                getSpec('contract_id'),
+                getSpec('deal_name'),
+                getSpec('end_user'),
+                getSpec('customer_pic'),
+                getSpec('customer_email'),
+                getSpec('customer_phone'),
+                getSpec('si'),
+                getSpec('si_pic'),
+                getSpec('si_email'),
+                getSpec('si_phone'),
+                getSpec('distributor'),
+                getSpec('distributor_email')
             ];
-            worksheet['!cols'] = columnWidths;
-            
-            // Style the header row and category headers (same styling as generator)
-            const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
-            
-            for (let R = range.s.r; R <= range.e.r; ++R) {
-                for (let C = range.s.c; C <= range.e.c; ++C) {
-                    const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
-                    const cell = worksheet[cellAddress];
-                    
-                    if (cell && cell.v) {
-                        // Style header row (first row)
-                        if (R === 0) {
-                            cell.s = {
-                                font: { bold: true, color: { rgb: "FFFFFF" } },
-                                fill: { fgColor: { rgb: "366092" } },
-                                alignment: { horizontal: "center" }
-                            };
-                        }
-                        // Style category headers (cells in column A that are all caps or contain no spaces at start)
-                        else if (C === 0 && typeof cell.v === 'string') {
-                            const cellValue = cell.v as string;
-                            // Category headers: all caps or no leading spaces (excluding empty cells)
-                            if (cellValue === cellValue.toUpperCase() || !cellValue.startsWith('  ')) {
-                                if (cellValue !== '' && !cellValue.startsWith('  ')) {
-                                    cell.s = {
-                                        font: { bold: true, color: { rgb: "000000" } },
-                                        fill: { fgColor: { rgb: "E8F4FD" } },
-                                        alignment: { horizontal: "left" }
-                                    };
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Add worksheet to workbook
-            XLSX.utils.book_append_sheet(workbook, worksheet, 'Device Details');
-            
-            // Write and download the file (clean filename same as generator)
-            const fileName = `${device.name.replace(/[^a-zA-Z0-9\s]/g, '_')}_details.xlsx`;
-            XLSX.writeFile(workbook, fileName);
-            
+            const customerSheet = XLSX.utils.aoa_to_sheet([customerHeaders, customerRow]);
+
+            const deviceHeaders = ['Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER', 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA', 'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'];
+            const deviceRow = [
+                getSpec('contract_id'),
+                getSpec('deal_name'),
+                getSpec('si'),
+                getSpec('product_model') || device.name,
+                getSpec('serial_number'),
+                getSpec('quantity'),
+                getSpec('service_level_agreement'),
+                getSpec('maintenance_year'),
+                getSpec('sla'),
+                getSpec('start_date'),
+                getSpec('end_date'),
+                getSpec('note')
+            ];
+            const devicesSheet = XLSX.utils.aoa_to_sheet([deviceHeaders, deviceRow]);
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, customerSheet, 'Customer_Requests');
+            XLSX.utils.book_append_sheet(workbook, devicesSheet, 'Devices');
+
+            const fileSafeName = (getSpec('contract_id') || device.name || 'device').replace(/[^a-zA-Z0-9\s]/g, '_');
+            XLSX.writeFile(workbook, `${fileSafeName}_contract.xlsx`);
             message.success(t('client.device_detail.export_success'));
         } catch (error) {
             console.error('Export failed:', error);
             message.error(t('client.device_detail.export_failed'));
         }
     };
-
-    if (loading) return <Spin size="large" className="client-device-detail-spinner" />;
+if (loading) return <Spin size="large" className="client-device-detail-spinner" />;
     if (!device) return <Empty description={t('client.shared.device_not_found')} />;
 
     // Helper to render general info
@@ -223,14 +152,14 @@ const ClientDeviceDetail: React.FC = () => {
         ];
 
         return (
-            <Card 
-                title={t('client.device_detail.general_information')} 
+            <Card
+                title={t('client.device_detail.general_information')}
                 className="client-device-detail-info-card"
                 size={screens.xs ? 'small' : 'default'}
             >
-                <Descriptions 
-                    column={screens.xs ? 1 : 2} 
-                    bordered 
+                <Descriptions
+                    column={screens.xs ? 1 : 2}
+                    bordered
                     size={screens.xs ? 'small' : 'middle'}
                 >
                     {importantFields.map(field => {
@@ -270,15 +199,15 @@ const ClientDeviceDetail: React.FC = () => {
         // If we have raw_data with specifications array, use that for better grouping
         if (device.raw_data?.specifications) {
             return device.raw_data.specifications.map((cat, index) => (
-                <Card 
-                    key={index} 
-                    title={cat.category} 
+                <Card
+                    key={index}
+                    title={cat.category}
                     className="client-device-detail-info-card"
                     size={screens.xs ? 'small' : 'default'}
                 >
-                    <Descriptions 
-                        column={screens.xs ? 1 : 2} 
-                        bordered 
+                    <Descriptions
+                        column={screens.xs ? 1 : 2}
+                        bordered
                         size={screens.xs ? 'small' : 'middle'}
                     >
                         {cat.attributes.map((attr, idx) => (
@@ -293,12 +222,12 @@ const ClientDeviceDetail: React.FC = () => {
 
         // Fallback to flat specs
         return (
-            <Card 
+            <Card
                 title={t('client.device_detail.specifications')}
                 size={screens.xs ? 'small' : 'default'}
             >
-                <Descriptions 
-                    column={screens.xs ? 1 : 2} 
+                <Descriptions
+                    column={screens.xs ? 1 : 2}
                     bordered
                     size={screens.xs ? 'small' : 'middle'}
                 >
@@ -389,23 +318,24 @@ const ClientDeviceDetail: React.FC = () => {
                         >
                             {/* Primary Image */}
                             <div className="client-device-detail-primary">
-                                {primaryImage ? (
-                                    <Image.PreviewGroup>
-                                        <Image
-                                            src={primaryImage}
-                                            alt={device?.name || 'Product image'}
+                                <Image.PreviewGroup>
+                                    <Image
+                                        src={primaryImage || '/images/customer-logo.png'}
+                                        alt={device?.name || 'Product image'}
                                         className="client-device-detail-primary-image"
-                                            preview={{
-                                                src: primaryImage,
-                                                mask: t('client.shared.click_to_preview')
-                                            }}
-                                        />
-                                    </Image.PreviewGroup>
-                                ) : (
-                                <div className="client-device-detail-image-placeholder">
-                                    <LaptopOutlined className="client-device-detail-placeholder-icon" />
-                                    </div>
-                                )}
+                                        style={{ objectFit: 'contain' }}
+                                        preview={{
+                                            src: primaryImage || '/images/customer-logo.png',
+                                            mask: t('client.shared.click_to_preview')
+                                        }}
+                                        onError={(e) => {
+                                            const target = e.target as HTMLImageElement;
+                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                target.src = '/images/customer-logo.png';
+                                            }
+                                        }}
+                                    />
+                                </Image.PreviewGroup>
                             </div>
 
                             {/* Thumbnails */}
@@ -415,15 +345,21 @@ const ClientDeviceDetail: React.FC = () => {
                                         {uniqueImages.map((img, idx) => (
                                             <div
                                                 key={idx}
-                                                className={`client-device-detail-thumbnail ${
-                                                    primaryImageIndex === idx ? 'is-active' : ''
-                                                }`}
+                                                className={`client-device-detail-thumbnail ${primaryImageIndex === idx ? 'is-active' : ''
+                                                    }`}
                                                 onClick={() => handleThumbnailClick(idx)}
                                             >
                                                 <img
                                                     src={img}
                                                     alt={`${device?.name} view ${idx + 1}`}
                                                     className="client-device-detail-thumbnail-image"
+                                                    style={{ objectFit: 'contain' }}
+                                                    onError={(e) => {
+                                                        const target = e.target as HTMLImageElement;
+                                                        if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                            target.src = '/images/customer-logo.png';
+                                                        }
+                                                    }}
                                                 />
                                             </div>
                                         ))}
@@ -438,10 +374,10 @@ const ClientDeviceDetail: React.FC = () => {
                     </Col>
                     <Col xs={24} lg={16}>
                         <Title level={4}>{t('client.device_detail.product_overview')}</Title>
-                        <Descriptions 
-                            column={screens.xs ? 1 : 2} 
-                            bordered 
-                            size={screens.xs ? 'small' : 'middle'} 
+                        <Descriptions
+                            column={screens.xs ? 1 : 2}
+                            bordered
+                            size={screens.xs ? 'small' : 'middle'}
                             className="client-device-detail-overview"
                         >
                             <Descriptions.Item label={t('client.device_detail.product_id')}>{device._id}</Descriptions.Item>
@@ -478,8 +414,8 @@ const ClientDeviceDetail: React.FC = () => {
                         {renderSpecs()}
                     </Col>
                 </Row>
-            </Card>
-        </div>
+            </Card >
+        </div >
     );
 };
 

@@ -14,7 +14,8 @@ import {
     QuestionCircleOutlined,
     CheckCircleOutlined,
     InfoCircleOutlined,
-    ExclamationCircleOutlined
+    ExclamationCircleOutlined,
+    SafetyCertificateOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { clearUserRole, getUserRole, USER_ROLES } from '../../utils/auth';
 import { notificationService } from '../../services/notificationService';
 import { notificationApi } from '../../api/notificationApi';
+import useSWRSubscription from '../../hooks/useSWRSubscription';
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
 
@@ -78,6 +80,11 @@ const AdminLayout: React.FC = () => {
             label: t('common.hrm'),
         },
         {
+            key: '/admin/settings/roles',
+            icon: <SafetyCertificateOutlined />,
+            label: t('admin.role_permissions.title'),
+        },
+        {
             key: 'cmp',
             icon: <LaptopOutlined />,
             label: t('common.cmp'),
@@ -92,7 +99,6 @@ const AdminLayout: React.FC = () => {
             icon: <SettingOutlined />,
             label: t('common.settings'),
             children: [
-                { key: '/admin/settings/roles', label: 'Phân quyền role' },
                 { key: '/admin/settings/prompts', label: t('common.ai_prompts') },
             ]
         },
@@ -202,6 +208,26 @@ const AdminLayout: React.FC = () => {
             clearInterval(interval);
         };
     }, [fetchNotifications, fetchUnreadCount]);
+
+    // Keep-alive ping to maintain session and SSOT freshness
+    useEffect(() => {
+        let mounted = true;
+        const ping = async () => {
+            try {
+                await axiosClient.get('/health/keep-alive');
+            } catch (err) {
+                if (mounted) {
+                    console.warn('Keep-alive ping failed', err);
+                }
+            }
+        };
+        const interval = setInterval(ping, 60_000); // every 60s
+        ping();
+        return () => {
+            mounted = false;
+            clearInterval(interval);
+        };
+    }, []);
 
     // Notification menu handlers
     const handleNotificationClick = async (notificationId: string) => {

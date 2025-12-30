@@ -13,7 +13,7 @@ import os
 from app.core.database import db_manager
 from app.core.config import settings
 from app.core.response import success, fail
-from app.routers import auth, users, cmp, brands, admin, uploads, categories, employees, notifications, roles
+from app.routers import auth, users, cmp, brands, admin, uploads, categories, employees, notifications, roles, health
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -98,6 +98,7 @@ app.include_router(uploads.router, prefix="/api/v1/uploads", tags=["Uploads"])
 app.include_router(employees.router, prefix="/api/v1/employees", tags=["Employees"])
 app.include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"])
 app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
+app.include_router(health.router, prefix="/api/v1/health", tags=["Health"])
 
 @app.get("/", tags=["System"])
 async def root():

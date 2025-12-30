@@ -1,22 +1,25 @@
 .client-dashboard-root {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-  padding-bottom: 48px;
+  background: #f8fafc;
+  padding-bottom: 64px;
 }
 
 .client-dashboard-hero {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
   position: relative;
   overflow: hidden;
-  margin-bottom: 48px;
+  margin-bottom: 64px;
   color: #fff;
   text-align: center;
-  padding: 40px 16px;
+  padding: 64px 24px;
+  box-shadow: 0 10px 40px -10px rgba(79, 70, 229, 0.5);
 }
 
 @media (min-width: 768px) {
   .client-dashboard-hero {
-    padding: 80px 24px;
+    padding: 100px 24px;
+    border-bottom-right-radius: 50% 10%;
+    border-bottom-left-radius: 50% 10%;
   }
 }
 
@@ -26,8 +29,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='7' cy='7' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  opacity: 0.3;
+  background-image:
+    radial-gradient(circle at 15% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 25%),
+    radial-gradient(circle at 85% 30%, rgba(255, 255, 255, 0.1) 0%, transparent 25%);
+  opacity: 0.6;
 }
 
 .client-dashboard-hero-inner {
@@ -35,6 +40,19 @@
   z-index: 1;
   max-width: 800px;
   margin: 0 auto;
+  animation: fadeInDown 0.8s ease-out;
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .client-dashboard-container {
@@ -50,48 +68,91 @@
 }
 
 .client-dashboard-hero-title {
-  color: #fff;
-  margin-bottom: 24px;
-  font-weight: 700;
+  color: #fff !important;
+  margin-bottom: 24px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .client-dashboard-hero-description {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.95);
   margin: 0 auto 40px;
-  line-height: 1.6;
-  max-width: 600px;
+  line-height: 1.7;
+  max-width: 640px;
   font-size: 20px;
+  font-weight: 400;
 }
 
 .client-dashboard-hero-primary-btn {
-  background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+  background: #fff;
+  color: #4f46e5;
   border: none;
-  height: 48px;
-  border-radius: 24px;
-  padding: 0 32px;
-  box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+  height: 52px;
+  border-radius: 26px;
+  padding: 0 36px;
+  font-weight: 600;
+  font-size: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
 }
 
-.client-dashboard-hero-secondary-btn {
-  height: 48px;
-  border-radius: 24px;
-  padding: 0 32px;
-  border-color: #fff;
-  color: #fff;
+.client-dashboard-hero-primary-btn:hover {
+  background: #f8fafc;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  color: #4338ca;
 }
 
 .client-dashboard-stat-card {
   text-align: center;
-  border: none;
+  border: 1px solid rgba(226, 232, 240, 0.8);
   height: 100%;
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
-  transition: all 0.35s ease;
+  border-radius: 20px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+
+.client-dashboard-stat-card .ant-card-body {
+  width: 100%;
+  padding: 0 !important;
+  /* Override default padding to control layout */
+}
+
+/* Force center Ant Design Statistic */
+.client-dashboard-stat-card .ant-statistic {
+  text-align: center;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.client-dashboard-stat-card .ant-statistic-title {
+  text-align: center;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.client-dashboard-stat-card .ant-statistic-content {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center;
+  width: 100%;
 }
 
 .client-dashboard-stat-card.is-hovered {
-  transform: translateY(-6px);
+  transform: translateY(-8px);
+  border-color: transparent;
 }
 
 .client-dashboard-stat-bar {
@@ -99,25 +160,31 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 6px;
+  height: 4px;
 }
 
 .client-dashboard-stat-title {
-  font-size: 16px;
-  color: #666;
+  font-size: 15px;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .client-dashboard-stat-progress {
-  margin-top: 16px;
+  margin-top: 20px;
+  width: 100%;
 }
 
 .client-dashboard-section-title {
   margin-bottom: 16px !important;
+  color: #1e293b !important;
+  font-weight: 700 !important;
 }
 
 .client-dashboard-section-subtitle {
   font-size: 18px;
-  color: #666;
+  color: #64748b;
   max-width: 600px;
   margin: 0 auto;
   padding: 0;
@@ -126,157 +193,173 @@
 .client-dashboard-feature-card {
   text-align: center;
   height: 100%;
-  border: 1px solid #eef2ff;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   background: #fff;
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
-  transition: all 0.35s ease;
+  border-radius: 20px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .client-dashboard-feature-card.is-hovered {
   transform: translateY(-8px);
-  box-shadow: 0 18px 48px rgba(59, 130, 246, 0.15);
-  background: linear-gradient(145deg, #fdfbff 0%, #f0f7ff 100%);
+  box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.1);
+  border-color: transparent;
 }
 
 .client-dashboard-feature-card .ant-card-body {
-  padding: 24px 20px;
+  padding: 32px 24px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   height: 100%;
-  min-height: 200px;
+  min-height: 220px;
+  align-items: center;
+  /* Ensures content is centered horizontally */
 }
 
 .client-dashboard-feature-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-      circle at 20% 20%,
-      rgba(59, 130, 246, 0.08),
-      transparent 35%
-    ),
-    radial-gradient(
-      circle at 80% 10%,
-      rgba(236, 72, 153, 0.08),
-      transparent 30%
-    );
+  background: radial-gradient(800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(99, 102, 241, 0.05),
+      transparent 40%);
+  opacity: 0;
+  transition: opacity 0.5s;
   pointer-events: none;
 }
 
+.client-dashboard-feature-card:hover .client-dashboard-feature-overlay {
+  opacity: 1;
+}
+
+/* Updated Feature Icon Style for centering */
 .client-dashboard-feature-icon {
-  margin-bottom: 24px;
+  margin: 0 auto 24px auto !important;
+  /* Centered horizontally */
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 60px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+}
+
+.client-dashboard-feature-card:hover .client-dashboard-feature-icon {
+  transform: scale(1.1) rotate(5deg);
 }
 
 .client-dashboard-feature-content {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  width: 100%;
+  align-items: center;
+  /* Ensure text content is centered */
 }
 
 .client-dashboard-feature-title {
-  margin-bottom: 16px !important;
-  color: #1f2937;
-  font-size: 20px;
-  line-height: 1.4;
+  margin-bottom: 12px !important;
+  color: #1e293b !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  text-align: center;
 }
 
 .client-dashboard-feature-description {
-  color: #6b7280;
+  color: #64748b;
   margin: 0;
   line-height: 1.6;
   font-size: 16px;
+  text-align: center;
 }
 
 .client-dashboard-featured-header {
   display: flex;
   justify-content: space-between;
   margin-bottom: 32px;
+  align-items: center;
 }
 
 .client-dashboard-featured-title {
   margin: 0 0 8px 0 !important;
+  display: flex;
+  align-items: center;
+  color: #1e293b !important;
 }
 
 .client-dashboard-featured-subtitle {
-  color: #666;
+  color: #64748b;
   margin: 0;
   font-size: 16px;
 }
 
 .client-dashboard-featured-button {
   border-radius: 20px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  font-weight: 500;
 }
 
 .client-dashboard-device-card {
   height: 100%;
-  border: none;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: all 0.35s ease;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   background: #fff;
   border-radius: 16px;
 }
 
-.client-dashboard-device-card.is-hovered {
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
+.client-dashboard-device-card:hover {
   transform: translateY(-8px);
-  background: linear-gradient(135deg, #ffffff 0%, #f7fbff 100%);
+  box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.1);
+}
+
+.client-dashboard-device-card.is-hovered {
+  /* Kept for compatibility if JS adds this class */
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.1);
 }
 
 .client-dashboard-device-cover {
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: hidden;
 }
 
 .client-dashboard-device-cover-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-      circle at 20% 30%,
-      rgba(126, 214, 253, 0.18),
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at 80% 40%,
-      rgba(162, 155, 254, 0.16),
-      transparent 40%
-    );
-  z-index: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.8) 0%, transparent 70%);
+  opacity: 0.5;
 }
 
 .client-dashboard-device-image {
-  max-width: 100%;
-  max-height: 100%;
+  max-width: 90%;
+  max-height: 90%;
   object-fit: contain;
-  border-radius: 8px;
-  transition: transform 0.35s ease, filter 0.35s ease;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   z-index: 1;
   margin: auto;
   display: block;
 }
 
-.client-dashboard-device-icon {
-  color: #d9d9d9;
-  position: relative;
-  z-index: 1;
-  font-size: 72px;
+.client-dashboard-device-card:hover .client-dashboard-device-image {
+  transform: scale(1.08) translateY(-4px);
 }
 
 .client-dashboard-device-body {
@@ -284,6 +367,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  background: #fff;
 }
 
 .client-dashboard-device-header {
@@ -291,63 +375,78 @@
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 16px;
-  flex: 1;
 }
 
 .client-dashboard-device-title {
   margin: 0 !important;
   white-space: normal;
   flex: 1;
-  margin-right: 8px;
-  font-size: 20px;
+  margin-right: 12px;
+  font-size: 18px !important;
+  font-weight: 600 !important;
   line-height: 1.4;
+  color: #1e293b !important;
 }
 
 .client-dashboard-device-brand {
   flex-shrink: 0;
   font-size: 12px;
+  font-weight: 500;
+  padding: 0 8px;
+  height: 22px;
+  line-height: 22px;
+  border-radius: 11px;
 }
 
 .client-dashboard-device-specs {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .client-dashboard-device-spec {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
-  margin-bottom: 6px;
-  padding: 4px 8px;
+  font-size: 13px;
+  padding: 6px 10px;
   background: #f8fafc;
-  border-radius: 4px;
+  border-radius: 6px;
+  border: 1px solid #f1f5f9;
+  transition: background 0.2s;
+}
+
+.client-dashboard-device-card:hover .client-dashboard-device-spec {
+  background: #f1f5f9;
 }
 
 .client-dashboard-device-spec-key {
-  font-weight: 500;
-  color: #374151;
+  font-weight: 600;
+  color: #64748b;
 }
 
 .client-dashboard-device-spec-value {
-  color: #6b7280;
+  color: #334155;
+  font-weight: 500;
 }
 
 .client-dashboard-device-actions {
   width: 100%;
-  justify-content: center;
-  display: flex;
-  flex-direction: row;
+  margin-top: auto;
 }
 
 .client-dashboard-device-button {
-  border-radius: 20px;
-  width: auto;
-  font-size: 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  height: 38px;
+  box-shadow: none;
 }
 
 @media (max-width: 767px) {
   .client-dashboard-hero-description {
     font-size: 16px;
+    padding: 0 20px;
   }
 }
 
@@ -356,63 +455,7 @@
     font-size: 24px !important;
   }
 
-  .client-dashboard-section-subtitle {
-    font-size: 16px;
-    padding: 0 16px;
-  }
-
-  .client-dashboard-stat-title {
-    font-size: 14px;
-  }
-
   .client-dashboard-feature-card .ant-card-body {
-    padding: 20px 16px;
-  }
-
-  .client-dashboard-feature-title {
-    font-size: 16px;
-  }
-
-  .client-dashboard-feature-description {
-    font-size: 14px;
-  }
-
-  .client-dashboard-featured-title {
-    font-size: 24px !important;
-  }
-
-  .client-dashboard-featured-subtitle {
-    font-size: 14px;
-  }
-
-  .client-dashboard-device-icon {
-    font-size: 48px;
-  }
-
-  .client-dashboard-device-body {
-    padding: 16px;
-  }
-
-  .client-dashboard-device-title {
-    font-size: 16px;
-  }
-
-  .client-dashboard-device-brand {
-    font-size: 11px;
-  }
-
-  .client-dashboard-device-spec {
-    font-size: 12px;
-    padding: 3px 6px;
-  }
-
-  .client-dashboard-device-actions {
-    flex-direction: column;
-  }
-
-  .client-dashboard-device-button {
-    width: 100%;
-    font-size: 12px;
+    padding: 24px 16px;
   }
 }
-

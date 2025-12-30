@@ -17,7 +17,6 @@ import {
 import {
     SearchOutlined,
     ClearOutlined,
-    LaptopOutlined,
     EyeOutlined
 } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
@@ -94,8 +93,7 @@ const ClientSearchPage: React.FC = () => {
         keyword: '',
         brand: undefined as string | undefined,
         category: undefined as string | undefined,
-        switchType: undefined as string | undefined,
-        productType: undefined as string | undefined,
+
         specs: ''
     });
     const navigate = useNavigate();
@@ -105,8 +103,7 @@ const ClientSearchPage: React.FC = () => {
     const [options, setOptions] = useState({
         brands: [] as Brand[],
         categories: [] as Category[],
-        switchTypes: [] as string[],
-        productTypes: [] as string[]
+
     });
     const [brandsLoading, setBrandsLoading] = useState(false);
     const [categoriesLoading, setCategoriesLoading] = useState(false);
@@ -150,7 +147,7 @@ const ClientSearchPage: React.FC = () => {
         // Enhanced Multi-field Keyword Search
         if (filters.keyword) {
             const searchTerms = filters.keyword.toLowerCase().trim().split(/\s+/).filter(term => term.length > 0);
-            
+
             if (searchTerms.length > 0) {
                 result = result.filter(device => {
                     // For each search term, check if it exists in any of the searchable fields
@@ -166,7 +163,7 @@ const ClientSearchPage: React.FC = () => {
                             device.raw_data?.general_info?.Description?.toString().toLowerCase() || '',
                             device.raw_data?.general_info?.['Part Number']?.toString().toLowerCase() || ''
                         ];
-                        
+
                         // Check if the current term exists in any field
                         return searchableFields.some(field => field.includes(term));
                     });
@@ -191,23 +188,7 @@ const ClientSearchPage: React.FC = () => {
             );
         }
 
-        // Switch Type Filter
-        if (filters.switchType) {
-            const switchType = filters.switchType.toLowerCase();
-            result = result.filter(d =>
-                d.raw_data?.general_info?.['Switch Type'] &&
-                (d.raw_data.general_info['Switch Type'] as string).toLowerCase() === switchType
-            );
-        }
 
-        // Product Type Filter
-        if (filters.productType) {
-            const productType = filters.productType.toLowerCase();
-            result = result.filter(d =>
-                d.raw_data?.general_info?.['Product Type'] &&
-                (d.raw_data.general_info['Product Type'] as string).toLowerCase() === productType
-            );
-        }
 
         // Specs Filter
         if (filters.specs) {
@@ -234,8 +215,6 @@ const ClientSearchPage: React.FC = () => {
             keyword: '',
             brand: undefined,
             category: undefined,
-            switchType: undefined,
-            productType: undefined,
             specs: ''
         });
         // Clear URL parameters as well
@@ -260,21 +239,7 @@ const ClientSearchPage: React.FC = () => {
     }, [applyFilters]);
 
     useEffect(() => {
-        if (devices.length > 0) {
-            const switchTypes = new Set<string>();
-            const productTypes = new Set<string>();
-
-            devices.forEach(d => {
-                if (d.raw_data?.general_info?.['Switch Type']) switchTypes.add(d.raw_data.general_info['Switch Type'] as string);
-                if (d.raw_data?.general_info?.['Product Type']) productTypes.add(d.raw_data.general_info['Product Type'] as string);
-            });
-
-            setOptions(prev => ({
-                ...prev,
-                switchTypes: Array.from(switchTypes).sort(),
-                productTypes: Array.from(productTypes).sort()
-            }));
-        }
+        // Options generation logic removed as it was only for productTypes which is now removed
     }, [devices]);
 
     return (
@@ -291,7 +256,7 @@ const ClientSearchPage: React.FC = () => {
                     <Row gutter={[16, 16]} className="client-search-filters-row">
                         <Col xs={24} md={24} lg={24}>
                             <Input
-                                placeholder={t('client.search.keyword_placeholder')} 
+                                placeholder={t('client.search.keyword_placeholder')}
                                 prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
                                 value={filters.keyword}
                                 onChange={(e) => {
@@ -362,26 +327,8 @@ const ClientSearchPage: React.FC = () => {
                                 }))}
                             />
                         </Col>
-                        <Col xs={24} md={12} lg={6}>
-                            <Select
-                                placeholder={t('client.search.switch_type_placeholder')}
-                                value={filters.switchType}
-                                onChange={(value) => setFilters({ ...filters, switchType: value })}
-                                allowClear
-                                className="client-search-select"
-                                options={options.switchTypes.map(s => ({ label: s, value: s }))}
-                            />
-                        </Col>
-                        <Col xs={24} md={12} lg={6}>
-                            <Select
-                                placeholder={t('client.search.product_type_placeholder')}
-                                value={filters.productType}
-                                onChange={(value) => setFilters({ ...filters, productType: value })}
-                                allowClear
-                                className="client-search-select"
-                                options={options.productTypes.map(p => ({ label: p, value: p }))}
-                            />
-                        </Col>
+
+
                         <Col xs={24} md={24} lg={24}>
                             <Input
                                 placeholder={t('client.search.specs_placeholder')}
@@ -419,7 +366,7 @@ const ClientSearchPage: React.FC = () => {
                                 } else if (device.image) {
                                     images.push(getImageUrl(device.image));
                                 }
-                                const primaryImage = images.length > 0 ? images[0] : null;
+                                const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
 
                                 return (
                                     <Col xs={24} sm={12} md={8} lg={6} key={device._id}>
@@ -428,15 +375,18 @@ const ClientSearchPage: React.FC = () => {
                                             className="client-search-device-card"
                                             cover={
                                                 <div className="client-search-device-card-cover">
-                                                    {primaryImage ? (
-                                                        <img
-                                                            alt={device.name}
-                                                            src={primaryImage}
-                                                            className="client-search-device-card-image"
-                                                        />
-                                                    ) : (
-                                                        <LaptopOutlined className="client-search-device-card-icon" />
-                                                    )}
+                                                    <div className="client-search-device-cover-overlay" />
+                                                    <img
+                                                        alt={device.name}
+                                                        src={primaryImage}
+                                                        className="client-search-device-card-image"
+                                                        onError={(e) => {
+                                                            const target = e.target as HTMLImageElement;
+                                                            if (target.src !== window.location.origin + "/images/customer-logo.png") {
+                                                                target.src = "/images/customer-logo.png";
+                                                            }
+                                                        }}
+                                                    />
                                                 </div>
                                             }
                                             actions={[

@@ -106,26 +106,24 @@ const DeviceDetail: React.FC = () => {
             // Initialize editor data
             let initialData: DeviceRawData | undefined = dev.raw_data;
 
-            if (!initialData) {
-                // Fallback for legacy devices: Group all flat specs into one "General" category
+            // If raw_data missing or doesn't carry structured spec info, build it from specs map
+            if (!initialData || (!initialData.general_info && !initialData.specifications)) {
                 const specEntries = Object.entries(dev.specs || {});
                 const attributes: SpecAttribute[] = specEntries.map(([key, value]) => ({
                     key,
                     value: String(value ?? '')
                 }));
-                const flattenedSpecs = Object.fromEntries(
-                    specEntries.map(([k, v]) => [k, String(v ?? '')])
-                ) as Record<string, string>;
 
+                // Avoid duplicating fields in both general_info and specifications
                 initialData = {
+                    ...initialData,
                     general_info: {
-                        Product: dev.name,
-                        ...flattenedSpecs
+                        Product: dev.name
                     },
                     specifications: [
                         {
                             category: "General",
-                            attributes: attributes
+                            attributes
                         }
                     ]
                 };
@@ -216,19 +214,19 @@ const DeviceDetail: React.FC = () => {
 
     const hasChanges = useMemo(() => {
         if (!device || !editorData || !originalDevice || !originalData) return false;
-        
+
         // Check if brand or category changed
         if (device.brand !== originalDevice.brand || device.category !== originalDevice.category) {
             return true;
         }
-        
+
         // Check if data changed
         return JSON.stringify(editorData) !== JSON.stringify(originalData);
     }, [device, editorData, originalDevice, originalData]);
 
     const handleSave = async () => {
         if (!device || !editorData) return;
-        
+
         Modal.confirm({
             title: t('common.confirm', 'Confirm'),
             content: t('cmp.device_detail.save_confirm', 'Are you sure you want to save these changes?'),
@@ -391,6 +389,12 @@ const DeviceDetail: React.FC = () => {
                                                 width: '100%',
                                                 maxWidth: screens.sm ? 150 : 120
                                             }}
+                                            onError={(e) => {
+                                                const target = e.target as HTMLImageElement;
+                                                if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                    target.src = '/images/customer-logo.png';
+                                                }
+                                            }}
                                         />
                                         <Button
                                             type="link"
@@ -406,7 +410,14 @@ const DeviceDetail: React.FC = () => {
                             </div>
                         </Image.PreviewGroup>
                     ) : (
-                        <Text type="secondary">{t('cmp.device_detail.no_images')}</Text>
+                        <div style={{ textAlign: 'center', padding: '20px 0' }}>
+                            <Image
+                                src="/images/customer-logo.png"
+                                width={120}
+                                preview={false}
+                                style={{ objectFit: 'contain', marginBottom: 8, opacity: 0.6 }}
+                            />
+                        </div>
                     )}
                 </Card>
                 <Tabs

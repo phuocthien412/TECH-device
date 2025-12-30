@@ -40,7 +40,7 @@
         "client_view": "Client View",
         "notifications": "Notifications",
         "help": "Help & Guide",
-        "users":"Users"
+        "users": "Users"
     },
     "login": {
         "title": "System Login",
@@ -120,7 +120,16 @@
             "specs_preview": "Specs Preview",
             "actions": "Actions",
             "no_image": "No image",
-            "edit": "Edit"
+            "edit": "Edit",
+            "contract": "Contract",
+            "serial": "Serial",
+            "timeline": "Timeline",
+            "days_remaining": "Days left",
+            "note": "Note",
+            "expiring_notification": "{{count}} device(s) will expire within 90 days",
+            "expiring_soon": "{{days}} days left",
+            "expired": "Expired",
+            "active": "{{days}} days left"
         },
         "device_detail": {
             "back_to_list": "Back to List",
@@ -193,7 +202,6 @@
         },
         "category_manager": {
             "title": "Category Management",
-
             "add_category": "Add Category",
             "edit_category": "Edit Category",
             "new_category": "New Category",
@@ -296,6 +304,55 @@
             "fetch_failed": "Failed to fetch users",
             "update_failed": "Failed to update status",
             "update_success": "Account status updated"
+        },
+        "role_permissions": {
+            "title": "Role Permissions",
+            "role_list": "Role List",
+            "create_role": "Create Role",
+            "delete_role_confirm": "Delete this role?",
+            "no_description": "No description",
+            "permissions_for": "Permissions for Role",
+            "select_role_hint": "Select a role to edit permissions",
+            "toggle_hint": "Toggle permissions for role",
+            "create_modal_title": "Create New Role",
+            "key_label": "Key (lowercase, no spaces)",
+            "key_required": "Please enter role key",
+            "key_pattern": "Only lowercase letters, numbers, hyphens, and underscores",
+            "key_placeholder": "e.g., it, tech",
+            "name_label": "Display Name",
+            "name_required": "Please enter display name",
+            "name_placeholder": "e.g., IT Team",
+            "desc_label": "Description",
+            "desc_placeholder": "Short description for this role",
+            "msg": {
+                "fetch_error": "Failed to load roles",
+                "create_success": "Role created successfully",
+                "create_error": "Failed to create role (Key might already exist)",
+                "delete_success": "Role deleted",
+                "delete_error": "Failed to delete role",
+                "save_success": "Permissions updated",
+                "save_error": "Failed to save permissions"
+            },
+            "features": {
+                "users_manage_label": "User Management",
+                "users_manage_desc": "View list, change status, assign roles",
+                "employees_manage_label": "Employee Management",
+                "employees_manage_desc": "Create and update employee profiles",
+                "devices_manage_label": "Device Management",
+                "devices_manage_desc": "Manage list and edit CMP devices",
+                "brands_manage_label": "Brand Management",
+                "brands_manage_desc": "Add, edit, delete brands",
+                "categories_manage_label": "Category Management",
+                "categories_manage_desc": "Manage device categories",
+                "uploads_manage_label": "File Management",
+                "uploads_manage_desc": "Upload and manage assets",
+                "configs_manage_label": "System Configs",
+                "configs_manage_desc": "View stats and system settings",
+                "notifications_manage_label": "Notification Management",
+                "notifications_manage_desc": "Send and manage notifications",
+                "roles_manage_label": "Role Administration",
+                "roles_manage_desc": "Create, edit, and assign permissions"
+            }
         },
         "prompt_manager": {
             "title": "AI Prompt Manager",
@@ -496,7 +553,7 @@
         "layout": {
             "menu_dashboard": "Dashboard",
             "menu_products": "Products",
-            "menu_search": "Search",      
+            "menu_search": "Search",
             "menu_profile": "Profile",
             "menu_compare": "Compare",
             "search_placeholder": "Search products... (Press Enter)",
@@ -667,4 +724,3 @@
         }
     }
 }
-

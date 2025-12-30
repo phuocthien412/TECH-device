@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 
 export type SearchContextType = {
     searchText: string;
@@ -11,3 +11,11 @@ export const SearchContext = React.createContext<SearchContextType>({
 });
 
 export default SearchContext;
+
+export const useSearchContext = (): SearchContextType => {
+    const ctx = useContext(SearchContext);
+    if (!ctx) {
+        throw new Error('useSearchContext must be used within a SearchContext.Provider');
+    }
+    return ctx;
+};

@@ -19,6 +19,7 @@ import {
   Input,
 } from 'antd';
 import axiosClient from '../../api/axiosClient';
+import { useTranslation } from 'react-i18next';
 
 type PermissionKey =
   | 'users.manage'
@@ -41,19 +42,20 @@ interface RoleItem {
 
 const { Paragraph, Text, Title } = Typography;
 
-const features: { key: PermissionKey; label: string; desc?: string }[] = [
-  { key: 'users.manage', label: 'Quản lý người dùng', desc: 'Danh sách, đổi trạng thái, đổi role' },
-  { key: 'employees.manage', label: 'Nhân viên', desc: 'Tạo/cập nhật hồ sơ nhân viên' },
-  { key: 'devices.manage', label: 'Thiết bị', desc: 'Danh sách & chỉnh sửa thiết bị CMP' },
-  { key: 'brands.manage', label: 'Thương hiệu', desc: 'Quản lý brand' },
-  { key: 'categories.manage', label: 'Danh mục', desc: 'Quản lý category' },
-  { key: 'uploads.manage', label: 'Uploads', desc: 'Upload file, asset' },
-  { key: 'configs.manage', label: 'Cấu hình hệ thống', desc: 'System config & stats' },
-  { key: 'notifications.manage', label: 'Thông báo', desc: 'Xem/đọc thông báo' },
-  { key: 'roles.manage', label: 'Quản trị role', desc: 'Tạo/sửa/xóa role' },
+const featureKeys: PermissionKey[] = [
+  'users.manage',
+  'employees.manage',
+  'devices.manage',
+  'brands.manage',
+  'categories.manage',
+  'uploads.manage',
+  'configs.manage',
+  'notifications.manage',
+  'roles.manage',
 ];
 
 const RolePermissions: React.FC = () => {
+  const { t } = useTranslation();
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,7 +79,7 @@ const RolePermissions: React.FC = () => {
       }
     } catch (error) {
       console.error('Fetch roles failed', error);
-      message.error('Không tải được danh sách role');
+      message.error(t('admin.role_permissions.msg.fetch_error'));
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ const RolePermissions: React.FC = () => {
 
   useEffect(() => {
     loadRoles();
-  }, []);
+  }, [t]); // Add t to dep if language changes? usually not needed for fetch but okay
 
   const handleCreateRole = async () => {
     try {
@@ -97,7 +99,7 @@ const RolePermissions: React.FC = () => {
         description: values.description,
         permissions: [],
       });
-      message.success('Tạo role thành công');
+      message.success(t('admin.role_permissions.msg.create_success'));
       setCreateModalOpen(false);
       form.resetFields();
       await loadRoles();
@@ -107,7 +109,7 @@ const RolePermissions: React.FC = () => {
         return;
       }
       console.error('Create role failed', error);
-      message.error('Tạo role thất bại (key có thể đã tồn tại hoặc thiếu quyền)');
+      message.error(t('admin.role_permissions.msg.create_error'));
     } finally {
       setSaving(false);
     }
@@ -117,14 +119,14 @@ const RolePermissions: React.FC = () => {
     setSaving(true);
     try {
       await axiosClient.delete(`/roles/${roleKey}`);
-      message.success('Đã xóa role');
+      message.success(t('admin.role_permissions.msg.delete_success'));
       await loadRoles();
       if (selectedRoleKey === roleKey) {
         setSelectedRoleKey(roles.find((r) => r.key !== roleKey)?.key || null);
       }
     } catch (error) {
       console.error('Delete role failed', error);
-      message.error('Xóa role thất bại');
+      message.error(t('admin.role_permissions.msg.delete_error'));
     } finally {
       setSaving(false);
     }
@@ -138,12 +140,12 @@ const RolePermissions: React.FC = () => {
         ? Array.from(new Set([...(selectedRole.permissions || []), perm]))
         : (selectedRole.permissions || []).filter((p) => p !== perm);
       await axiosClient.put(`/roles/${selectedRole.key}`, { permissions: nextPerms });
-      message.success('Đã lưu quyền');
+      message.success(t('admin.role_permissions.msg.save_success'));
       await loadRoles();
       setSelectedRoleKey(selectedRole.key);
     } catch (error) {
       console.error('Update role permission failed', error);
-      message.error('Lưu quyền thất bại');
+      message.error(t('admin.role_permissions.msg.save_error'));
     } finally {
       setSaving(false);
     }
@@ -154,10 +156,10 @@ const RolePermissions: React.FC = () => {
       <Row gutter={[16, 16]}>
         <Col xs={24} md={8}>
           <Card
-            title="Danh sách role"
+            title={t('admin.role_permissions.role_list')}
             extra={
               <Button type="primary" size="small" onClick={() => setCreateModalOpen(true)}>
-                Tạo role
+                {t('admin.role_permissions.create_role')}
               </Button>
             }
             loading={loading}
@@ -176,16 +178,16 @@ const RolePermissions: React.FC = () => {
                   actions={
                     role.key !== 'admin'
                       ? [
-                          <Popconfirm
-                            key="del"
-                            title="Xóa role?"
-                            onConfirm={() => handleDeleteRole(role.key)}
-                          >
-                            <Button type="link" danger size="small">
-                              Xóa
-                            </Button>
-                          </Popconfirm>,
-                        ]
+                        <Popconfirm
+                          key="del"
+                          title={t('admin.role_permissions.delete_role_confirm')}
+                          onConfirm={() => handleDeleteRole(role.key)}
+                        >
+                          <Button type="link" danger size="small">
+                            {t('common.delete')}
+                          </Button>
+                        </Popconfirm>,
+                      ]
                       : undefined
                   }
                 >
@@ -198,7 +200,7 @@ const RolePermissions: React.FC = () => {
                     }
                     description={
                       <Text type="secondary" style={{ fontSize: 12 }}>
-                        {role.description || 'Không có mô tả'}
+                        {role.description || t('admin.role_permissions.no_description')}
                       </Text>
                     }
                   />
@@ -213,7 +215,7 @@ const RolePermissions: React.FC = () => {
             title={
               <Space>
                 <Title level={4} style={{ margin: 0 }}>
-                  Quyền role
+                  {t('admin.role_permissions.permissions_for')}
                 </Title>
                 {selectedRole && (
                   <Tag color="blue">{selectedRole.name || selectedRole.key}</Tag>
@@ -222,38 +224,40 @@ const RolePermissions: React.FC = () => {
             }
             loading={loading || saving}
           >
-            {!selectedRole && <Text>Chọn một role để chỉnh quyền</Text>}
+            {!selectedRole && <Text>{t('admin.role_permissions.select_role_hint')}</Text>}
             {selectedRole && (
               <>
                 <Paragraph type="secondary">
-                  Bật/tắt quyền cho role <strong>{selectedRole.name || selectedRole.key}</strong>
+                  {t('admin.role_permissions.toggle_hint')} <strong>{selectedRole.name || selectedRole.key}</strong>
                 </Paragraph>
                 <Divider style={{ margin: '12px 0' }} />
                 <div style={{ display: 'grid', gap: 12 }}>
-                  {features.map((f) => (
-                    <div
-                      key={f.key}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '8px 12px',
-                        border: '1px solid #f0f0f0',
-                        borderRadius: 8,
-                      }}
-                    >
-                      <div>
-                        <Text strong>{f.label}</Text>
-                        {f.desc && (
-                          <div style={{ color: '#888', fontSize: 12 }}>{f.desc}</div>
-                        )}
+                  {featureKeys.map((key) => {
+                    const labelKey = `admin.role_permissions.features.${key.replace('.', '_')}_label`;
+                    const descKey = `admin.role_permissions.features.${key.replace('.', '_')}_desc`;
+                    return (
+                      <div
+                        key={key}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '8px 12px',
+                          border: '1px solid #f0f0f0',
+                          borderRadius: 8,
+                        }}
+                      >
+                        <div>
+                          <Text strong>{t(labelKey as any)}</Text>
+                          <div style={{ color: '#888', fontSize: 12 }}>{t(descKey as any)}</div>
+                        </div>
+                        <Switch
+                          checked={selectedRole.permissions?.includes(key)}
+                          onChange={(checked) => togglePermission(key, checked)}
+                        />
                       </div>
-                      <Switch
-                        checked={selectedRole.permissions?.includes(f.key)}
-                        onChange={(checked) => togglePermission(f.key, checked)}
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -261,34 +265,34 @@ const RolePermissions: React.FC = () => {
         </Col>
       </Row>
       <Modal
-        title="Tạo role mới"
+        title={t('admin.role_permissions.create_modal_title')}
         open={createModalOpen}
         onOk={handleCreateRole}
         confirmLoading={saving}
         onCancel={() => setCreateModalOpen(false)}
-        okText="Tạo"
-        cancelText="Hủy"
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
       >
         <Form layout="vertical" form={form}>
           <Form.Item
-            label="Key (viết liền, chữ thường)"
+            label={t('admin.role_permissions.key_label')}
             name="key"
             rules={[
-              { required: true, message: 'Nhập key' },
-              { pattern: /^[a-z0-9_-]+$/, message: 'Chỉ chữ thường, số, - hoặc _' },
+              { required: true, message: t('admin.role_permissions.key_required') },
+              { pattern: /^[a-z0-9_-]+$/, message: t('admin.role_permissions.key_pattern') },
             ]}
           >
-            <Input placeholder="vd: it, tech" />
+            <Input placeholder={t('admin.role_permissions.key_placeholder')} />
           </Form.Item>
           <Form.Item
-            label="Tên hiển thị"
+            label={t('admin.role_permissions.name_label')}
             name="name"
-            rules={[{ required: true, message: 'Nhập tên hiển thị' }]}
+            rules={[{ required: true, message: t('admin.role_permissions.name_required') }]}
           >
-            <Input placeholder="vd: IT Team" />
+            <Input placeholder={t('admin.role_permissions.name_placeholder')} />
           </Form.Item>
-          <Form.Item label="Mô tả" name="description">
-            <Input.TextArea rows={3} placeholder="Mô tả ngắn cho role" />
+          <Form.Item label={t('admin.role_permissions.desc_label')} name="description">
+            <Input.TextArea rows={3} placeholder={t('admin.role_permissions.desc_placeholder')} />
           </Form.Item>
         </Form>
       </Modal>

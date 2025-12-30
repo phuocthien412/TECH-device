@@ -146,9 +146,7 @@ const ClientDashboard: React.FC = () => {
     [stats, t]
   );
 
-  const [hoveredStat, setHoveredStat] = useState<string | null>(null);
-  const [hoveredFeature, setHoveredFeature] = useState<number | null>(null);
-  const [hoveredDevice, setHoveredDevice] = useState<string | null>(null);
+
 
   return (
     <div className="client-dashboard-root">
@@ -161,10 +159,9 @@ const ClientDashboard: React.FC = () => {
           <Title
             level={1}
             className="client-dashboard-hero-title"
-            style={{ fontSize: screens.md ? 48 : 32, color: "#fff" }}
           >
             {t("client.dashboard.hero.title_prefix")}{" "}
-            <span style={{ color: "#ffd700" }}>
+            <span className="client-dashboard-hero-title-highlight">
               {t("client.dashboard.hero.title_highlight")}
             </span>
           </Title>
@@ -175,26 +172,17 @@ const ClientDashboard: React.FC = () => {
             {t("client.dashboard.hero.description_line2")}
           </Paragraph>
 
-          <Space size="large" wrap>
+          <div className="client-dashboard-hero-actions">
             <Button
               type="primary"
               size="large"
-              icon={<LaptopOutlined />}
+              icon={<RocketOutlined />}
               onClick={() => navigate("/client/products")}
               className="client-dashboard-hero-primary-btn"
             >
               {t("client.dashboard.hero.primary_cta")}
             </Button>
-            <Button
-              ghost
-              size="large"
-              icon={<AppstoreOutlined />}
-                onClick={() => navigate("/client/products")}
-              className="client-dashboard-hero-secondary-btn"
-            >
-              {t("client.dashboard.hero.secondary_cta")}
-            </Button>
-          </Space>
+          </div>
         </div>
       </div>
 
@@ -203,30 +191,11 @@ const ClientDashboard: React.FC = () => {
         <Row gutter={[16, 24]} style={{ marginBottom: screens.md ? 64 : 48 }}>
           {statCards.map((card) => (
             <Col xs={24} sm={12} md={8} key={card.key}>
-              <Card
-                className={`client-dashboard-stat-card ${
-                  hoveredStat === card.key ? "is-hovered" : ""
-                }`}
-                onMouseEnter={() => setHoveredStat(card.key)}
-                onMouseLeave={() => setHoveredStat(null)}
-                style={{
-                  background:
-                    hoveredStat === card.key
-                      ? "linear-gradient(135deg, #ffffff 0%, #f5f7ff 100%)"
-                      : "#fff",
-                  boxShadow:
-                    hoveredStat === card.key
-                      ? `0 16px 44px ${card.shadow}`
-                      : "0 8px 30px rgba(0,0,0,0.1)",
-                  transform:
-                    hoveredStat === card.key ? "translateY(-6px)" : "none",
-                }}
-              >
+              <Card className="client-dashboard-stat-card">
                 <div
                   className="client-dashboard-stat-bar"
                   style={{
                     background: `linear-gradient(90deg, ${card.color}, ${card.accent})`,
-                    opacity: hoveredStat === card.key ? 0.9 : 0.6,
                   }}
                 />
                 <Statistic
@@ -270,16 +239,19 @@ const ClientDashboard: React.FC = () => {
           <Row gutter={[16, 24]} justify="center" align="stretch">
             {features.map((feature, index) => (
               <Col xs={24} sm={12} md={8} key={index}>
-                <Card
-                  onMouseEnter={() => setHoveredFeature(index)}
-                  onMouseLeave={() => setHoveredFeature(null)}
-                  hoverable
-                  className={`client-dashboard-feature-card ${
-                    hoveredFeature === index ? "is-hovered" : ""
-                  }`}
-                >
+                <Card hoverable className="client-dashboard-feature-card">
                   <div className="client-dashboard-feature-overlay" />
-                  <div className="client-dashboard-feature-icon">
+                  <div
+                    className="client-dashboard-feature-icon"
+                    style={{
+                      background:
+                        index === 0
+                          ? "rgba(24, 144, 255, 0.1)"
+                          : index === 1
+                            ? "rgba(82, 196, 26, 0.1)"
+                            : "rgba(250, 173, 20, 0.1)",
+                    }}
+                  >
                     {feature.icon}
                   </div>
                   <div className="client-dashboard-feature-content">
@@ -361,7 +333,7 @@ const ClientDashboard: React.FC = () => {
                   ? imgPath.startsWith("http")
                     ? imgPath
                     : `${import.meta.env.VITE_FILE_BASE_URL}${imgPath}`
-                  : null;
+                  : '/images/customer-logo.png';
 
                 return (
                   <Col xs={24} sm={12} lg={8} key={device._id}>
@@ -372,11 +344,7 @@ const ClientDashboard: React.FC = () => {
                     >
                       <Card
                         hoverable
-                        onMouseEnter={() => setHoveredDevice(device._id)}
-                        onMouseLeave={() => setHoveredDevice(null)}
-                        className={`client-dashboard-device-card ${
-                          hoveredDevice === device._id ? "is-hovered" : ""
-                        }`}
+                        className="client-dashboard-device-card"
                         cover={
                           <div
                             className="client-dashboard-device-cover"
@@ -386,31 +354,20 @@ const ClientDashboard: React.FC = () => {
                             }}
                           >
                             <div className="client-dashboard-device-cover-overlay" />
-                            {imgUrl ? (
-                              <img
-                                src={imgUrl}
-                                alt={device.name}
-                                className="client-dashboard-device-image"
-                                style={{
-                                  transform:
-                                    hoveredDevice === device._id
-                                      ? "translateY(-6px) scale(1.03)"
-                                      : "none",
-                                  filter:
-                                    hoveredDevice === device._id
-                                      ? "drop-shadow(0 15px 25px rgba(0,0,0,0.18))"
-                                      : "none",
-                                }}
-                              />
-                            ) : (
-                              <LaptopOutlined
-                                className="client-dashboard-device-icon"
-                                style={{
-                                  fontSize: screens.xs ? 48 : 72,
-                                }}
-                              />
-                            )}
-                            {/* Star badge removed */}
+                            <img
+                              src={imgUrl}
+                              alt={device.name}
+                              className="client-dashboard-device-image"
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                if (
+                                  target.src !==
+                                  window.location.origin + "/images/customer-logo.png"
+                                ) {
+                                  target.src = "/images/customer-logo.png";
+                                }
+                              }}
+                            />
                           </div>
                         }
                       >
@@ -478,9 +435,9 @@ const ClientDashboard: React.FC = () => {
               })}
             </Row>
           )}
-        </div>
-      </div>
-    </div>
+        </div >
+      </div >
+    </div >
   );
 };
 

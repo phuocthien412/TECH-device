@@ -124,7 +124,16 @@
             "specs_preview": "Xem trước thông số",
             "actions": "Hành động",
             "no_image": "Không có ảnh",
-            "edit": "Chỉnh sửa"
+            "edit": "Chỉnh sửa",
+            "contract": "H?p ??ng",
+            "serial": "Serial",
+            "timeline": "Th?i gian",
+            "days_remaining": "S? ng?y c?n l?i",
+            "note": "Ghi ch?",
+            "expiring_notification": "C? {{count}} thi?t b? s? h?t h?n trong 90 ng?y",
+            "expiring_soon": "C?n {{days}} ng?y",
+            "expired": "?? h?t h?n",
+            "active": "C?n {{days}} ng?y"
         },
         "device_detail": {
             "back_to_list": "Quay lại danh sách",
@@ -142,7 +151,8 @@
             "update_success": "Cập nhật thiết bị thành công",
             "update_failed": "Cập nhật thiết bị thất bại",
             "fetch_failed": "Không thể tải thông tin thiết bị",
-            "no_images": "Chưa có ảnh nào được tải lên."
+            "no_images": "Chưa có ảnh nào được tải lên.",
+            "no_images_default_shown": "Hi?n th? logo m?c ??nh do kh?ng c? ?nh"
         },
         "smart_import": {
             "title": "Nhập thông minh",
@@ -254,7 +264,7 @@
             }
         },
         "profile": {
-            "fetch_error": "Không thể tải thông tin hồ sơ",
+            "fetch_error": "Không thể tải prompt",
             "password_mismatch": "Mật khẩu không trùng khớp",
             "update_success": "Cập nhật hồ sơ thành công",
             "update_error": "Cập nhật hồ sơ thất bại",
@@ -279,34 +289,9 @@
             "avatar_upload_success": "Tải ảnh thành công",
             "avatar_upload_failed": "Tải ảnh thất bại",
             "current_password_label": "Mật khẩu hiện tại",
-            "current_password_placeholder": "Mật khẩu hiện tại",
-            "current_password_required": "Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu",
-            "new_password_required": "Vui lòng nhập mật khẩu mới",
-            "current_password_incorrect": "Mật khẩu hiện tại không chính xác"
-        },
-        "user_list": {
-            "title": "Danh sách người dùng",
-            "reload": "Tải lại",
-            "name": "Tên",
-            "role": "Quyền",
-            "status": "Trạng thái",
-            "confirm_status_change": "Xác nhận thay đổi trạng thái",
-            "confirm_set_active": "Bạn có muốn đặt {{name}} thành Hoạt động?",
-            "confirm_set_inactive": "Bạn có muốn đặt {{name}} thành Ngưng hoạt động?",
-            "missing_user_info": "Thiếu thông tin người dùng",
-            "admin_edit_not_allowed": "Không thể chỉnh sửa tài khoản Admin ở đây",
-            "fetch_failed": "Không thể lấy danh sách user",
-            "update_failed": "Không thể cập nhật trạng thái",
-            "update_success": "Cập nhật trạng thái tài khoản"
-        },
-        "prompt_manager": {
-            "title": "Trình quản lý Prompt AI",
-            "subtitle": "Chỉnh sửa prompt hệ thống dùng cho nhập liệu hỗ trợ AI.",
-            "save_button": "Lưu thay đổi",
             "card_title": "Prompt hướng dẫn nhập (Chuẩn)",
             "alert_title": "Prompt có thể chỉnh sửa",
             "alert_description": "Prompt này được lưu trong cơ sở dữ liệu. Thay đổi sẽ áp dụng ngay cho quy trình nhập.",
-            "fetch_error": "Không thể tải prompt",
             "save_success": "Lưu prompt thành công",
             "save_error": "Lưu prompt thất bại",
             "notifications": {

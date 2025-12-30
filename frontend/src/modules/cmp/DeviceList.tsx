@@ -1,14 +1,14 @@
 // src/modules/cmp/DeviceList.tsx
 // Version: 1.3 - Optimized with extracted styles
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Tag, Space, Button, Typography, Tooltip, Grid } from 'antd';
+import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, message } from 'antd';
 import { ReloadOutlined, EditOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import SmartImport from './SmartImport';
-import { getDisplayId, formatDate, TAG_COLORS } from '../../utils/commonHelpers';
+import { formatDate, truncateText } from '../../utils/commonHelpers';
 
 const { Text } = Typography;
 
@@ -88,6 +88,7 @@ const DeviceList: React.FC = () => {
     const isMobile = !screens.md;
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const [expiringNotified, setExpiringNotified] = useState(false);
 
     const fetchDevices = async (page = 1, pageSize = 20) => {
         setLoading(true);
@@ -101,15 +102,15 @@ const DeviceList: React.FC = () => {
             });
             // Type assertion since interceptor unwraps response.data
             const apiResponse = response as unknown as ApiResponse<Device[]>;
-            
+
             if (apiResponse.success && Array.isArray(apiResponse.data)) {
                 setDevices(apiResponse.data);
-                
+
                 // Fetch total count for pagination
                 const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count');
                 const countApiResponse = countResponse as unknown as ApiResponse<{ count: number }>;
                 const total = countApiResponse.success ? countApiResponse.data.count : apiResponse.data.length;
-                
+
                 setPagination(prev => ({
                     ...prev,
                     current: page,
@@ -148,6 +149,61 @@ const DeviceList: React.FC = () => {
         return images.length > 0 ? images[0] : undefined;
     };
 
+    const getSpecValue = (record: Device, key: string): string => {
+        const rawValue = record.specs?.[key];
+        if (rawValue === null || rawValue === undefined) return '';
+        if (typeof rawValue === 'string') return rawValue;
+        if (typeof rawValue === 'number') return String(rawValue);
+        if (Array.isArray(rawValue)) return rawValue.join(', ');
+        return String(rawValue);
+    };
+
+    const parseDateSafe = (value: string): Date | null => {
+        if (!value) return null;
+        // ISO-like
+        const iso = new Date(value);
+        if (!Number.isNaN(iso.getTime())) return iso;
+
+        // dd/MM/yyyy or MM/dd/yyyy
+        const parts = value.split(/[/-]/).map((p) => Number(p));
+        if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+            const [a, b, c] = parts;
+            // Heuristic: if first part > 12 -> dd/MM/yyyy, else assume MM/dd/yyyy
+            const day = a > 12 ? a : b;
+            const month = a > 12 ? b : a;
+            const year = c;
+            const parsed = new Date(Date.UTC(year, month - 1, day));
+            if (!Number.isNaN(parsed.getTime())) return parsed;
+        }
+
+        return null;
+    };
+
+    const getDaysRemaining = (endDateValue: string): number | null => {
+        if (!endDateValue) return null;
+        const end = parseDateSafe(endDateValue);
+        if (!end) return null;
+        const today = new Date();
+        const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        const diffMs = end.getTime() - todayUTC;
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    };
+
+    useEffect(() => {
+        if (!devices.length) return;
+        const soonCount = devices.reduce((count, d) => {
+            const days = getDaysRemaining(getSpecValue(d, 'end_date'));
+            return days !== null && days <= 90 ? count + 1 : count;
+        }, 0);
+        if (soonCount > 0 && !expiringNotified) {
+            message.warning(
+                t('cmp.device_list.expiring_notification', { count: soonCount }),
+                4
+            );
+            setExpiringNotified(true);
+        }
+    }, [devices, expiringNotified, t]);
+
     const columns: ColumnsType<Device> = [
         {
             title: t('cmp.device_list.image'),
@@ -157,30 +213,25 @@ const DeviceList: React.FC = () => {
             responsive: ['sm'],
             render: (_, record) => {
                 const primaryImage = getPrimaryImage(record);
-                if (!primaryImage) {
-                    return <Text type="secondary">{t('cmp.device_list.no_image')}</Text>;
-                }
+                const imgSrc = primaryImage ? getImageUrl(primaryImage) : '/images/customer-logo.png';
+
                 return (
                     <img
-                        src={getImageUrl(primaryImage)}
+                        src={imgSrc}
                         alt={record.name}
-                        style={styles.imagePreview(isMobile ? 40 : 64) as React.CSSProperties}
+                        style={{
+                            ...styles.imagePreview(isMobile ? 40 : 64) as React.CSSProperties,
+                            objectFit: 'contain'
+                        }}
+                        onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                target.src = '/images/customer-logo.png';
+                            }
+                        }}
                     />
                 );
             }
-        },
-        {
-            title: t('cmp.device_list.id'),
-            dataIndex: '_id',
-            key: '_id',
-            width: 80,
-            responsive: ['lg'],
-            sorter: (a, b) => a._id.localeCompare(b._id),
-            render: (text) => (
-                <Tooltip title={text}>
-                    <Text code style={styles.codeText() as React.CSSProperties}>{getDisplayId(text)}</Text>
-                </Tooltip>
-            )
         },
         {
             title: t('cmp.device_list.device_name'),
@@ -205,68 +256,100 @@ const DeviceList: React.FC = () => {
             ),
         },
         {
-            title: t('cmp.device_list.brand'),
-            dataIndex: 'brand',
-            key: 'brand',
-            width: 100,
-            responsive: ['md'],
-            sorter: (a, b) => (a.brand || '').localeCompare(b.brand || ''),
-            render: (brand) => brand ? <Tag color={TAG_COLORS.blue}>{brand}</Tag> : <Text type="secondary">-</Text>
+            title: t('cmp.device_list.contract'),
+            key: 'contract',
+            width: 200,
+            render: (_, record) => {
+                const contractId = getSpecValue(record, 'contract_id');
+                const dealName = getSpecValue(record, 'deal_name');
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <Text code style={styles.codeText() as React.CSSProperties}>{contractId || '-'}</Text>
+                        {dealName ? <Text>{dealName}</Text> : <Text type="secondary">-</Text>}
+                    </div>
+                );
+            }
         },
         {
-            title: t('cmp.device_list.category'),
-            dataIndex: 'category',
-            key: 'category',
-            width: 120,
-            responsive: ['md'],
-            sorter: (a, b) => (a.category || '').localeCompare(b.category || ''),
-            render: (cat) => cat ? <Tag color={TAG_COLORS.cyan}>{cat}</Tag> : <Text type="secondary">-</Text>
+            title: t('cmp.device_list.serial'),
+            key: 'serial',
+            width: 160,
+            render: (_, record) => {
+                const serial = getSpecValue(record, 'serial_number');
+                return serial ? <Text>{serial}</Text> : <Text type="secondary">-</Text>;
+            }
         },
         {
-            title: t('cmp.device_list.created_at'),
-            dataIndex: 'created_at',
-            key: 'created_at',
-            width: 150,
-            sorter: (a, b) => (a.created_at || '').localeCompare(b.created_at || ''),
-            render: (date) => date ? <Text type="secondary" style={styles.dateText as React.CSSProperties}>{formatDate(date)}</Text> : '-',
+            title: 'SLA',
+            key: 'sla',
+            width: 200,
+            render: (_, record) => {
+                const slaDetail = getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
+                const year = getSpecValue(record, 'maintenance_year') || getSpecValue(record, 'year');
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {slaDetail ? <Text>{slaDetail}</Text> : <Text type="secondary">-</Text>}
+                        {year && <Text type="secondary">{year}</Text>}
+                    </div>
+                );
+            }
+        },
+        {
+            title: t('cmp.device_list.timeline'),
+            key: 'timeline',
+            width: 200,
+            render: (_, record) => {
+                const start = getSpecValue(record, 'start_date');
+                const end = getSpecValue(record, 'end_date');
+                const startText = start ? formatDate(start) : '-';
+                const endText = end ? formatDate(end) : '-';
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Text type="secondary">Start: {startText}</Text>
+                        <Text type="secondary">End: {endText}</Text>
+                    </div>
+                );
+            },
             responsive: ['md']
         },
         {
-            title: t('cmp.device_list.updated_at'),
-            dataIndex: 'updated_at',
-            key: 'updated_at',
-            width: 150,
-            sorter: (a, b) => (a.updated_at || '').localeCompare(b.updated_at || ''),
-            render: (date) => date ? <Text type="secondary" style={styles.dateText as React.CSSProperties}>{formatDate(date)}</Text> : '-',
-            responsive: ['lg']
+            title: t('cmp.device_list.days_remaining'),
+            key: 'days_remaining',
+            width: 140,
+            render: (_, record) => {
+                const end = getSpecValue(record, 'end_date');
+                const days = getDaysRemaining(end);
+                if (days === null) return <Text type="secondary">-</Text>;
+                let color: string = 'green';
+                let label = t('cmp.device_list.active', { days });
+                if (days < 0) {
+                    color = 'red';
+                    label = t('cmp.device_list.expired');
+                } else if (days <= 90) {
+                    color = 'orange';
+                    label = t('cmp.device_list.expiring_soon', { days });
+                }
+                return <Tag color={color}>{label}</Tag>;
+            }
         },
         {
-            title: t('cmp.device_list.specs_preview'),
-            dataIndex: 'specs',
-            key: 'specs',
+            title: t('cmp.device_list.note'),
+            key: 'note',
             width: 200,
-            responsive: ['lg'],
-            render: (specs) => (
-                <div style={styles.specPreviewContainer as React.CSSProperties}>
-                    {Object.keys(specs || {}).slice(0, 2).map((key) => {
-                        const value = typeof specs[key] === 'object' ? '...' : String(specs[key]);
-                        const truncatedKey = key.length > 15 ? key.substring(0, 15) + '...' : key;
-                        const truncatedValue = value.length > 20 ? value.substring(0, 20) + '...' : value;
-
-                        return (
-                            <Text
-                                key={key}
-                                type="secondary"
-                                style={styles.codeText() as React.CSSProperties}
-                                title={`${key}: ${value}`}
-                            >
-                                {truncatedKey}: {truncatedValue}
-                            </Text>
-                        );
-                    })}
-                </div>
-            )
+            render: (_, record) => {
+                const note = getSpecValue(record, 'note');
+                if (!note) {
+                    return <Text type="secondary">-</Text>;
+                }
+                const preview = truncateText(note, 60);
+                return (
+                    <Tooltip title={note}>
+                        <Text>{preview}</Text>
+                    </Tooltip>
+                );
+            }
         },
+
         {
             title: t('cmp.device_list.actions'),
             key: 'actions',
