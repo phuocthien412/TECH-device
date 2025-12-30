@@ -65,11 +65,13 @@ const AdminLayout: React.FC = () => {
             icon: <BellOutlined />,
             label: t('admin.notifications.title'),
         },
+        /*
         {
             key: '/admin/users',
             icon: <UserOutlined />,
             label: t('common.users'),
         },
+        */
         {
             key: '/admin/hrm/employees',
             icon: <TeamOutlined />,
@@ -228,7 +230,7 @@ const AdminLayout: React.FC = () => {
             ...notifications.map((notif) => ({
                 key: notif.id,
                 label: (
-                    <div 
+                    <div
                         style={{ padding: '8px 0', cursor: 'pointer' }}
                         onClick={() => handleNotificationClick(notif.id)}
                     >
@@ -247,7 +249,7 @@ const AdminLayout: React.FC = () => {
             {
                 key: 'mark-all-read',
                 label: (
-                    <div 
+                    <div
                         style={{ padding: '8px 0', cursor: 'pointer', textAlign: 'center', borderTop: '1px solid #f0f0f0', marginTop: 8, paddingTop: 8 }}
                         onClick={handleMarkAllRead}
                     >
@@ -409,9 +411,9 @@ const AdminLayout: React.FC = () => {
                         </Dropdown>
                         <Dropdown menu={userMenu}>
                             <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <Avatar 
+                                <Avatar
                                     src={user?.avatar && user.avatar.trim() ? getImageUrl(user.avatar) : undefined}
-                                    icon={<UserOutlined />} 
+                                    icon={<UserOutlined />}
                                 />
                             </div>
                         </Dropdown>
@@ -445,11 +447,11 @@ const AdminLayout: React.FC = () => {
                             ...location.pathname.split('/').filter(i => i && i !== 'admin').map((item, index, arr) => {
                                 const url = `/admin/${arr.slice(0, index + 1).join('/')}`;
                                 const isLast = index === arr.length - 1;
-                                
+
                                 // Map path segments to translation keys
                                 // Handle nested paths like hrm/employees, cmp/devices, settings/prompts
                                 let breadcrumbKey = `admin.layout.breadcrumb.${item}`;
-                                
+
                                 // Special handling for nested paths
                                 if (index > 0) {
                                     const parent = arr[index - 1];
@@ -469,11 +471,11 @@ const AdminLayout: React.FC = () => {
                                         breadcrumbKey = 'admin.layout.breadcrumb.roles';
                                     }
                                 }
-                                
-                                const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey 
-                                    ? t(breadcrumbKey) 
+
+                                const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey
+                                    ? t(breadcrumbKey)
                                     : item.charAt(0).toUpperCase() + item.slice(1).replace(/_/g, ' ');
-                                
+
                                 return {
                                     title: isLast ? (
                                         <span>{breadcrumbLabel}</span>

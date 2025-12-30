@@ -112,50 +112,52 @@ const Dashboard: React.FC = () => {
     const [progressWidth, setProgressWidth] = useState(160);
     const [trendInnerHeight, setTrendInnerHeight] = useState(150);
 
-    const fetchDashboardData = useCallback(async () => {
-        const isInitialLoad = !hasInitialDataRef.current;
-        if (isInitialLoad) {
-            setLoading(true);
-        }
-
-        const statsRequest = axiosClient.get<ApiResponse<SystemStats>, ApiResponse<SystemStats>>('/admin/stats');
-        const taxonomyRequest = Promise.all([
-            axiosClient.get<ApiResponse<Brand[]>, ApiResponse<Brand[]>>('/brands'),
-            axiosClient.get<ApiResponse<Category[]>, ApiResponse<Category[]>>('/categories'),
-            axiosClient.get<ApiResponse<Device[]>, ApiResponse<Device[]>>('/cmp/devices?limit=500')
-        ]);
-
+    const fetchRealTimeStats = useCallback(async () => {
         try {
-            const statsRes = await statsRequest;
+            const statsRes = await axiosClient.get<any, ApiResponse<SystemStats>>('/admin/stats');
             if (statsRes?.data) {
                 setStats(statsRes.data);
-                hasInitialDataRef.current = true;
             }
         } catch (error) {
-            console.error('Fetch dashboard stats error:', error);
-            notify('error', t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.fetch_stats_failed'));
-        } finally {
-            if (isInitialLoad) {
-                setLoading(false);
-            }
+            console.error('Fetch stats error:', error);
         }
+    }, []);
 
+    const fetchStaticData = useCallback(async () => {
+        setLoading(true);
         try {
-            const [brandRes, categoryRes, deviceRes] = await taxonomyRequest;
+            const [brandRes, categoryRes, deviceRes] = await Promise.all([
+                axiosClient.get<any, ApiResponse<Brand[]>>('/brands'),
+                axiosClient.get<any, ApiResponse<Category[]>>('/categories'),
+                axiosClient.get<any, ApiResponse<Device[]>>('/cmp/devices?limit=500')
+            ]);
+
             if (brandRes?.data) setBrands(brandRes.data || []);
             if (categoryRes?.data) setCategories(categoryRes.data || []);
             if (deviceRes?.data) setDevices(deviceRes.data || []);
+
+            // Fetch stats immediately once as well to ensure data is present
+            await fetchRealTimeStats();
+
+            hasInitialDataRef.current = true;
         } catch (error) {
             console.error('Fetch taxonomy data error:', error);
             notify('warning', t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'));
+        } finally {
+            setLoading(false);
         }
-    }, [notify, t]);
+    }, [notify, t, fetchRealTimeStats]);
 
     useEffect(() => {
-        fetchDashboardData();
-        const interval = setInterval(fetchDashboardData, 30000);
-        return () => clearInterval(interval);
-    }, [fetchDashboardData]);
+        fetchStaticData();
+
+        // Poll system stats every 2 seconds for real-time monitoring
+        const statsInterval = setInterval(fetchRealTimeStats, 2000);
+
+        return () => {
+            clearInterval(statsInterval);
+        };
+    }, [fetchStaticData, fetchRealTimeStats]);
 
     // Resize observers: adapt progress widget size and monthly trend inner height
     useEffect(() => {
@@ -425,11 +427,11 @@ const Dashboard: React.FC = () => {
                             <Progress
                                 type="dashboard"
                                 percent={stats?.system?.cpu ?? 0}
-                                strokeColor={{
+                                strokeColor={stats?.system?.cpu && stats.system.cpu > 80 ? '#ff4d4f' : {
                                     '0%': '#108ee9',
                                     '100%': '#87d068',
                                 }}
-                                status={stats?.system?.cpu && stats.system.cpu > 80 ? 'exception' : 'normal'}
+                                status="normal"
                                 size={progressWidth}
                                 strokeWidth={10}
                             />
@@ -443,11 +445,11 @@ const Dashboard: React.FC = () => {
                             <Progress
                                 type="dashboard"
                                 percent={stats?.system?.ram_percent ?? 0}
-                                strokeColor={{
+                                strokeColor={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? '#ff4d4f' : {
                                     '0%': '#87d068',
                                     '100%': '#108ee9',
                                 }}
-                                status={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? 'exception' : 'normal'}
+                                status="normal"
                                 size={progressWidth}
                                 strokeWidth={10}
                             />

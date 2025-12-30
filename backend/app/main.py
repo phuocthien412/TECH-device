@@ -38,7 +38,7 @@ app = FastAPI(
 # CORS
 # Phân biệt môi trường: development sử dụng origins cụ thể, production sử dụng wildcard
 if settings.DEBUG_MODE:
-    cors_origins = ["*"]
+    cors_origins = settings.BACKEND_CORS_ORIGINS
 else:
     cors_origins = settings.BACKEND_CORS_ORIGINS or ["*"]
 

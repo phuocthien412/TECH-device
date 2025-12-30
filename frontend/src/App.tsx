@@ -9,7 +9,7 @@ import RegisterPage from './modules/auth/RegisterPage';
 // Lazy-loaded admin modules to reduce initial bundle size
 const Dashboard = lazy(() => import('./modules/admin/Dashboard'));
 const AdminProfile = lazy(() => import('./modules/admin/AdminProfile'));
-const UserList = lazy(() => import('./modules/admin/UserList'));
+// const UserList = lazy(() => import('./modules/admin/UserList'));
 const HelpGuide = lazy(() => import('./modules/admin/HelpGuide'));
 const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
 const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
@@ -94,7 +94,7 @@ const App: React.FC = () => {
 
               {/* Manager+ Modules */}
               <Route element={<ManagerProtectedRoute />}>
-                <Route path="users" element={withSuspense(<UserList />)} />
+                {/* <Route path="users" element={withSuspense(<UserList />)} /> */}
                 <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
 
                 {/* Admin Configs */}
