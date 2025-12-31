@@ -1,38 +1,17 @@
-// src/modules/cmp/DeviceList.tsx
-// Version: 1.3 - Optimized with extracted styles
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, message } from 'antd';
-import { ReloadOutlined, EditOutlined } from '@ant-design/icons';
+import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, Input, Popconfirm, message } from 'antd';
+import type { TableProps } from 'antd';
+import { ReloadOutlined, EditOutlined, PlusOutlined, UpOutlined, DownOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import SmartImport from './SmartImport';
 import { formatDate, truncateText } from '../../utils/commonHelpers';
-
+import '../../styles/device-list.css';
+import type { Device, ApiResponse } from '../../types/adminDevice';
 const { Text } = Typography;
 
-interface ApiResponse<T> {
-    success: boolean;
-    message: string;
-    data: T;
-    error_code?: string;
-}
-
-interface Device {
-    _id: string;
-    name: string;
-    brand?: string;
-    category?: string;
-    specs: Record<string, unknown>;
-    created_at?: string;
-    updated_at?: string;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        [key: string]: unknown;
-    };
-}
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -42,62 +21,38 @@ const getImageUrl = (path?: string): string => {
     return `${FILE_BASE_URL}${path}`;
 };
 
-const styles = {
-    imagePreview: (size: number) => ({
-        width: size,
-        height: size,
-        objectFit: 'cover',
-        borderRadius: 8,
-        border: '1px solid #f0f0f0'
-    }),
-    codeText: () => ({
-        fontFamily: 'monospace',
-        background: '#f7f7f7',
-        padding: '2px 6px',
-        borderRadius: 4,
-        display: 'inline-block'
-    }),
-    dateText: {
-        fontSize: 12
-    },
-    specPreviewContainer: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 4
-    },
-    container: (isMobile: boolean) => ({
-        padding: isMobile ? 0 : 8
-    }),
-    cardRounded: {
-        borderRadius: 12
-    },
-    buttonRounded: {
-        borderRadius: 8
-    }
-};
-
 const DeviceList: React.FC = () => {
     const [devices, setDevices] = useState<Device[]>([]);
     const [loading, setLoading] = useState(false);
+    const [searchValue, setSearchValue] = useState('');
     const [pagination, setPagination] = useState({
         current: 1,
         pageSize: 20,
         total: 0
     });
+    const [useClientPagination, setUseClientPagination] = useState(false);
     const screens = Grid.useBreakpoint();
     const isMobile = !screens.md;
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const [expiringNotified, setExpiringNotified] = useState(false);
+    const [showActions, setShowActions] = useState(false);
 
-    const fetchDevices = async (page = 1, pageSize = 20) => {
+    const fetchDevices = async (
+        page = 1,
+        pageSize = 20,
+        searchText = searchValue,
+        fetchAll = false,
+        viewPageSize?: number
+    ) => {
         setLoading(true);
         try {
-            const skip = (page - 1) * pageSize;
+            const fetchLimit = fetchAll ? pageSize : pageSize;
+            const skip = fetchAll ? 0 : (page - 1) * pageSize;
             const response = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
                 params: {
                     skip,
-                    limit: pageSize
+                    limit: fetchLimit,
+                    ...(searchText ? { search: searchText } : {})
                 }
             });
             // Type assertion since interceptor unwraps response.data
@@ -107,16 +62,19 @@ const DeviceList: React.FC = () => {
                 setDevices(apiResponse.data);
 
                 // Fetch total count for pagination
-                const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count');
+                const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count', {
+                    params: searchText ? { search: searchText } : undefined
+                });
                 const countApiResponse = countResponse as unknown as ApiResponse<{ count: number }>;
                 const total = countApiResponse.success ? countApiResponse.data.count : apiResponse.data.length;
 
                 setPagination(prev => ({
                     ...prev,
                     current: page,
-                    pageSize,
+                    pageSize: fetchAll ? (viewPageSize ?? prev.pageSize) : pageSize,
                     total
                 }));
+                setUseClientPagination(fetchAll);
             } else {
                 console.error('Invalid response format:', response);
                 setDevices([]);
@@ -129,9 +87,31 @@ const DeviceList: React.FC = () => {
         }
     };
 
+    const handleDelete = async (id: string) => {
+        setLoading(true);
+        try {
+            await axiosClient.delete(`/cmp/devices/${id}`);
+            message.success(t('common.success'));
+            const page = useClientPagination ? 1 : pagination.current;
+            fetchDevices(page, pagination.pageSize, searchValue);
+        } catch (error) {
+            console.error('Delete device failed', error);
+            message.error(t('common.error'));
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
         fetchDevices(pagination.current, pagination.pageSize);
     }, []);
+
+    const handleSearch = (value: string) => {
+        const trimmed = value.trim();
+        setSearchValue(trimmed);
+        fetchDevices(1, pagination.pageSize, trimmed);
+        setUseClientPagination(false);
+    };
 
     const extractImages = (record: Device): string[] => {
         if (!record.raw_data) return [];
@@ -189,21 +169,6 @@ const DeviceList: React.FC = () => {
         return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     };
 
-    useEffect(() => {
-        if (!devices.length) return;
-        const soonCount = devices.reduce((count, d) => {
-            const days = getDaysRemaining(getSpecValue(d, 'end_date'));
-            return days !== null && days <= 90 ? count + 1 : count;
-        }, 0);
-        if (soonCount > 0 && !expiringNotified) {
-            message.warning(
-                t('cmp.device_list.expiring_notification', { count: soonCount }),
-                4
-            );
-            setExpiringNotified(true);
-        }
-    }, [devices, expiringNotified, t]);
-
     const columns: ColumnsType<Device> = [
         {
             title: t('cmp.device_list.image'),
@@ -219,10 +184,7 @@ const DeviceList: React.FC = () => {
                     <img
                         src={imgSrc}
                         alt={record.name}
-                        style={{
-                            ...styles.imagePreview(isMobile ? 40 : 64) as React.CSSProperties,
-                            objectFit: 'contain'
-                        }}
+                        className={`device-list-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
                         onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             if (target.src !== window.location.origin + '/images/customer-logo.png') {
@@ -241,30 +203,24 @@ const DeviceList: React.FC = () => {
             render: (text, record) => (
                 <a
                     onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
-                    style={{
-                        fontWeight: 500,
-                        display: 'block',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: isMobile ? 'nowrap' : 'normal',
-                        maxWidth: isMobile ? '120px' : 'none'
-                    }}
+                    className={`device-list-name-link ${isMobile ? 'mobile' : 'desktop'}`}
                     title={text}
                 >
                     {text}
                 </a>
             ),
         },
+
         {
             title: t('cmp.device_list.contract'),
             key: 'contract',
             width: 200,
             render: (_, record) => {
-                const contractId = getSpecValue(record, 'contract_id');
-                const dealName = getSpecValue(record, 'deal_name');
+                const contractId = getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id');
+                const dealName = getSpecValue(record, 'Deal Name') || getSpecValue(record, 'deal_name');
                 return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <Text code style={styles.codeText() as React.CSSProperties}>{contractId || '-'}</Text>
+                    <div className="device-list-spec-container">
+                        <Text code className="device-list-code-text">{contractId || '-'}</Text>
                         {dealName ? <Text>{dealName}</Text> : <Text type="secondary">-</Text>}
                     </div>
                 );
@@ -275,7 +231,7 @@ const DeviceList: React.FC = () => {
             key: 'serial',
             width: 160,
             render: (_, record) => {
-                const serial = getSpecValue(record, 'serial_number');
+                const serial = getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number');
                 return serial ? <Text>{serial}</Text> : <Text type="secondary">-</Text>;
             }
         },
@@ -284,10 +240,10 @@ const DeviceList: React.FC = () => {
             key: 'sla',
             width: 200,
             render: (_, record) => {
-                const slaDetail = getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
-                const year = getSpecValue(record, 'maintenance_year') || getSpecValue(record, 'year');
+                const slaDetail = getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
+                const year = getSpecValue(record, 'Maintenance Year') || getSpecValue(record, 'year') || getSpecValue(record, 'maintenance_year');
                 return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div className="device-list-spec-container">
                         {slaDetail ? <Text>{slaDetail}</Text> : <Text type="secondary">-</Text>}
                         {year && <Text type="secondary">{year}</Text>}
                     </div>
@@ -299,12 +255,12 @@ const DeviceList: React.FC = () => {
             key: 'timeline',
             width: 200,
             render: (_, record) => {
-                const start = getSpecValue(record, 'start_date');
-                const end = getSpecValue(record, 'end_date');
+                const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
+                const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                 const startText = start ? formatDate(start) : '-';
                 const endText = end ? formatDate(end) : '-';
                 return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <div className="device-list-timeline-container">
                         <Text type="secondary">Start: {startText}</Text>
                         <Text type="secondary">End: {endText}</Text>
                     </div>
@@ -316,8 +272,18 @@ const DeviceList: React.FC = () => {
             title: t('cmp.device_list.days_remaining'),
             key: 'days_remaining',
             width: 140,
+            defaultSortOrder: 'ascend',
+            sorter: (a, b) => {
+                const endA = getSpecValue(a, 'End Date') || getSpecValue(a, 'end_date');
+                const endB = getSpecValue(b, 'End Date') || getSpecValue(b, 'end_date');
+                const daysA = getDaysRemaining(endA);
+                const daysB = getDaysRemaining(endB);
+                const normalizedA = daysA === null ? Number.POSITIVE_INFINITY : daysA;
+                const normalizedB = daysB === null ? Number.POSITIVE_INFINITY : daysB;
+                return normalizedA - normalizedB;
+            },
             render: (_, record) => {
-                const end = getSpecValue(record, 'end_date');
+                const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                 const days = getDaysRemaining(end);
                 if (days === null) return <Text type="secondary">-</Text>;
                 let color: string = 'green';
@@ -333,11 +299,24 @@ const DeviceList: React.FC = () => {
             }
         },
         {
+            title: t('cmp.device_list.status'),
+            key: 'status',
+            width: 120,
+            render: (_, record) => {
+                const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                const days = getDaysRemaining(end);
+                if (days === null) return <Tag>{t('cmp.device_list.status_unknown')}</Tag>;
+                if (days < 0) return <Tag color="red">{t('cmp.device_list.expired')}</Tag>;
+                if (days <= 90) return <Tag color="orange">{t('cmp.device_list.expiring_label')}</Tag>;
+                return <Tag color="green">{t('cmp.device_list.active_short')}</Tag>;
+            }
+        },
+        {
             title: t('cmp.device_list.note'),
             key: 'note',
             width: 200,
             render: (_, record) => {
-                const note = getSpecValue(record, 'note');
+                const note = getSpecValue(record, 'Note') || getSpecValue(record, 'note');
                 if (!note) {
                     return <Text type="secondary">-</Text>;
                 }
@@ -355,6 +334,7 @@ const DeviceList: React.FC = () => {
             key: 'actions',
             width: 100,
             fixed: 'right',
+            hidden: !showActions,
             render: (_, record) => (
                 <Space size="small">
                     <Tooltip title={t('common.edit')}>
@@ -363,41 +343,117 @@ const DeviceList: React.FC = () => {
                             size={isMobile ? 'small' : 'middle'}
                             icon={<EditOutlined />}
                             onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
-                            style={{
-                                padding: isMobile ? '2px 6px' : '4px 10px',
-                                ...styles.buttonRounded,
-                                color: '#1890ff',
-                                border: 'none'
-                            }}
+                            className={`device-list-action-button ${isMobile ? 'mobile' : 'desktop'}`}
                         />
                     </Tooltip>
+                    <Popconfirm
+                        title={t('common.confirm_delete')}
+                        onConfirm={() => handleDelete(record._id)}
+                    >
+                        <Button
+                            type="link"
+                            danger
+                            size={isMobile ? 'small' : 'middle'}
+                            icon={<DeleteOutlined />}
+                            className={`device-list-action-button ${isMobile ? 'mobile' : 'desktop'}`}
+                        />
+                    </Popconfirm>
                 </Space>
             )
         }
     ];
 
+    const handleTableChange: TableProps<Device>['onChange'] = (pager, _filters, sorter) => {
+        if (Array.isArray(sorter)) return;
+        // When using client pagination for days remaining sort, just update page locally
+        if (useClientPagination && sorter?.columnKey === 'days_remaining' && sorter.order) {
+            setPagination(prev => ({
+                ...prev,
+                current: pager.current || prev.current,
+                pageSize: pager.pageSize || prev.pageSize
+            }));
+            return;
+        }
+
+        const page = pager.current || 1;
+        const pageSize = pager.pageSize || pagination.pageSize;
+
+        if (sorter?.columnKey === 'days_remaining' && sorter.order) {
+            const totalToFetch = pagination.total || pager.total || pageSize;
+            const fetchLimit = totalToFetch || pageSize;
+            fetchDevices(1, fetchLimit, searchValue, true, pageSize);
+        } else {
+            setUseClientPagination(false);
+            fetchDevices(page, pageSize, searchValue);
+        }
+    };
+
     return (
-        <div style={styles.container(isMobile) as React.CSSProperties}>
+        <div className={`device-list-container ${isMobile ? 'is-mobile' : ''}`}>
             <Card
-                title={t('common.cmp')}
-                style={styles.cardRounded as React.CSSProperties}
+                title={
+                    <Space>
+                        {t('common.cmp')}
+                    </Space>
+                }
+                className="device-list-card"
                 extra={
-                    <Space wrap size={[8, 8]} style={{ flexWrap: 'wrap' }}>
-                        <Button
-                            icon={<ReloadOutlined />}
-                            onClick={() => fetchDevices(pagination.current, pagination.pageSize)}
-                            size={isMobile ? 'small' : 'middle'}
-                            style={{
-                                ...styles.buttonRounded,
-                                minWidth: isMobile ? '40px' : '80px',
-                                height: isMobile ? '32px' : '36px'
-                            }}
-                        >
-                            <span style={{ display: isMobile ? 'none' : 'inline' }}>
-                                {t('common.refresh')}
-                            </span>
-                        </Button>
-                        <SmartImport onSuccess={() => fetchDevices(1, pagination.pageSize)} />
+                    <Space wrap size={[8, 8]} className="device-list-toolbar" align="center">
+                        {showActions && (
+                            <>
+                                <Button
+                                    type="primary"
+                                    icon={<PlusOutlined />}
+                                    onClick={() => navigate('/admin/cmp/devices/manual')}
+                                    size={isMobile ? 'small' : 'middle'}
+                                    className={`device-list-toolbar-button device-list-add-manual-btn ${isMobile ? 'mobile' : 'desktop'}`}
+                                >
+                                    <span style={{ display: isMobile ? 'none' : 'inline' }}>
+                                        {t('cmp.device_list.add_manual')}
+                                    </span>
+                                </Button>
+                                <Input.Search
+                                    allowClear
+                                    value={searchValue}
+                                    placeholder={t('cmp.device_list.search_placeholder')}
+                                    onChange={(e) => {
+                                        const nextValue = e.target.value;
+                                        setSearchValue(nextValue);
+                                        if (!nextValue.trim()) {
+                                            fetchDevices(1, pagination.pageSize, '');
+                                        }
+                                    }}
+                                    onSearch={handleSearch}
+                                    enterButton={t('cmp.device_list.search')}
+                                    style={{
+                                        minWidth: isMobile ? '100%' : 260,
+                                        maxWidth: isMobile ? '100%' : 320
+                                    }}
+                                />
+                                <Button
+                                    icon={<ReloadOutlined />}
+                                    onClick={() => fetchDevices(pagination.current, pagination.pageSize, searchValue)}
+                                    size={isMobile ? 'small' : 'middle'}
+                                    className={`device-list-toolbar-button ${isMobile ? 'mobile' : 'desktop'}`}
+                                    style={{ minWidth: '40px' }}
+                                />
+                                <SmartImport onSuccess={() => fetchDevices(1, pagination.pageSize, searchValue)} />
+                            </>
+                        )}
+                        <Tooltip title={showActions ? t('common.hide_actions') : t('common.show_actions')}>
+                            <Button
+                                type="text"
+                                shape="circle"
+                                icon={showActions ? <DownOutlined /> : <UpOutlined />}
+                                onClick={() => setShowActions(!showActions)}
+                                size="middle"
+                                style={{
+                                    border: '1px solid #d9d9d9',
+                                    color: showActions ? '#1890ff' : 'rgba(0, 0, 0, 0.45)',
+                                    borderColor: showActions ? '#1890ff' : '#d9d9d9'
+                                }}
+                            />
+                        </Tooltip>
                     </Space>
                 }
             >
@@ -413,7 +469,7 @@ const DeviceList: React.FC = () => {
                     pagination={{
                         current: pagination.current,
                         pageSize: pagination.pageSize,
-                        total: pagination.total,
+                        total: useClientPagination ? devices.length : pagination.total,
                         showSizeChanger: !isMobile,
                         showQuickJumper: !isMobile,
                         showTotal: (total, range) =>
@@ -422,9 +478,18 @@ const DeviceList: React.FC = () => {
                                 : `${range[0]}-${range[1]} of ${total} items`,
                         responsive: true,
                         onChange: (page, pageSize) => {
-                            fetchDevices(page, pageSize);
+                            if (useClientPagination) {
+                                setPagination(prev => ({
+                                    ...prev,
+                                    current: page,
+                                    pageSize: pageSize || prev.pageSize
+                                }));
+                            } else {
+                                fetchDevices(page, pageSize, searchValue);
+                            }
                         }
                     }}
+                    onChange={handleTableChange}
                     size={isMobile ? 'small' : 'middle'}
                 />
             </Card>

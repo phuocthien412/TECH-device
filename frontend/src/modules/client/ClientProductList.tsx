@@ -23,6 +23,7 @@ import axiosClient from '../../api/axiosClient';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import '../../styles/client-product-list.css';
+import type { ApiResponse, ClientDevice } from '../../types/client';
 const { Title, Text } = Typography;
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -33,43 +34,9 @@ const getImageUrl = (path?: string) => {
     return `${FILE_BASE_URL}${path}`;
 };
 
-interface Device {
-    _id: string;
-    name: string;
-    brand_id?: string;
-    brand?: string;
-    category?: string;
-    category_id?: string;
-    image?: string;
-    specs?: Record<string, unknown>;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        general_info?: {
-            Product?: string;
-            'Part Number'?: string;
-            'Switch Type'?: string;
-            'Network OS'?: string;
-            'Routing / Switching'?: string;
-            Description?: string;
-            'Product Type'?: string;
-            Brand?: string;
-            Price?: string;
-            [key: string]: unknown;
-        };
-        specifications?: Array<{
-            category: string;
-            attributes: Array<{
-                key: string;
-                value: string;
-            }>;
-        }>;
-    };
-}
-
 const ClientProductList: React.FC = () => {
     const [loading, setLoading] = useState(false);
-    const [devices, setDevices] = useState<Device[]>([]);
+    const [devices, setDevices] = useState<ClientDevice[]>([]);
     const navigate = useNavigate();
     const { t } = useTranslation();
     const screens = Grid.useBreakpoint();
@@ -77,8 +44,8 @@ const ClientProductList: React.FC = () => {
     const fetchDevices = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get('/cmp/devices');
-            setDevices((response as { data: Device[] }).data || []);
+            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices');
+            setDevices((response as ApiResponse<ClientDevice[]>).data || []);
         } catch {
             message.error(t('client.product_list.fetch_error'));
         } finally {
@@ -97,7 +64,7 @@ const ClientProductList: React.FC = () => {
             title: t('client.shared.product'),
             key: 'product',
             width: screens.xs ? 250 : 300,
-            render: (_: unknown, record: Device) => {
+            render: (_: unknown, record: ClientDevice) => {
                 // Get image URL similar to detail page
                 const images: string[] = [];
                 if (record.raw_data?.images && Array.isArray(record.raw_data.images)) {

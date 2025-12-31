@@ -1,5 +1,3 @@
-// src/modules/cmp/BrandManager.tsx
-// Version: 1.2 - Brand Management with Image Upload + Status Toggle
 import React, { useEffect, useState, useCallback } from 'react';
 import { Table, Button, Modal, Form, Input, Space, Card, Tag, Tooltip, Typography, Upload, Image, Switch } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
@@ -10,41 +8,7 @@ import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-
-interface Brand {
-    _id: string;
-    name: string;
-    slug: string;
-    logo?: string;
-    is_active: boolean;
-    created_at?: string;
-    updated_at?: string;
-}
-
-interface BrandFormData {
-    name: string;
-    slug: string;
-    logo?: string;
-    is_active: boolean;
-}
-
-interface ApiResponse<T> {
-    data: T;
-}
-
-interface UploadResponse {
-    data: {
-        url: string;
-    };
-}
-
-interface ApiError {
-    response?: {
-        data?: {
-            detail?: string;
-        };
-    };
-}
+import type { Brand, BrandFormData, ApiResponse, UploadResponse, ApiError } from '../../types/brand';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -184,26 +148,26 @@ const BrandManager: React.FC = () => {
             width: 150,
             render: (date) => date ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{new Date(date).toLocaleDateString()}</Typography.Text> : '-'
         },
-                {
-                    title: t('cmp.device_list.actions'),
-                    key: 'actions',
-                    render: (_, record) => (
-                        <Space>
-                            <Button icon={<EditOutlined />} onClick={() => openModal(record)} />
-                            <Button 
-                                icon={<DeleteOutlined />} 
-                                danger 
-                                onClick={() => {
-                                    confirmDelete({
-                                        title: t('common.confirm_delete'),
-                                        content: `This will delete ${record.name || 'this brand'}.`,
-                                        onConfirm: () => handleDelete(record._id)
-                                    });
-                                }}
-                            />
-                        </Space>
-                    )
-                }
+        {
+            title: t('cmp.device_list.actions'),
+            key: 'actions',
+            render: (_, record) => (
+                <Space>
+                    <Button icon={<EditOutlined />} onClick={() => openModal(record)} />
+                    <Button
+                        icon={<DeleteOutlined />}
+                        danger
+                        onClick={() => {
+                            confirmDelete({
+                                title: t('common.confirm_delete'),
+                                content: `This will delete ${record.name || 'this brand'}.`,
+                                onConfirm: () => handleDelete(record._id)
+                            });
+                        }}
+                    />
+                </Space>
+            )
+        }
     ];
 
     return (

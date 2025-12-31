@@ -9,30 +9,10 @@ import { notificationService } from '../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin-profile.css';
 
+import { UserRole } from '../../types/auth';
+import type { ProfileFormValues, ApiResponse, UserData } from '../../types/adminProfile';
+
 const { Title } = Typography;
-
-interface ProfileFormValues {
-    full_name: string;
-    old_password?: string;
-    password?: string;
-    confirm_password?: string;
-    email?: string;
-    avatar?: string;
-}
-
-interface ApiResponse<T> {
-    success: boolean;
-    message: string;
-    data: T;
-    error_code?: string;
-}
-
-interface UserData {
-    full_name?: string;
-    email?: string;
-    avatar?: string;
-    role?: string;
-}
 
 const AdminProfile: React.FC = () => {
     const { user, login } = useAppStore();
@@ -56,7 +36,7 @@ const AdminProfile: React.FC = () => {
         const fetchProfile = async () => {
             try {
                 setLoading(true);
-            const response = await axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me');
+                const response = await axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me');
                 // axiosClient interceptor returns response.data from axios, which is the APIResponse object
                 // So response is already APIResponse<UserData>, and response.data is UserData
                 const userData = response.data;
@@ -65,7 +45,7 @@ const AdminProfile: React.FC = () => {
                     email: userData.email,
                     avatar: userData.avatar
                 });
-                
+
                 // Update store with data from database
                 if (user && userData) {
                     login({
@@ -116,7 +96,7 @@ const AdminProfile: React.FC = () => {
             }
             form.setFieldsValue({ avatar: uploadedPath });
             setAvatarPreview(uploadedPath);
-            
+
             // Update store immediately so AdminLayout shows new avatar
             if (user) {
                 login({
@@ -124,7 +104,7 @@ const AdminProfile: React.FC = () => {
                     avatar: uploadedPath
                 });
             }
-            
+
             message.success(t('admin.profile.avatar_upload_success'));
             onSuccess?.(uploadRes, new XMLHttpRequest());
         } catch (error) {
@@ -139,7 +119,7 @@ const AdminProfile: React.FC = () => {
     const handleRemoveAvatar = () => {
         setAvatarPreview(undefined);
         form.setFieldsValue({ avatar: '' });
-        
+
         // Update store immediately so AdminLayout shows removed avatar
         if (user) {
             login({
@@ -183,9 +163,9 @@ const AdminProfile: React.FC = () => {
             // Update store with latest data from database
             if (user && updatedUser) {
                 const newAvatar = updatedUser.avatar ?? values.avatar ?? user.avatar;
-                login({ 
-                    ...user, 
-                    full_name: updatedUser.full_name ?? user.full_name ?? '', 
+                login({
+                    ...user,
+                    full_name: updatedUser.full_name ?? user.full_name ?? '',
                     avatar: newAvatar,
                     role: updatedUser.role ?? user.role
                 });
@@ -243,51 +223,51 @@ const AdminProfile: React.FC = () => {
                     </Form.Item>
 
                     <Form.Item label={t('admin.profile.avatar_label')}>
-                            <div ref={avatarWrapRef} className="admin-profile-avatar-wrapper">
-                                <Row gutter={[12, 12]} align="middle" className="admin-profile-avatar-row">
-                                    <Col xs={24} sm={8} md={6} className="admin-profile-avatar-col">
-                                        <Avatar
-                                            size={avatarSize}
-                                            src={(() => {
-                                                const avatarPath = avatarPreview || user?.avatar;
-                                                return avatarPath && avatarPath.trim() ? getImageUrl(avatarPath) : undefined;
-                                            })()}
-                                            icon={<UserOutlined />}
-                                        />
-                                    </Col>
-                                    <Col xs={24} sm={16} md={18}>
-                                        <div className="admin-profile-avatar-controls">
-                                            <div className="admin-profile-avatar-buttons">
-                                                <Upload
-                                                    accept="image/*"
-                                                    showUploadList={false}
-                                                    customRequest={handleAvatarUpload}
+                        <div ref={avatarWrapRef} className="admin-profile-avatar-wrapper">
+                            <Row gutter={[12, 12]} align="middle" className="admin-profile-avatar-row">
+                                <Col xs={24} sm={8} md={6} className="admin-profile-avatar-col">
+                                    <Avatar
+                                        size={avatarSize}
+                                        src={(() => {
+                                            const avatarPath = avatarPreview || user?.avatar;
+                                            return avatarPath && avatarPath.trim() ? getImageUrl(avatarPath) : undefined;
+                                        })()}
+                                        icon={<UserOutlined />}
+                                    />
+                                </Col>
+                                <Col xs={24} sm={16} md={18}>
+                                    <div className="admin-profile-avatar-controls">
+                                        <div className="admin-profile-avatar-buttons">
+                                            <Upload
+                                                accept="image/*"
+                                                showUploadList={false}
+                                                customRequest={handleAvatarUpload}
+                                                disabled={uploadingAvatar}
+                                            >
+                                                <Button icon={<UploadOutlined />} loading={uploadingAvatar}>
+                                                    {t('admin.profile.upload_avatar')}
+                                                </Button>
+                                            </Upload>
+                                            {(avatarPreview || user?.avatar) ? (
+                                                <Button
+                                                    type="link"
+                                                    danger
+                                                    icon={<DeleteOutlined />}
+                                                    onClick={handleRemoveAvatar}
                                                     disabled={uploadingAvatar}
                                                 >
-                                                    <Button icon={<UploadOutlined />} loading={uploadingAvatar}>
-                                                        {t('admin.profile.upload_avatar')}
-                                                    </Button>
-                                                </Upload>
-                                                {(avatarPreview || user?.avatar) ? (
-                                                    <Button
-                                                        type="link"
-                                                        danger
-                                                        icon={<DeleteOutlined />}
-                                                        onClick={handleRemoveAvatar}
-                                                        disabled={uploadingAvatar}
-                                                    >
-                                                        {t('admin.profile.remove_avatar')}
-                                                    </Button>
-                                                ) : (
-                                                    <Typography.Text type="secondary" className="admin-profile-avatar-hint">
-                                                        {t('admin.profile.avatar_hint')}
-                                                    </Typography.Text>
-                                                )}
-                                            </div>
+                                                    {t('admin.profile.remove_avatar')}
+                                                </Button>
+                                            ) : (
+                                                <Typography.Text type="secondary" className="admin-profile-avatar-hint">
+                                                    {t('admin.profile.avatar_hint')}
+                                                </Typography.Text>
+                                            )}
                                         </div>
-                                    </Col>
-                                </Row>
-                            </div>
+                                    </div>
+                                </Col>
+                            </Row>
+                        </div>
                     </Form.Item>
 
                     <Form.Item label={t('admin.profile.email_label')}>

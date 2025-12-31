@@ -46,7 +46,7 @@ const EmployeeList: React.FC = () => {
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const { user: currentUser } = useAppStore();
     const isManagerUser = currentUser?.role === 'manager';
-    
+
     const isMobile = !screens.md;
     const isTablet = screens.md && !screens.lg;
 
@@ -245,16 +245,16 @@ const EmployeeList: React.FC = () => {
                 title={<span className={isMobile ? 'hrm-employee-list-card-title hrm-employee-list-card-title-mobile' : 'hrm-employee-list-card-title'}>{t('hrm.title')}</span>}
                 extra={
                     <Space size={isMobile ? 4 : 8} wrap className={isMobile ? 'hrm-employee-list-card-extra hrm-employee-list-card-extra-mobile' : 'hrm-employee-list-card-extra'}>
-                        <Button 
-                            icon={<ReloadOutlined />} 
+                        <Button
+                            icon={<ReloadOutlined />}
                             onClick={fetchEmployees}
                             size={isMobile ? 'small' : 'middle'}
                         >
                             {!isMobile && t('common.refresh')}
                         </Button>
-                        <Button 
-                            type="primary" 
-                            icon={<PlusOutlined />} 
+                        <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
                             onClick={openCreateModal}
                             size={isMobile ? 'small' : 'middle'}
                         >
@@ -278,7 +278,7 @@ const EmployeeList: React.FC = () => {
                     rowKey={(record) => record._id || record.employee_code}
                     loading={loading}
                     scroll={{ x: isMobile ? 600 : isTablet ? 900 : 1200 }}
-                    pagination={{ 
+                    pagination={{
                         pageSize: 10,
                         showTotal: (total) => `${total} ${t('hrm.employees') || 'nhân viên'}`,
                         size: isMobile ? 'small' : 'default'

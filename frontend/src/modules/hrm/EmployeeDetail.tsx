@@ -95,7 +95,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
             case 'staff':
                 return t('hrm.role_staff');
             default:
-                return t('hrm.role_staff');
+                return `${t('hrm.role_staff')} (${role})`;
         }
     };
 

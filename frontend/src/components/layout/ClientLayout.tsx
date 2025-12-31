@@ -5,7 +5,8 @@ const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined } from '@ant-design/icons';
+import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { TeamOutlined } from '@ant-design/icons';
 import { SearchContext } from '../context/SearchContext';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../store/useAppStore';
@@ -33,23 +34,7 @@ const ClientLayout: React.FC = () => {
 
     useEffect(() => {
         const fetchPermissions = async () => {
-            if (!userRole || hasAdminAccess(userRole)) {
-                setAdminAllowed(hasAdminAccess(userRole));
-                return;
-            }
-            try {
-                const res = await axiosClient.get('/roles');
-                const list = (res as any).data as { key: string; permissions?: string[] }[];
-                const roleDoc = list?.find((r) => r.key === userRole);
-                if (roleDoc && Array.isArray(roleDoc.permissions) && roleDoc.permissions.length > 0) {
-                    setAdminAllowed(true);
-                } else {
-                    setAdminAllowed(false);
-                }
-            } catch (error) {
-                console.error('Failed to fetch role permissions', error);
-                setAdminAllowed(false);
-            }
+            setAdminAllowed(hasAdminAccess(userRole));
         };
         fetchPermissions();
     }, [userRole]);
@@ -120,6 +105,16 @@ const ClientLayout: React.FC = () => {
             icon: <LaptopOutlined />,
         },
         {
+            key: '/client/customers',
+            label: t('client.layout.menu_customers'),
+            icon: <TeamOutlined />,
+        },
+        {
+            key: '/client/expiring',
+            label: t('client.layout.menu_expiring', 'Sắp hết hạn'),
+            icon: <ClockCircleOutlined />,
+        },
+        {
             key: '/client/search',
             label: t('client.layout.menu_search'),
             icon: <SearchOutlined />,
@@ -130,34 +125,34 @@ const ClientLayout: React.FC = () => {
     return (
         <SearchContext.Provider value={{ searchText, setSearchText }}>
             <Layout style={{ minHeight: '100vh' }}>
-                <Header style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    background: colorBgContainer, 
-                    padding: screens.xs ? '0 16px' : '0 24px', 
+                <Header style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    background: colorBgContainer,
+                    padding: screens.xs ? '0 16px' : '0 24px',
                     boxShadow: '0 2px 8px #f0f1f2',
                     height: 64,
                     position: 'sticky',
                     top: 0,
                     zIndex: 1000
                 }}>
-                    <div className="demo-logo" style={{ 
-                        marginRight: screens.md ? 48 : 16, 
+                    <div className="demo-logo" style={{
+                        marginRight: screens.md ? 48 : 16,
                         whiteSpace: 'nowrap',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px'
                     }}>
-                        <img 
-                            src="/images/customer-logo.png" 
-                            alt="Customer Logo" 
-                            style={{ 
-                                height: screens.xs ? 32 : 40, 
-                                objectFit: 'contain' 
-                            }} 
+                        <img
+                            src="/images/customer-logo.png"
+                            alt="Customer Logo"
+                            style={{
+                                height: screens.xs ? 32 : 40,
+                                objectFit: 'contain'
+                            }}
                         />
                     </div>
-                    
+
                     {/* Desktop Menu */}
                     {screens.lg && (
                         <Menu
@@ -193,7 +188,7 @@ const ClientLayout: React.FC = () => {
                             }
                         />
                     )}
-                    
+
                     <Space size={screens.xs ? 'small' : 'middle'}>
                         {/* Language Dropdown */}
                         <Dropdown menu={languageMenu} placement="bottomRight" trigger={['click']}>
@@ -208,30 +203,30 @@ const ClientLayout: React.FC = () => {
                         >
                             {screens.md && t('client.layout.menu_profile')}
                         </Button>
-                        
+
                         {/* Admin Portal Button - chỉ hiện khi role có quyền */}
                         {screens.sm && adminAllowed && (
-                            <Button 
-                                type="primary" 
-                                ghost 
+                            <Button
+                                type="primary"
+                                ghost
                                 onClick={() => navigate('/admin/dashboard')}
                                 size={screens.xs ? 'small' : 'middle'}
                             >
                                 {screens.md ? t('client.layout.admin_portal') : 'Admin'}
                             </Button>
                         )}
-                        
+
                         {/* Logout Button */}
-                        <Button 
-                            type="text" 
-                            danger 
-                            icon={<LogoutOutlined />} 
+                        <Button
+                            type="text"
+                            danger
+                            icon={<LogoutOutlined />}
                             onClick={handleLogout}
                             size={screens.xs ? 'small' : 'middle'}
                         >
                             {screens.md && t('client.layout.logout')}
                         </Button>
-                        
+
                         {/* Mobile Menu Toggle */}
                         {!screens.lg && (
                             <Button
@@ -243,10 +238,10 @@ const ClientLayout: React.FC = () => {
                         )}
                     </Space>
                 </Header>
-                
+
                 {/* Mobile Search - Sticky below header */}
                 {!screens.md && (
-                    <div style={{ 
+                    <div style={{
                         padding: '8px 16px',
                         background: colorBgContainer,
                         borderBottom: '1px solid #f0f0f0',
@@ -269,7 +264,7 @@ const ClientLayout: React.FC = () => {
                         />
                     </div>
                 )}
-                
+
                 <Content style={{ padding: screens.xs ? '16px' : screens.md ? '24px 32px' : '24px 48px' }}>
                     <div
                         style={{
@@ -281,7 +276,7 @@ const ClientLayout: React.FC = () => {
                     >
                         {/* Hide default breadcrumb for pages with custom breadcrumb */}
                         {!location.pathname.includes('/products/') && (
-                            <Breadcrumb 
+                            <Breadcrumb
                                 style={{ marginBottom: 16 }}
                                 items={[
                                     {
@@ -302,9 +297,9 @@ const ClientLayout: React.FC = () => {
                         <Outlet />
                     </div>
                 </Content>
-                
+
                 <Footer />
-                
+
                 {/* Mobile Menu Drawer */}
                 <Drawer
                     title="Menu"

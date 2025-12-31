@@ -40,54 +40,9 @@ import {
     YAxis,
     CartesianGrid
 } from 'recharts';
+import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../types/admin';
 
 const { Title, Text } = Typography;
-
-interface ApiResponse<T> {
-    success: boolean;
-    message: string;
-    data: T;
-    error_code?: string;
-}
-
-interface SystemStats {
-    users: number;
-    devices: number;
-    system: {
-        cpu: number;
-        ram_percent: number;
-        ram_used: number;
-        ram_total: number;
-    };
-}
-
-interface Brand {
-    _id: string;
-    name: string;
-    slug: string;
-    is_active: boolean;
-}
-
-interface Category {
-    _id: string;
-    name: string;
-    slug: string;
-    parent_id?: string;
-    is_active: boolean;
-}
-
-interface Device {
-    _id: string;
-    name: string;
-    brand?: string;
-    category?: string;
-    created_at?: string;
-    updated_at?: string;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-    };
-}
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -100,9 +55,9 @@ const getImageUrl = (path?: string) => {
 const Dashboard: React.FC = () => {
     const { t } = useTranslation();
     const [stats, setStats] = useState<SystemStats | null>(null);
-    const [brands, setBrands] = useState<Brand[]>([]);
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [devices, setDevices] = useState<Device[]>([]);
+    const [brands, setBrands] = useState<BrandSummary[]>([]);
+    const [categories, setCategories] = useState<CategorySummary[]>([]);
+    const [devices, setDevices] = useState<DeviceSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const { notify, contextHolder } = useNotify();
     const hasInitialDataRef = useRef(false);
@@ -127,9 +82,9 @@ const Dashboard: React.FC = () => {
         setLoading(true);
         try {
             const [brandRes, categoryRes, deviceRes] = await Promise.all([
-                axiosClient.get<any, ApiResponse<Brand[]>>('/brands'),
-                axiosClient.get<any, ApiResponse<Category[]>>('/categories'),
-                axiosClient.get<any, ApiResponse<Device[]>>('/cmp/devices?limit=500')
+                axiosClient.get<any, ApiResponse<BrandSummary[]>>('/brands'),
+                axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
+                axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/cmp/devices?limit=500')
             ]);
 
             if (brandRes?.data) setBrands(brandRes.data || []);

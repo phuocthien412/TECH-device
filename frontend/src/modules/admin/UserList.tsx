@@ -8,19 +8,14 @@ import { useTranslation } from 'react-i18next';
 import type { User } from '../../types/auth';
 import { useAppStore } from '../../store/useAppStore';
 import '../../styles/admin-user-list.css';
-
-interface ApiResponse<T> {
-    data: T;
-    message?: string;
-    success?: boolean;
-}
+import type { ApiResponse, RoleOption } from '../../types/admin';
 
 const UserList: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
-    const [roles, setRoles] = useState<{ key: string; name: string }[]>([]);
+    const [roles, setRoles] = useState<RoleOption[]>([]);
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const { user: currentUser } = useAppStore();

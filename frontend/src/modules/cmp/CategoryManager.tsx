@@ -10,50 +10,7 @@ import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-
-interface Category {
-    _id: string;
-    name: string;
-    slug: string;
-    parent_id?: string;
-    image?: string;
-    is_active: boolean;
-    created_at?: string;
-    updated_at?: string;
-    children?: Category[];
-}
-
-interface CategoryFormData {
-    name: string;
-    slug: string;
-    parent_id?: string;
-    image?: string;
-    is_active: boolean;
-}
-
-interface ApiResponse<T> {
-    data: T;
-}
-
-interface UploadResponse {
-    data: {
-        url: string;
-    };
-}
-
-interface ApiError {
-    response?: {
-        data?: {
-            detail?: string;
-        };
-    };
-}
-
-interface TreeSelectOption {
-    title: string;
-    value: string;
-    children?: TreeSelectOption[];
-}
+import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError, TreeSelectOption } from '../../types/category';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -217,9 +174,9 @@ const CategoryManager: React.FC = () => {
             render: (_, record) => (
                 <Space>
                     <Button icon={<EditOutlined />} onClick={() => openModal(record)} />
-                    <Button 
-                        icon={<DeleteOutlined />} 
-                        danger 
+                    <Button
+                        icon={<DeleteOutlined />}
+                        danger
                         onClick={() => {
                             confirmDelete({
                                 title: t('common.confirm_delete'),

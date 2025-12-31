@@ -29,25 +29,15 @@ import { useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import { useTranslation } from "react-i18next";
 import "../../styles/client-dashboard.css";
+import type { ApiResponse, ClientDevice, BrandOption, CategoryOption } from "../../types/client";
 
 const { Title, Paragraph } = Typography;
-
-interface Device {
-  _id: string;
-  name: string;
-  brand?: string;
-  image?: string;
-  specs?: Record<string, unknown>;
-  raw_data?: {
-    image?: string;
-  };
-}
 
 const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
-  const [featuredDevices, setFeaturedDevices] = useState<Device[]>([]);
+  const [featuredDevices, setFeaturedDevices] = useState<ClientDevice[]>([]);
   const [stats, setStats] = useState({
     totalDevices: 0,
     categories: 0,
@@ -61,8 +51,8 @@ const ClientDashboard: React.FC = () => {
 
   const fetchFeaturedDevices = async () => {
     try {
-      const response = await axiosClient.get("/cmp/devices?limit=3");
-      setFeaturedDevices(response.data || []);
+      const response = await axiosClient.get<ApiResponse<ClientDevice[]>>("/cmp/devices?limit=3");
+      setFeaturedDevices((response as unknown as ApiResponse<ClientDevice[]>).data || []);
     } catch (error) {
       console.error(error);
     } finally {
@@ -73,14 +63,14 @@ const ClientDashboard: React.FC = () => {
   const fetchStats = async () => {
     try {
       const [devicesRes, categoriesRes, brandsRes] = await Promise.all([
-        axiosClient.get("/cmp/devices"),
-        axiosClient.get("/categories"),
-        axiosClient.get("/brands"),
+        axiosClient.get<ApiResponse<ClientDevice[]>>("/cmp/devices"),
+        axiosClient.get<ApiResponse<CategoryOption[]>>("/categories"),
+        axiosClient.get<ApiResponse<BrandOption[]>>("/brands"),
       ]);
       setStats({
-        totalDevices: devicesRes.data?.length || 0,
-        categories: categoriesRes.data?.length || 0,
-        brands: brandsRes.data?.length || 0,
+        totalDevices: (devicesRes as unknown as ApiResponse<ClientDevice[]>).data?.length || 0,
+        categories: (categoriesRes as unknown as ApiResponse<CategoryOption[]>).data?.length || 0,
+        brands: (brandsRes as unknown as ApiResponse<BrandOption[]>).data?.length || 0,
       });
     } catch (error) {
       console.error("Failed to fetch stats:", error);

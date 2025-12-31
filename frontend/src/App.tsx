@@ -19,6 +19,9 @@ const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
 const DeviceDetail = lazy(() => import('./modules/cmp/DeviceDetail'));
 const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));
 const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
+const CustomerInsights = lazy(() => import('./modules/cmp/CustomerInsights'));
+const ManualDeviceForm = lazy(() => import('./modules/cmp/ManualDeviceForm'));
+const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 import { useAppStore } from './store/useAppStore';
 import './i18n/config';
 
@@ -30,6 +33,8 @@ import ClientDeviceDetail from './modules/client/ClientDeviceDetail';
 import ClientDashboard from './modules/client/ClientDashboard';
 import ClientSearchPage from './modules/client/ClientSearchPage';
 import ClientProfile from './modules/client/ClientProfile';
+import ClientCustomerOverview from './modules/client/CustomerOverview';
+import ClientExpiringProducts from './modules/client/ClientExpiringProducts';
 
 import { premiumTheme } from './theme/themeConfig';
 import NotFound from './components/common/NotFound';
@@ -71,8 +76,10 @@ const App: React.FC = () => {
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<ClientDashboard />} />
               <Route path="search" element={<ClientSearchPage />} />
+              <Route path="customers" element={<ClientCustomerOverview />} />
               <Route path="products" element={<ClientProductList />} />
               <Route path="products/:id" element={<ClientDeviceDetail />} />
+              <Route path="expiring" element={<ClientExpiringProducts />} />
               <Route path="profile" element={<ClientProfile />} />
             </Route>
           </Route>
@@ -88,9 +95,12 @@ const App: React.FC = () => {
 
               {/* Module CMP */}
               <Route path="cmp/devices" element={withSuspense(<DeviceList />)} />
+              <Route path="cmp/expiring" element={withSuspense(<ExpiringDevices />)} />
+              <Route path="cmp/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
               <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
               <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
               <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
+              <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
 
               {/* Manager+ Modules */}
               <Route element={<ManagerProtectedRoute />}>

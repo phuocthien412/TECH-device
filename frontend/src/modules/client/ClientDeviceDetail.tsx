@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Card, Spin, Typography, Descriptions, Tag, Row, Col, Empty, Image, Space, message, Grid } from 'antd';
-import { ArrowLeftOutlined, LaptopOutlined, DownloadOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, DownloadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
-import { areCategoriesCompatible } from '../../utils/categoryHelper';
 import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import "../../styles/client-device-detail.css";
+import type { ApiResponse, ClientDevice } from '../../types/client';
 
 const { Title } = Typography;
 
@@ -18,44 +18,11 @@ const getImageUrl = (path?: string) => {
     return `${FILE_BASE_URL}${path}`;
 };
 
-interface Device {
-    _id: string;
-    name: string;
-    brand?: string;
-    category?: string;
-    brand_id?: string;
-    category_id?: string;
-    image?: string;
-    specs?: Record<string, string | number | boolean>;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        general_info?: {
-            Product?: string;
-            'Part Number'?: string;
-            'Switch Type'?: string;
-            'Network OS'?: string;
-            'Routing / Switching'?: string;
-            Description?: string;
-            'Product Type'?: string;
-            Brand?: string;
-            Price?: string;
-            [key: string]: unknown;
-        };
-        specifications?: {
-            category: string;
-            attributes: { key: string; value: string | number | boolean }[];
-        }[];
-    };
-    updated_at?: string;
-    created_at?: string;
-}
-
 const ClientDeviceDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
-    const [device, setDevice] = useState<Device | null>(null);
+    const [device, setDevice] = useState<ClientDevice | null>(null);
     const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
     const { t } = useTranslation();
     const screens = Grid.useBreakpoint();
@@ -64,8 +31,8 @@ const ClientDeviceDetail: React.FC = () => {
         const fetchDevice = async () => {
             try {
                 setLoading(true);
-                const response = await axiosClient.get(`/cmp/devices/${id}`);
-                setDevice((response as { data: Device }).data);
+                const response = await axiosClient.get<ApiResponse<ClientDevice>>(`/cmp/devices/${id}`);
+                setDevice((response as unknown as ApiResponse<ClientDevice>).data);
                 setPrimaryImageIndex(0); // Reset to first image when loading new device
             } catch (error) {
                 console.error('Failed to fetch device:', error);
@@ -79,8 +46,8 @@ const ClientDeviceDetail: React.FC = () => {
         }
     }, [id]);
 
-    
-const exportToExcel = () => {
+
+    const exportToExcel = () => {
         if (!device) return;
 
         const getSpec = (key: string): string => {
@@ -137,7 +104,7 @@ const exportToExcel = () => {
             message.error(t('client.device_detail.export_failed'));
         }
     };
-if (loading) return <Spin size="large" className="client-device-detail-spinner" />;
+    if (loading) return <Spin size="large" className="client-device-detail-spinner" />;
     if (!device) return <Empty description={t('client.shared.device_not_found')} />;
 
     // Helper to render general info

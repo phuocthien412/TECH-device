@@ -25,7 +25,6 @@ import { useAppStore } from '../../store/useAppStore';
 import { clearUserRole, getUserRole, USER_ROLES } from '../../utils/auth';
 import { notificationService } from '../../services/notificationService';
 import { notificationApi } from '../../api/notificationApi';
-import useSWRSubscription from '../../hooks/useSWRSubscription';
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
 
@@ -80,6 +79,11 @@ const AdminLayout: React.FC = () => {
             label: t('common.hrm'),
         },
         {
+            key: '/admin/cmp/customers',
+            icon: <UserOutlined />,
+            label: t('common.customers'),
+        },
+        {
             key: '/admin/settings/roles',
             icon: <SafetyCertificateOutlined />,
             label: t('admin.role_permissions.title'),
@@ -89,9 +93,10 @@ const AdminLayout: React.FC = () => {
             icon: <LaptopOutlined />,
             label: t('common.cmp'),
             children: [
-                { key: '/admin/cmp/devices', label: t('common.Devices') },
-                { key: '/admin/cmp/brands', label: t('common.Brands') },
-                { key: '/admin/cmp/categories', label: t('common.Categories') },
+                { key: '/admin/cmp/devices', label: t('common.devices') },
+                { key: '/admin/cmp/expiring', label: t('admin.expiring.menu') },
+                { key: '/admin/cmp/brands', label: t('common.brands') },
+                { key: '/admin/cmp/categories', label: t('common.categories') },
             ]
         },
         {
@@ -490,6 +495,10 @@ const AdminLayout: React.FC = () => {
                                             breadcrumbKey = 'admin.layout.breadcrumb.brands';
                                         } else if (item === 'categories') {
                                             breadcrumbKey = 'admin.layout.breadcrumb.categories';
+                                        } else if (item === 'manual') {
+                                            breadcrumbKey = 'admin.layout.breadcrumb.manual_device';
+                                        } else if (item === 'customers') {
+                                            breadcrumbKey = 'admin.layout.breadcrumb.customers';
                                         }
                                     } else if (parent === 'settings' && item === 'prompts') {
                                         breadcrumbKey = 'admin.layout.breadcrumb.prompts';

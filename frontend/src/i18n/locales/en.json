@@ -1,10 +1,13 @@
-﻿{
+{
     "common": {
         "login": "Login",
         "logout": "Logout",
         "dashboard": "Dashboard",
         "hrm": "HR Management",
         "cmp": "Device Management",
+        "devices": "Devices",
+        "brands": "Brands",
+        "categories": "Categories",
         "profile": "Profile",
         "settings": "Settings",
         "theme": "Theme",
@@ -16,6 +19,7 @@
         "success": "Success",
         "error": "Error",
         "cancel": "Cancel",
+        "close": "Close",
         "save": "Save",
         "compare": "Compare",
         "add": "Add New",
@@ -40,7 +44,8 @@
         "client_view": "Client View",
         "notifications": "Notifications",
         "help": "Help & Guide",
-        "users": "Users"
+        "users": "Users",
+        "customers": "Customers"
     },
     "login": {
         "title": "System Login",
@@ -109,6 +114,8 @@
     },
     "cmp": {
         "device_list": {
+            "search": "Search",
+            "search_placeholder": "Search by name, brand, contract, or serial...",
             "select_two_compare": "Select at least 2 devices to compare",
             "image": "Image",
             "id": "ID",
@@ -128,8 +135,49 @@
             "note": "Note",
             "expiring_notification": "{{count}} device(s) will expire within 90 days",
             "expiring_soon": "{{days}} days left",
+            "expiring_label": "Expiring soon",
             "expired": "Expired",
-            "active": "{{days}} days left"
+            "active": "{{days}} days left",
+            "active_short": "Active",
+            "status": "Status",
+            "status_unknown": "No end date",
+            "add_manual": "Add device"
+        },
+        "manual_device": {
+            "title": "Add Device Manually",
+            "description": "Create a device without Excel import. You can add basic info and dates here.",
+            "fields": {
+                "name": "Device name",
+                "product_model": "Product / Model",
+                "brand": "Brand",
+                "category": "Category",
+                "serial_number": "Serial number",
+                "contract_id": "Contract ID",
+                "deal_name": "Deal name",
+                "service_level_agreement": "Service Level Agreement (SLA)",
+                "maintenance_year": "Maintenance year",
+                "quantity": "Quantity",
+                "start_date": "Start date",
+                "end_date": "End date",
+                "note": "Note",
+                "end_user": "End user"
+            },
+            "placeholders": {
+                "name": "Device name",
+                "brand": "Cisco, Aruba...",
+                "category": "Switch, Access Point...",
+                "contract_id": "Contract code",
+                "deal_name": "Deal name",
+                "service_level_agreement": "24x7x4, NBD...",
+                "maintenance_year": "Year 1/2/3...",
+                "note": "Internal note...",
+                "end_user": "Customer / End user name"
+            },
+            "required": "Please enter device name",
+            "save": "Save device",
+            "back": "Back to list",
+            "success": "Device created",
+            "error": "Failed to create device"
         },
         "device_detail": {
             "back_to_list": "Back to List",
@@ -213,6 +261,41 @@
             "fetch_error": "Failed to fetch categories",
             "parent_category": "Parent Category",
             "root_category": "None (Root)"
+        },
+        "customers": {
+            "title": "Customer",
+            "description": "Data is loaded from existing CMP devices (customer fields in device specs).",
+            "last_updated": "Last updated",
+            "actions": {
+                "clear": "Clear",
+                "reload": "Reload"
+            },
+            "table": {
+                "customer": "Customer",
+                "total_devices": "Total Items",
+                "brand_count": "Brands",
+                "category_count": "Categories",
+                "actions": "Actions",
+                "view_charts": "View charts"
+            },
+            "charts": {
+                "brand": "Brands",
+                "category": "Top Categories"
+            },
+            "labels": {
+                "no_phone": "No phone",
+                "no_address": "No address",
+                "no_brand_data": "No brand data",
+                "no_category_data": "No category data",
+                "unknown_brand": "Unknown brand",
+                "unknown_category": "Unknown category"
+            },
+            "load_success": "Loaded customers from devices",
+            "errors": {
+                "no_rows": "No customer rows found in devices",
+                "parse_failed": "Failed to load customer data"
+            },
+            "empty_state": "Select a customer to see charts"
         }
     },
     "admin": {
@@ -309,12 +392,16 @@
             "title": "Role Permissions",
             "role_list": "Role List",
             "create_role": "Create Role",
+            "edit_role": "Edit Role",
             "delete_role_confirm": "Delete this role?",
             "no_description": "No description",
             "permissions_for": "Permissions for Role",
             "select_role_hint": "Select a role to edit permissions",
             "toggle_hint": "Toggle permissions for role",
             "create_modal_title": "Create New Role",
+            "role_key": "Role key",
+            "role_name": "Role name",
+            "role_description": "Role description",
             "key_label": "Key (lowercase, no spaces)",
             "key_required": "Please enter role key",
             "key_pattern": "Only lowercase letters, numbers, hyphens, and underscores",
@@ -417,6 +504,8 @@
                 "devices": "Devices",
                 "brands": "Brands",
                 "categories": "Categories",
+                "manual_device": "Manual Device",
+                "customers": "Customers",
                 "compare": "Compare",
                 "settings": "Settings",
                 "prompts": "AI Prompts"
@@ -448,7 +537,8 @@
                     "devices": "Devices",
                     "settings": "Settings",
                     "tips": "Tips & Tricks",
-                    "faq": "FAQ"
+                    "faq": "FAQ",
+                    "customers": "Customers"
                 },
                 "overview": {
                     "title": "Welcome to Admin Portal",
@@ -505,7 +595,9 @@
                     "json_editor": "JSON Editor",
                     "json_editor_desc": "Advanced editor for direct JSON manipulation. Perfect for bulk edits and precise control over device data structure. Supports syntax highlighting and validation.",
                     "brands_categories_title": "Brands & Categories",
-                    "brands_categories_desc": "Manage device brands and categories separately. Create hierarchical category structures and organize devices by manufacturer and type."
+                    "brands_categories_desc": "Manage device brands and categories separately. Create hierarchical category structures and organize devices by manufacturer and type.",
+                    "expiring_title": "Expiring Devices",
+                    "expiring_desc": "Monitor devices that are approaching end of warranty or contract (within 90 days). View days remaining and take proactive actions."
                 },
                 "settings_guide": {
                     "title": "Settings Guide",
@@ -545,14 +637,40 @@
                     "a4": "Dashboard statistics update in real-time when you navigate to the page. Charts and metrics reflect the current state of your system.",
                     "q5": "Can I export device data?",
                     "a5": "Yes, device data can be exported from the device detail page. Look for the 'Export' button which allows you to download device information in Excel format."
+                },
+                "customers_guide": {
+                    "title": "Customer Insights Guide",
+                    "description": "Understand your customer base using data derived from device specifications.",
+                    "nav_title": "Accessing Customer Insights",
+                    "nav_desc": "Navigate to 'Customers' in the sidebar menu. The system automatically aggregates customer names found in your device inventory.",
+                    "view_charts_title": "Viewing Charts",
+                    "view_charts_desc": "Click 'View Charts' on any customer row to see a visual breakdown of the brands and categories associated with that customer's devices.",
+                    "actions_title": "Managing Data",
+                    "actions_desc": "Use 'Reliad' to refresh data from the latest device inventory. Use 'Clear' to reset the view."
                 }
             }
+        },
+        "expiring": {
+            "title": "Expiring devices",
+            "subtitle": "Devices approaching end of warranty/contract, sorted by days left.",
+            "product": "Product",
+            "end_date": "End date",
+            "days_left": "Days left",
+            "expired": "Expired",
+            "soon_label": "{{days}} days left",
+            "active": "Active",
+            "empty": "No expiring devices found",
+            "menu": "Expiring devices",
+            "count_expiring": "Expiring: {{count}}",
+            "count_expired": "Expired: {{count}}"
         }
     },
     "client": {
         "layout": {
             "menu_dashboard": "Dashboard",
             "menu_products": "Products",
+            "menu_customers": "Customers",
+            "menu_expiring": "Expiring soon",
             "menu_search": "Search",
             "menu_profile": "Profile",
             "menu_compare": "Compare",
@@ -565,9 +683,76 @@
             "breadcrumb": {
                 "dashboard": "Dashboard",
                 "products": "Products",
+                "customers": "Customers",
                 "search": "Search",
                 "compare": "Compare"
             }
+        },
+        "customer_insights": {
+            "hero": {
+                "pulse": "Insights",
+                "title": "Customer overview, brand, and category coverage",
+                "subtitle": "See which customers, brands, and categories are represented in your current devices.",
+                "primary_cta": "Open charts"
+            },
+            "description": "Data is loaded from your existing devices (customer fields in specs).",
+            "last_updated": "Last updated",
+            "summary": {
+                "customers": "Customers",
+                "devices": "Devices",
+                "brands": "Brands",
+                "categories": "Categories"
+            },
+            "actions": {
+                "clear": "Clear",
+                "reload": "Reload"
+            },
+            "table": {
+                "title": "Customer coverage",
+                "customer": "Customer",
+                "total_devices": "Total Items",
+                "brand_count": "Brands",
+                "category_count": "Categories",
+                "actions": "Actions",
+                "view_charts": "View charts"
+            },
+            "charts": {
+                "brand": "Brands",
+                "category": "Top Categories"
+            },
+            "labels": {
+                "no_brand_data": "No brand data",
+                "no_category_data": "No category data",
+                "unknown_brand": "Unknown brand",
+                "unknown_category": "Unknown category"
+            },
+            "errors": {
+                "no_rows": "No customer rows found in devices",
+                "parse_failed": "Failed to load customer data"
+            },
+            "empty_state": "Select a customer to see charts",
+            "modal": {
+                "title": "Customer insight"
+            }
+        },
+        "profile": {
+            "title": "Profile",
+            "subtitle": "View and update your personal information.",
+            "email": "Email",
+            "full_name": "Full Name",
+            "full_name_required": "Please enter your name",
+            "avatar": "Avatar",
+            "change_avatar": "Change Avatar",
+            "current_password": "Current Password",
+            "new_password": "New Password",
+            "confirm_password": "Confirm New Password",
+            "password_placeholder": "Leave blank if unchanged",
+            "save_changes": "Save Changes",
+            "success_update": "Profile updated successfully",
+            "error_update": "Update failed",
+            "password_mismatch": "Confirmation password does not match",
+            "upload_avatar_success": "Avatar updated successfully",
+            "upload_avatar_error": "Avatar upload failed"
         },
         "footer": {
             "tagline": "TRUSTED PARTNER FOR SUCCESS",
@@ -618,6 +803,20 @@
             "actions": "Actions",
             "feature": "Feature",
             "click_to_preview": "Click to preview"
+        },
+        "expiring": {
+            "title": "Expiring devices",
+            "subtitle": "Devices with 90 days or less remaining on warranty/contract.",
+            "product": "Product",
+            "end_date": "End date",
+            "days_left": "Days left",
+            "expired": "Expired",
+            "soon_label": "{{days}} days left",
+            "active": "Active",
+            "empty": "No expiring devices found",
+            "menu": "Expiring devices",
+            "count_expiring": "Expiring: {{count}}",
+            "count_expired": "Expired: {{count}}"
         },
         "dashboard": {
             "hero": {
@@ -711,13 +910,13 @@
             "fetch_error": "Failed to load products",
             "title": "Advanced Search",
             "subtitle": "Find the perfect device with detailed filters",
-            "keyword_placeholder": "Search by keyword (e.g. 'HPE AP' will find HPE Access Points)...",
-            "multi_field_hint": "Searches across name, brand, category, type",
+            "keyword_placeholder": "Search by keyword or specifications...",
+            "multi_field_hint": "Searches across name, brand, category, type, and specifications",
             "brand_placeholder": "Brand",
             "category_placeholder": "Category",
             "switch_type_placeholder": "Switch Type",
             "product_type_placeholder": "Product Type",
-            "specs_placeholder": "Search in specifications (e.g. '10G', 'PoE', 'Layer 3')",
+            "specs_placeholder": "Search in specifications (e.g. 'Thien', 'email', 'Layer 3')",
             "clear_filters": "Clear Filters",
             "results_count": "Results ({{count}})",
             "empty_state": "No devices found matching your criteria"

@@ -20,25 +20,7 @@ import {
 } from 'antd';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-
-type PermissionKey =
-  | 'users.manage'
-  | 'employees.manage'
-  | 'devices.manage'
-  | 'brands.manage'
-  | 'categories.manage'
-  | 'uploads.manage'
-  | 'configs.manage'
-  | 'notifications.manage'
-  | 'roles.manage';
-
-interface RoleItem {
-  _id?: string;
-  key: string;
-  name: string;
-  description?: string;
-  permissions: PermissionKey[];
-}
+import type { PermissionKey, RoleItem } from '../../types/admin';
 
 const { Paragraph, Text, Title } = Typography;
 
@@ -61,7 +43,9 @@ const RolePermissions: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [selectedRoleKey, setSelectedRoleKey] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [form] = Form.useForm();
+  const [editForm] = Form.useForm();
 
   const selectedRole = useMemo(
     () => roles.find((r) => r.key === selectedRoleKey) || null,
@@ -110,6 +94,36 @@ const RolePermissions: React.FC = () => {
       }
       console.error('Create role failed', error);
       message.error(t('admin.role_permissions.msg.create_error'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOpenEdit = (role: RoleItem) => {
+    editForm.setFieldsValue({
+      key: role.key,
+      name: role.name,
+      description: role.description,
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleEditRole = async () => {
+    try {
+      const values = await editForm.validateFields();
+      setSaving(true);
+      await axiosClient.put(`/roles/${values.key}`, {
+        name: values.name,
+        description: values.description,
+      });
+      message.success(t('admin.role_permissions.msg.save_success'));
+      setEditModalOpen(false);
+      await loadRoles();
+      setSelectedRoleKey(values.key);
+    } catch (error: any) {
+      if (error?.errorFields) return;
+      console.error('Edit role failed', error);
+      message.error(t('admin.role_permissions.msg.save_error'));
     } finally {
       setSaving(false);
     }
@@ -178,10 +192,24 @@ const RolePermissions: React.FC = () => {
                   actions={
                     role.key !== 'admin'
                       ? [
+                        <Button
+                          key="edit"
+                          type="link"
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenEdit(role);
+                          }}
+                        >
+                          {t('common.edit')}
+                        </Button>,
                         <Popconfirm
                           key="del"
                           title={t('admin.role_permissions.delete_role_confirm')}
-                          onConfirm={() => handleDeleteRole(role.key)}
+                          onConfirm={(e) => {
+                            e?.stopPropagation?.();
+                            handleDeleteRole(role.key);
+                          }}
                         >
                           <Button type="link" danger size="small">
                             {t('common.delete')}
@@ -264,6 +292,31 @@ const RolePermissions: React.FC = () => {
           </Card>
         </Col>
       </Row>
+      <Modal
+        title={t('admin.role_permissions.edit_role')}
+        open={editModalOpen}
+        onOk={handleEditRole}
+        confirmLoading={saving}
+        onCancel={() => setEditModalOpen(false)}
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
+      >
+        <Form layout="vertical" form={editForm}>
+          <Form.Item label={t('admin.role_permissions.role_key')} name="key">
+            <Input disabled />
+          </Form.Item>
+          <Form.Item
+            label={t('admin.role_permissions.role_name')}
+            name="name"
+            rules={[{ required: true, message: t('admin.role_permissions.msg.name_required') }]}
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item label={t('admin.role_permissions.role_description')} name="description">
+            <Input.TextArea rows={3} />
+          </Form.Item>
+        </Form>
+      </Modal>
       <Modal
         title={t('admin.role_permissions.create_modal_title')}
         open={createModalOpen}

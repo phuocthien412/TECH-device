@@ -19,7 +19,8 @@ async def create_notification(
     message: str,
     user_id: Optional[str] = None,
     target_id: Optional[str] = None,
-    target_name: Optional[str] = None
+    target_name: Optional[str] = None,
+    metadata: Optional[dict] = None
 ) -> str:
     """
     Create a notification and save it to database.
@@ -36,6 +37,7 @@ async def create_notification(
         "user_id": user_id,
         "target_id": target_id,
         "target_name": target_name,
+        "metadata": metadata or {},
         "is_read": False,
         "created_at": datetime.now()
     }

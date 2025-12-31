@@ -5,15 +5,8 @@ import { Card, Form, Input, Button, Avatar, Upload, Typography, Row, Col, messag
 import { UserOutlined, UploadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import type { UploadProps } from 'antd';
-
-interface UserProfile {
-  _id?: string;
-  email: string;
-  full_name?: string;
-  role?: string;
-  avatar?: string;
-  is_active?: boolean;
-}
+import { useTranslation } from 'react-i18next';
+import type { ApiResponse, ClientUserProfile } from '../../types/client';
 
 const { Title, Paragraph } = Typography;
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -26,16 +19,17 @@ const getImageUrl = (path?: string) => {
 
 const ClientProfile: React.FC = () => {
   const [form] = Form.useForm();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profile, setProfile] = useState<ClientUserProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const { t } = useTranslation();
 
   const fetchProfile = async () => {
     setLoading(true);
     try {
-      const res = await axiosClient.get('/users/me');
-      const data = (res as any).data as UserProfile;
+      const res = await axiosClient.get<ApiResponse<ClientUserProfile>>('/users/me');
+      const data = (res as unknown as ApiResponse<ClientUserProfile>).data;
       setProfile(data);
       form.setFieldsValue({
         full_name: data.full_name,
@@ -44,7 +38,7 @@ const ClientProfile: React.FC = () => {
       });
     } catch (error) {
       console.error('Fetch profile failed', error);
-      message.error('Không tải được hồ sơ');
+      message.error(t('client.profile.error_update'));
     } finally {
       setLoading(false);
     }
@@ -76,11 +70,11 @@ const ClientProfile: React.FC = () => {
       if (!uploadedPath) throw new Error('No upload url returned');
       form.setFieldsValue({ avatar: uploadedPath });
       setProfile((prev) => (prev ? { ...prev, avatar: uploadedPath } : prev));
-      message.success('Cập nhật avatar thành công');
+      message.success(t('client.profile.upload_avatar_success'));
       onSuccess?.(uploadRes, new XMLHttpRequest());
     } catch (err) {
       console.error('Avatar upload failed:', err);
-      message.error('Tải avatar thất bại');
+      message.error(t('client.profile.upload_avatar_error'));
       const uploadError = err instanceof Error ? err : new Error(String(err));
       onError?.(uploadError);
     } finally {
@@ -99,11 +93,17 @@ const ClientProfile: React.FC = () => {
         payload.old_password = values.old_password;
       }
       await axiosClient.put('/users/me', payload);
-      message.success('Cập nhật hồ sơ thành công');
+      message.success(t('client.profile.success_update'));
       fetchProfile();
+      // Clear password fields
+      form.setFieldsValue({
+        old_password: '',
+        password: '',
+        confirm_password: ''
+      });
     } catch (error: any) {
       console.error('Update profile failed', error);
-      message.error(error?.response?.data?.detail || 'Cập nhật thất bại');
+      message.error(error?.response?.data?.detail || t('client.profile.error_update'));
     } finally {
       setSaving(false);
     }
@@ -113,7 +113,7 @@ const ClientProfile: React.FC = () => {
     <div style={{ maxWidth: 900, margin: '0 auto' }}>
       <Card loading={loading} style={{ marginBottom: 16 }}>
         <Space align="center" style={{ marginBottom: 4 }}>
-          <Title level={3} style={{ margin: 0 }}>Hồ sơ cá nhân</Title>
+          <Title level={3} style={{ margin: 0 }}>{t('client.profile.title')}</Title>
           {profile?.role && (
             <Tag color={roleColor(profile.role)} style={{ fontSize: 12, padding: '2px 8px' }}>
               {profile.role}
@@ -121,7 +121,7 @@ const ClientProfile: React.FC = () => {
           )}
         </Space>
         <Paragraph type="secondary" style={{ marginBottom: 16 }}>
-          Xem và cập nhật thông tin của bạn.
+          {t('client.profile.subtitle')}
         </Paragraph>
         <Row gutter={16} align="middle">
           <Col xs={24} sm={8} style={{ textAlign: 'center' }}>
@@ -138,7 +138,7 @@ const ClientProfile: React.FC = () => {
                 disabled={uploading}
               >
                 <Button icon={<UploadOutlined />} loading={uploading}>
-                  Đổi avatar
+                  {t('client.profile.change_avatar')}
                 </Button>
               </Upload>
             </div>
@@ -150,34 +150,53 @@ const ClientProfile: React.FC = () => {
               onFinish={onFinish}
               initialValues={{ email: profile?.email }}
             >
-              <Form.Item label="Email" name="email">
+              <Form.Item label={t('client.profile.email')} name="email">
                 <Input disabled />
               </Form.Item>
               <Form.Item
-                label="Họ và tên"
+                label={t('client.profile.full_name')}
                 name="full_name"
-                rules={[{ required: true, message: 'Nhập họ tên' }]}
+                rules={[{ required: true, message: t('client.profile.full_name_required') }]}
               >
-                <Input placeholder="Họ và tên" />
+                <Input placeholder={t('client.profile.full_name')} />
               </Form.Item>
               <Form.Item label="Avatar" name="avatar" hidden>
                 <Input />
               </Form.Item>
               <Row gutter={12}>
-                <Col span={12}>
-                  <Form.Item label="Mật khẩu hiện tại" name="old_password">
-                    <Input.Password placeholder="Để trống nếu không đổi" />
+                <Col xs={24} sm={12}>
+                  <Form.Item label={t('client.profile.current_password')} name="old_password">
+                    <Input.Password placeholder={t('client.profile.password_placeholder')} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
-                  <Form.Item label="Mật khẩu mới" name="password">
-                    <Input.Password placeholder="Để trống nếu không đổi" />
+                <Col xs={24} sm={12}>
+                  <Form.Item label={t('client.profile.new_password')} name="password">
+                    <Input.Password placeholder={t('client.profile.password_placeholder')} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label={t('client.profile.confirm_password')}
+                    name="confirm_password"
+                    dependencies={['password']}
+                    rules={[
+                      ({ getFieldValue }) => ({
+                        validator(_, value) {
+                          if (!value || getFieldValue('password') === value) {
+                            return Promise.resolve();
+                          }
+                          return Promise.reject(new Error(t('client.profile.password_mismatch')));
+                        },
+                      }),
+                    ]}
+                  >
+                    <Input.Password placeholder={t('client.profile.password_placeholder')} />
                   </Form.Item>
                 </Col>
               </Row>
               <Form.Item>
                 <Button type="primary" htmlType="submit" loading={saving}>
-                  Lưu thay đổi
+                  {t('client.profile.save_changes')}
                 </Button>
               </Form.Item>
             </Form>

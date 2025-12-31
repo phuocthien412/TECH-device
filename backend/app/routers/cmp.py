@@ -301,7 +301,57 @@ async def get_devices(
         
     cursor = db["cmp_devices"].find(query).skip(skip).limit(limit)
     devices = await cursor.to_list(length=limit)
+    await ensure_expiry_notifications(devices)
     return success(data=devices, message="Lấy danh sách thiết bị thành công")
+
+
+async def ensure_expiry_notifications(devices: List[Dict[str, Any]]) -> None:
+    """Create notifications when devices are nearing expiry thresholds."""
+    db = get_database()
+    thresholds = [90, 10]
+    today = datetime.now().date()
+
+    for device in devices:
+        specs = device.get("specs") or {}
+        if not isinstance(specs, dict):
+            continue
+
+        end_date_value = specs.get("End Date") or specs.get("end_date")
+        if not end_date_value:
+            continue
+
+        try:
+            expiry_date = datetime.fromisoformat(str(end_date_value)).date()
+        except Exception:
+            continue
+
+        days_left = (expiry_date - today).days
+        if days_left not in thresholds:
+            continue
+
+        device_id = str(device.get("_id") or "")
+        if not device_id:
+            continue
+
+        existing = await db["notifications"].find_one({
+            "module": NotificationModule.DEVICES.value,
+            "target_id": device_id,
+            "metadata.threshold": days_left
+        })
+        if existing:
+            continue
+
+        name = device.get("name") or specs.get("Product Model") or "Thiết bị"
+        await create_notification(
+            type=NotificationType.WARNING,
+            action=NotificationAction.STATUS_CHANGE,
+            module=NotificationModule.DEVICES,
+            title=f"{name} sắp hết hạn",
+            message=f"Thiết bị còn {days_left} ngày nữa hết hạn.",
+            target_id=device_id,
+            target_name=name,
+            metadata={"threshold": days_left}
+        )
 
 @router.get("/devices/count", response_model=APIResponse[Dict[str, int]])
 async def get_devices_count(

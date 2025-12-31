@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Typography, Grid, Row, Col, Modal } from 'antd';
+import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, EditOutlined, CodeOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import VisualSpecEditor from './components/VisualSpecEditor';
@@ -10,53 +10,15 @@ import BrandSelect from './components/BrandSelect';
 import { useTranslation } from 'react-i18next';
 import type { UploadChangeParam } from 'antd/es/upload';
 import type { UploadFile } from 'antd/es/upload/interface';
+import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/adminDevice';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
-const { Text } = Typography;
 
 const getImageUrl = (path?: string) => {
     if (!path) return '';
     if (path.startsWith('http')) return path;
     return `${FILE_BASE_URL}${path}`;
 };
-
-interface ApiResponse<T> {
-    success: boolean;
-    message: string;
-    data: T;
-    error_code?: string;
-}
-
-interface SpecAttribute {
-    key: string;
-    value: string;
-    _id?: string;
-}
-
-interface SpecCategory {
-    _id?: string;
-    category: string;
-    attributes?: SpecAttribute[];
-}
-
-interface DeviceRawData {
-    general_info?: Record<string, string>;
-    specifications?: SpecCategory[];
-    image?: string;
-    images?: string[];
-    [key: string]: unknown;
-}
-
-interface DeviceRecord {
-    _id: string;
-    name: string;
-    brand?: string;
-    category?: string;
-    specs: Record<string, unknown>;
-    raw_data?: DeviceRawData;
-    created_at?: string;
-    updated_at?: string;
-}
 
 const DeviceDetail: React.FC = () => {
     const { t } = useTranslation();
@@ -68,6 +30,15 @@ const DeviceDetail: React.FC = () => {
     const [originalData, setOriginalData] = useState<DeviceRawData | null>(null);
     const [originalDevice, setOriginalDevice] = useState<DeviceRecord | null>(null);
     const screens = Grid.useBreakpoint();
+    const getDaysRemaining = useCallback((endDateValue?: string): number | null => {
+        if (!endDateValue) return null;
+        const parsed = new Date(endDateValue);
+        if (Number.isNaN(parsed.getTime())) return null;
+        const today = new Date();
+        const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        const diffMs = parsed.getTime() - todayUTC;
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    }, []);
 
     const sanitizeData = useCallback((data: DeviceRawData | null): DeviceRawData | null => {
         if (!data) return data;
@@ -320,6 +291,14 @@ const DeviceDetail: React.FC = () => {
                 title={
                     <div style={{ whiteSpace: 'normal', lineHeight: 1.5, padding: '8px 0' }}>
                         {t('cmp.device_detail.edit_device')}: <span style={{ color: '#1890ff' }}>{device?.name}</span>
+                        {(() => {
+                            const end = String(device?.specs?.end_date || device?.specs?.['End Date'] || '');
+                            const days = getDaysRemaining(end);
+                            if (days === null) return <Tag style={{ marginLeft: 8 }}>{t('cmp.device_list.status_unknown')}</Tag>;
+                            if (days < 0) return <Tag color="red" style={{ marginLeft: 8 }}>{t('cmp.device_list.expired')}</Tag>;
+                            if (days <= 90) return <Tag color="orange" style={{ marginLeft: 8 }}>{t('cmp.device_list.expiring_label')}</Tag>;
+                            return <Tag color="green" style={{ marginLeft: 8 }}>{t('cmp.device_list.active_short')}</Tag>;
+                        })()}
                     </div>
                 }
                 styles={{ header: { height: 'auto' } }}

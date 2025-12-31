@@ -115,12 +115,12 @@ export const JSON_SAMPLE_ARRAY = [
     ]
   },
   {
-    "name": "Cisco Catalyst Switch",
+    "name": "Aruba Catalyst Switch",
     "general_info": {
-      "Product": "Cisco Catalyst 9300L-24T-4G",
+      "Product": "Aruba Catalyst 9300L-24T-4G",
       "Part Number": "C9300L-24T-4G-A",
       "Product Type": "Switch",
-      "Brand": "Cisco"
+      "Brand": "Aruba"
     },
     "specifications": [
       {
@@ -152,11 +152,11 @@ export function getFormattedJSONSample(options?: {
 }): string {
   const { indent = 2, isArray = false, compact = false } = options || {};
   const sample = isArray ? JSON_SAMPLE_ARRAY : JSON_SAMPLE_STRUCTURE;
-  
+
   if (compact) {
     return JSON.stringify(sample);
   }
-  
+
   return JSON.stringify(sample, null, indent);
 }
 

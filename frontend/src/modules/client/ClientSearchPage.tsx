@@ -12,7 +12,8 @@ import {
     Space,
     message,
     Select,
-    Avatar
+    Avatar,
+    Pagination
 } from 'antd';
 import {
     SearchOutlined,
@@ -23,6 +24,7 @@ import axiosClient from '../../api/axiosClient';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import '../../styles/client-search.css';
+import type { ApiResponse, BrandOption, CategoryOption, ClientDevice } from '../../types/client';
 
 const { Title, Text } = Typography;
 
@@ -33,76 +35,25 @@ const getImageUrl = (path?: string) => {
     if (path.startsWith('http')) return path;
     return `${FILE_BASE_URL}${path}`;
 };
-
-interface Brand {
-    _id: string;
-    name: string;
-    slug: string;
-    logo?: string;
-    is_active: boolean;
-}
-
-interface Category {
-    _id: string;
-    name: string;
-    slug: string;
-    parent_id?: string;
-    image?: string;
-    is_active: boolean;
-}
-
-interface Device {
-    _id: string;
-    name: string;
-    brand_id?: string;
-    brand?: string;
-    category?: string;
-    category_id?: string;
-    image?: string;
-    specs?: Record<string, unknown>;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        general_info?: {
-            Product?: string;
-            'Part Number'?: string;
-            'Switch Type'?: string;
-            'Network OS'?: string;
-            'Routing / Switching'?: string;
-            Description?: string;
-            'Product Type'?: string;
-            Brand?: string;
-            Price?: string;
-            [key: string]: unknown;
-        };
-        specifications?: Array<{
-            category: string;
-            attributes: Array<{
-                key: string;
-                value: string;
-            }>;
-        }>;
-    };
-}
 const ClientSearchPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
-    const [devices, setDevices] = useState<Device[]>([]);
-    const [filteredDevices, setFilteredDevices] = useState<Device[]>([]);
+    const [devices, setDevices] = useState<ClientDevice[]>([]);
+    const [filteredDevices, setFilteredDevices] = useState<ClientDevice[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(12);
     const [searchParams, setSearchParams] = useSearchParams();
     const [filters, setFilters] = useState({
         keyword: '',
         brand: undefined as string | undefined,
-        category: undefined as string | undefined,
-
-        specs: ''
+        category: undefined as string | undefined
     });
     const navigate = useNavigate();
     const { t } = useTranslation();
 
     // Derived options for Selects
     const [options, setOptions] = useState({
-        brands: [] as Brand[],
-        categories: [] as Category[],
+        brands: [] as BrandOption[],
+        categories: [] as CategoryOption[],
 
     });
     const [brandsLoading, setBrandsLoading] = useState(false);
@@ -111,8 +62,8 @@ const ClientSearchPage: React.FC = () => {
     const fetchDevices = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get('/cmp/devices');
-            setDevices((response as { data: Device[] }).data || []);
+            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices');
+            setDevices((response as unknown as ApiResponse<ClientDevice[]>).data || []);
         } catch {
             message.error(t('client.search.fetch_error'));
         } finally {
@@ -125,13 +76,13 @@ const ClientSearchPage: React.FC = () => {
             setBrandsLoading(true);
             setCategoriesLoading(true);
             const [brandsResponse, categoriesResponse] = await Promise.all([
-                axiosClient.get('/brands'),
-                axiosClient.get('/categories')
+                axiosClient.get<ApiResponse<BrandOption[]>>('/brands'),
+                axiosClient.get<ApiResponse<CategoryOption[]>>('/categories')
             ]);
             setOptions(prev => ({
                 ...prev,
-                brands: ((brandsResponse as { data: Brand[] }).data || []).filter(b => b.is_active),
-                categories: ((categoriesResponse as { data: Category[] }).data || []).filter(c => c.is_active)
+                brands: ((brandsResponse as unknown as ApiResponse<BrandOption[]>).data || []).filter(b => b.is_active),
+                categories: ((categoriesResponse as unknown as ApiResponse<CategoryOption[]>).data || []).filter(c => c.is_active)
             }));
         } catch {
             message.error(t('client.search.fetch_brands_categories_error'));
@@ -144,14 +95,14 @@ const ClientSearchPage: React.FC = () => {
     const applyFilters = useCallback(() => {
         let result = devices;
 
-        // Enhanced Multi-field Keyword Search
+        // Enhanced Multi-field Keyword Search (includes specs)
         if (filters.keyword) {
             const searchTerms = filters.keyword.toLowerCase().trim().split(/\s+/).filter(term => term.length > 0);
 
             if (searchTerms.length > 0) {
                 result = result.filter(device => {
-                    // For each search term, check if it exists in any of the searchable fields
                     return searchTerms.every(term => {
+                        // 1. Check General Info & Searchable Fields
                         const searchableFields = [
                             device.name?.toLowerCase() || '',
                             device.brand?.toLowerCase() || '',
@@ -164,8 +115,21 @@ const ClientSearchPage: React.FC = () => {
                             device.raw_data?.general_info?.['Part Number']?.toString().toLowerCase() || ''
                         ];
 
-                        // Check if the current term exists in any field
-                        return searchableFields.some(field => field.includes(term));
+                        if (searchableFields.some(field => field.includes(term))) return true;
+
+                        // 2. Check Specs
+                        return (
+                            (device.specs && Object.entries(device.specs).some(([key, value]) =>
+                                key.toLowerCase().includes(term) ||
+                                (value && String(value).toLowerCase().includes(term))
+                            )) ||
+                            (device.raw_data?.specifications && device.raw_data.specifications.some(cat =>
+                                cat.attributes.some(attr =>
+                                    attr.key.toLowerCase().includes(term) ||
+                                    attr.value.toLowerCase().includes(term)
+                                )
+                            ))
+                        );
                     });
                 });
             }
@@ -188,34 +152,15 @@ const ClientSearchPage: React.FC = () => {
             );
         }
 
-
-
-        // Specs Filter
-        if (filters.specs) {
-            const specs = filters.specs.toLowerCase();
-            result = result.filter(d =>
-                (d.specs && Object.entries(d.specs).some(([key, value]) =>
-                    key.toLowerCase().includes(specs) ||
-                    (value && String(value).toLowerCase().includes(specs))
-                )) ||
-                (d.raw_data?.specifications && d.raw_data.specifications.some(cat =>
-                    cat.attributes.some(attr =>
-                        attr.key.toLowerCase().includes(specs) ||
-                        attr.value.toLowerCase().includes(specs)
-                    )
-                ))
-            );
-        }
-
         setFilteredDevices(result);
+        setCurrentPage(1);
     }, [devices, filters]);
 
     const handleClearFilters = () => {
         setFilters({
             keyword: '',
             brand: undefined,
-            category: undefined,
-            specs: ''
+            category: undefined
         });
         // Clear URL parameters as well
         setSearchParams({});
@@ -241,6 +186,8 @@ const ClientSearchPage: React.FC = () => {
     useEffect(() => {
         // Options generation logic removed as it was only for productTypes which is now removed
     }, [devices]);
+
+    const paginatedDevices = filteredDevices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     return (
         <div className="client-search-container">
@@ -327,18 +274,6 @@ const ClientSearchPage: React.FC = () => {
                                 }))}
                             />
                         </Col>
-
-
-                        <Col xs={24} md={24} lg={24}>
-                            <Input
-                                placeholder={t('client.search.specs_placeholder')}
-                                value={filters.specs}
-                                onChange={(e) => setFilters({ ...filters, specs: e.target.value })}
-                                allowClear
-                                size="middle"
-                                style={{ borderRadius: '20px' }}
-                            />
-                        </Col>
                         <Col span={24} style={{ textAlign: 'right' }}>
                             <Button icon={<ClearOutlined />} onClick={handleClearFilters}>
                                 {t('client.search.clear_filters')}
@@ -353,69 +288,85 @@ const ClientSearchPage: React.FC = () => {
                     {filteredDevices.length === 0 ? (
                         <Empty description={t('client.search.empty_state')} />
                     ) : (
-                        <Row gutter={[16, 16]} className="client-search-results-grid">
-                            {filteredDevices.map(device => {
-                                // Image logic
-                                const images: string[] = [];
-                                if (device.raw_data?.images && Array.isArray(device.raw_data.images)) {
-                                    device.raw_data.images.forEach((img: string) => {
-                                        if (img) images.push(getImageUrl(img));
-                                    });
-                                } else if (device.raw_data?.image) {
-                                    images.push(getImageUrl(device.raw_data.image));
-                                } else if (device.image) {
-                                    images.push(getImageUrl(device.image));
-                                }
-                                const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
+                        <>
+                            <Row gutter={[16, 16]} className="client-search-results-grid">
+                                {paginatedDevices.map(device => {
+                                    // Image logic
+                                    const images: string[] = [];
+                                    if (device.raw_data?.images && Array.isArray(device.raw_data.images)) {
+                                        device.raw_data.images.forEach((img: string) => {
+                                            if (img) images.push(getImageUrl(img));
+                                        });
+                                    } else if (device.raw_data?.image) {
+                                        images.push(getImageUrl(device.raw_data.image));
+                                    } else if (device.image) {
+                                        images.push(getImageUrl(device.image));
+                                    }
+                                    const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
 
-                                return (
-                                    <Col xs={24} sm={12} md={8} lg={6} key={device._id}>
-                                        <Card
-                                            hoverable
-                                            className="client-search-device-card"
-                                            cover={
-                                                <div className="client-search-device-card-cover">
-                                                    <div className="client-search-device-cover-overlay" />
-                                                    <img
-                                                        alt={device.name}
-                                                        src={primaryImage}
-                                                        className="client-search-device-card-image"
-                                                        onError={(e) => {
-                                                            const target = e.target as HTMLImageElement;
-                                                            if (target.src !== window.location.origin + "/images/customer-logo.png") {
-                                                                target.src = "/images/customer-logo.png";
-                                                            }
-                                                        }}
-                                                    />
-                                                </div>
-                                            }
-                                            actions={[
-                                                <Button
-                                                    type="link"
-                                                    icon={<EyeOutlined />}
-                                                    onClick={() => navigate(`/client/products/${device._id}`)}
-                                                >
-                                                    {t('client.shared.view_details')}
-                                                </Button>
-                                            ]}
-                                        >
-                                            <Card.Meta
-                                                title={device.name}
-                                                className="client-search-device-card-meta"
-                                                description={
-                                                    <Space orientation="vertical" size={4} className="client-search-device-card-tags">
-                                                        <div className="client-search-device-card-tags-row">
-                                                            {device.brand && <Tag color="blue">{device.brand}</Tag>}
-                                                            {device.category && <Tag color="green">{device.category}</Tag>}
-                                                        </div>
-                                                    </Space>
+                                    return (
+                                        <Col xs={24} sm={12} md={8} lg={6} key={device._id}>
+                                            <Card
+                                                hoverable
+                                                className="client-search-device-card"
+                                                cover={
+                                                    <div className="client-search-device-card-cover">
+                                                        <div className="client-search-device-cover-overlay" />
+                                                        <img
+                                                            alt={device.name}
+                                                            src={primaryImage}
+                                                            className="client-search-device-card-image"
+                                                            onError={(e) => {
+                                                                const target = e.target as HTMLImageElement;
+                                                                if (target.src !== window.location.origin + "/images/customer-logo.png") {
+                                                                    target.src = "/images/customer-logo.png";
+                                                                }
+                                                            }}
+                                                        />
+                                                    </div>
                                                 }
-                                            />
-                                        </Card>
-                                    </Col>
-                                );
-                            })}
-                        </Row>
+                                                actions={[
+                                                    <Button
+                                                        type="link"
+                                                        icon={<EyeOutlined />}
+                                                        onClick={() => navigate(`/client/products/${device._id}`)}
+                                                    >
+                                                        {t('client.shared.view_details')}
+                                                    </Button>
+                                                ]}
+                                            >
+                                                <Card.Meta
+                                                    title={device.name}
+                                                    className="client-search-device-card-meta"
+                                                    description={
+                                                        <Space orientation="vertical" size={4} className="client-search-device-card-tags">
+                                                            <div className="client-search-device-card-tags-row">
+                                                                {device.brand && <Tag color="blue">{device.brand}</Tag>}
+                                                                {device.category && <Tag color="green">{device.category}</Tag>}
+                                                            </div>
+                                                        </Space>
+                                                    }
+                                                />
+                                            </Card>
+                                        </Col>
+                                    );
+                                })}
+                            </Row>
+                            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
+                                <Pagination
+                                    current={currentPage}
+                                    pageSize={pageSize}
+                                    total={filteredDevices.length}
+                                    showSizeChanger
+                                    pageSizeOptions={['8', '12', '16', '24']}
+                                    onChange={(page, size) => {
+                                        setCurrentPage(page);
+                                        setPageSize(size);
+                                    }}
+                                    showTotal={(total, range) => `${range[0]}-${range[1]} / ${total}`}
+                                />
+                            </div>
+                        </>
                     )}
                 </Spin>
             </div>

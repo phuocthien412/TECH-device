@@ -1,13 +1,45 @@
 {
+    "admin": {
+        "profile": {
+            "title": "Hồ sơ quản trị",
+            "fetch_error": "Không thể tải thông tin hồ sơ",
+            "avatar_label": "Ảnh đại diện",
+            "upload_avatar": "Tải ảnh",
+            "remove_avatar": "Xóa ảnh",
+            "avatar_hint": "Chưa có ảnh (JPG/PNG)",
+            "avatar_upload_success": "Đã cập nhật ảnh đại diện",
+            "avatar_upload_failed": "Lỗi tải lên ảnh",
+            "email_label": "Email",
+            "full_name_label": "Họ tên",
+            "full_name_required": "Vui lòng nhập họ tên",
+            "full_name_placeholder": "Nhập họ và tên",
+            "password_section_title": "Đổi mật khẩu",
+            "password_section_hint": "Nhập mật khẩu mới bên dưới để thay đổi (để trống nếu không đổi)",
+            "current_password_label": "Mật khẩu hiện tại",
+            "password_min_length": "Tối thiểu 6 ký tự",
+            "current_password_placeholder": "Nhập mật khẩu hiện tại",
+            "current_password_required": "Cần mật khẩu hiện tại để thay đổi",
+            "current_password_incorrect": "Mật khẩu hiện tại sai",
+            "new_password_label": "Mật khẩu mới",
+            "new_password_required": "Vui lòng nhập mật khẩu mới",
+            "new_password_placeholder": "Nhập mật khẩu mới",
+            "confirm_password_label": "Xác nhận mật khẩu",
+            "confirm_password_mismatch": "Mật khẩu không khớp",
+            "confirm_password_placeholder": "Nhập lại mật khẩu mới",
+            "submit": "Lưu thay đổi",
+            "update_success": "Cập nhật thành công",
+            "update_error": "Cập nhật thất bại"
+        }
+    },
     "common": {
         "login": "Đăng nhập",
         "logout": "Đăng xuất",
         "dashboard": "Bảng điều khiển",
         "hrm": "Quản lý Nhân sự",
         "cmp": "Quản lý Thiết bị",
-        "Devices": "Thiết bị",
-        "Brands": "Thương hiệu",
-        "Categories": "Danh mục",
+        "devices": "Thiết bị",
+        "brands": "Thương hiệu",
+        "categories": "Danh mục",
         "profile": "Hồ sơ cá nhân",
         "ai_prompts": "AI Prompts",
         "settings": "Cài đặt",
@@ -44,7 +76,10 @@
         "login_as_admin": "Đăng Nhập Với Quyền Admin",
         "client_view": "Chế Độ Khách Hàng",
         "notifications": "Thông báo",
-        "help": "Trợ giúp & Hướng dẫn"
+        "help": "Trợ giúp & Hướng dẫn",
+        "customers": "Khách hàng",
+        "device": "Thiết bị",
+        "close": "Đóng"
     },
     "login": {
         "title": "Đăng nhập hệ thống",
@@ -101,18 +136,20 @@
         "confirm_edit_employee": "Xác nhận cập nhật nhân viên",
         "confirm_edit_employee_message": "Bạn có chắc chắn muốn cập nhật nhân viên '{{name}}'?",
         "detail_title": "Chi tiết Nhân viên",
-        "contact_info": "Thô̆ng tin liê̂n hệ",
-        "work_info": "Thô̆ng tin cồng việc",
-        "system_info": "Thô̆ng tin hệ thống",
-        "additional_info": "Thô̆ng tin bổ sung",
-        "not_updated": "Chứa cập nhập",
-        "employee_not_found": "Khồng tìm thấy thô̆ng tin nhân viên",
+        "contact_info": "Thông tin liên hệ",
+        "work_info": "Thông tin công việc",
+        "system_info": "Thông tin hệ thống",
+        "additional_info": "Thông tin bổ sung",
+        "not_updated": "Chưa cập nhập",
+        "employee_not_found": "Không tìm thấy thông tin nhân viên",
         "created_at": "Ngày tạo",
         "updated_at": "Ngày cập nhật",
         "employees": "nhân viên"
     },
     "cmp": {
         "device_list": {
+            "search": "Tìm kiếm",
+            "search_placeholder": "Tìm theo tên, thương hiệu, hợp đồng hoặc serial...",
             "select_two_compare": "Chọn ít nhất 2 thiết bị để so sánh",
             "image": "Hình ảnh",
             "id": "ID",
@@ -125,15 +162,56 @@
             "actions": "Hành động",
             "no_image": "Không có ảnh",
             "edit": "Chỉnh sửa",
-            "contract": "H?p ??ng",
+            "contract": "Hợp đồng",
             "serial": "Serial",
-            "timeline": "Th?i gian",
-            "days_remaining": "S? ng?y c?n l?i",
-            "note": "Ghi ch?",
-            "expiring_notification": "C? {{count}} thi?t b? s? h?t h?n trong 90 ng?y",
-            "expiring_soon": "C?n {{days}} ng?y",
-            "expired": "?? h?t h?n",
-            "active": "C?n {{days}} ng?y"
+            "timeline": "Thời gian",
+            "days_remaining": "Số ngày còn lại",
+            "note": "Ghi chú",
+            "expiring_notification": "Có {{count}} thiết bị sẽ hết hạn trong 90 ngày",
+            "expiring_soon": "Còn {{days}} ngày",
+            "expiring_label": "Sắp hết hạn",
+            "expired": "Đã hết hạn",
+            "active": "Còn {{days}} ngày",
+            "active_short": "Còn hạn",
+            "status": "Trạng thái",
+            "status_unknown": "Chưa có ngày hết hạn",
+            "add_manual": "Thêm thủ công"
+        },
+        "manual_device": {
+            "title": "Thêm thiết bị thủ công",
+            "description": "Tạo thiết bị không cần Excel, nhập thông tin cơ bản và ngày bắt đầu/kết thúc.",
+            "fields": {
+                "name": "Tên thiết bị",
+                "product_model": "Sản phẩm / Model",
+                "brand": "Thương hiệu",
+                "category": "Danh mục",
+                "serial_number": "Serial",
+                "contract_id": "Mã hợp đồng",
+                "deal_name": "Deal name",
+                "service_level_agreement": "SLA",
+                "maintenance_year": "Năm bảo trì",
+                "quantity": "Số lượng",
+                "start_date": "Ngày bắt đầu",
+                "end_date": "Ngày kết thúc",
+                "note": "Ghi chú",
+                "end_user": "Tên khách hàng"
+            },
+            "placeholders": {
+                "name": "Tên thiết bị",
+                "brand": "Hpe Aruba...",
+                "category": "Switch, Access Point...",
+                "contract_id": "Mã hợp đồng",
+                "deal_name": "Tên deal",
+                "service_level_agreement": "24x7x4, NBD...",
+                "maintenance_year": "Năm 1/2/3...",
+                "note": "Ghi chú nội bộ...",
+                "end_user": "Tên khách hàng / End user"
+            },
+            "required": "Vui lòng nhập tên thiết bị",
+            "save": "Lưu thiết bị",
+            "back": "Quay lại danh sách",
+            "success": "Đã tạo thiết bị",
+            "error": "Tạo thiết bị thất bại"
         },
         "device_detail": {
             "back_to_list": "Quay lại danh sách",
@@ -152,7 +230,7 @@
             "update_failed": "Cập nhật thiết bị thất bại",
             "fetch_failed": "Không thể tải thông tin thiết bị",
             "no_images": "Chưa có ảnh nào được tải lên.",
-            "no_images_default_shown": "Hi?n th? logo m?c ??nh do kh?ng c? ?nh"
+            "no_images_default_shown": "Hiển thị logo mặc định do không có ảnh"
         },
         "smart_import": {
             "title": "Nhập thông minh",
@@ -218,6 +296,41 @@
             "fetch_error": "Không thể tải danh sách danh mục",
             "parent_category": "Danh mục cha",
             "root_category": "Không (Gốc)"
+        },
+        "customers": {
+            "title": "Khách hàng từ dữ liệu hiện có",
+            "description": "Dữ liệu lấy từ thiết bị CMP đang có (các trường khách hàng trong specs).",
+            "last_updated": "Cập nhật lúc",
+            "actions": {
+                "clear": "Xóa dữ liệu",
+                "reload": "Tải lại"
+            },
+            "table": {
+                "customer": "Khách hàng",
+                "total_devices": "Số dòng",
+                "brand_count": "Số Brand",
+                "category_count": "Số Category",
+                "actions": "Thao tác",
+                "view_charts": "Xem biểu đồ"
+            },
+            "charts": {
+                "brand": "Tổng số Brand",
+                "category": "Top Categories"
+            },
+            "labels": {
+                "no_phone": "Chưa có SĐT",
+                "no_address": "Chưa có địa chỉ",
+                "no_brand_data": "Chưa có dữ liệu brand",
+                "no_category_data": "Chưa có dữ liệu category",
+                "unknown_brand": "Brand chưa rõ",
+                "unknown_category": "Category chưa rõ"
+            },
+            "load_success": "Đã tải khách hàng từ thiết bị hiện có",
+            "errors": {
+                "no_rows": "Không tìm thấy dữ liệu khách hàng trong thiết bị",
+                "parse_failed": "Tải dữ liệu khách hàng thất bại"
+            },
+            "empty_state": "Chọn khách hàng để xem biểu đồ"
         }
     },
     "admin": {
@@ -278,6 +391,7 @@
             "new_password_label": "Mật khẩu mới",
             "new_password_placeholder": "Mật khẩu mới",
             "password_min_length": "Mật khẩu phải có ít nhất 6 ký tự",
+            "current_password_placeholder": "Mật khẩu hiện tại",
             "confirm_password_label": "Xác nhận mật khẩu mới",
             "confirm_password_placeholder": "Xác nhận mật khẩu mới",
             "confirm_password_mismatch": "Hai mật khẩu bạn nhập không trùng khớp!",
@@ -331,6 +445,59 @@
             "confirm_mark_all_content": "Bạn có chắc chắn muốn đánh dấu tất cả thông báo là đã đọc?",
             "confirm_delete_content": "Thông báo này sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác."
         },
+        "role_permissions": {
+            "title": "Phân quyền vai trò",
+            "role_list": "Danh sách vai trò",
+            "create_role": "Tạo vai trò",
+            "delete_role_confirm": "Xóa vai trò này?",
+            "no_description": "Không có mô tả",
+            "permissions_for": "Quyền hạn của vai trò",
+            "select_role_hint": "Chọn vai trò để sửa quyền",
+            "toggle_hint": "Bật/tắt quyền cho vai trò",
+            "create_modal_title": "Tạo vai trò mới",
+            "key_label": "Mã (chữ thường, không dấu cách)",
+            "key_required": "Vui lòng nhập mã vai trò",
+            "key_pattern": "Chỉ dùng chữ thường, số, dấu gạch ngang và gạch dưới",
+            "key_placeholder": "ví dụ: it, tech",
+            "name_label": "Tên hiển thị",
+            "name_required": "Vui lòng nhập tên hiển thị",
+            "name_placeholder": "ví dụ: Đội IT",
+            "desc_label": "Mô tả",
+            "desc_placeholder": "Mô tả ngắn về vai trò này",
+            "msg": {
+                "fetch_error": "Không thể tải danh sách vai trò",
+                "create_success": "Tạo vai trò thành công",
+                "create_error": "Tạo vai trò thất bại (Mã có thể đã tồn tại)",
+                "delete_success": "Đã xóa vai trò",
+                "delete_error": "Xóa vai trò thất bại",
+                "save_success": "Đã cập nhật quyền hạn",
+                "save_error": "Lưu quyền hạn thất bại"
+            },
+            "features": {
+                "users_manage_label": "Quản lý Người dùng",
+                "users_manage_desc": "Xem danh sách, đổi trạng thái, phân vai trò",
+                "employees_manage_label": "Quản lý Nhân viên",
+                "employees_manage_desc": "Tạo và cập nhật hồ sơ nhân viên",
+                "devices_manage_label": "Quản lý Thiết bị",
+                "devices_manage_desc": "Quản lý danh sách và sửa thiết bị CMP",
+                "brands_manage_label": "Quản lý Thương hiệu",
+                "brands_manage_desc": "Thêm, sửa, xóa thương hiệu",
+                "categories_manage_label": "Quản lý Danh mục",
+                "categories_manage_desc": "Quản lý danh mục thiết bị",
+                "uploads_manage_label": "Quản lý Tệp tin",
+                "uploads_manage_desc": "Tải lên và quản lý tài nguyên",
+                "configs_manage_label": "Cấu hình Hệ thống",
+                "configs_manage_desc": "Xem thống kê và cài đặt hệ thống",
+                "notifications_manage_label": "Quản lý Thông báo",
+                "notifications_manage_desc": "Gửi và quản lý thông báo",
+                "roles_manage_label": "Quản trị Vai trò",
+                "roles_manage_desc": "Tạo, sửa và phân quyền"
+            },
+            "edit_role": "Chỉnh sửa vai trò",
+            "role_key": "Mã vai trò",
+            "role_name": "Tên vai trò",
+            "role_description": "Mô tả vai trò"
+        },
         "layout": {
             "notifications": "Thông báo",
             "no_notifications": "Không có thông báo mới",
@@ -347,6 +514,8 @@
                 "devices": "Thiết bị",
                 "brands": "Thương hiệu",
                 "categories": "Danh mục",
+                "manual_device": "Thiết bị thủ công",
+                "customers": "Khách hàng",
                 "compare": "So sánh",
                 "settings": "Cài đặt",
                 "prompts": "AI Prompts"
@@ -378,7 +547,8 @@
                     "devices": "Thiết bị",
                     "settings": "Cài đặt",
                     "tips": "Mẹo & Thủ thuật",
-                    "faq": "Câu hỏi thường gặp"
+                    "faq": "Câu hỏi thường gặp",
+                    "customers": "Khách hàng"
                 },
                 "overview": {
                     "title": "Chào mừng đến Cổng Quản Trị",
@@ -435,7 +605,9 @@
                     "json_editor": "Trình chỉnh sửa JSON",
                     "json_editor_desc": "Trình chỉnh sửa nâng cao để thao tác JSON trực tiếp. Hoàn hảo cho chỉnh sửa hàng loạt và kiểm soát chính xác cấu trúc dữ liệu thiết bị. Hỗ trợ tô sáng cú pháp và xác thực.",
                     "brands_categories_title": "Thương hiệu & Danh mục",
-                    "brands_categories_desc": "Quản lý thương hiệu và danh mục thiết bị riêng biệt. Tạo cấu trúc danh mục phân cấp và tổ chức thiết bị theo nhà sản xuất và loại."
+                    "brands_categories_desc": "Quản lý thương hiệu và danh mục thiết bị riêng biệt. Tạo cấu trúc danh mục phân cấp và tổ chức thiết bị theo nhà sản xuất và loại.",
+                    "expiring_title": "Thiết bị Sắp hết hạn",
+                    "expiring_desc": "Theo dõi các thiết bị sắp hết hạn bảo hành hoặc hợp đồng (trong vòng 90 ngày). Xem số ngày còn lại và thực hiện các hành động chủ động."
                 },
                 "settings_guide": {
                     "title": "Hướng dẫn Cài đặt",
@@ -475,8 +647,32 @@
                     "a4": "Thống kê bảng điều khiển cập nhật theo thời gian thực khi bạn điều hướng đến trang. Biểu đồ và chỉ số phản ánh trạng thái hiện tại của hệ thống.",
                     "q5": "Tôi có thể xuất dữ liệu thiết bị không?",
                     "a5": "Có, dữ liệu thiết bị có thể được xuất từ trang chi tiết thiết bị. Tìm nút 'Xuất' cho phép bạn tải xuống thông tin thiết bị ở định dạng Excel."
+                },
+                "customers_guide": {
+                    "title": "Hướng dẫn Thông tin Khách hàng",
+                    "description": "Hiểu rõ cơ sở khách hàng của bạn bằng cách sử dụng dữ liệu từ thông số kỹ thuật của thiết bị.",
+                    "nav_title": "Truy cập Thông tin Khách hàng",
+                    "nav_desc": "Điều hướng đến 'Khách hàng' trong menu bên. Hệ thống tự động tổng hợp tên khách hàng được tìm thấy trong kho thiết bị của bạn.",
+                    "view_charts_title": "Xem Biểu đồ",
+                    "view_charts_desc": "Nhấp vào 'Xem biểu đồ' trên bất kỳ hàng khách hàng nào để xem phân tích trực quan về các thương hiệu và danh mục liên quan đến thiết bị của khách hàng đó.",
+                    "actions_title": "Quản lý Dữ liệu",
+                    "actions_desc": "Sử dụng 'Tải lại' để làm mới dữ liệu từ kho thiết bị mới nhất. Sử dụng 'Xóa' để đặt lại chế độ xem."
                 }
             }
+        },
+        "expiring": {
+            "title": "Thiết bị sắp hết hạn",
+            "subtitle": "Thiết bị sắp hết hạn bảo hành/hợp đồng, sắp xếp theo số ngày còn lại.",
+            "product": "Sản phẩm",
+            "end_date": "Ngày hết hạn",
+            "days_left": "Ngày còn lại",
+            "expired": "Đã hết hạn",
+            "soon_label": "Còn {{days}} ngày",
+            "active": "Còn hạn",
+            "empty": "Không có thiết bị sắp hết hạn",
+            "menu": "Thiết bị sắp hết hạn",
+            "count_expiring": "Sắp hết hạn: {{count}}",
+            "count_expired": "Đã hết hạn: {{count}}"
         }
     },
     "client": {
@@ -496,8 +692,11 @@
                 "dashboard": "Bảng điều khiển",
                 "products": "Sản phẩm",
                 "search": "Tìm kiếm",
-                "compare": "So sánh"
-            }
+                "compare": "So sánh",
+                "customers": "Khách hàng"
+            },
+            "menu_customers": "Khách hàng",
+            "menu_expiring": "Sắp hết hạn"
         },
         "footer": {
             "tagline": "TRUSTED PARTNER FOR SUCCESS",
@@ -641,8 +840,8 @@
             "fetch_error": "Không thể tải danh sách sản phẩm",
             "title": "Tìm kiếm nâng cao",
             "subtitle": "Tìm thiết bị phù hợp với bộ lọc chi tiết",
-            "keyword_placeholder": "Tìm theo từ khóa (ví dụ: 'HPE AP' sẽ tìm Access Point của HPE)...",
-            "multi_field_hint": "Tìm kiếm qua tên, thương hiệu, danh mục, loại",
+            "keyword_placeholder": "Tìm theo từ khóa hoặc thông số kỹ thuật...",
+            "multi_field_hint": "Tìm kiếm qua tên, thương hiệu, danh mục, loại và thông số",
             "brand_placeholder": "Thương hiệu",
             "category_placeholder": "Danh mục",
             "switch_type_placeholder": "Loại switch",
@@ -651,6 +850,86 @@
             "clear_filters": "Xóa bộ lọc",
             "results_count": "Kết quả ({{count}})",
             "empty_state": "Không tìm thấy thiết bị đáp ứng tiêu chí"
+        },
+        "customer_insights": {
+            "hero": {
+                "pulse": "Tổng quan",
+                "title": "Tổng quan khách hàng, thương hiệu và danh mục",
+                "subtitle": "Xem khách hàng, thương hiệu và danh mục đang có trong thiết bị của bạn.",
+                "primary_cta": "Mở biểu đồ"
+            },
+            "description": "Dữ liệu lấy từ thiết bị hiện có (trường khách hàng trong specs).",
+            "last_updated": "Cập nhật lúc",
+            "summary": {
+                "customers": "Khách hàng",
+                "devices": "Thiết bị",
+                "brands": "Thương hiệu",
+                "categories": "Danh mục"
+            },
+            "actions": {
+                "clear": "Xóa dữ liệu",
+                "reload": "Tải lại"
+            },
+            "table": {
+                "title": "Danh sách khách hàng",
+                "customer": "Khách hàng",
+                "total_devices": "Tổng số",
+                "brand_count": "Số thương hiệu",
+                "category_count": "Số danh mục",
+                "actions": "Thao tác",
+                "view_charts": "Xem biểu đồ"
+            },
+            "charts": {
+                "brand": "Tổng quan thương hiệu",
+                "category": "Danh mục hàng đầu"
+            },
+            "labels": {
+                "no_brand_data": "Chưa có dữ liệu thương hiệu",
+                "no_category_data": "Chưa có dữ liệu danh mục",
+                "unknown_brand": "Thương hiệu chưa rõ",
+                "unknown_category": "Danh mục chưa rõ"
+            },
+            "errors": {
+                "no_rows": "Không tìm thấy dữ liệu khách hàng",
+                "parse_failed": "Tải dữ liệu khách hàng thất bại"
+            },
+            "empty_state": "Chọn khách hàng để xem biểu đồ",
+            "modal": {
+                "title": "Chi tiết khách hàng"
+            }
+        },
+        "profile": {
+            "title": "Hồ sơ cá nhân",
+            "subtitle": "Xem và cập nhật thông tin của bạn.",
+            "email": "Email",
+            "full_name": "Họ và tên",
+            "full_name_required": "Vui lòng nhập họ tên",
+            "avatar": "Avatar",
+            "change_avatar": "Đổi avatar",
+            "current_password": "Mật khẩu hiện tại",
+            "new_password": "Mật khẩu mới",
+            "confirm_password": "Xác nhận mật khẩu mới",
+            "password_placeholder": "Để trống nếu không đổi",
+            "save_changes": "Lưu thay đổi",
+            "success_update": "Cập nhật hồ sơ thành công",
+            "error_update": "Cập nhật thất bại",
+            "password_mismatch": "Mật khẩu xác nhận không khớp",
+            "upload_avatar_success": "Cập nhật avatar thành công",
+            "upload_avatar_error": "Tải avatar thất bại"
+        },
+        "expiring": {
+            "title": "Thiết bị sắp hết hạn",
+            "subtitle": "Thiết bị còn 90 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.",
+            "product": "Sản phẩm",
+            "end_date": "Ngày hết hạn",
+            "days_left": "Ngày còn lại",
+            "expired": "Đã hết hạn",
+            "soon_label": "Còn {{days}} ngày",
+            "active": "Còn hạn",
+            "empty": "Chưa có thiết bị sắp hết hạn",
+            "menu": "Thiết bị sắp hết hạn",
+            "count_expiring": "Sắp hết hạn: {{count}}",
+            "count_expired": "Đã hết hạn: {{count}}"
         }
     }
 }

@@ -52,16 +52,11 @@ async def create_employee(
     result = await db["employees"].insert_one(new_emp.model_dump())
 
     # Sync with users collection for authentication
-    try:
-        normalized_role = UserRole(payload.role)
-    except Exception:
-        normalized_role = UserRole.STAFF
-
     user_payload = UserInDB(
         email=payload.email,
         hashed_password=hashed_password,
         full_name=payload.full_name,
-        role=normalized_role,
+        role=payload.role,
         is_active=payload.is_active,
         avatar=payload.avatar
     )
@@ -165,10 +160,7 @@ async def update_employee(
         if "is_active" in update_data:
             user_update["is_active"] = update_data["is_active"]
         if "role" in update_data:
-            try:
-                user_update["role"] = UserRole(update_data["role"])
-            except Exception:
-                user_update["role"] = UserRole.STAFF
+            user_update["role"] = update_data["role"]
         if "avatar" in update_data:
             user_update["avatar"] = update_data["avatar"]
         if user_update:
@@ -177,10 +169,7 @@ async def update_employee(
             if "full_name" not in user_update and employee.get("full_name"):
                 user_update["full_name"] = employee.get("full_name")
             if "role" not in user_update:
-                try:
-                    user_update["role"] = UserRole(employee.get("role", UserRole.STAFF))
-                except Exception:
-                    user_update["role"] = UserRole.STAFF
+                user_update["role"] = employee.get("role", UserRole.STAFF.value if hasattr(UserRole, "STAFF") else "staff")
             await db["users"].update_one(
                 {"email": employee["email"]},
                 {"$set": {**user_update, "updated_at": datetime.now()}},

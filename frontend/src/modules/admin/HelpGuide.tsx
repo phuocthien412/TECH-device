@@ -30,30 +30,30 @@ const HelpGuide: React.FC = () => {
                 <div>
                     <Title level={4}>{t('admin.layout.help.overview.title')}</Title>
                     <Paragraph>{t('admin.layout.help.overview.description')}</Paragraph>
-                    
+
                     <Divider titlePlacement="left">{t('admin.layout.help.quick_start')}</Divider>
                     <List
                         size="large"
                         dataSource={[
-                            { 
+                            {
                                 icon: <DashboardOutlined style={{ fontSize: 24, color: '#1890ff' }} />,
-                                title: t('admin.layout.help.dashboard_title'), 
-                                desc: t('admin.layout.help.dashboard_desc') 
+                                title: t('admin.layout.help.dashboard_title'),
+                                desc: t('admin.layout.help.dashboard_desc')
                             },
-                            { 
+                            {
                                 icon: <UserOutlined style={{ fontSize: 24, color: '#52c41a' }} />,
-                                title: t('admin.layout.help.users_title'), 
-                                desc: t('admin.layout.help.users_desc') 
+                                title: t('admin.layout.help.users_title'),
+                                desc: t('admin.layout.help.users_desc')
                             },
-                            { 
+                            {
                                 icon: <TeamOutlined style={{ fontSize: 24, color: '#faad14' }} />,
-                                title: t('admin.layout.help.hrm_title'), 
-                                desc: t('admin.layout.help.hrm_desc') 
+                                title: t('admin.layout.help.hrm_title'),
+                                desc: t('admin.layout.help.hrm_desc')
                             },
-                            { 
+                            {
                                 icon: <LaptopOutlined style={{ fontSize: 24, color: '#722ed1' }} />,
-                                title: t('admin.layout.help.devices_title'), 
-                                desc: t('admin.layout.help.devices_desc') 
+                                title: t('admin.layout.help.devices_title'),
+                                desc: t('admin.layout.help.devices_desc')
                             },
                         ]}
                         renderItem={(item) => (
@@ -97,7 +97,7 @@ const HelpGuide: React.FC = () => {
                 <div>
                     <Title level={4}>{t('admin.layout.help.dashboard_guide.title')}</Title>
                     <Paragraph>{t('admin.layout.help.dashboard_guide.description')}</Paragraph>
-                    
+
                     <Collapse
                         items={[
                             {
@@ -132,7 +132,7 @@ const HelpGuide: React.FC = () => {
                 <div>
                     <Title level={4}>{t('admin.layout.help.users_guide.title')}</Title>
                     <Paragraph>{t('admin.layout.help.users_guide.description')}</Paragraph>
-                    
+
                     <List
                         size="large"
                         dataSource={[
@@ -152,7 +152,7 @@ const HelpGuide: React.FC = () => {
                             </List.Item>
                         )}
                     />
-                    
+
                     <Alert
                         message={t('admin.layout.help.users_guide.note_title')}
                         description={t('admin.layout.help.users_guide.note_desc')}
@@ -175,7 +175,7 @@ const HelpGuide: React.FC = () => {
                 <div>
                     <Title level={4}>{t('admin.layout.help.hrm_guide.title')}</Title>
                     <Paragraph>{t('admin.layout.help.hrm_guide.description')}</Paragraph>
-                    
+
                     <Collapse
                         items={[
                             {
@@ -225,7 +225,7 @@ const HelpGuide: React.FC = () => {
                 <div>
                     <Title level={4}>{t('admin.layout.help.devices_guide.title')}</Title>
                     <Paragraph>{t('admin.layout.help.devices_guide.description')}</Paragraph>
-                    
+
                     <Collapse
                         items={[
                             {
@@ -286,6 +286,46 @@ const HelpGuide: React.FC = () => {
                                 label: <Text strong>{t('admin.layout.help.devices_guide.brands_categories_title')}</Text>,
                                 children: <Paragraph>{t('admin.layout.help.devices_guide.brands_categories_desc')}</Paragraph>,
                             },
+                            {
+                                key: '5',
+                                label: <Text strong>{t('admin.layout.help.devices_guide.expiring_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.devices_guide.expiring_desc')}</Paragraph>,
+                            },
+                        ]}
+                    />
+                </div>
+            ),
+        },
+        {
+            key: 'customers',
+            label: (
+                <Space>
+                    <TeamOutlined />
+                    {t('admin.layout.help.tabs.customers') || 'Customers'}
+                </Space>
+            ),
+            children: (
+                <div>
+                    <Title level={4}>{t('admin.layout.help.customers_guide.title')}</Title>
+                    <Paragraph>{t('admin.layout.help.customers_guide.description')}</Paragraph>
+
+                    <Collapse
+                        items={[
+                            {
+                                key: '1',
+                                label: <Text strong>{t('admin.layout.help.customers_guide.nav_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.customers_guide.nav_desc')}</Paragraph>,
+                            },
+                            {
+                                key: '2',
+                                label: <Text strong>{t('admin.layout.help.customers_guide.view_charts_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.customers_guide.view_charts_desc')}</Paragraph>,
+                            },
+                            {
+                                key: '3',
+                                label: <Text strong>{t('admin.layout.help.customers_guide.actions_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.customers_guide.actions_desc')}</Paragraph>,
+                            },
                         ]}
                     />
                 </div>
@@ -303,7 +343,7 @@ const HelpGuide: React.FC = () => {
                 <div>
                     <Title level={4}>{t('admin.layout.help.settings_guide.title')}</Title>
                     <Paragraph>{t('admin.layout.help.settings_guide.description')}</Paragraph>
-                    
+
                     <List
                         size="large"
                         dataSource={[
@@ -317,7 +357,7 @@ const HelpGuide: React.FC = () => {
                             </List.Item>
                         )}
                     />
-                    
+
                     <Divider />
                     <Title level={5}>{t('admin.layout.help.settings_guide.prompts_title')}</Title>
                     <Paragraph>{t('admin.layout.help.settings_guide.prompts_desc')}</Paragraph>
@@ -341,7 +381,7 @@ const HelpGuide: React.FC = () => {
             children: (
                 <div>
                     <Title level={4}>{t('admin.layout.help.tips.title')}</Title>
-                    
+
                     <Collapse
                         items={[
                             {
@@ -418,7 +458,7 @@ const HelpGuide: React.FC = () => {
             children: (
                 <div>
                     <Title level={4}>{t('admin.layout.help.faq.title')}</Title>
-                    
+
                     <Collapse
                         items={[
                             {
@@ -459,15 +499,15 @@ const HelpGuide: React.FC = () => {
             <Paragraph className="admin-help-guide-description">
                 {t('admin.layout.help.description')}
             </Paragraph>
-            
-            <Tabs 
-                defaultActiveKey="overview" 
+
+            <Tabs
+                defaultActiveKey="overview"
                 items={helpTabs}
                 size="large"
                 type="card"
                 className="admin-help-guide-tabs"
             />
-            
+
             <Divider className="admin-help-guide-divider" />
             <Alert
                 message={t('admin.layout.help.support_title')}

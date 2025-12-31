@@ -28,33 +28,34 @@ export interface ContractTrackingDevice {
 type RowValue = string | number | null;
 
 const CONTRACT_FIELD_MAP: Record<string, string> = {
-    contract_id: 'contract_id',
-    deal_name: 'deal_name',
-    enduser: 'end_user',
-    name_pic: 'customer_pic',
-    email: 'customer_email',
-    phone: 'customer_phone',
-    si: 'si',
-    name_pic_si: 'si_pic',
-    email_si: 'si_email',
-    phone_si: 'si_phone',
-    distributor: 'distributor',
-    email_distributor: 'distributor_email'
+    contract_id: 'Contract ID',
+    deal_name: 'Deal Name',
+    enduser: 'End User',
+    name_pic: 'Customer PIC',
+    email: 'Customer Email',
+    phone: 'Customer Phone',
+    si: 'SI',
+    name_pic_si: 'SI PIC',
+    email_si: 'SI Email',
+    phone_si: 'SI Phone',
+    distributor: 'Distributor',
+    email_distributor: 'Distributor Email'
 };
 
 const DEVICE_FIELD_MAP: Record<string, string> = {
-    contract_id: 'contract_id',
-    deal_name: 'deal_name',
-    si: 'si',
-    product_model: 'product_model',
-    serial_number: 'serial_number',
-    quantity: 'quantity',
-    service_level_agreement_sla: 'service_level_agreement',
-    year: 'maintenance_year',
-    sla: 'sla',
-    start_date_dd_mm_yyyy: 'start_date',
-    end_date_dd_mm_yyyy: 'end_date',
-    note: 'note'
+    contract_id: 'Contract ID',
+    deal_name: 'Deal Name',
+    si: 'SI',
+    ap_branch_cntlr: 'AP Branch Controller',
+    product_model: 'Product Model',
+    serial_number: 'Serial Number',
+    quantity: 'Quantity',
+    service_level_agreement_sla: 'Service Level Agreement',
+    year: 'Maintenance Year',
+    sla: 'SLA',
+    start_date_dd_mm_yyyy: 'Start Date',
+    end_date_dd_mm_yyyy: 'End Date',
+    note: 'Note'
 };
 
 const padNumber = (value: number): string => String(value).padStart(2, '0');
@@ -182,8 +183,9 @@ const detectCategory = (productModel?: string): string | undefined => {
     const lower = productModel.toLowerCase();
     if (lower.includes('mobility conductor')) return 'Mobility Conductor';
     if (lower.includes('controller')) return 'Controller';
-    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi')) return 'Access Point';
+    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('ap')) return 'AP';
     if (lower.includes('switch')) return 'Switch';
+    if (lower.includes('wireless')) return 'Wireless';
     if (lower.includes('router')) return 'Router';
     if (lower.includes('firewall') || lower.includes('fortigate') || lower.includes('pa-')) return 'Firewall';
     if (lower.includes('gateway')) return 'Gateway';
@@ -196,10 +198,23 @@ const detectCategory = (productModel?: string): string | undefined => {
     return undefined;
 };
 
+const computeStatusFromEndDate = (endDate?: unknown): string | undefined => {
+    if (!endDate) return undefined;
+    const parsed = new Date(String(endDate));
+    if (Number.isNaN(parsed.getTime())) return undefined;
+    const today = new Date();
+    const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const diffMs = parsed.getTime() - todayUTC;
+    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    if (days < 0) return 'expired';
+    if (days <= 90) return 'expiring';
+    return 'active';
+};
+
 export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        
+
         reader.onload = (e) => {
             try {
                 const data = e.target?.result;
@@ -211,9 +226,9 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
                 const workbook = XLSX.read(data, { type: 'binary' });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                
+
                 // Convert to JSON array format
-                const jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, {
                     header: 1,
                     defval: null,
                     raw: false
@@ -226,14 +241,14 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
 
                 // Extract rows: Column A = keys, Columns B+ = device values
                 const rows: ExcelRow[] = [];
-                
+
                 for (let i = 0; i < jsonData.length; i++) {
                     const row = jsonData[i];
                     if (!row || row.length === 0) continue;
-                    
+
                     const key = String(row[0] || '').trim();
                     if (!key) continue; // Skip rows without keys
-                    
+
                     // Extract values from columns B onwards
                     const values: (string | number | null)[] = [];
                     for (let j = 1; j < row.length; j++) {
@@ -241,7 +256,7 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
                         // Convert to string, handle null/undefined
                         values.push(val !== null && val !== undefined ? String(val).trim() : '');
                     }
-                    
+
                     rows.push({ key, values });
                 }
 
@@ -252,7 +267,7 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
 
                 // Determine number of devices (max number of columns with data)
                 const numDevices = Math.max(...rows.map(r => r.values.length), 0);
-                
+
                 if (numDevices === 0) {
                     reject(new Error('No device data found in columns B+'));
                     return;
@@ -260,7 +275,7 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
 
                 // Process each device (each column B, C, D, etc.)
                 const devices: DeviceRawData[] = [];
-                
+
                 for (let deviceIndex = 0; deviceIndex < numDevices; deviceIndex++) {
                     const device = convertRowsToDevice(rows, deviceIndex);
                     if (device) {
@@ -297,20 +312,20 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
 
     // Common fields that go to general_info
     const generalInfoFields = [
-        'product', 'part number', 'switch type', 'network os', 
-        'routing / switching', 'description', 'product type', 
+        'product', 'part number', 'switch type', 'network os',
+        'routing / switching', 'description', 'product type',
         'brand', 'price'
     ];
 
     for (const row of rows) {
         const key = row.key;
         const value = String(row.values[deviceIndex] || '').trim();
-        
+
         if (!value) continue; // Skip empty values
 
         // Check if this is a category (no spaces or leading spaces)
         const isCategory = detectCategory(key);
-        
+
         if (isCategory) {
             // Save previous category if exists
             if (currentCategory && currentAttributes.length > 0) {
@@ -325,7 +340,7 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
         } else {
             // Check if key belongs to general_info
             const keyLower = key.toLowerCase();
-            const isGeneralInfo = generalInfoFields.some(field => 
+            const isGeneralInfo = generalInfoFields.some(field =>
                 keyLower.includes(field.toLowerCase())
             );
 
@@ -380,7 +395,7 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
 export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        
+
         reader.onload = (e) => {
             try {
                 const data = e.target?.result;
@@ -404,14 +419,14 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
 
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                
+
                 if (!worksheet) {
                     reject(new Error(`Không tìm thấy sheet: ${sheetName}`));
                     return;
                 }
-                
+
                 // Convert to JSON array format
-                const jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, {
                     header: 1,
                     defval: null,
                     raw: false
@@ -425,14 +440,14 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
                 // Try to get raw cell text to check for leading spaces
                 // Read the worksheet range
                 const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
-                
+
                 // Extract rows with key and values
                 const rows: Array<{ key: string; keyHasNoSpaces: boolean; values: (string | number | null)[] }> = [];
-                
+
                 for (let i = 0; i < jsonData.length; i++) {
                     const row = jsonData[i];
                     if (!row || row.length === 0) continue;
-                    
+
                     // Get the key from column A
                     const keyCell = worksheet[XLSX.utils.encode_cell({ r: range.s.r + i, c: 0 })];
                     let keyOriginal = '';
@@ -442,20 +457,20 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
                     } else {
                         keyOriginal = String(row[0] || '').trim();
                     }
-                    
+
                     const key = keyOriginal.trim();
                     if (!key) continue;
-                    
+
                     // Check if key has no spaces (category indicator)
                     const keyHasNoSpaces = !key.includes(' ');
-                    
+
                     // Extract values from columns B onwards
                     const values: (string | number | null)[] = [];
                     for (let j = 1; j < row.length; j++) {
                         const val = row[j];
                         values.push(val !== null && val !== undefined ? String(val).trim() : '');
                     }
-                    
+
                     rows.push({ key, keyHasNoSpaces, values });
                 }
 
@@ -465,14 +480,14 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
                 }
 
                 const numDevices = Math.max(...rows.map(r => r.values.length), 0);
-                
+
                 if (numDevices === 0) {
                     reject(new Error('No device data found in columns B+'));
                     return;
                 }
 
                 const devices: DeviceRawData[] = [];
-                
+
                 for (let deviceIndex = 0; deviceIndex < numDevices; deviceIndex++) {
                     const device = convertRowsToDeviceV2(rows, deviceIndex);
                     if (device) {
@@ -541,11 +556,11 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                 const contractMap: Record<string, Record<string, RowValue>> = {};
                 contractRows.forEach(row => {
                     const mapped = mapRowByConfig(row, CONTRACT_FIELD_MAP);
-                    const contractId = String(mapped.contract_id || row.contract_id || '').trim();
+                    const contractId = String(mapped['Contract ID'] || row.contract_id || '').trim();
                     if (!contractId) return;
                     contractMap[contractId] = {
                         ...mapped,
-                        contract_id: contractId
+                        'Contract ID': contractId
                     };
                 });
 
@@ -559,37 +574,37 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                     const mappedRow = mapRowByConfig(row, DEVICE_FIELD_MAP);
 
                     const hasDeviceInfo =
-                        Boolean(mappedRow.product_model) ||
-                        Boolean(mappedRow.serial_number) ||
-                        Boolean(mappedRow.service_level_agreement) ||
-                        Boolean(mappedRow.quantity);
+                        Boolean(mappedRow['Product Model']) ||
+                        Boolean(mappedRow['Serial Number']) ||
+                        Boolean(mappedRow['Service Level Agreement']) ||
+                        Boolean(mappedRow['Quantity']);
 
                     if (!hasDeviceInfo) {
                         return;
                     }
 
-                    if (mappedRow.contract_id) {
-                        lastContractId = String(mappedRow.contract_id);
+                    if (mappedRow['Contract ID']) {
+                        lastContractId = String(mappedRow['Contract ID']);
                     } else if (lastContractId) {
-                        mappedRow.contract_id = lastContractId;
+                        mappedRow['Contract ID'] = lastContractId;
                     }
 
-                    if (mappedRow.deal_name) {
-                        lastDealName = String(mappedRow.deal_name);
+                    if (mappedRow['Deal Name']) {
+                        lastDealName = String(mappedRow['Deal Name']);
                     } else if (lastDealName) {
-                        mappedRow.deal_name = lastDealName;
+                        mappedRow['Deal Name'] = lastDealName;
                     }
 
-                    if (mappedRow.si) {
-                        lastSi = String(mappedRow.si);
+                    if (mappedRow['SI']) {
+                        lastSi = String(mappedRow['SI']);
                     } else if (lastSi) {
-                        mappedRow.si = lastSi;
+                        mappedRow['SI'] = lastSi;
                     }
 
-                    const contractInfo = mappedRow.contract_id ? contractMap[String(mappedRow.contract_id)] || {} : {};
+                    const contractInfo = mappedRow['Contract ID'] ? contractMap[String(mappedRow['Contract ID'])] || {} : {};
 
-                    const startDate = normalizeExcelDate(mappedRow.start_date);
-                    const endDate = normalizeExcelDate(mappedRow.end_date);
+                    const startDate = normalizeExcelDate(mappedRow['Start Date']);
+                    const endDate = normalizeExcelDate(mappedRow['End Date']);
 
                     const specs: Record<string, unknown> = {};
                     const pushSpec = (key: string, value: unknown) => {
@@ -598,38 +613,43 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                         specs[key] = value;
                     };
 
-                    pushSpec('contract_id', mappedRow.contract_id);
-                    pushSpec('deal_name', mappedRow.deal_name ?? contractInfo.deal_name);
-                    pushSpec('end_user', contractInfo.end_user);
-                    pushSpec('customer_pic', contractInfo.customer_pic);
-                    pushSpec('customer_email', contractInfo.customer_email);
-                    pushSpec('customer_phone', contractInfo.customer_phone);
-                    pushSpec('si', mappedRow.si ?? contractInfo.si);
-                    pushSpec('si_pic', contractInfo.si_pic);
-                    pushSpec('si_email', contractInfo.si_email);
-                    pushSpec('si_phone', contractInfo.si_phone);
-                    pushSpec('distributor', contractInfo.distributor);
-                    pushSpec('distributor_email', contractInfo.distributor_email);
-                    pushSpec('product_model', mappedRow.product_model);
-                    const detectedBrand = detectBrand(mappedRow.product_model as string);
-                    const detectedCategory = detectCategory(mappedRow.product_model as string);
-                    pushSpec('brand', detectedBrand);
-                    pushSpec('category', detectedCategory);
-                    pushSpec('serial_number', mappedRow.serial_number);
-                    pushSpec('quantity', mappedRow.quantity);
-                    pushSpec('service_level_agreement', mappedRow.service_level_agreement);
-                    pushSpec('maintenance_year', mappedRow.maintenance_year);
-                    pushSpec('sla', mappedRow.sla || mappedRow.service_level_agreement);
-                    pushSpec('start_date', startDate);
-                    pushSpec('end_date', endDate);
-                    pushSpec('note', mappedRow.note);
+                    pushSpec('Contract ID', mappedRow['Contract ID']);
+                    pushSpec('Deal Name', mappedRow['Deal Name'] ?? contractInfo['Deal Name']);
+                    pushSpec('End User', contractInfo['End User']);
+                    pushSpec('Customer PIC', contractInfo['Customer PIC']);
+                    pushSpec('Customer Email', contractInfo['Customer Email']);
+                    pushSpec('Customer Phone', contractInfo['Customer Phone']);
+                    pushSpec('SI', mappedRow['SI'] ?? contractInfo['SI']);
+                    pushSpec('AP Branch Controller', mappedRow['AP Branch Controller']);
+                    pushSpec('SI PIC', contractInfo['SI PIC']);
+                    pushSpec('SI Email', contractInfo['SI Email']);
+                    pushSpec('SI Phone', contractInfo['SI Phone']);
+                    pushSpec('Distributor', contractInfo['Distributor']);
+                    pushSpec('Distributor Email', contractInfo['Distributor Email']);
+                    pushSpec('Product Model', mappedRow['Product Model']);
+                    const detectedBrand = detectBrand(mappedRow['Product Model'] as string);
+                    const detectedCategory = detectCategory(mappedRow['Product Model'] as string);
+                    pushSpec('Brand', detectedBrand);
+                    pushSpec('Category', detectedCategory);
+                    pushSpec('Serial Number', mappedRow['Serial Number']);
+                    pushSpec('Quantity', mappedRow['Quantity']);
+                    pushSpec('Service Level Agreement', mappedRow['Service Level Agreement']);
+                    pushSpec('Maintenance Year', mappedRow['Maintenance Year']);
+                    pushSpec('SLA', mappedRow['SLA'] || mappedRow['Service Level Agreement']);
+                    pushSpec('Start Date', startDate);
+                    pushSpec('End Date', endDate);
+                    const status = computeStatusFromEndDate(endDate);
+                    if (status) {
+                        pushSpec('status', status);
+                    }
+                    pushSpec('Note', mappedRow['Note']);
 
                     const baseName =
-                        (mappedRow.product_model as string) ||
-                        (mappedRow.deal_name as string) ||
-                        (contractInfo.deal_name as string) ||
-                        (mappedRow.contract_id ? `Contract ${mappedRow.contract_id}` : 'Device');
-                    const serialSuffix = mappedRow.serial_number ? ` - ${mappedRow.serial_number}` : '';
+                        (mappedRow['Product Model'] as string) ||
+                        (mappedRow['Deal Name'] as string) ||
+                        (contractInfo['Deal Name'] as string) ||
+                        (mappedRow['Contract ID'] ? `Contract ${mappedRow['Contract ID']}` : 'Device');
+                    const serialSuffix = mappedRow['Serial Number'] ? ` - ${mappedRow['Serial Number']}` : '';
                     const name = `${baseName}${serialSuffix}`.trim();
 
                     devices.push({
@@ -637,7 +657,7 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                         specs,
                         raw_data: {
                             contract: contractInfo,
-                            device_row: { ...rawDeviceRow, contract_id: mappedRow.contract_id }
+                            device_row: { ...rawDeviceRow, contract_id: mappedRow['Contract ID'] }
                         }
                     });
                 });
@@ -667,8 +687,8 @@ function convertRowsToDeviceV2(
     let currentAttributes: Array<{ key: string; value: string }> = [];
 
     const generalInfoFields = [
-        'product', 'part number', 'switch type', 'network os', 
-        'routing / switching', 'description', 'product type', 
+        'product', 'part number', 'switch type', 'network os',
+        'routing / switching', 'description', 'product type',
         'brand', 'price'
     ];
 
@@ -690,7 +710,7 @@ function convertRowsToDeviceV2(
     for (const row of rows) {
         const key = row.key;
         const value = String(row.values[deviceIndex] || '').trim();
-        
+
         // Detect category:
         // 1. Key has no spaces (simple category name)
         // 2. Key matches known category patterns
@@ -713,7 +733,7 @@ function convertRowsToDeviceV2(
         } else if (value) {
             // This is an attribute with a value
             const keyLower = key.toLowerCase();
-            const isGeneralInfo = generalInfoFields.some(field => 
+            const isGeneralInfo = generalInfoFields.some(field =>
                 keyLower.includes(field.toLowerCase())
             );
 
