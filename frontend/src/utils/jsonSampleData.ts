@@ -2,135 +2,68 @@
 // JSON Sample Data for Smart Import based on Device JSON Standard
 
 export const JSON_SAMPLE_STRUCTURE = {
-  "name": "HPE ProLiant DL380 Gen10",
-  "general_info": {
-    "Product": "HPE ProLiant DL380 Gen10",
-    "Part Number": "P03686-B21\nP19177-B21",
-    "Switch Type": "Managed Switch",
-    "Network OS": "HPE Intelligent Management Center",
-    "Routing / Switching": "Layer 2/3",
-    "Description": "2U rack server with advanced management",
-    "Product Type": "Server",
-    "Brand": "HPE",
-    "Price": "$2000 - $3000"
+  "name": "Aruba 7220 (RW) Controller - CW0003106ARB",
+  "brand": "Aruba",
+  "category": "Controller",
+  "specs": {
+    "Contract ID": "CT-0001",
+    "Deal Name": "SVTECH-RMIT",
+    "End User": "RMIT",
+    "Customer PIC": "Doan Thi Kim Anh",
+    "Customer Email": "anh.doan@svtech.com.vn",
+    "Customer Phone": "(84)702 303 490",
+    "SI": "SVTech",
+    "SI PIC": "Tran Thi B",
+    "SI Email": "b@si.com",
+    "SI Phone": "0912345678",
+    "Distributor": "ELITE TECHNOLOGY JSC",
+    "Distributor Email": "distributor@example.com",
+    "Product Model": "Aruba 7220 (RW) Controller",
+    "Serial Number": "CW0003106ARB",
+    "Quantity": 1,
+    "Service Level Agreement": "HPE 1Y PBS NBD Support EDU/R SVC - HPE Aruba 7220 Controller Supp",
+    "Maintenance Year": "1Y",
+    "SLA": "Next Businessday",
+    "Start Date": "2025-01-01",
+    "End Date": "2026-01-01",
+    "Note": "Còn hạn"
   },
-  "specifications": [
-    {
-      "category": "Management",
-      "attributes": [
-        {
-          "key": "Management",
-          "value": "Web GUI, CLI, SNMP, REST API"
-        },
-        {
-          "key": "Included Accessories",
-          "value": "Power cord, rack mount kit, documentation"
-        }
-      ]
-    },
-    {
-      "category": "Physical Properties",
-      "attributes": [
-        {
-          "key": "Dimensions",
-          "value": "86.9 x 448 x 660 mm (HxWxD)"
-        },
-        {
-          "key": "Weight",
-          "value": "16.2 kg"
-        }
-      ]
-    },
-    {
-      "category": "Port Types",
-      "attributes": [
-        {
-          "key": "LAN Ports",
-          "value": "4x 1GbE"
-        },
-        {
-          "key": "SFP+ Ports",
-          "value": "2x 10GbE SFP+"
-        },
-        {
-          "key": "Console Port",
-          "value": "1x RJ45 Console"
-        }
-      ]
-    },
-    {
-      "category": "Performance",
-      "attributes": [
-        {
-          "key": "1000 Mb Latency",
-          "value": "< 5 microseconds"
-        },
-        {
-          "key": "Throughput",
-          "value": "48 Gbps non-blocking"
-        },
-        {
-          "key": "MAC Address Table Size",
-          "value": "32K entries"
-        }
-      ]
-    },
-    {
-      "category": "Electrical Characteristics",
-      "attributes": [
-        {
-          "key": "Voltage",
-          "value": "AC 100-240V"
-        },
-        {
-          "key": "Maximum Power Consumption",
-          "value": "500W"
-        },
-        {
-          "key": "PoE power",
-          "value": "370W PoE+ budget"
-        }
-      ]
+  "raw_data": {
+    "contract": {
+      "contract_id": "CT-0001",
+      "enduser": "RMIT",
+      "name_pic": "Doan Thi Kim Anh",
+      "email": "anh.doan@svtech.com.vn",
+      "phone": "(84)702 303 490",
+      "si": "SVTech",
+      "name_pic_si": "Tran Thi B",
+      "email_si": "b@si.com",
+      "phone_si": "0912345678",
+      "distributor": "ELITE TECHNOLOGY JSC",
+      "email_distributor": "distributor@example.com"
     }
-  ]
+  }
 };
 
 export const JSON_SAMPLE_ARRAY = [
+  JSON_SAMPLE_STRUCTURE,
   {
-    "name": "Aruba 2530 Switch",
-    "general_info": {
-      "Product": "Aruba 2530 24G PoE+ Switch",
-      "Part Number": "J9773A",
-      "Product Type": "Switch",
-      "Brand": "Aruba"
-    },
-    "specifications": [
-      {
-        "category": "Port Types",
-        "attributes": [
-          { "key": "LAN Ports", "value": "24x 1GbE" },
-          { "key": "SFP+ Ports", "value": "4x SFP+" }
-        ]
-      }
-    ]
-  },
-  {
-    "name": "Aruba Catalyst Switch",
-    "general_info": {
-      "Product": "Aruba Catalyst 9300L-24T-4G",
-      "Part Number": "C9300L-24T-4G-A",
-      "Product Type": "Switch",
-      "Brand": "Aruba"
-    },
-    "specifications": [
-      {
-        "category": "Port Types",
-        "attributes": [
-          { "key": "LAN Ports", "value": "24x 1GbE" },
-          { "key": "SFP+ Ports", "value": "4x SFP+" }
-        ]
-      }
-    ]
+    "name": "Aruba 7220 (RW) Controller - CW0003099ARB",
+    "brand": "Aruba",
+    "category": "Controller",
+    "specs": {
+      "Contract ID": "CT-0001",
+      "Deal Name": "SVTECH-RMIT",
+      "End User": "RMIT",
+      "Product Model": "Aruba 7220 (RW) Controller",
+      "Serial Number": "CW0003099ARB",
+      "Quantity": 1,
+      "Service Level Agreement": "HPE 1Y PBS NBD Support EDU/R SVC - HPE Aruba 7220 Controller Supp",
+      "Maintenance Year": "1Y",
+      "SLA": "Next Businessday",
+      "Start Date": "2025-01-01",
+      "End Date": "2026-01-01"
+    }
   }
 ];
 
@@ -164,19 +97,23 @@ export function getFormattedJSONSample(options?: {
  * Get minimal JSON structure for quick reference
  */
 export const MINIMAL_JSON_STRUCTURE = {
-  "name": "Device Name",
-  "general_info": {
-    "Product": "Product Name (Required)",
-    "Part Number": "SKU1\\nSKU2 (Optional)"
-  },
-  "specifications": [
-    {
-      "category": "Category Name",
-      "attributes": [
-        { "key": "Attribute Name", "value": "Attribute Value" }
-      ]
-    }
-  ]
+  "name": "Product Model - Serial Number",
+  "brand": "Aruba",
+  "category": "Controller",
+  "specs": {
+    "Contract ID": "CT-XXXX",
+    "Deal Name": "Deal name",
+    "End User": "Customer name",
+    "Product Model": "Model or Product",
+    "Serial Number": "SN123456",
+    "Quantity": 1,
+    "Service Level Agreement": "SLA detail",
+    "Maintenance Year": "1Y",
+    "SLA": "Next Businessday",
+    "Start Date": "2025-01-01",
+    "End Date": "2026-01-01",
+    "Note": ""
+  }
 };
 
 export function getMinimalJSONString(): string {

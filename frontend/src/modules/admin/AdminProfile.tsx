@@ -25,6 +25,7 @@ const AdminProfile: React.FC = () => {
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const avatarWrapRef = useRef<HTMLDivElement | null>(null);
     const [avatarSize, setAvatarSize] = useState<number>(96);
+    const [roleNames, setRoleNames] = useState<Record<string, string>>({});
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
@@ -51,7 +52,8 @@ const AdminProfile: React.FC = () => {
                     login({
                         ...user,
                         full_name: userData.full_name ?? user.full_name ?? '',
-                        avatar: userData.avatar ?? user.avatar
+                        avatar: userData.avatar ?? user.avatar,
+                        role: userData.role ?? user.role
                     });
                 }
             } catch (error) {
@@ -62,7 +64,24 @@ const AdminProfile: React.FC = () => {
             }
         };
 
+        const fetchRoles = async () => {
+            try {
+                const res = await axiosClient.get('/roles');
+                const list = (res as any).data as { key: string; name?: string }[];
+                const map: Record<string, string> = {};
+                list?.forEach((r) => {
+                    if (r?.key) {
+                        map[r.key] = r.name || r.key;
+                    }
+                });
+                setRoleNames(map);
+            } catch (error) {
+                console.error('Failed to fetch role names', error);
+            }
+        };
+
         fetchProfile();
+        fetchRoles();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // Only run once on mount
 
@@ -208,7 +227,7 @@ const AdminProfile: React.FC = () => {
                 </Title>
                 {user?.role && (
                     <Tag color="blue" style={{ fontSize: 12, padding: '2px 8px' }}>
-                        {user.role}
+                        {roleNames[user.role] || user.role}
                     </Tag>
                 )}
             </Space>

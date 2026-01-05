@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, Input, Popconfirm, message } from 'antd';
 import type { TableProps } from 'antd';
-import { ReloadOutlined, EditOutlined, PlusOutlined, UpOutlined, DownOutlined, DeleteOutlined } from '@ant-design/icons';
+import { ReloadOutlined, EditOutlined, PlusOutlined, UpOutlined, DownOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
@@ -401,18 +401,26 @@ const DeviceList: React.FC = () => {
                     <Space wrap size={[8, 8]} className="device-list-toolbar" align="center">
                         {showActions && (
                             <>
+                                <Tooltip title={t('cmp.device_list.add_manual')}>
+                                    <Button
+                                        type="primary"
+                                        icon={<PlusOutlined />}
+                                        onClick={() => navigate('/admin/cmp/devices/manual')}
+                                        size={isMobile ? 'small' : 'middle'}
+                                        className={`device-list-toolbar-button ${isMobile ? 'mobile' : 'desktop'}`}
+                                    />
+                                </Tooltip>
                                 <Button
-                                    type="primary"
-                                    icon={<PlusOutlined />}
-                                    onClick={() => navigate('/admin/cmp/devices/manual')}
+                                    icon={<ReloadOutlined />}
+                                    onClick={() => fetchDevices(pagination.current, pagination.pageSize, searchValue)}
                                     size={isMobile ? 'small' : 'middle'}
-                                    className={`device-list-toolbar-button device-list-add-manual-btn ${isMobile ? 'mobile' : 'desktop'}`}
-                                >
-                                    <span style={{ display: isMobile ? 'none' : 'inline' }}>
-                                        {t('cmp.device_list.add_manual')}
-                                    </span>
-                                </Button>
-                                <Input.Search
+                                    className={`device-list-toolbar-button ${isMobile ? 'mobile' : 'desktop'}`}
+                                    style={{ minWidth: '40px' }}
+                                />
+                                <SmartImport onSuccess={() => fetchDevices(1, pagination.pageSize, searchValue)} />
+                            </>
+                        )}
+                        <Input.Search
                                     allowClear
                                     value={searchValue}
                                     placeholder={t('cmp.device_list.search_placeholder')}
@@ -424,22 +432,12 @@ const DeviceList: React.FC = () => {
                                         }
                                     }}
                                     onSearch={handleSearch}
-                                    enterButton={t('cmp.device_list.search')}
+                                    enterButton={<SearchOutlined />}
                                     style={{
                                         minWidth: isMobile ? '100%' : 260,
                                         maxWidth: isMobile ? '100%' : 320
                                     }}
                                 />
-                                <Button
-                                    icon={<ReloadOutlined />}
-                                    onClick={() => fetchDevices(pagination.current, pagination.pageSize, searchValue)}
-                                    size={isMobile ? 'small' : 'middle'}
-                                    className={`device-list-toolbar-button ${isMobile ? 'mobile' : 'desktop'}`}
-                                    style={{ minWidth: '40px' }}
-                                />
-                                <SmartImport onSuccess={() => fetchDevices(1, pagination.pageSize, searchValue)} />
-                            </>
-                        )}
                         <Tooltip title={showActions ? t('common.hide_actions') : t('common.show_actions')}>
                             <Button
                                 type="text"
@@ -454,6 +452,7 @@ const DeviceList: React.FC = () => {
                                 }}
                             />
                         </Tooltip>
+                        
                     </Space>
                 }
             >

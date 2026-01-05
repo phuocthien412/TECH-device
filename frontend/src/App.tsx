@@ -22,6 +22,7 @@ const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
 const CustomerInsights = lazy(() => import('./modules/cmp/CustomerInsights'));
 const ManualDeviceForm = lazy(() => import('./modules/cmp/ManualDeviceForm'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
+const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 import { useAppStore } from './store/useAppStore';
 import './i18n/config';
 
@@ -34,6 +35,7 @@ import ClientDashboard from './modules/client/ClientDashboard';
 import ClientSearchPage from './modules/client/ClientSearchPage';
 import ClientProfile from './modules/client/ClientProfile';
 import ClientCustomerOverview from './modules/client/CustomerOverview';
+import ClientContractOverview from './modules/client/ClientContractOverview';
 import ClientExpiringProducts from './modules/client/ClientExpiringProducts';
 
 import { premiumTheme } from './theme/themeConfig';
@@ -75,6 +77,7 @@ const App: React.FC = () => {
             <Route path="/client" element={<ClientLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<ClientDashboard />} />
+              <Route path="overview" element={<ClientContractOverview />} />
               <Route path="search" element={<ClientSearchPage />} />
               <Route path="customers" element={<ClientCustomerOverview />} />
               <Route path="products" element={<ClientProductList />} />
@@ -98,6 +101,7 @@ const App: React.FC = () => {
               <Route path="cmp/expiring" element={withSuspense(<ExpiringDevices />)} />
               <Route path="cmp/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
               <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
+              <Route path="cmp/overview" element={withSuspense(<AdminContractOverview />)} />
               <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
               <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
               <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />

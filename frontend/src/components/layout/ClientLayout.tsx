@@ -5,7 +5,7 @@ const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined, ClockCircleOutlined, FileTextOutlined } from '@ant-design/icons';
 import { TeamOutlined } from '@ant-design/icons';
 import { SearchContext } from '../context/SearchContext';
 import { useTranslation } from 'react-i18next';
@@ -98,6 +98,11 @@ const ClientLayout: React.FC = () => {
             key: '/client/dashboard',
             label: t('client.layout.menu_dashboard'),
             icon: <AppstoreOutlined />,
+        },
+        {
+            key: '/client/overview',
+            label: t('client.layout.menu_overview', 'Tổng quan'),
+            icon: <FileTextOutlined />,
         },
         {
             key: '/client/products',

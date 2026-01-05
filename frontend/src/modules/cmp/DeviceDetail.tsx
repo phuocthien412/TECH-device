@@ -54,14 +54,26 @@ const DeviceDetail: React.FC = () => {
         };
 
         if (newData.specifications) {
-            newData.specifications = newData.specifications.map((spec) => ({
-                ...spec,
-                _id: ensureUnique(spec._id),
-                attributes: (spec.attributes || []).map((attr) => ({
-                    ...attr,
-                    _id: ensureUnique(attr._id)
-                }))
-            }));
+            newData.specifications = newData.specifications.map((spec) => {
+                const seenKeys = new Set<string>();
+                const dedupedAttrs = (spec.attributes || []).reduce<SpecAttribute[]>((acc, attr) => {
+                    const normKey = String(attr.key || '').trim().toLowerCase();
+                    if (!normKey) return acc;
+                    if (seenKeys.has(normKey)) return acc;
+                    seenKeys.add(normKey);
+                    acc.push({
+                        ...attr,
+                        _id: ensureUnique(attr._id)
+                    });
+                    return acc;
+                }, []);
+
+                return {
+                    ...spec,
+                    _id: ensureUnique(spec._id),
+                    attributes: dedupedAttrs
+                };
+            });
         }
         return newData;
     }, []);

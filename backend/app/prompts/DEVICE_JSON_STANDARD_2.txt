@@ -1,0 +1,80 @@
+DEVICE JSON STANDARD (Mapping từ file AITC-Tracking-Contract.xlsx)
+------------------------------------------------------------------
+- Mỗi thiết bị là 1 object; có thể gửi 1 object hoặc một mảng các object.
+- Bắt buộc: name, specs (ít nhất Contract ID, Product Model hoặc Serial Number).
+- Khuyến nghị: brand, category để hỗ trợ tìm kiếm/hiển thị.
+- Định dạng ngày: yyyy-mm-dd (ví dụ 2025-01-01). Nếu Excel là số (45992), hệ thống sẽ tự chuyển sang yyyy-mm-dd.
+
+Mapping cột Excel:
+- Sheet Customer_Requests: Contract_ID, Deal_Name, ENDUSER (End User), NAME PIC, Email, Phone, SI, NAME PIC (SI), Email (SI), Phone (SI), DISTRIBUTOR, Email (Distributor), Phone (Distributor), Note.
+- Sheet Devices: Contract_ID, Deal_Name, SI, PRODUCT/MODEL, SERIAL NUMBER, QUANTITY, Service Level Agreement (SLA), Year, SLA, START DATE (DD/MM/YYYY), END DATE (DD/MM/YYYY), Note.
+
+JSON mẫu (mảng 2 thiết bị):
+[
+  {
+    "name": "Aruba 7220 (RW) Controller - CW0003106ARB",
+    "brand": "Aruba",
+    "category": "Controller",
+    "specs": {
+      "Contract ID": "CT-0001",
+      "Deal Name": "SVTECH-RMIT",
+      "End User": "RMIT",
+      "Customer PIC": "Doan Thi Kim Anh",
+      "Customer Email": "anh.doan@svtech.com.vn",
+      "Customer Phone": "(84)702 303 490",
+      "SI": "SVTech",
+      "SI PIC": "Tran Thi B",
+      "SI Email": "b@si.com",
+      "SI Phone": "0912345678",
+      "Distributor": "ELITE TECHNOLOGY JSC",
+      "Distributor Email": "distributor@example.com",
+      "Product Model": "Aruba 7220 (RW) Controller",
+      "Serial Number": "CW0003106ARB",
+      "Quantity": 1,
+      "Service Level Agreement": "HPE 1Y PBS NBD Support EDU/R SVC - HPE Aruba 7220 Controller Supp",
+      "Maintenance Year": "1Y",
+      "SLA": "Next Businessday",
+      "Start Date": "2025-01-01",
+      "End Date": "2026-01-01",
+      "Note": "Còn hạn"
+    },
+    "raw_data": {
+      "contract": {
+        "contract_id": "CT-0001",
+        "enduser": "RMIT",
+        "name_pic": "Doan Thi Kim Anh",
+        "email": "anh.doan@svtech.com.vn",
+        "phone": "(84)702 303 490",
+        "si": "SVTech",
+        "name_pic_si": "Tran Thi B",
+        "email_si": "b@si.com",
+        "phone_si": "0912345678",
+        "distributor": "ELITE TECHNOLOGY JSC",
+        "email_distributor": "distributor@example.com"
+      }
+    }
+  },
+  {
+    "name": "Aruba 7220 (RW) Controller - CW0003099ARB",
+    "brand": "Aruba",
+    "category": "Controller",
+    "specs": {
+      "Contract ID": "CT-0001",
+      "Deal Name": "SVTECH-RMIT",
+      "End User": "RMIT",
+      "Product Model": "Aruba 7220 (RW) Controller",
+      "Serial Number": "CW0003099ARB",
+      "Quantity": 1,
+      "Service Level Agreement": "HPE 1Y PBS NBD Support EDU/R SVC - HPE Aruba 7220 Controller Supp",
+      "Maintenance Year": "1Y",
+      "SLA": "Next Businessday",
+      "Start Date": "2025-01-01",
+      "End Date": "2026-01-01"
+    }
+  }
+]
+
+Ghi chú:
+- Có thể tự tạo name từ Product Model + Serial Number để dễ phân biệt.
+- Nếu thiếu brand/category, hệ thống sẽ cố gắng nhận diện từ Product Model (nếu có).
+- Ngày nên gửi sẵn dạng yyyy-mm-dd để tránh sai lệch múi giờ.

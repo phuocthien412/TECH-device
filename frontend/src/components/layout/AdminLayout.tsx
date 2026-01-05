@@ -15,7 +15,8 @@ import {
     CheckCircleOutlined,
     InfoCircleOutlined,
     ExclamationCircleOutlined,
-    SafetyCertificateOutlined
+    SafetyCertificateOutlined,
+    AppstoreOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -62,6 +63,11 @@ const AdminLayout: React.FC = () => {
             label: t('common.dashboard'),
         },
         {
+            key:'/admin/cmp/overview',
+            icon: <AppstoreOutlined />,
+            label: t('admin.overview.menu', 'Tổng quan'),
+        },
+        {
             key: '/admin/notifications',
             icon: <BellOutlined />,
             label: t('admin.notifications.title'),
@@ -74,19 +80,9 @@ const AdminLayout: React.FC = () => {
         },
         */
         {
-            key: '/admin/hrm/employees',
-            icon: <TeamOutlined />,
-            label: t('common.hrm'),
-        },
-        {
             key: '/admin/cmp/customers',
             icon: <UserOutlined />,
             label: t('common.customers'),
-        },
-        {
-            key: '/admin/settings/roles',
-            icon: <SafetyCertificateOutlined />,
-            label: t('admin.role_permissions.title'),
         },
         {
             key: 'cmp',
@@ -100,6 +96,16 @@ const AdminLayout: React.FC = () => {
             ]
         },
         {
+            key: '/admin/hrm/employees',
+            icon: <TeamOutlined />,
+            label: t('common.hrm'),
+        },
+        {
+            key: '/admin/settings/roles',
+            icon: <SafetyCertificateOutlined />,
+            label: t('admin.role_permissions.title'),
+        },
+        {
             key: 'settings',
             icon: <SettingOutlined />,
             label: t('common.settings'),
@@ -111,8 +117,15 @@ const AdminLayout: React.FC = () => {
 
     const filteredMenuItems = menuItems
         .map((item) => {
+            // Only show HRM and Role Permissions to ADMIN and MANAGER
+            const isManagerOrAdmin = userRole === USER_ROLES.ADMIN || userRole === USER_ROLES.MANAGER;
+            
+            if (!isManagerOrAdmin && (item.key === '/admin/hrm/employees' || item.key === '/admin/settings/roles')) {
+                return null;
+            }
+            
             if (userRole === USER_ROLES.STAFF) {
-                if (item.key === '/admin/hrm/employees' || item.key === '/admin/users' || item.key === 'settings') {
+                if (item.key === '/admin/users' || item.key === 'settings') {
                     return null;
                 }
                 if (item.children) {

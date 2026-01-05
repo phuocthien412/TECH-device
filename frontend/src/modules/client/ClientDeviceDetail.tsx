@@ -47,54 +47,93 @@ const ClientDeviceDetail: React.FC = () => {
     }, [id]);
 
 
+    const formatDateValue = (value: string): string => {
+        if (!value) return '';
+        // If value is Excel serial number (e.g., 45992), convert to yyyy-mm-dd
+        if (!Number.isNaN(Number(value))) {
+            const serial = Number(value);
+            const excelEpoch = Date.UTC(1899, 11, 30); // Excel day 1 = 1899-12-31, adjust with -1
+            const date = new Date(excelEpoch + serial * 24 * 60 * 60 * 1000);
+            if (!Number.isNaN(date.getTime())) {
+                return date.toISOString().slice(0, 10);
+            }
+        }
+
+        const parsed = new Date(value);
+        if (!Number.isNaN(parsed.getTime())) {
+            return parsed.toISOString().slice(0, 10);
+        }
+        return value;
+    };
+
+    const getSpec = (keys: string | string[]): string => {
+        if (!device?.specs) return '';
+        const list = Array.isArray(keys) ? keys : [keys];
+        for (const key of list) {
+            const val = (device.specs as Record<string, unknown>)[key];
+            if (val !== undefined && val !== null) {
+                if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return String(val);
+                if (Array.isArray(val)) return val.join(', ');
+                return String(val);
+            }
+        }
+        return '';
+    };
+
     const exportToExcel = () => {
         if (!device) return;
 
-        const getSpec = (key: string): string => {
-            const value = device.specs?.[key];
-            if (value === undefined || value === null) return '';
-            if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
-            return Array.isArray(value) ? value.join(', ') : String(value);
-        };
-
         try {
-            const customerHeaders = ['Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone', 'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)', 'DISTRIBUTOR', 'Email (Distributor)'];
-            const customerRow = [
-                getSpec('contract_id'),
-                getSpec('deal_name'),
-                getSpec('end_user'),
-                getSpec('customer_pic'),
-                getSpec('customer_email'),
-                getSpec('customer_phone'),
-                getSpec('si'),
-                getSpec('si_pic'),
-                getSpec('si_email'),
-                getSpec('si_phone'),
-                getSpec('distributor'),
-                getSpec('distributor_email')
+            const headers = [
+                'Contract ID',
+                'Deal Name',
+                'End User',
+                'SI',
+                'SI PIC',
+                'SI Email',
+                'SI Phone',
+                'Distributor',
+                'Product Model',
+                'Brand',
+                'Category',
+                'Serial Number',
+                'Quantity',
+                'Service Level Agreement',
+                'Maintenance Year',
+                'SLA',
+                'Start Date',
+                'End Date',
+                'Status',
+                'Note'
             ];
-            const customerSheet = XLSX.utils.aoa_to_sheet([customerHeaders, customerRow]);
 
-            const deviceHeaders = ['Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER', 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA', 'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'];
-            const deviceRow = [
-                getSpec('contract_id'),
-                getSpec('deal_name'),
-                getSpec('si'),
-                getSpec('product_model') || device.name,
-                getSpec('serial_number'),
-                getSpec('quantity'),
-                getSpec('service_level_agreement'),
-                getSpec('maintenance_year'),
-                getSpec('sla'),
-                getSpec('start_date'),
-                getSpec('end_date'),
-                getSpec('note')
+            const row = [
+                getSpec(['Contract ID', 'contract_id']),
+                getSpec(['Deal Name', 'deal_name']),
+                getSpec(['End User', 'end_user', 'ENDUSER']),
+                getSpec(['SI', 'si']),
+                getSpec(['SI PIC', 'si_pic']),
+                getSpec(['SI Email', 'si_email']),
+                getSpec(['SI Phone', 'si_phone']),
+                getSpec(['Distributor', 'distributor']),
+                getSpec(['Product Model', 'product_model']) || device.name,
+                device.brand || getSpec(['Brand', 'brand']),
+                device.category || getSpec(['Category', 'category']),
+                getSpec(['Serial Number', 'serial_number']),
+                getSpec(['Quantity', 'quantity']),
+                getSpec(['Service Level Agreement', 'service_level_agreement']),
+                getSpec(['Maintenance Year', 'maintenance_year', 'Year']),
+                getSpec(['SLA', 'sla']),
+                formatDateValue(getSpec(['Start Date', 'start_date'])),
+                formatDateValue(getSpec(['End Date', 'end_date'])),
+                getSpec(['status']) || 'active',
+                getSpec(['Note', 'note'])
             ];
-            const devicesSheet = XLSX.utils.aoa_to_sheet([deviceHeaders, deviceRow]);
+
+            const overviewSheet = XLSX.utils.aoa_to_sheet([headers, row]);
 
             const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, customerSheet, 'Customer_Requests');
-            XLSX.utils.book_append_sheet(workbook, devicesSheet, 'Devices');
+            XLSX.utils.book_append_sheet(workbook, overviewSheet, 'Overview');
 
             const fileSafeName = (getSpec('contract_id') || device.name || 'device').replace(/[^a-zA-Z0-9\s]/g, '_');
             XLSX.writeFile(workbook, `${fileSafeName}_contract.xlsx`);
@@ -347,7 +386,6 @@ const ClientDeviceDetail: React.FC = () => {
                             size={screens.xs ? 'small' : 'middle'}
                             className="client-device-detail-overview"
                         >
-                            <Descriptions.Item label={t('client.device_detail.product_id')}>{device._id}</Descriptions.Item>
                             <Descriptions.Item label={t('client.device_detail.name')}>{device.name}</Descriptions.Item>
                             {device.brand && (
                                 <Descriptions.Item label={t('client.device_detail.brand')}>{device.brand}</Descriptions.Item>
@@ -357,23 +395,13 @@ const ClientDeviceDetail: React.FC = () => {
                             )}
                             <Descriptions.Item label={t('client.device_detail.created_at')}>
                                 {device.created_at
-                                    ? new Date(device.created_at).toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'long',
-                                        day: 'numeric'
-                                    })
-                                    : t('common.na')
-                                }
+                                    ? new Date(device.created_at).toISOString().slice(0, 10)
+                                    : t('common.na')}
                             </Descriptions.Item>
                             <Descriptions.Item label={t('client.device_detail.updated_at')}>
                                 {device.updated_at
-                                    ? new Date(device.updated_at).toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'long',
-                                        day: 'numeric'
-                                    })
-                                    : t('common.na')
-                                }
+                                    ? new Date(device.updated_at).toISOString().slice(0, 10)
+                                    : t('common.na')}
                             </Descriptions.Item>
                         </Descriptions>
 

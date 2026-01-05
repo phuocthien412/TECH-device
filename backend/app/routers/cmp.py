@@ -227,13 +227,11 @@ async def get_standard_prompt(
 ) -> Any:
     try:
         # Path to the standard prompt file
-        # Assuming backend/app/routers/cmp.py -> backend/app/prompts/DEVICE_JSON_STANDARD.txt
-        # ../prompts/DEVICE_JSON_STANDARD.txt
         import os
         from pathlib import Path
         
         base_dir = Path(__file__).resolve().parent.parent
-        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD.txt"
+        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD_2.txt"
         
         if not prompt_path.exists():
              raise HTTPException(status_code=404, detail="Standard prompt file not found")

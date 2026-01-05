@@ -37,6 +37,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
 }) => {
     const [employee, setEmployee] = useState<Employee | null>(null);
     const [loading, setLoading] = useState(false);
+    const [roleNames, setRoleNames] = useState<Record<string, string>>({});
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -55,6 +56,27 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible, employeeCode]);
+
+    useEffect(() => {
+        const fetchRoles = async () => {
+            try {
+                const res = await axiosClient.get('/roles');
+                const list = (res as any).data as { key: string; name?: string }[];
+                const map: Record<string, string> = {};
+                list?.forEach((r) => {
+                    if (r?.key) {
+                        map[r.key] = r.name || r.key;
+                    }
+                });
+                setRoleNames(map);
+            } catch (error) {
+                console.error('Failed to fetch roles', error);
+            }
+        };
+        if (visible) {
+            fetchRoles();
+        }
+    }, [visible]);
 
     const fetchEmployeeDetail = async () => {
         if (!employeeCode) return;
@@ -82,11 +104,12 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
             case 'staff':
                 return 'blue';
             default:
-                return 'default';
+                return 'green';
         }
     };
 
     const getRoleText = (role?: string) => {
+        if (role && roleNames[role]) return roleNames[role];
         switch (role) {
             case 'admin':
                 return t('hrm.role_admin');
@@ -95,7 +118,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
             case 'staff':
                 return t('hrm.role_staff');
             default:
-                return `${t('hrm.role_staff')} (${role})`;
+                return role || t('hrm.role_staff');
         }
     };
 

@@ -1,5 +1,3 @@
-// src/modules/client/ClientProfile.tsx
-// Trang hồ sơ client: xem và cập nhật tên, avatar, mật khẩu
 import React, { useEffect, useState } from 'react';
 import { Card, Form, Input, Button, Avatar, Upload, Typography, Row, Col, message, Tag, Space } from 'antd';
 import { UserOutlined, UploadOutlined } from '@ant-design/icons';
@@ -20,6 +18,7 @@ const getImageUrl = (path?: string) => {
 const ClientProfile: React.FC = () => {
   const [form] = Form.useForm();
   const [profile, setProfile] = useState<ClientUserProfile | null>(null);
+  const [roleNames, setRoleNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -44,6 +43,22 @@ const ClientProfile: React.FC = () => {
     }
   };
 
+  const fetchRoles = async () => {
+    try {
+      const res = await axiosClient.get('/roles');
+      const list = (res as any).data as { key: string; name?: string }[];
+      const map: Record<string, string> = {};
+      list?.forEach((r) => {
+        if (r?.key) {
+          map[r.key] = r.name || r.key;
+        }
+      });
+      setRoleNames(map);
+    } catch (error) {
+      console.error('Fetch roles failed', error);
+    }
+  };
+
   const roleColor = (role?: string) => {
     if (!role) return 'default';
     const key = role.toLowerCase();
@@ -53,8 +68,20 @@ const ClientProfile: React.FC = () => {
     return 'green';
   };
 
+  const roleLabel = (role?: string) => {
+    if (!role) return t('common.na');
+    const humanName = roleNames[role];
+    if (humanName) return humanName;
+    const key = role.toLowerCase();
+    if (key === 'admin') return t('hrm.role_admin');
+    if (key === 'manager') return t('hrm.role_manager');
+    if (key === 'staff') return t('hrm.role_staff');
+    return role;
+  };
+
   useEffect(() => {
     fetchProfile();
+    fetchRoles();
   }, []);
 
   const handleAvatarUpload: UploadProps['customRequest'] = async (options) => {
@@ -116,7 +143,7 @@ const ClientProfile: React.FC = () => {
           <Title level={3} style={{ margin: 0 }}>{t('client.profile.title')}</Title>
           {profile?.role && (
             <Tag color={roleColor(profile.role)} style={{ fontSize: 12, padding: '2px 8px' }}>
-              {profile.role}
+              {roleLabel(profile.role)}
             </Tag>
           )}
         </Space>

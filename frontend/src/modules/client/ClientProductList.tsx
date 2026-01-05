@@ -59,6 +59,15 @@ const ClientProductList: React.FC = () => {
 
 
 
+    const getSpecValue = (record: ClientDevice, key: string): string => {
+        const rawValue = record.specs?.[key];
+        if (rawValue === null || rawValue === undefined) return '';
+        if (typeof rawValue === 'string') return rawValue;
+        if (typeof rawValue === 'number') return String(rawValue);
+        if (Array.isArray(rawValue)) return rawValue.join(', ');
+        return String(rawValue);
+    };
+
     const columns = [
         {
             title: t('client.shared.product'),
@@ -116,9 +125,54 @@ const ClientProductList: React.FC = () => {
             }
         },
         {
+            title: t('cmp.device_list.contract'),
+            key: 'contract',
+            dataIndex: 'specs',
+            width: screens.xs ? 120 : 150,
+            render: (_: unknown, record: ClientDevice) => {
+                const value = getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id');
+                return value || '-';
+            }
+        },
+        {
+            title: t('cmp.device_list.serial'),
+            key: 'serial',
+            width: screens.xs ? 120 : 150,
+            render: (_: unknown, record: ClientDevice) => {
+                const value = getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number');
+                return value || '-';
+            }
+        },
+        {
+            title: t('cmp.device_list.sla'),
+            key: 'sla',
+            width: screens.xs ? 120 : 160,
+            render: (_: unknown, record: ClientDevice) => {
+                const value =
+                    getSpecValue(record, 'Service Level Agreement') ||
+                    getSpecValue(record, 'SLA') ||
+                    getSpecValue(record, 'service_level_agreement') ||
+                    getSpecValue(record, 'sla');
+                return value || '-';
+            }
+        },
+        {
+            title: t('cmp.device_list.timeline'),
+            key: 'timeline',
+            width: screens.xs ? 140 : 180,
+            render: (_: unknown, record: ClientDevice) => {
+                const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
+                const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                if (!start && !end) return '-';
+                if (start && end) return `${start} → ${end}`;
+                return start || end || '-';
+            }
+        },
+        {
             title: t('client.shared.actions'),
             key: 'action',
             width: screens.xs ? 120 : 160,
+            fixed: screens.xs ? undefined : 'right',
             render: (_: unknown, record: Device) => (
                 <Space size="small" className={screens.xs ? 'client-product-list-action-cell client-product-list-action-cell-mobile' : 'client-product-list-action-cell'}>
                     <Tooltip title={t('client.product_list.view_details_tooltip')}>

@@ -1,7 +1,5 @@
-// src/modules/cmp/SmartImport.tsx
-// Version: 3.5 - Smart Import Wizard with JSON, Excel Support & Sample Download
 import React, { useState, useEffect } from 'react';
-import { Button, message, Modal, Select, Form, Input, Row, Col, Steps, Alert, Upload, Tabs } from 'antd';
+import { Button, message, Modal, Select, Form, Input, Row, Col, Steps, Alert, Upload, Tabs, Tooltip } from 'antd';
 import { UploadOutlined, FileTextOutlined, SaveOutlined, CheckCircleOutlined, CopyOutlined, RobotOutlined, FileExcelOutlined, DownloadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import CategorySelect from './components/CategorySelect';
@@ -271,9 +269,9 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
     return (
         <>
-            <Button icon={<UploadOutlined />} onClick={() => setIsModalOpen(true)}>
-                {t('cmp.smart_import.title')}
-            </Button>
+            <Tooltip title={t('cmp.smart_import.title')}>
+                <Button icon={<UploadOutlined />} onClick={() => setIsModalOpen(true)} />
+            </Tooltip>
 
             <Modal
                 title={t('cmp.smart_import.modal_title')}

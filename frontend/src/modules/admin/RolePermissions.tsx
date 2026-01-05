@@ -25,15 +25,11 @@ import type { PermissionKey, RoleItem } from '../../types/admin';
 const { Paragraph, Text, Title } = Typography;
 
 const featureKeys: PermissionKey[] = [
-  'users.manage',
-  'employees.manage',
   'devices.manage',
   'brands.manage',
   'categories.manage',
   'uploads.manage',
   'configs.manage',
-  'notifications.manage',
-  'roles.manage',
 ];
 
 const RolePermissions: React.FC = () => {

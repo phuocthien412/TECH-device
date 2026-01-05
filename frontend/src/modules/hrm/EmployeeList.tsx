@@ -39,6 +39,7 @@ const EmployeeList: React.FC = () => {
     const [submitting, setSubmitting] = useState(false);
     const [detailVisible, setDetailVisible] = useState(false);
     const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
+    const [roleNames, setRoleNames] = useState<Record<string, string>>({});
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -76,6 +77,22 @@ const EmployeeList: React.FC = () => {
 
     useEffect(() => {
         fetchEmployees();
+        const fetchRoles = async () => {
+            try {
+                const res = await axiosClient.get('/roles');
+                const list = (res as any).data as { key: string; name?: string }[];
+                const map: Record<string, string> = {};
+                list?.forEach((r) => {
+                    if (r?.key) {
+                        map[r.key] = r.name || r.key;
+                    }
+                });
+                setRoleNames(map);
+            } catch (error) {
+                console.error('Failed to fetch role names', error);
+            }
+        };
+        fetchRoles();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -185,7 +202,11 @@ const EmployeeList: React.FC = () => {
             key: 'role',
             width: isMobile ? 90 : 120,
             responsive: ['lg'],
-            render: (role: string | undefined) => <Tag color="purple" className="hrm-employee-list-role-tag">{role || 'staff'}</Tag>,
+            render: (role: string | undefined) => (
+                <Tag color="purple" className="hrm-employee-list-role-tag">
+                    {roleNames[role || ''] || role || 'staff'}
+                </Tag>
+            ),
         },
         {
             title: t('hrm.department'),
