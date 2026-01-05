@@ -25,11 +25,12 @@ import type { PermissionKey, RoleItem } from '../../types/admin';
 const { Paragraph, Text, Title } = Typography;
 
 const featureKeys: PermissionKey[] = [
+  'configs.manage',
   'devices.manage',
+  'devices.expiring.manage',
   'brands.manage',
   'categories.manage',
-  'uploads.manage',
-  'configs.manage',
+  'customers.manage',
 ];
 
 const RolePermissions: React.FC = () => {
@@ -67,7 +68,7 @@ const RolePermissions: React.FC = () => {
 
   useEffect(() => {
     loadRoles();
-  }, [t]); // Add t to dep if language changes? usually not needed for fetch but okay
+  }, [t]);
 
   const handleCreateRole = async () => {
     try {
@@ -149,10 +150,16 @@ const RolePermissions: React.FC = () => {
       const nextPerms = checked
         ? Array.from(new Set([...(selectedRole.permissions || []), perm]))
         : (selectedRole.permissions || []).filter((p) => p !== perm);
+      console.log('Toggling permission:', { perm, checked, nextPerms });
       await axiosClient.put(`/roles/${selectedRole.key}`, { permissions: nextPerms });
       message.success(t('admin.role_permissions.msg.save_success'));
       await loadRoles();
       setSelectedRoleKey(selectedRole.key);
+      // Trigger event to notify AdminLayout to reload permissions
+      window.dispatchEvent(new CustomEvent('rolePermissionsUpdated', { 
+        detail: { roleKey: selectedRole.key, permissions: nextPerms } 
+      }));
+      console.log('Permission update event dispatched');
     } catch (error) {
       console.error('Update role permission failed', error);
       message.error(t('admin.role_permissions.msg.save_error'));
@@ -257,8 +264,9 @@ const RolePermissions: React.FC = () => {
                 <Divider style={{ margin: '12px 0' }} />
                 <div style={{ display: 'grid', gap: 12 }}>
                   {featureKeys.map((key) => {
-                    const labelKey = `admin.role_permissions.features.${key.replace('.', '_')}_label`;
-                    const descKey = `admin.role_permissions.features.${key.replace('.', '_')}_desc`;
+                    const normalized = key.split('.').join('_');
+                    const labelKey = `admin.role_permissions.features.${normalized}_label`;
+                    const descKey = `admin.role_permissions.features.${normalized}_desc`;
                     return (
                       <div
                         key={key}

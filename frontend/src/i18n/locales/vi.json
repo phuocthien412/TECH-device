@@ -78,6 +78,20 @@
                 "title": "Quản lý Prompt"
             }
         },
+        "prompt_manager": {
+            "title": "Quản lý Prompt",
+            "subtitle": "Xem và chỉnh sửa prompt hướng dẫn nhập thiết bị (chuẩn).",
+            "save_button": "Lưu",
+            "card_title": "Prompt hướng dẫn nhập (Chuẩn)",
+            "alert_title": "Prompt có thể chỉnh sửa",
+            "alert_description": "Prompt này được lưu trong cơ sở dữ liệu. Thay đổi sẽ áp dụng ngay cho quy trình nhập.",
+            "fetch_error": "Không thể tải prompt",
+            "save_success": "Lưu prompt thành công",
+            "save_error": "Lưu prompt thất bại",
+            "notifications": {
+                "title": "Quản lý Prompt"
+            }
+        },
         "notifications": {
             "title": "Thông báo",
             "unread": "Chưa đọc",
@@ -146,16 +160,18 @@
                 "employees_manage_desc": "Tạo và cập nhật hồ sơ nhân viên",
                 "devices_manage_label": "Quản lý Thiết bị",
                 "devices_manage_desc": "Quản lý danh sách và sửa thiết bị CMP",
+                "devices_expiring_manage_label": "Thiết bị sắp hết hạn",
+                "devices_expiring_manage_desc": "Xem và quản lý thiết bị sắp hết hạn",
                 "brands_manage_label": "Quản lý Thương hiệu",
                 "brands_manage_desc": "Thêm, sửa, xóa thương hiệu",
                 "categories_manage_label": "Quản lý Danh mục",
                 "categories_manage_desc": "Quản lý danh mục thiết bị",
                 "uploads_manage_label": "Quản lý Tệp tin",
                 "uploads_manage_desc": "Tải lên và quản lý tài nguyên",
-                "configs_manage_label": "Cấu hình Hệ thống",
-                "configs_manage_desc": "Xem thống kê và cài đặt hệ thống",
-                "notifications_manage_label": "Quản lý Thông báo",
-                "notifications_manage_desc": "Gửi và quản lý thông báo",
+                "configs_manage_label": "Cấu hình hệ thống",
+                "configs_manage_desc": "Quản lý cấu hình hệ thống",
+                "customers_manage_label": "Quản lý Khách hàng",
+                "customers_manage_desc": "Quản lý mục khách hàng và báo cáo",
                 "roles_manage_label": "Quản trị Vai trò",
                 "roles_manage_desc": "Tạo, sửa và phân quyền"
             },
@@ -585,7 +601,13 @@
             "fetch_ai_failed": "Không thể tải hướng dẫn AI",
             "sample_copied": "Đã sao chép JSON mẫu chuẩn vào bộ nhớ tạm",
             "no_json_found": "Không tìm thấy khối JSON trong prompt chuẩn",
-            "fetch_sample_failed": "Không thể tải JSON mẫu"
+            "fetch_sample_failed": "Không thể tải JSON mẫu",
+            "preview_total": "Tổng số: {{count}}",
+            "preview_contracts": "Số hợp đồng: {{count}}",
+            "preview_brands": "Số thương hiệu: {{count}}",
+            "preview_categories": "Số danh mục: {{count}}",
+            "table_preview": "Xem trước",
+            "no_preview_data": "Không có dữ liệu xem trước"
         },
         "brand_manager": {
             "title": "Quản lý Thương hiệu",

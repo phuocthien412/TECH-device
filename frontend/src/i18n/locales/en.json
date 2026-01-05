@@ -235,7 +235,13 @@
             "fetch_ai_failed": "Failed to fetch AI instructions",
             "sample_copied": "Standard Sample JSON copied to clipboard",
             "no_json_found": "No JSON block found in standard prompt",
-            "fetch_sample_failed": "Failed to fetch sample JSON"
+            "fetch_sample_failed": "Failed to fetch sample JSON",
+            "preview_total": "Total items: {{count}}",
+            "preview_contracts": "Contracts: {{count}}",
+            "preview_brands": "Brands: {{count}}",
+            "preview_categories": "Categories: {{count}}",
+            "table_preview": "Table Preview",
+            "no_preview_data": "No preview data"
         },
         "brand_manager": {
             "title": "Brand Management",
@@ -428,6 +434,8 @@
                 "employees_manage_desc": "Create and update employee profiles",
                 "devices_manage_label": "Device Management",
                 "devices_manage_desc": "Manage list and edit CMP devices",
+                "devices_expiring_manage_label": "Expiring Devices",
+                "devices_expiring_manage_desc": "View and manage devices nearing expiration",
                 "brands_manage_label": "Brand Management",
                 "brands_manage_desc": "Add, edit, delete brands",
                 "categories_manage_label": "Category Management",
@@ -435,9 +443,9 @@
                 "uploads_manage_label": "File Management",
                 "uploads_manage_desc": "Upload and manage assets",
                 "configs_manage_label": "System Configs",
-                "configs_manage_desc": "View stats and system settings",
-                "notifications_manage_label": "Notification Management",
-                "notifications_manage_desc": "Send and manage notifications",
+                "configs_manage_desc": "Manage system settings",
+                "customers_manage_label": "Customer Management",
+                "customers_manage_desc": "Manage customer items and insights",
                 "roles_manage_label": "Role Administration",
                 "roles_manage_desc": "Create, edit, and assign permissions"
             }

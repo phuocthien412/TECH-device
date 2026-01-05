@@ -1,12 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Layout, Menu, Button, theme, Avatar, Dropdown, Switch, Space, Breadcrumb, Drawer, Grid, Badge, Typography } from 'antd';
+import { Layout, Button, theme, Avatar, Dropdown, Switch, Space, Drawer, Grid, Badge, Typography } from 'antd';
 import {
     MenuFoldOutlined,
     MenuUnfoldOutlined,
     UserOutlined,
-    DashboardOutlined,
-    LaptopOutlined,
-    TeamOutlined,
     LogoutOutlined,
     GlobalOutlined,
     SettingOutlined,
@@ -15,18 +12,20 @@ import {
     CheckCircleOutlined,
     InfoCircleOutlined,
     ExclamationCircleOutlined,
-    SafetyCertificateOutlined,
-    AppstoreOutlined
+    LaptopOutlined,
 } from '@ant-design/icons';
-import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/useNotify';
 import axiosClient from '../../api/axiosClient';
 import { useAppStore } from '../../store/useAppStore';
-import { clearUserRole, getUserRole, USER_ROLES } from '../../utils/auth';
+import { clearUserRole, getUserRole } from '../../utils/auth';
 import { notificationService } from '../../services/notificationService';
 import { notificationApi } from '../../api/notificationApi';
-const { Header, Sider, Content } = Layout;
+import { usePermissions } from '../../hooks/usePermissions';
+import AppSidebar from './AppSidebar';
+import AppBreadcrumb from './AppBreadcrumb';
+const { Header, Content } = Layout;
 const { Text } = Typography;
 
 const AdminLayout: React.FC = () => {
@@ -48,6 +47,9 @@ const AdminLayout: React.FC = () => {
     const { user, theme: appTheme, setTheme, language, setLanguage } = useAppStore();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const userRole = user?.role || getUserRole();
+    
+    // Sử dụng hook usePermissions từ AppSidebar
+    const { permissions, permissionsLoading, hasPermission, routePermissionRules } = usePermissions(userRole);
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
@@ -55,93 +57,11 @@ const AdminLayout: React.FC = () => {
         return `${FILE_BASE_URL}${path}`;
     };
 
-    // Menu Items
-    const menuItems = [
-        {
-            key: '/admin/dashboard',
-            icon: <DashboardOutlined />,
-            label: t('common.dashboard'),
-        },
-        {
-            key:'/admin/cmp/overview',
-            icon: <AppstoreOutlined />,
-            label: t('admin.overview.menu', 'Tổng quan'),
-        },
-        {
-            key: '/admin/notifications',
-            icon: <BellOutlined />,
-            label: t('admin.notifications.title'),
-        },
-        /*
-        {
-            key: '/admin/users',
-            icon: <UserOutlined />,
-            label: t('common.users'),
-        },
-        */
-        {
-            key: '/admin/cmp/customers',
-            icon: <UserOutlined />,
-            label: t('common.customers'),
-        },
-        {
-            key: 'cmp',
-            icon: <LaptopOutlined />,
-            label: t('common.cmp'),
-            children: [
-                { key: '/admin/cmp/devices', label: t('common.devices') },
-                { key: '/admin/cmp/expiring', label: t('admin.expiring.menu') },
-                { key: '/admin/cmp/brands', label: t('common.brands') },
-                { key: '/admin/cmp/categories', label: t('common.categories') },
-            ]
-        },
-        {
-            key: '/admin/hrm/employees',
-            icon: <TeamOutlined />,
-            label: t('common.hrm'),
-        },
-        {
-            key: '/admin/settings/roles',
-            icon: <SafetyCertificateOutlined />,
-            label: t('admin.role_permissions.title'),
-        },
-        {
-            key: 'settings',
-            icon: <SettingOutlined />,
-            label: t('common.settings'),
-            children: [
-                { key: '/admin/settings/prompts', label: t('common.ai_prompts') },
-            ]
-        },
-    ];
-
-    const filteredMenuItems = menuItems
-        .map((item) => {
-            // Only show HRM and Role Permissions to ADMIN and MANAGER
-            const isManagerOrAdmin = userRole === USER_ROLES.ADMIN || userRole === USER_ROLES.MANAGER;
-            
-            if (!isManagerOrAdmin && (item.key === '/admin/hrm/employees' || item.key === '/admin/settings/roles')) {
-                return null;
-            }
-            
-            if (userRole === USER_ROLES.STAFF) {
-                if (item.key === '/admin/users' || item.key === 'settings') {
-                    return null;
-                }
-                if (item.children) {
-                    const children = item.children.filter((child) => child.key !== '/admin/settings/prompts');
-                    return { ...item, children };
-                }
-            }
-            return item;
-        })
-        .filter((item): item is (typeof menuItems)[number] => item !== null);
-
     // Xử lý Logout
     const handleLogout = async () => {
         try {
             await axiosClient.post('/auth/logout');
-            clearUserRole(); // Clear user role on logout
+            clearUserRole();
             notify('success', t('common.success'), t('common.logout'));
             setTimeout(() => navigate('/login'), 500);
         } catch {
@@ -171,7 +91,6 @@ const AdminLayout: React.FC = () => {
     const fetchNotifications = useCallback(async () => {
         try {
             const data = await notificationApi.getNotifications({ limit: 10, is_read: false });
-            // console.log('Fetched notifications:', data); // Debug log
             if (data && Array.isArray(data) && data.length > 0) {
                 setNotifications(
                     data.map((notif) => ({
@@ -202,8 +121,7 @@ const AdminLayout: React.FC = () => {
         }
     }, []);
 
-    // Fetch notifications on mount and set up polling (schedule fetch asynchronously to avoid
-    // calling setState synchronously inside the effect body which can trigger cascading renders)
+    // Fetch notifications on mount and set up polling
     useEffect(() => {
         let mounted = true;
         const initialTimer = setTimeout(() => {
@@ -218,7 +136,7 @@ const AdminLayout: React.FC = () => {
                 fetchNotifications();
                 fetchUnreadCount();
             }
-        }, 30000); // Poll every 30 seconds
+        }, 30000);
 
         return () => {
             mounted = false;
@@ -227,7 +145,7 @@ const AdminLayout: React.FC = () => {
         };
     }, [fetchNotifications, fetchUnreadCount]);
 
-    // Keep-alive ping to maintain session and SSOT freshness
+    // Keep-alive ping
     useEffect(() => {
         let mounted = true;
         const ping = async () => {
@@ -239,13 +157,29 @@ const AdminLayout: React.FC = () => {
                 }
             }
         };
-        const interval = setInterval(ping, 60_000); // every 60s
+        const interval = setInterval(ping, 60_000);
         ping();
         return () => {
             mounted = false;
             clearInterval(interval);
         };
     }, []);
+
+    useEffect(() => {
+        if (permissions === null || permissionsLoading) return;
+        if (!location.pathname.startsWith('/admin')) return;
+        if (location.pathname === '/unauthorized') return;
+
+        const rule = routePermissionRules.find((r) => r.pattern.test(location.pathname));
+        if (!rule) return;
+
+        const roleAllowed = !rule.roles || (userRole ? rule.roles.includes(userRole) : false);
+        const permissionAllowed = !rule.permission || hasPermission(rule.permission);
+
+        if (!roleAllowed || !permissionAllowed) {
+            navigate('/unauthorized', { replace: true });
+        }
+    }, [hasPermission, location.pathname, navigate, permissions, permissionsLoading, routePermissionRules, userRole]);
 
     // Notification menu handlers
     const handleNotificationClick = async (notificationId: string) => {
@@ -379,44 +313,20 @@ const AdminLayout: React.FC = () => {
     return (
         <Layout style={{ minHeight: '100vh' }}>
             {contextHolder}
-            {!screens.md ? (
-                <Drawer
-                    placement="left"
-                    onClose={() => setDrawerOpen(false)}
-                    open={drawerOpen}
-                    styles={{ body: { padding: 0 } }}
-                >
-                    <Menu
-                        theme="light"
-                        mode="inline"
-                        defaultSelectedKeys={[location.pathname]}
-                        defaultOpenKeys={['cmp']}
-                        items={filteredMenuItems}
-                        onClick={({ key }) => {
-                            navigate(key);
-                            setDrawerOpen(false);
-                        }}
-                    />
-                </Drawer>
-            ) : (
-                <Sider trigger={null} collapsible collapsed={collapsed}>
-                    <div style={{ height: 48, margin: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {collapsed ? (
-                            <img src="/images/customer-logo.png" alt="NC" style={{ height: 28, objectFit: 'contain' }} />
-                        ) : (
-                            <img src="/images/customer-logo.png" alt="AITC" style={{ height: 36, objectFit: 'contain' }} />
-                        )}
-                    </div>
-                    <Menu
-                        theme="dark"
-                        mode="inline"
-                        defaultSelectedKeys={[location.pathname]}
-                        defaultOpenKeys={['cmp']}
-                        items={filteredMenuItems}
-                        onClick={({ key }) => navigate(key)}
-                    />
-                </Sider>
-            )}
+            <AppSidebar
+                isMobile={isMobile}
+                collapsed={collapsed}
+                drawerOpen={drawerOpen}
+                onCloseDrawer={() => setDrawerOpen(false)}
+                selectedKey={location.pathname}
+                t={t}
+                userRole={userRole}
+                hasPermission={hasPermission}
+                onNavigate={(key) => {
+                    navigate(key);
+                    if (isMobile) setDrawerOpen(false);
+                }}
+            />
             <Layout>
                 <Header style={{ padding: 0, background: colorBgContainer, display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: isMobile ? 12 : 24, paddingLeft: isMobile ? 8 : 0 }}>
                     <Button
@@ -482,58 +392,7 @@ const AdminLayout: React.FC = () => {
                         borderRadius: borderRadiusLG,
                     }}
                 >
-                    <Breadcrumb
-                        style={{ marginBottom: 16 }}
-                        items={[
-                            {
-                                title: <Link to="/admin/dashboard">{t('admin.layout.breadcrumb.home')}</Link>,
-                            },
-                            ...location.pathname.split('/').filter(i => i && i !== 'admin').map((item, index, arr) => {
-                                const url = `/admin/${arr.slice(0, index + 1).join('/')}`;
-                                const isLast = index === arr.length - 1;
-
-                                // Map path segments to translation keys
-                                // Handle nested paths like hrm/employees, cmp/devices, settings/prompts
-                                let breadcrumbKey = `admin.layout.breadcrumb.${item}`;
-
-                                // Special handling for nested paths
-                                if (index > 0) {
-                                    const parent = arr[index - 1];
-                                    if (parent === 'hrm' && item === 'employees') {
-                                        breadcrumbKey = 'admin.layout.breadcrumb.employees';
-                                    } else if (parent === 'cmp') {
-                                        if (item === 'devices') {
-                                            breadcrumbKey = 'admin.layout.breadcrumb.devices';
-                                        } else if (item === 'brands') {
-                                            breadcrumbKey = 'admin.layout.breadcrumb.brands';
-                                        } else if (item === 'categories') {
-                                            breadcrumbKey = 'admin.layout.breadcrumb.categories';
-                                        } else if (item === 'manual') {
-                                            breadcrumbKey = 'admin.layout.breadcrumb.manual_device';
-                                        } else if (item === 'customers') {
-                                            breadcrumbKey = 'admin.layout.breadcrumb.customers';
-                                        }
-                                    } else if (parent === 'settings' && item === 'prompts') {
-                                        breadcrumbKey = 'admin.layout.breadcrumb.prompts';
-                                    } else if (parent === 'settings' && item === 'roles') {
-                                        breadcrumbKey = 'admin.layout.breadcrumb.roles';
-                                    }
-                                }
-
-                                const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey
-                                    ? t(breadcrumbKey)
-                                    : item.charAt(0).toUpperCase() + item.slice(1).replace(/_/g, ' ');
-
-                                return {
-                                    title: isLast ? (
-                                        <span>{breadcrumbLabel}</span>
-                                    ) : (
-                                        <Link to={url}>{breadcrumbLabel}</Link>
-                                    ),
-                                };
-                            }),
-                        ]}
-                    />
+                    <AppBreadcrumb />
                     <Outlet />
                 </Content>
             </Layout>

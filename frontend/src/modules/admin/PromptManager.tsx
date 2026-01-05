@@ -24,8 +24,7 @@ const PromptManager: React.FC = () => {
         try {
             setLoading(true);
             const response = await axiosClient.get('/cmp/import/standard-prompt');
-            // @ts-ignore
-            setPrompt(response || '');
+            setPrompt(response.data.content || '');
         } catch (error) {
             notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.fetch_error'));
         } finally {

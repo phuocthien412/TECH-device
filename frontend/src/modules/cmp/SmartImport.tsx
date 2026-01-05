@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Button, message, Modal, Select, Form, Input, Row, Col, Steps, Alert, Upload, Tabs, Tooltip } from 'antd';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Button, message, Modal, Select, Form, Input, Row, Col, Steps, Alert, Upload, Tabs, Tooltip, Table, Space } from 'antd';
 import { UploadOutlined, FileTextOutlined, SaveOutlined, CheckCircleOutlined, CopyOutlined, RobotOutlined, FileExcelOutlined, DownloadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import CategorySelect from './components/CategorySelect';
@@ -48,6 +48,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     const [importMode, setImportMode] = useState<'json' | 'excel'>('excel');
     const [excelFileList, setExcelFileList] = useState<UploadFile[]>([]);
     const [excelFile, setExcelFile] = useState<File | null>(null);
+    const [previewTab, setPreviewTab] = useState<'json' | 'table'>('table');
 
     // AI Prompt
     const [promptModalOpen, setPromptModalOpen] = useState(false);
@@ -267,6 +268,102 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
         }
     };
 
+    const parsedPreview = useMemo(() => {
+        try {
+            const parsed = jsonContent ? JSON.parse(jsonContent) : [];
+            return Array.isArray(parsed) ? parsed : [parsed];
+        } catch (err) {
+            return [];
+        }
+    }, [jsonContent]);
+
+    const previewParseError = useMemo(() => {
+        try {
+            if (!jsonContent) return null;
+            JSON.parse(jsonContent);
+            return null;
+        } catch (err: any) {
+            return err?.message || t('cmp.smart_import.invalid_json');
+        }
+    }, [jsonContent, t]);
+
+    const getValue = (item: Record<string, any>, keys: string[]) => {
+        for (const k of keys) {
+            if (item[k] !== undefined) return item[k];
+            if (item?.specs && item.specs[k] !== undefined) return item.specs[k];
+        }
+        return '';
+    };
+
+    const tableData = useMemo(() => {
+        return parsedPreview.map((item, idx) => {
+            const record = item as Record<string, any>;
+            return {
+                key: idx.toString(),
+                index: idx + 1,
+                contract_id: getValue(record, ['contract_id', 'Contract_ID', 'contract', 'Contract ID']),
+                deal_name: getValue(record, ['deal_name', 'Deal_Name', 'Deal Name']),
+                end_user: getValue(record, ['end_user', 'ENDUSER', 'End User']),
+                si: getValue(record, ['si', 'SI']),
+                si_pic: getValue(record, ['si_pic', 'SI PIC', 'NAME PIC (SI)', 'NAME PIC']),
+                si_email: getValue(record, ['si_email', 'SI Email', 'Email (SI)']),
+                si_phone: getValue(record, ['si_phone', 'SI Phone', 'Phone (SI)']),
+                distributor: getValue(record, ['distributor', 'Distributor']),
+                name: getValue(record, ['name', 'device_name', 'product_model', 'PRODUCT/MODEL', 'Product Model']),
+                product_model: getValue(record, ['product_model', 'PRODUCT/MODEL', 'Product Model']),
+                brand: getValue(record, ['brand', 'Brand']),
+                category: getValue(record, ['category', 'Category']),
+                serial_number: getValue(record, ['serial_number', 'Serial Number', 'SERIAL NUMBER', 'serial', 'Serial']),
+                sla_detail: getValue(record, ['service_level_agreement', 'Service Level Agreement']),
+                maintenance_year: getValue(record, ['maintenance_year', 'Maintenance Year', 'Year']),
+                start_date: getValue(record, ['start_date', 'START DATE (DD/MM/YYYY)', 'Start Date']),
+                end_date: getValue(record, ['end_date', 'END DATE (DD/MM/YYYY)', 'End Date']),
+                sla: getValue(record, ['SLA']),
+                note: getValue(record, ['note', 'Note']),
+                raw: record,
+            };
+        });
+    }, [parsedPreview]);
+
+    const summaryInfo = useMemo(() => {
+        const contracts = new Set<string>();
+        const brands = new Set<string>();
+        const categories = new Set<string>();
+        tableData.forEach((row) => {
+            if (row.contract_id) contracts.add(String(row.contract_id));
+            if (row.brand) brands.add(String(row.brand));
+            if (row.category) categories.add(String(row.category));
+        });
+        return {
+            total: tableData.length,
+            contracts: contracts.size,
+            brands: brands.size,
+            categories: categories.size,
+        };
+    }, [tableData]);
+
+    const tableColumns = [
+        { title: '#', dataIndex: 'index', key: 'index', width: 60 },
+        { title: 'Contract ID', dataIndex: 'contract_id', key: 'contract_id', width: 140 },
+        { title: 'Deal Name', dataIndex: 'deal_name', key: 'deal_name', width: 180 },
+        { title: 'End User', dataIndex: 'end_user', key: 'end_user', width: 160 },
+        { title: 'SI', dataIndex: 'si', key: 'si', width: 140 },
+        { title: 'SI PIC', dataIndex: 'si_pic', key: 'si_pic', width: 180 },
+        { title: 'SI Email', dataIndex: 'si_email', key: 'si_email', width: 200 },
+        { title: 'SI Phone', dataIndex: 'si_phone', key: 'si_phone', width: 140 },
+        { title: 'Distributor', dataIndex: 'distributor', key: 'distributor', width: 200 },
+        { title: 'Product Model', dataIndex: 'product_model', key: 'product_model', width: 200 },
+        { title: 'Brand', dataIndex: 'brand', key: 'brand', width: 140 },
+        { title: 'Category', dataIndex: 'category', key: 'category', width: 160 },
+        { title: 'Serial', dataIndex: 'serial_number', key: 'serial_number', width: 140 },
+        { title: 'Service Level Agreement', dataIndex: 'sla_detail', key: 'sla_detail', width: 260 },
+        { title: 'Maintenance Year', dataIndex: 'maintenance_year', key: 'maintenance_year', width: 140 },
+        { title: 'SLA', dataIndex: 'sla', key: 'sla', width: 140 },
+        { title: 'Start Date', dataIndex: 'start_date', key: 'start_date', width: 140 },
+        { title: 'End Date', dataIndex: 'end_date', key: 'end_date', width: 140 },
+        { title: 'Note', dataIndex: 'note', key: 'note', width: 220 },
+    ];
+
     return (
         <>
             <Tooltip title={t('cmp.smart_import.title')}>
@@ -444,20 +541,74 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                     )}
 
                     {/* Step 1: Preview */}
-                    {currentStep === 1 && (
-                        <div>
-                            <Alert
-                                title={t('cmp.smart_import.preview_title')}
-                                description={t('cmp.smart_import.preview_description')}
-                                type="info"
-                                showIcon
-                                style={{ marginBottom: 16 }}
-                            />
-                            <Input.TextArea
-                                rows={15}
-                                value={jsonContent}
-                                onChange={(e) => setJsonContent(e.target.value)}
-                                style={{ fontFamily: 'monospace' }}
+                            {currentStep === 1 && (
+                                <div>
+                                    <Alert
+                                        title={t('cmp.smart_import.preview_title')}
+                                        description={t('cmp.smart_import.preview_description')}
+                                        type="info"
+                                        showIcon
+                                        style={{ marginBottom: 16 }}
+                                    />
+                            {previewParseError && (
+                                <Alert
+                                    title={t('cmp.smart_import.invalid_json')}
+                                    description={previewParseError}
+                                    type="error"
+                                    showIcon
+                                    style={{ marginBottom: 12 }}
+                                />
+                            )}
+
+                                    <Space size={[12, 12]} wrap style={{ marginBottom: 12 }}>
+                                        <Button type="text" icon={<CheckCircleOutlined />} style={{ padding: 0 }}>
+                                            {t('cmp.smart_import.preview_total', { count: summaryInfo.total }) || `Total: ${summaryInfo.total}`}
+                                        </Button>
+                                        <Button type="text" icon={<FileExcelOutlined />} style={{ padding: 0 }}>
+                                            {t('cmp.smart_import.preview_contracts', { count: summaryInfo.contracts }) || `Contracts: ${summaryInfo.contracts}`}
+                                        </Button>
+                                        <Button type="text" icon={<FileTextOutlined />} style={{ padding: 0 }}>
+                                            {t('cmp.smart_import.preview_brands', { count: summaryInfo.brands }) || `Brands: ${summaryInfo.brands}`}
+                                        </Button>
+                                        <Button type="text" icon={<CopyOutlined />} style={{ padding: 0 }}>
+                                            {t('cmp.smart_import.preview_categories', { count: summaryInfo.categories }) || `Categories: ${summaryInfo.categories}`}
+                                        </Button>
+                                    </Space>
+
+                                    <Tabs
+                                        activeKey={previewTab}
+                                        onChange={(key) => setPreviewTab(key as 'json' | 'table')}
+                                        items={[
+                                    {
+                                        key: 'table',
+                                        label: t('cmp.smart_import.table_preview') || 'Table',
+                                        children: (
+                                            <Table
+                                                size="small"
+                                                bordered
+                                                scroll={{ x: 'max-content', y: 360 }}
+                                                columns={tableColumns}
+                                                dataSource={tableData}
+                                                pagination={false}
+                                                locale={{
+                                                    emptyText: t('cmp.smart_import.no_preview_data') || 'No data',
+                                                }}
+                                            />
+                                        ),
+                                    },
+                                    {
+                                        key: 'json',
+                                        label: 'JSON',
+                                        children: (
+                                            <Input.TextArea
+                                                rows={15}
+                                                value={jsonContent}
+                                                onChange={(e) => setJsonContent(e.target.value)}
+                                                style={{ fontFamily: 'monospace' }}
+                                            />
+                                        ),
+                                    },
+                                ]}
                             />
                             <div style={{ marginTop: 24, textAlign: 'right' }}>
                                 <Button onClick={() => setCurrentStep(0)} style={{ marginRight: 8 }}>

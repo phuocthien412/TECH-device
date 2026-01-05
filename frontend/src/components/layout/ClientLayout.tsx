@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Layout, Menu, theme, Button, Space, Breadcrumb, Input, Dropdown, Grid, Drawer, Typography } from 'antd';
+import { Layout, Menu, theme, Button, Space, Breadcrumb, Input, Dropdown, Grid, Drawer, Typography, Tooltip } from 'antd';
 
 const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { Switch } from 'antd';
 import { getUserRole, hasAdminAccess, clearUserRole } from '../../utils/auth';
 import '../../styles/client-responsive.css';
 import Footer from './Footer';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const { Header, Content } = Layout;
 
@@ -27,17 +28,12 @@ const ClientLayout: React.FC = () => {
     const [searchText, setSearchText] = useState('');
     const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
     const [userRole] = useState(getUserRole());
-    const [adminAllowed, setAdminAllowed] = useState<boolean>(hasAdminAccess(userRole));
+    const { permissionsLoading, hasPermission } = usePermissions(userRole);
     const { t, i18n } = useTranslation();
     const { language, setLanguage } = useAppStore();
     const screens = Grid.useBreakpoint();
 
-    useEffect(() => {
-        const fetchPermissions = async () => {
-            setAdminAllowed(hasAdminAccess(userRole));
-        };
-        fetchPermissions();
-    }, [userRole]);
+    const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
 
     const handleLogout = async () => {
         try {
@@ -210,15 +206,16 @@ const ClientLayout: React.FC = () => {
                         </Button>
 
                         {/* Admin Portal Button - chỉ hiện khi role có quyền */}
-                        {screens.sm && adminAllowed && (
-                            <Button
-                                type="primary"
-                                ghost
-                                onClick={() => navigate('/admin/dashboard')}
-                                size={screens.xs ? 'small' : 'middle'}
-                            >
-                                {screens.md ? t('client.layout.admin_portal') : 'Admin'}
-                            </Button>
+                        {screens.sm && canSeeAdmin && (
+                            <Tooltip title={t('client.layout.admin_portal')}>
+                                <Button
+                                    type="primary"
+                                    ghost
+                                    onClick={() => navigate('/admin/dashboard')}
+                                    size={screens.xs ? 'small' : 'middle'}
+                                    icon={<RocketOutlined />}
+                                />
+                            </Tooltip>
                         )}
 
                         {/* Logout Button */}
@@ -314,18 +311,18 @@ const ClientLayout: React.FC = () => {
                     size="default"
                     styles={{ body: { width: 280 } }}
                 >
-                    <Menu
-                        mode="vertical"
-                        selectedKeys={[location.pathname]}
-                        items={[
-                            ...menuItems,
-                            // Show admin portal menu item only for users with admin access
-                            ...(adminAllowed ? [{
-                                key: '/admin/dashboard',
-                                label: t('client.layout.admin_portal'),
-                                icon: <RocketOutlined />
-                            }] : [])
-                        ]}
+                        <Menu
+                            mode="vertical"
+                            selectedKeys={[location.pathname]}
+                            items={[
+                                ...menuItems,
+                                // Show admin portal menu item only for users with admin access
+                                ...(canSeeAdmin ? [{
+                                    key: '/admin/dashboard',
+                                    label: t('client.layout.admin_portal'),
+                                    icon: <RocketOutlined />
+                                }] : [])
+                            ]}
                         onClick={handleMenuClick}
                         style={{ border: 'none' }}
                     />

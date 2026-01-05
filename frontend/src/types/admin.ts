@@ -52,11 +52,12 @@ export type PermissionKey =
     | 'users.manage'
     | 'employees.manage'
     | 'devices.manage'
+    | 'devices.expiring.manage'
     | 'brands.manage'
     | 'categories.manage'
     | 'uploads.manage'
     | 'configs.manage'
-    | 'notifications.manage'
+    | 'customers.manage'
     | 'roles.manage';
 
 export interface RoleItem {
