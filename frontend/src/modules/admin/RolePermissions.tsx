@@ -12,7 +12,6 @@ import {
   Popconfirm,
   Row,
   Col,
-  List,
   Divider,
   Modal,
   Form,
@@ -21,6 +20,7 @@ import {
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { PermissionKey, RoleItem } from '../../types/admin';
+import '../../styles/admin-role-permissions.css';
 
 const { Paragraph, Text, Title } = Typography;
 
@@ -156,8 +156,8 @@ const RolePermissions: React.FC = () => {
       await loadRoles();
       setSelectedRoleKey(selectedRole.key);
       // Trigger event to notify AdminLayout to reload permissions
-      window.dispatchEvent(new CustomEvent('rolePermissionsUpdated', { 
-        detail: { roleKey: selectedRole.key, permissions: nextPerms } 
+      window.dispatchEvent(new CustomEvent('rolePermissionsUpdated', {
+        detail: { roleKey: selectedRole.key, permissions: nextPerms }
       }));
       console.log('Permission update event dispatched');
     } catch (error) {
@@ -169,7 +169,7 @@ const RolePermissions: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: 8 }}>
+    <div className="role-permissions-container">
       <Row gutter={[16, 16]}>
         <Col xs={24} md={8}>
           <Card
@@ -181,63 +181,52 @@ const RolePermissions: React.FC = () => {
             }
             loading={loading}
           >
-            <List
-              dataSource={roles}
-              renderItem={(role) => (
-                <List.Item
-                  style={{
-                    cursor: 'pointer',
-                    background: selectedRoleKey === role.key ? '#f0f5ff' : undefined,
-                    borderRadius: 8,
-                    padding: '8px 12px',
-                  }}
+            <div className="role-list">
+              {roles.map((role) => (
+                <div
+                  key={role.key}
+                  className={`role-list-item ${selectedRoleKey === role.key ? 'selected' : ''}`}
                   onClick={() => setSelectedRoleKey(role.key)}
-                  actions={
-                    role.key !== 'admin'
-                      ? [
-                        <Button
-                          key="edit"
-                          type="link"
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenEdit(role);
-                          }}
-                        >
-                          {t('common.edit')}
-                        </Button>,
-                        <Popconfirm
-                          key="del"
-                          title={t('admin.role_permissions.delete_role_confirm')}
-                          onConfirm={(e) => {
-                            e?.stopPropagation?.();
-                            handleDeleteRole(role.key);
-                          }}
-                        >
-                          <Button type="link" danger size="small">
-                            {t('common.delete')}
-                          </Button>
-                        </Popconfirm>,
-                      ]
-                      : undefined
-                  }
                 >
-                  <List.Item.Meta
-                    title={
-                      <Space>
+                  <div className="role-list-item-meta">
+                    <div style={{ marginBottom: 4 }}>
+                      <Space wrap>
                         <Tag color="blue">{role.key}</Tag>
                         <Text strong>{role.name}</Text>
                       </Space>
-                    }
-                    description={
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {role.description || t('admin.role_permissions.no_description')}
-                      </Text>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
+                    </div>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      {role.description || t('admin.role_permissions.no_description')}
+                    </Text>
+                  </div>
+                  {role.key !== 'admin' && (
+                    <div className="role-list-item-actions">
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenEdit(role);
+                        }}
+                      >
+                        {t('common.edit')}
+                      </Button>
+                      <Popconfirm
+                        title={t('admin.role_permissions.delete_role_confirm')}
+                        onConfirm={(e) => {
+                          e?.stopPropagation?.();
+                          handleDeleteRole(role.key);
+                        }}
+                      >
+                        <Button type="link" danger size="small">
+                          {t('common.delete')}
+                        </Button>
+                      </Popconfirm>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </Card>
         </Col>
 
@@ -270,18 +259,11 @@ const RolePermissions: React.FC = () => {
                     return (
                       <div
                         key={key}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          padding: '8px 12px',
-                          border: '1px solid #f0f0f0',
-                          borderRadius: 8,
-                        }}
+                        className="permission-row"
                       >
-                        <div>
-                          <Text strong>{t(labelKey as any)}</Text>
-                          <div style={{ color: '#888', fontSize: 12 }}>{t(descKey as any)}</div>
+                        <div className="permission-info">
+                          <Text className="permission-label">{t(labelKey as any)}</Text>
+                          <div className="permission-desc">{t(descKey as any)}</div>
                         </div>
                         <Switch
                           checked={selectedRole.permissions?.includes(key)}

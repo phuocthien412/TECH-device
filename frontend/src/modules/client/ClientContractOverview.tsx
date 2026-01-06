@@ -1,37 +1,13 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Card, Table, Typography, Tag, Space, Spin, Empty, Grid } from 'antd';
+import React, { useMemo } from 'react';
+import { Empty } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { FileTextOutlined, ReloadOutlined } from '@ant-design/icons';
-import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import type { ApiResponse, ClientDevice } from '../../types/client';
-
-const { Title, Text } = Typography;
+import type { ClientDevice } from '../../types/client';
+import ContractOverviewCard from '../../components/ContractOverviewCard';
+import '../../styles/client-contract-overview.css';
 
 const ClientContractOverview: React.FC = () => {
     const { t } = useTranslation();
-    const [devices, setDevices] = useState<ClientDevice[]>([]);
-    const [loading, setLoading] = useState(false);
-    const screens = Grid.useBreakpoint();
-
-    const fetchDevices = async () => {
-        setLoading(true);
-        try {
-            const resp = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices', {
-                params: { limit: 1000 }
-            });
-            const data = (resp as unknown as ApiResponse<ClientDevice[]>).data;
-            setDevices(data || []);
-        } catch {
-            setDevices([]);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchDevices();
-    }, []);
 
     const getSpecValue = (record: ClientDevice, key: string): string => {
         const raw = record.specs?.[key];
@@ -42,7 +18,8 @@ const ClientContractOverview: React.FC = () => {
         return String(raw);
     };
 
-    const columns: TableColumnsType<ClientDevice> = useMemo(
+    // Định nghĩa tất cả các cột
+    const allColumns: TableColumnsType<ClientDevice> = useMemo(
         () => [
             { title: t('client.overview.contract_id'), key: 'contract_id', dataIndex: 'specs', width: 140, render: (_: unknown, r: ClientDevice) => getSpecValue(r, 'Contract ID') || getSpecValue(r, 'contract_id') || '-' },
             { title: t('client.overview.deal_name'), key: 'deal_name', width: 180, render: (_: unknown, r: ClientDevice) => getSpecValue(r, 'Deal Name') || '-' },
@@ -66,44 +43,18 @@ const ClientContractOverview: React.FC = () => {
     );
 
     return (
-        <div style={{ padding: screens.xs ? 12 : 24 }}>
-            <Card
-                style={{ borderRadius: 12 }}
-                title={
-                    <Space align="center" size="middle">
-                        <FileTextOutlined />
-                        <Title level={4} style={{ margin: 0 }}>
-                            {t('client.overview.title')}
-                        </Title>
-                        <Tag color="blue">{devices.length}</Tag>
-                    </Space>
-                }
-                extra={
-                    <Space>
-                        <ReloadOutlined onClick={fetchDevices} style={{ cursor: 'pointer' }} />
-                    </Space>
-                }
-            >
-                <Text type="secondary">{t('client.overview.subtitle')}</Text>
-                <Spin spinning={loading}>
-                    <Table
-                        style={{ marginTop: 16 }}
-                        dataSource={devices}
-                        columns={columns}
-                        rowKey="_id"
-                        size={screens.xs ? 'small' : 'middle'}
-                        scroll={{ x: 'max-content', y: screens.xs ? 420 : undefined }}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: !screens.xs
-                        }}
-                        locale={{
-                            emptyText: <Empty description={t('client.product_list.empty_state')} />
-                        }}
-                    />
-                </Spin>
-            </Card>
-        </div>
+        <ContractOverviewCard<ClientDevice>
+            title={t('client.overview.title')}
+            subtitle={t('client.overview.subtitle')}
+            allColumns={allColumns}
+            storageKey="client_contract_visible_columns"
+            classPrefix="client"
+            emptyText={<Empty description={t('client.product_list.empty_state')} />}
+            columnsLabel={t('client.overview.columns', 'Cột')}
+            columnSettingsLabel={t('client.overview.column_settings', 'Cài đặt cột')}
+            selectAllLabel={t('client.overview.select_all', 'Chọn tất cả')}
+            deselectAllLabel={t('client.overview.deselect_all', 'Bỏ chọn tất cả')}
+        />
     );
 };
 

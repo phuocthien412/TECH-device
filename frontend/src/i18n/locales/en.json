@@ -20,6 +20,7 @@
         "error": "Error",
         "cancel": "Cancel",
         "close": "Close",
+        "hide_actions": "Hide actions",
         "save": "Save",
         "compare": "Compare",
         "add": "Add New",
@@ -547,7 +548,8 @@
                     "settings": "Settings",
                     "tips": "Tips & Tricks",
                     "faq": "FAQ",
-                    "customers": "Customers"
+                    "customers": "Customers",
+                    "roles_permissions": "Roles & Permissions"
                 },
                 "overview": {
                     "title": "Welcome to Admin Portal",
@@ -656,6 +658,16 @@
                     "view_charts_desc": "Click 'View Charts' on any customer row to see a visual breakdown of the brands and categories associated with that customer's devices.",
                     "actions_title": "Managing Data",
                     "actions_desc": "Use 'Reliad' to refresh data from the latest device inventory. Use 'Clear' to reset the view."
+                },
+                "roles_permissions_guide": {
+                    "title": "Role Permissions Guide",
+                    "description": "Manage user roles and assign detailed access permissions for each feature.",
+                    "create_role_title": "Create New Role",
+                    "create_role_desc": "Click 'Create Role', enter role key (unique), display name, and description. Role key cannot be changed after creation.",
+                    "permissions_title": "Assign Permissions",
+                    "permissions_desc": "Select a role from the list to view and edit permissions. Toggle access rights for each module like User Management, Devices, etc.",
+                    "mobile_title": "Mobile Usage",
+                    "mobile_desc": "The permissions interface is optimized for mobile, allowing you to manage access rights on the go."
                 }
             }
         },
@@ -676,7 +688,11 @@
         "overview": {
             "menu": "Overview",
             "title": "Contract & Device Overview",
-            "subtitle": "Excel-like table showing all contract/device fields."
+            "subtitle": "Excel-like table showing all contract/device fields.",
+            "columns": "Columns",
+            "select_all": "Select All",
+            "deselect_all": "Deselect All",
+            "column_settings": "Column Settings"
         }
     },
     "client": {
@@ -939,6 +955,10 @@
         "overview": {
             "title": "Contract & Device Overview",
             "subtitle": "View rows exactly like the Excel columns, combined into one table.",
+            "columns": "Columns",
+            "select_all": "Select All",
+            "deselect_all": "Deselect All",
+            "column_settings": "Column Settings",
             "contract_id": "Contract ID",
             "deal_name": "Deal Name",
             "end_user": "End User",

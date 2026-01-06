@@ -99,3 +99,56 @@
 .device-list-add-manual-btn.mobile {
     min-width: 40px;
 }
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .device-list-container {
+        padding: 8px;
+    }
+
+    .device-list-container .ant-card {
+        border-radius: 8px;
+    }
+
+    .device-list-container .ant-card-head {
+        padding: 12px 16px;
+    }
+
+    .device-list-container .ant-card-body {
+        padding: 12px;
+    }
+
+    .device-list-container .ant-table {
+        font-size: 12px;
+    }
+
+    .device-list-container .ant-table-thead > tr > th {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+
+    .device-list-container .ant-table-tbody > tr > td {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 576px) {
+    .device-list-container {
+        padding: 4px;
+    }
+
+    .device-list-container .ant-table {
+        font-size: 11px;
+    }
+
+    .device-list-container .ant-table-thead > tr > th {
+        padding: 6px 2px;
+        font-size: 10px;
+    }
+
+    .device-list-container .ant-table-tbody > tr > td {
+        padding: 6px 2px;
+        font-size: 10px;
+    }
+}

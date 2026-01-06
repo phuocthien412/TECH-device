@@ -42,63 +42,63 @@ type AppSidebarProps = {
 const buildMenuItems = (
     t: AppSidebarProps['t']
 ): NavItem[] => [
-    {
-        key: '/admin/dashboard',
-        icon: <DashboardOutlined />,
-        label: t('common.dashboard'),
-    },
-    {
-        key:'/admin/cmp/overview',
-        icon: <AppstoreOutlined />,
-        label: t('admin.overview.menu', 'Overview'),
-        requiredPermission: 'devices.manage',
-    },
-    {
-        key: '/admin/notifications',
-        icon: <BellOutlined />,
-        label: t('admin.notifications.title'),
-    },
-    {
-        key: '/admin/cmp/customers',
-        icon: <UserOutlined />,
-        label: t('common.customers'),
-        requiredPermission: 'customers.manage',
-    },
-    {
-        key: 'cmp',
-        icon: <LaptopOutlined />,
-        label: t('common.cmp'),
-        requiredPermission: 'devices.manage',
-        children: [
-            { key: '/admin/cmp/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
-            { key: '/admin/cmp/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
-            { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
-            { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
-        ]
-    },
-    {
-        key: '/admin/hrm/employees',
-        icon: <TeamOutlined />,
-        label: t('common.hrm'),
-        requiredPermission: 'employees.manage',
-        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
-    },
-     {
-        key: '/admin/settings/roles',
-        icon: <SafetyCertificateOutlined />,
-        label: t('admin.role_permissions.title'),
-        requiredPermission: 'roles.manage',
-        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
-    },
-    {
-        key: 'settings',
-        icon: <SettingOutlined />,
-        label: t('common.settings'),
-        children: [
-            { key: '/admin/settings/prompts', label: t('common.ai_prompts'), requiredPermission: 'configs.manage', forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
-        ]
-    },
-];
+        {
+            key: '/admin/dashboard',
+            icon: <DashboardOutlined />,
+            label: t('common.dashboard'),
+        },
+        {
+            key: '/admin/cmp/overview',
+            icon: <AppstoreOutlined />,
+            label: t('admin.overview.menu', 'Overview'),
+            requiredPermission: 'devices.manage',
+        },
+        {
+            key: '/admin/notifications',
+            icon: <BellOutlined />,
+            label: t('admin.notifications.title'),
+        },
+        {
+            key: '/admin/cmp/customers',
+            icon: <UserOutlined />,
+            label: t('common.customers'),
+            requiredPermission: 'customers.manage',
+        },
+        {
+            key: 'cmp',
+            icon: <LaptopOutlined />,
+            label: t('common.cmp'),
+            requiredPermission: 'devices.manage',
+            children: [
+                { key: '/admin/cmp/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
+                { key: '/admin/cmp/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
+                { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
+                { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
+            ]
+        },
+        {
+            key: '/admin/hrm/employees',
+            icon: <TeamOutlined />,
+            label: t('common.hrm'),
+            requiredPermission: 'employees.manage',
+            forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+        },
+        {
+            key: '/admin/settings/roles',
+            icon: <SafetyCertificateOutlined />,
+            label: t('admin.role_permissions.title'),
+            requiredPermission: 'roles.manage',
+            forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+        },
+        {
+            key: 'settings',
+            icon: <SettingOutlined />,
+            label: t('common.settings'),
+            children: [
+                { key: '/admin/settings/prompts', label: t('common.ai_prompts'), requiredPermission: 'configs.manage', forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
+            ]
+        },
+    ];
 
 const filterMenuItems = (
     items: NavItem[],
@@ -113,8 +113,11 @@ const filterMenuItems = (
             if (item.requiredPermission && !hasPermission(item.requiredPermission)) {
                 return null;
             }
-            if (item.children) {
-                const children = item.children
+
+            const { requiredPermission, forceRoles, children, ...rest } = item;
+
+            if (children) {
+                const filteredChildren = children
                     .map((child) => {
                         if (child.forceRoles && (!userRole || !child.forceRoles.includes(userRole))) {
                             return null;
@@ -122,15 +125,17 @@ const filterMenuItems = (
                         if (child.requiredPermission && !hasPermission(child.requiredPermission)) {
                             return null;
                         }
-                        return child;
+                        const { requiredPermission: _, forceRoles: __, ...childRest } = child;
+                        return childRest;
                     })
-                    .filter((child): child is NavItem => child !== null);
-                if (!children.length) return null;
-                return { ...item, children };
+                    .filter((child) => child !== null);
+
+                if (!filteredChildren.length) return null;
+                return { ...rest, children: filteredChildren } as any;
             }
-            return item;
+            return rest as any;
         })
-        .filter((item): item is NavItem => item !== null);
+        .filter((item) => item !== null);
 
 const AppSidebar: React.FC<AppSidebarProps> = ({
     isMobile,

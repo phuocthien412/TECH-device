@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, Input, Popconfirm, message } from 'antd';
+import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, Popconfirm, message } from 'antd';
 import type { TableProps } from 'antd';
 import { ReloadOutlined, EditOutlined, PlusOutlined, UpOutlined, DownOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import SmartImport from './SmartImport';
 import { formatDate, truncateText } from '../../utils/commonHelpers';
+import SearchInput from '../../components/common/SearchInput';
 import '../../styles/device-list.css';
 import type { Device, ApiResponse } from '../../types/adminDevice';
 const { Text } = Typography;
@@ -420,24 +421,23 @@ const DeviceList: React.FC = () => {
                                 <SmartImport onSuccess={() => fetchDevices(1, pagination.pageSize, searchValue)} />
                             </>
                         )}
-                        <Input.Search
-                                    allowClear
-                                    value={searchValue}
-                                    placeholder={t('cmp.device_list.search_placeholder')}
-                                    onChange={(e) => {
-                                        const nextValue = e.target.value;
-                                        setSearchValue(nextValue);
-                                        if (!nextValue.trim()) {
-                                            fetchDevices(1, pagination.pageSize, '');
-                                        }
-                                    }}
-                                    onSearch={handleSearch}
-                                    enterButton={<SearchOutlined />}
-                                    style={{
-                                        minWidth: isMobile ? '100%' : 260,
-                                        maxWidth: isMobile ? '100%' : 320
-                                    }}
-                                />
+                        <SearchInput
+                            allowClear
+                            value={searchValue}
+                            placeholder={t('cmp.device_list.search_placeholder')}
+                            onChange={(nextValue) => {
+                                setSearchValue(nextValue);
+                                if (!nextValue.trim()) {
+                                    fetchDevices(1, pagination.pageSize, '');
+                                }
+                            }}
+                            onSearch={handleSearch}
+                            prefix={<SearchOutlined style={{ color: '#rgba(0,0,0,.25)' }} />}
+                            style={{
+                                minWidth: isMobile ? '100%' : 260,
+                                maxWidth: isMobile ? '100%' : 320
+                            }}
+                        />
                         <Tooltip title={showActions ? t('common.hide_actions') : t('common.show_actions')}>
                             <Button
                                 type="text"
@@ -452,7 +452,7 @@ const DeviceList: React.FC = () => {
                                 }}
                             />
                         </Tooltip>
-                        
+
                     </Space>
                 }
             >

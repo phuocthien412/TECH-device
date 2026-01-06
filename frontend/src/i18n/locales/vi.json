@@ -230,7 +230,8 @@
                     "settings": "Cài đặt",
                     "tips": "Mẹo & Thủ thuật",
                     "faq": "Câu hỏi thường gặp",
-                    "customers": "Khách hàng"
+                    "customers": "Khách hàng",
+                    "roles_permissions": "Phân quyền Vai trò"
                 },
                 "overview": {
                     "title": "Chào mừng đến Cổng Quản Trị",
@@ -339,6 +340,16 @@
                     "view_charts_desc": "Nhấp vào 'Xem biểu đồ' trên bất kỳ hàng khách hàng nào để xem phân tích trực quan về các thương hiệu và danh mục liên quan đến thiết bị của khách hàng đó.",
                     "actions_title": "Quản lý Dữ liệu",
                     "actions_desc": "Sử dụng 'Tải lại' để làm mới dữ liệu từ kho thiết bị mới nhất. Sử dụng 'Xóa' để đặt lại chế độ xem."
+                },
+                "roles_permissions_guide": {
+                    "title": "Hướng dẫn Phân quyền Vai trò",
+                    "description": "Quản lý vai trò người dùng và phân quyền truy cập chi tiết cho từng tính năng.",
+                    "create_role_title": "Tạo vai trò mới",
+                    "create_role_desc": "Nhấp 'Tạo vai trò', nhập mã vai trò (duy nhất), tên hiển thị và mô tả. Mã vai trò không thể thay đổi sau khi tạo.",
+                    "permissions_title": "Phân quyền",
+                    "permissions_desc": "Chọn một vai trò từ danh sách để xem và chỉnh sửa quyền hạn. Bật/tắt các quyền truy cập cho từng module như Quản lý người dùng, Thiết bị, v.v.",
+                    "mobile_title": "Sử dụng trên di động",
+                    "mobile_desc": "Giao diện phân quyền được tối ưu hóa cho di động, cho phép bạn quản lý quyền hạn mọi lúc mọi nơi."
                 }
             }
         },
@@ -359,7 +370,11 @@
         "overview": {
             "menu": "Tổng quan",
             "title": "Tổng quan hợp đồng & thiết bị",
-            "subtitle": "Bảng dùng Excel hiển thị đầy đủ trường hợp hợp đồng/thiết bị."
+            "subtitle": "Bảng dùng Excel hiển thị đầy đủ trường hợp hợp đồng/thiết bị.",
+            "columns": "Cột",
+            "select_all": "Chọn tất cả",
+            "deselect_all": "Bỏ chọn tất cả",
+            "column_settings": "Cài đặt cột"
         }
     },
     "common": {
@@ -410,6 +425,7 @@
         "help": "Trợ giúp & Hướng dẫn",
         "customers": "Khách hàng",
         "device": "Thiết bị",
+        "hide_actions": "Ẩn hành động",
         "close": "Đóng"
     },
     "login": {
@@ -931,6 +947,10 @@
         "overview": {
             "title": "Tổng quan khách hàng, thương hiệu và danh mục",
             "subtitle": "Xem dữ liệu giống cắt Excel trong một bảng.",
+            "columns": "Cột",
+            "select_all": "Chọn tất cả",
+            "deselect_all": "Bỏ chọn tất cả",
+            "column_settings": "Cài đặt cột",
             "contract_id": "Contract ID",
             "deal_name": "Deal Name",
             "end_user": "End User",

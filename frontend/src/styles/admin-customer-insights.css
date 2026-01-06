@@ -1,0 +1,38 @@
+/* Main Container */
+.customer-insights-container {
+    padding: 24px;
+}
+
+.customer-insights-container.mobile {
+    padding: 16px;
+}
+
+/* Card */
+.customer-insights-card .ant-card-head {
+    padding: 0 24px;
+}
+
+.customer-insights-card.mobile .ant-card-head {
+    padding: 0 16px;
+}
+
+.customer-insights-card .ant-card-body {
+    padding: 24px;
+}
+
+.customer-insights-card.mobile .ant-card-body {
+    padding: 16px;
+}
+
+/* Chart Container */
+.customer-insights-chart-container {
+    width: 100%;
+    height: 260px;
+}
+
+/* Mobile Adjustments */
+@media (max-width: 576px) {
+    .customer-insights-chart-container {
+        height: 220px;
+    }
+}

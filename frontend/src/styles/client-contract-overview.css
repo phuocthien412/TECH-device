@@ -1,0 +1,220 @@
+/* Client Contract Overview Styles */
+.client-contract-overview-container {
+    padding: 24px;
+}
+
+.client-contract-overview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+
+.client-contract-overview-title-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.client-contract-overview-column-button {
+    flex-shrink: 0;
+}
+
+.client-contract-overview-column-menu {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.client-contract-overview-column-menu-header {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #fafafa;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    cursor: default;
+    user-select: none;
+}
+
+.client-contract-overview-column-menu-header .ant-btn-link {
+    font-size: 12px;
+    padding: 0 4px;
+}
+
+.client-contract-overview-column-menu-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.client-contract-overview-column-menu-item:hover {
+    background-color: #f5f5f5;
+}
+
+.client-contract-overview-column-checkbox {
+    width: 100%;
+}
+
+/* Dropdown overlay styles */
+.client-contract-overview-column-dropdown .ant-dropdown-menu {
+    padding: 0;
+}
+
+.client-contract-overview-column-dropdown .ant-dropdown-menu-item-disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.client-contract-overview-column-dropdown .ant-dropdown-menu-item-disabled:hover {
+    background-color: transparent;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .client-contract-overview-container {
+        padding: 12px;
+    }
+
+    .client-contract-overview-container .ant-card-head {
+        padding: 12px 16px;
+    }
+
+    .client-contract-overview-container .ant-card-head-title {
+        padding: 0;
+    }
+
+    .client-contract-overview-header {
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+    }
+
+    .client-contract-overview-title-section {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .client-contract-overview-title-section h4 {
+        font-size: 16px !important;
+    }
+
+    .client-contract-overview-column-button {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .client-contract-overview-column-menu {
+        max-height: 60vh;
+        min-width: 280px;
+    }
+
+    .client-contract-overview-column-menu-header {
+        padding: 12px;
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+    }
+
+    .client-contract-overview-column-menu-header .ant-space {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .client-contract-overview-column-menu-item {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+    .client-contract-overview-container {
+        padding: 8px;
+    }
+
+    .client-contract-overview-container .ant-card {
+        border-radius: 8px;
+    }
+
+    .client-contract-overview-container .ant-card-head {
+        padding: 10px 12px;
+    }
+
+    .client-contract-overview-title-section {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .client-contract-overview-title-section h4 {
+        font-size: 14px !important;
+        line-height: 1.4;
+    }
+
+    .client-contract-overview-title-section .anticon {
+        font-size: 16px;
+    }
+
+    .client-contract-overview-column-button {
+        font-size: 12px;
+        height: 32px;
+    }
+
+    .client-contract-overview-column-menu {
+        min-width: 100%;
+        max-width: calc(100vw - 32px);
+    }
+
+    .client-contract-overview-column-menu-header {
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .client-contract-overview-column-menu-header .ant-btn-link {
+        font-size: 11px;
+    }
+
+    .client-contract-overview-column-menu-item {
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .client-contract-overview-container .ant-card-body {
+        padding: 12px;
+    }
+}
+
+/* Table responsive adjustments */
+@media (max-width: 768px) {
+    .client-contract-overview-table {
+        font-size: 12px;
+    }
+
+    .client-contract-overview-table .ant-table-thead > tr > th {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+
+    .client-contract-overview-table .ant-table-tbody > tr > td {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 576px) {
+    .client-contract-overview-table .ant-table-thead > tr > th {
+        padding: 6px 2px;
+        font-size: 10px;
+    }
+
+    .client-contract-overview-table .ant-table-tbody > tr > td {
+        padding: 6px 2px;
+        font-size: 10px;
+    }
+}
+

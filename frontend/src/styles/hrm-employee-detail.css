@@ -97,3 +97,48 @@
     color: #999;
 }
 
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .hrm-employee-detail-header-name {
+        font-size: 20px !important;
+    }
+
+    .hrm-employee-detail-header-code {
+        font-size: 12px !important;
+    }
+
+    .hrm-employee-detail-spinner-container {
+        padding: 30px;
+    }
+
+    .hrm-employee-detail-empty {
+        padding: 30px 20px;
+    }
+
+    .hrm-employee-detail-header-card .ant-card-body {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 576px) {
+    .hrm-employee-detail-header-name {
+        font-size: 18px !important;
+    }
+
+    .hrm-employee-detail-header-code {
+        font-size: 11px !important;
+    }
+
+    .hrm-employee-detail-spinner-container {
+        padding: 20px;
+    }
+
+    .hrm-employee-detail-empty {
+        padding: 20px 16px;
+        font-size: 14px;
+    }
+
+    .hrm-employee-detail-header-card .ant-card-body {
+        padding: 12px;
+    }
+}

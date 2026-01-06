@@ -45,7 +45,8 @@ const ClientProductList: React.FC = () => {
         try {
             setLoading(true);
             const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices');
-            setDevices((response as ApiResponse<ClientDevice[]>).data || []);
+            const apiResponse = response as unknown as ApiResponse<ClientDevice[]>;
+            setDevices((apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : []);
         } catch {
             message.error(t('client.product_list.fetch_error'));
         } finally {
@@ -172,8 +173,8 @@ const ClientProductList: React.FC = () => {
             title: t('client.shared.actions'),
             key: 'action',
             width: screens.xs ? 120 : 160,
-            fixed: screens.xs ? undefined : 'right',
-            render: (_: unknown, record: Device) => (
+            fixed: screens.xs ? undefined : ('right' as const),
+            render: (_: unknown, record: ClientDevice) => (
                 <Space size="small" className={screens.xs ? 'client-product-list-action-cell client-product-list-action-cell-mobile' : 'client-product-list-action-cell'}>
                     <Tooltip title={t('client.product_list.view_details_tooltip')}>
                         <Button

@@ -11,6 +11,7 @@ import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError, TreeSelectOption } from '../../types/category';
+import RequiredLabel from '../../components/common/RequiredLabel';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -244,14 +245,14 @@ const CategoryManager: React.FC = () => {
                             allowClear
                         />
                     </Form.Item>
-                    <Form.Item name="name" label={t('common.name')} rules={[{ required: true }]}>
+                    <Form.Item name="name" label={<RequiredLabel label={t('common.name')} />} required={false} rules={[{ required: true }]}>
                         <Input onChange={(e) => {
                             if (!editingCategory) {
                                 form.setFieldValue('slug', e.target.value.toLowerCase().replace(/ /g, '-'));
                             }
                         }} />
                     </Form.Item>
-                    <Form.Item name="slug" label={t('common.slug')} rules={[{ required: true }]}>
+                    <Form.Item name="slug" label={<RequiredLabel label={t('common.slug')} />} required={false} rules={[{ required: true }]}>
                         <Input />
                     </Form.Item>
                     <Form.Item label={t('cmp.device_list.image')}>

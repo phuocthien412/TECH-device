@@ -173,7 +173,7 @@ const AdminLayout: React.FC = () => {
         const rule = routePermissionRules.find((r) => r.pattern.test(location.pathname));
         if (!rule) return;
 
-        const roleAllowed = !rule.roles || (userRole ? rule.roles.includes(userRole) : false);
+        const roleAllowed = !rule.roles || (userRole && rule.roles.includes(userRole as typeof rule.roles[number]));
         const permissionAllowed = !rule.permission || hasPermission(rule.permission);
 
         if (!roleAllowed || !permissionAllowed) {
@@ -319,7 +319,12 @@ const AdminLayout: React.FC = () => {
                 drawerOpen={drawerOpen}
                 onCloseDrawer={() => setDrawerOpen(false)}
                 selectedKey={location.pathname}
-                t={t}
+                t={(key: string, defaultValue?: string) => {
+                    if (defaultValue !== undefined) {
+                        return t(key, { defaultValue });
+                    }
+                    return t(key);
+                }}
                 userRole={userRole}
                 hasPermission={hasPermission}
                 onNavigate={(key) => {

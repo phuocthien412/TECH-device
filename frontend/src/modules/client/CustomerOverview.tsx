@@ -10,8 +10,6 @@ import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromMod
 
 const { Title, Text } = Typography;
 
-
-
 const renderActiveShape = (props: any) => {
     const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
     return (

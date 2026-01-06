@@ -108,3 +108,55 @@
     color: #faad14;
 }
 
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .hrm-employee-list-container {
+        padding: 12px;
+    }
+
+    .hrm-employee-list-container .ant-card {
+        border-radius: 8px;
+    }
+
+    .hrm-employee-list-container .ant-card-head {
+        padding: 12px 16px;
+    }
+
+    .hrm-employee-list-container .ant-card-body {
+        padding: 12px;
+    }
+
+    .hrm-employee-list-container .ant-table {
+        font-size: 12px;
+    }
+
+    .hrm-employee-list-container .ant-table-thead > tr > th {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+
+    .hrm-employee-list-container .ant-table-tbody > tr > td {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 576px) {
+    .hrm-employee-list-container {
+        padding: 8px;
+    }
+
+    .hrm-employee-list-container .ant-table {
+        font-size: 11px;
+    }
+
+    .hrm-employee-list-container .ant-table-thead > tr > th {
+        padding: 6px 2px;
+        font-size: 10px;
+    }
+
+    .hrm-employee-list-container .ant-table-tbody > tr > td {
+        padding: 6px 2px;
+        font-size: 10px;
+    }
+}

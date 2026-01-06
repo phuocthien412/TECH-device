@@ -8,7 +8,8 @@ import {
     LaptopOutlined,
     SettingOutlined,
     QuestionCircleOutlined,
-    BulbOutlined
+    BulbOutlined,
+    LockOutlined
 } from '@ant-design/icons';
 import '../../styles/admin-help-guide.css';
 
@@ -159,6 +160,41 @@ const HelpGuide: React.FC = () => {
                         type="warning"
                         showIcon
                         style={{ marginTop: 16 }}
+                    />
+                </div>
+            ),
+        },
+        {
+            key: 'roles',
+            label: (
+                <Space>
+                    <LockOutlined />
+                    {t('admin.layout.help.tabs.roles_permissions')}
+                </Space>
+            ),
+            children: (
+                <div>
+                    <Title level={4}>{t('admin.layout.help.roles_permissions_guide.title')}</Title>
+                    <Paragraph>{t('admin.layout.help.roles_permissions_guide.description')}</Paragraph>
+
+                    <Collapse
+                        items={[
+                            {
+                                key: '1',
+                                label: <Text strong>{t('admin.layout.help.roles_permissions_guide.create_role_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.roles_permissions_guide.create_role_desc')}</Paragraph>,
+                            },
+                            {
+                                key: '2',
+                                label: <Text strong>{t('admin.layout.help.roles_permissions_guide.permissions_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.roles_permissions_guide.permissions_desc')}</Paragraph>,
+                            },
+                            {
+                                key: '3',
+                                label: <Text strong>{t('admin.layout.help.roles_permissions_guide.mobile_title')}</Text>,
+                                children: <Paragraph>{t('admin.layout.help.roles_permissions_guide.mobile_desc')}</Paragraph>,
+                            },
+                        ]}
                     />
                 </div>
             ),

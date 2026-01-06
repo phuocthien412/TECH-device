@@ -1,0 +1,133 @@
+/* Main Container */
+.device-detail-container {
+    padding: 24px;
+    padding-bottom: 80px;
+}
+
+.device-detail-container.mobile {
+    padding: 16px;
+    padding-bottom: 80px;
+}
+
+/* Sticky Header */
+.device-detail-header {
+    margin-bottom: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(240, 242, 245, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.device-detail-header.desktop {
+    margin: -24px -24px 24px -24px;
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+.device-detail-header.mobile {
+    margin: -16px -16px 16px -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+/* Header Content Layout */
+.device-detail-header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.device-detail-header-actions {
+    text-align: right;
+    width: 100%;
+}
+
+.device-detail-header-actions.mobile {
+    text-align: left;
+    margin-top: 12px;
+}
+
+/* Title Area */
+.device-detail-title-wrapper {
+    white-space: normal;
+    line-height: 1.5;
+    padding: 8px 0;
+}
+
+.device-detail-title-product {
+    color: #1890ff;
+}
+
+.device-detail-status-tag {
+    margin-left: 8px;
+}
+
+/* Image List Grid */
+.device-detail-images-grid {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+}
+
+.device-detail-images-grid.desktop {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.device-detail-images-grid.mobile {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.device-detail-image-item {
+    text-align: center;
+    width: 100%;
+}
+
+.device-detail-image-preview {
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+    background: #fafafa;
+    padding: 8px;
+    width: 100%;
+}
+
+.device-detail-image-preview.desktop {
+    max-width: 150px;
+}
+
+.device-detail-image-preview.mobile {
+    max-width: 120px;
+}
+
+/* Utils */
+.device-detail-full-width {
+    width: 100%;
+}
+
+.device-detail-mb-24 {
+    margin-bottom: 24px;
+}
+
+.device-detail-label {
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+/* Mobile Tweaks */
+@media (max-width: 576px) {
+    .device-detail-header-actions .ant-space {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .device-detail-header-actions .ant-btn {
+        width: 100%;
+    }
+
+    .device-detail-images-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

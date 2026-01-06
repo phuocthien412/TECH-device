@@ -207,10 +207,10 @@ const UserList: React.FC = () => {
         },
     ];
 
-    const cardClassName = screens.md 
-        ? 'admin-user-list-card-desktop' 
-        : screens.sm 
-            ? 'admin-user-list-card-tablet' 
+    const cardClassName = screens.md
+        ? 'admin-user-list-card-desktop'
+        : screens.sm
+            ? 'admin-user-list-card-tablet'
             : 'admin-user-list-card-mobile';
 
     return (

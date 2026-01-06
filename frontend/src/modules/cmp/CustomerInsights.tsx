@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal } from 'antd';
+import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal, Grid } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PieChartOutlined, ReloadOutlined } from '@ant-design/icons';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
+import '../../styles/admin-customer-insights.css';
 
 const { Title, Text } = Typography;
 
@@ -17,6 +18,9 @@ const CustomerInsights: React.FC = () => {
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
     const [detailVisible, setDetailVisible] = useState(false);
+
+    const screens = Grid.useBreakpoint();
+    const isMobile = !screens.md;
 
     const unknownLabels = useMemo(
         () => ({
@@ -199,31 +203,38 @@ const CustomerInsights: React.FC = () => {
     }, [selectedData]);
 
     return (
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
+        <div className={`customer-insights-container ${isMobile ? 'mobile' : ''}`}>
             <Card
                 title={t('cmp.customers.title')}
+                className={`customer-insights-card ${isMobile ? 'mobile' : ''}`}
                 extra={
                     <Space>
-                        <Button icon={<ReloadOutlined />} onClick={fetchDevices} loading={loading}>
+                        <Button
+                            icon={<ReloadOutlined />}
+                            onClick={fetchDevices}
+                            loading={loading}
+                            size={isMobile ? 'small' : 'middle'}
+                        >
                             {t('cmp.customers.actions.reload')}
                         </Button>
                     </Space>
                 }
             >
-                <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-
-
+                <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 12 : 16 }}>
                     <Table
                         bordered
                         loading={loading}
                         dataSource={customers}
                         columns={columns}
                         rowKey={(record) => record.customer}
+                        size={isMobile ? 'small' : 'middle'}
+                        scroll={{ x: 'max-content' }}
                         pagination={{
                             pageSize: 10,
                             showSizeChanger: true,
                             pageSizeOptions: ['10', '20', '50', '100'],
-                            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`
+                            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
+                            simple: isMobile
                         }}
                         onRow={(record) => ({
                             onClick: () => {
@@ -233,7 +244,7 @@ const CustomerInsights: React.FC = () => {
                             style: { cursor: 'pointer' }
                         })}
                     />
-                </Space>
+                </div>
             </Card>
 
             <Modal
@@ -245,24 +256,24 @@ const CustomerInsights: React.FC = () => {
                         {t('common.close') || 'Close'}
                     </Button>
                 ]}
-                width={760}
-                destroyOnClose
+                width={isMobile ? '100%' : 760}
+                destroyOnHidden
             >
                 {selectedData ? (
                     <Row gutter={[16, 16]}>
                         <Col xs={24} md={12}>
                             <Title level={5}>{t('cmp.customers.charts.brand')}</Title>
                             {brandData.length ? (
-                                <div style={{ width: '100%', height: 260 }}>
+                                <div className="customer-insights-chart-container">
                                     <ResponsiveContainer>
                                         <PieChart>
-                                            <Pie data={brandData} dataKey="value" nameKey="name" outerRadius={100}>
+                                            <Pie data={brandData} dataKey="value" nameKey="name" outerRadius={isMobile ? 80 : 100}>
                                                 {brandData.map((entry, index) => (
                                                     <Cell key={entry.name} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} />
                                                 ))}
                                             </Pie>
                                             <Tooltip />
-                                            <Legend />
+                                            <Legend wrapperStyle={{ fontSize: isMobile ? '12px' : '14px' }} />
                                         </PieChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -274,16 +285,16 @@ const CustomerInsights: React.FC = () => {
                         <Col xs={24} md={12}>
                             <Title level={5}>{t('cmp.customers.charts.category')}</Title>
                             {categoryData.length ? (
-                                <div style={{ width: '100%', height: 260 }}>
+                                <div className="customer-insights-chart-container">
                                     <ResponsiveContainer>
                                         <PieChart>
-                                            <Pie data={categoryData} dataKey="value" nameKey="name" outerRadius={100}>
+                                            <Pie data={categoryData} dataKey="value" nameKey="name" outerRadius={isMobile ? 80 : 100}>
                                                 {categoryData.map((entry, index) => (
                                                     <Cell key={entry.name} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} />
                                                 ))}
                                             </Pie>
                                             <Tooltip />
-                                            <Legend />
+                                            <Legend wrapperStyle={{ fontSize: isMobile ? '12px' : '14px' }} />
                                         </PieChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -296,7 +307,7 @@ const CustomerInsights: React.FC = () => {
                     <Empty description={t('cmp.customers.empty_state')} />
                 )}
             </Modal>
-        </Space>
+        </div>
     );
 };
 

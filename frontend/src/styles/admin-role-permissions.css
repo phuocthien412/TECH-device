@@ -1,0 +1,133 @@
+/* frontend/src/styles/admin-role-permissions.css */
+
+/* General Container Padding */
+.role-permissions-container {
+    padding: 8px;
+}
+
+@media (min-width: 768px) {
+    .role-permissions-container {
+        padding: 16px;
+    }
+}
+
+/* Role List Item */
+.role-list-item {
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 12px 16px;
+    /* Larger tap target */
+    transition: all 0.3s;
+    margin-bottom: 8px;
+    border: 1px solid transparent;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.role-list-item:hover {
+    background-color: #fafafa;
+}
+
+.role-list-item.selected {
+    background-color: #f0f5ff;
+    border-color: #adc6ff;
+}
+
+
+.role-list-item-meta {
+    flex: 1;
+    margin-right: 12px;
+    min-width: 0;
+    /* allows text truncation/wrapping in flex child */
+}
+
+.role-list-item-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* Mobile optimizations */
+@media (max-width: 576px) {
+    .permission-row {
+        align-items: flex-start;
+        /* Align switch to top if text wraps */
+    }
+
+    .permission-label {
+        font-size: 14px;
+    }
+
+    .permission-desc {
+        font-size: 11px;
+    }
+
+    .role-list-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .role-list-item-meta {
+        margin-right: 0;
+        margin-bottom: 8px;
+    }
+
+    .role-list-item-actions {
+        justify-content: flex-end;
+        width: 100%;
+    }
+}
+
+/* Permission Row */
+.permission-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+    background-color: #fff;
+    transition: all 0.2s;
+}
+
+.permission-row:hover {
+    border-color: #d9d9d9;
+    background-color: #fafafa;
+}
+
+.permission-info {
+    flex: 1;
+    padding-right: 12px;
+}
+
+.permission-label {
+    font-weight: 600;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.permission-desc {
+    color: #888;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* Mobile optimizations */
+@media (max-width: 576px) {
+    .permission-row {
+        align-items: flex-start;
+        /* Align switch to top if text wraps */
+    }
+
+    .permission-label {
+        font-size: 14px;
+    }
+
+    .permission-desc {
+        font-size: 11px;
+    }
+
+    /* Make the switch slightly easier to tap if needed, though AntD switch is usually fine */
+}

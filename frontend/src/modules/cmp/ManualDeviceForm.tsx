@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse, BrandSummary, CategorySummary } from '../../types/admin';
 import type { Device } from '../../types/customer';
+import RequiredLabel from '../../components/common/RequiredLabel';
 
 const { Text } = Typography;
 
@@ -25,8 +26,10 @@ const ManualDeviceForm: React.FC = () => {
                     axiosClient.get<ApiResponse<BrandSummary[]>>('/brands'),
                     axiosClient.get<ApiResponse<CategorySummary[]>>('/categories')
                 ]);
-                setBrands((brandRes as ApiResponse<BrandSummary[]>).data || []);
-                setCategories((categoryRes as ApiResponse<CategorySummary[]>).data || []);
+                const brandApiResponse = brandRes as unknown as ApiResponse<BrandSummary[]>;
+                const categoryApiResponse = categoryRes as unknown as ApiResponse<CategorySummary[]>;
+                setBrands((brandApiResponse.success && Array.isArray(brandApiResponse.data)) ? brandApiResponse.data : []);
+                setCategories((categoryApiResponse.success && Array.isArray(categoryApiResponse.data)) ? categoryApiResponse.data : []);
             } catch (error) {
                 console.error('Failed to load brands/categories', error);
             }
@@ -102,36 +105,62 @@ const ManualDeviceForm: React.FC = () => {
                     <Row gutter={[16, 16]}>
                         <Col xs={24} md={12}>
                             <Form.Item
-                                label={t('cmp.manual_device.fields.name')}
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.name')} />}
                                 name="name"
                                 rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false} // Hide default asterisk to use ours
                             >
                                 <Input placeholder={t('cmp.manual_device.placeholders.name')} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.end_user')} name="end_user">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.end_user')} />}
+                                name="end_user"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder={t('cmp.manual_device.placeholders.end_user')} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.product_model')} name="product_model">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.product_model')} />}
+                                name="product_model"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder="Aruba AP-505" />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.contract_id')} name="contract_id">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.contract_id')} />}
+                                name="contract_id"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder={t('cmp.manual_device.placeholders.contract_id')} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.deal_name')} name="deal_name">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.deal_name')} />}
+                                name="deal_name"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder={t('cmp.manual_device.placeholders.deal_name')} />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.brand')} name="brand">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.brand')} />}
+                                name="brand"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Select
                                     showSearch
                                     allowClear
@@ -144,7 +173,12 @@ const ManualDeviceForm: React.FC = () => {
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.category')} name="category">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.category')} />}
+                                name="category"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Select
                                     showSearch
                                     allowClear
@@ -158,33 +192,63 @@ const ManualDeviceForm: React.FC = () => {
                         </Col>
 
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.serial_number')} name="serial_number">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.serial_number')} />}
+                                name="serial_number"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder="SN123456789" />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.quantity')} name="quantity">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.quantity')} />}
+                                name="quantity"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input type="number" min={1} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.service_level_agreement')} name="service_level_agreement">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.service_level_agreement')} />}
+                                name="service_level_agreement"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder={t('cmp.manual_device.placeholders.service_level_agreement')} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.maintenance_year')} name="maintenance_year">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.maintenance_year')} />}
+                                name="maintenance_year"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <Input placeholder={t('cmp.manual_device.placeholders.maintenance_year')} />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.start_date')} name="start_date">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.start_date')} />}
+                                name="start_date"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
                             </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                            <Form.Item label={t('cmp.manual_device.fields.end_date')} name="end_date">
+                            <Form.Item
+                                label={<RequiredLabel label={t('cmp.manual_device.fields.end_date')} />}
+                                name="end_date"
+                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
+                                required={false}
+                            >
                                 <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
                             </Form.Item>
                         </Col>

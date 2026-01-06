@@ -9,7 +9,6 @@ import { notificationService } from '../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin-profile.css';
 
-import { UserRole } from '../../types/auth';
 import type { ProfileFormValues, ApiResponse, UserData } from '../../types/adminProfile';
 
 const { Title } = Typography;

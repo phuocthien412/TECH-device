@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { UploadChangeParam } from 'antd/es/upload';
 import type { UploadFile } from 'antd/es/upload/interface';
 import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/adminDevice';
+import '../../styles/admin-device-detail.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -30,6 +31,8 @@ const DeviceDetail: React.FC = () => {
     const [originalData, setOriginalData] = useState<DeviceRawData | null>(null);
     const [originalDevice, setOriginalDevice] = useState<DeviceRecord | null>(null);
     const screens = Grid.useBreakpoint();
+    const isMobile = !screens.md;
+
     const getDaysRemaining = useCallback((endDateValue?: string): number | null => {
         if (!endDateValue) return null;
         const parsed = new Date(endDateValue);
@@ -54,9 +57,9 @@ const DeviceDetail: React.FC = () => {
         };
 
         if (newData.specifications) {
-            newData.specifications = newData.specifications.map((spec) => {
+            newData.specifications = newData.specifications.map((spec: { _id?: string; category: string; attributes?: SpecAttribute[] }) => {
                 const seenKeys = new Set<string>();
-                const dedupedAttrs = (spec.attributes || []).reduce<SpecAttribute[]>((acc, attr) => {
+                const dedupedAttrs = (spec.attributes || []).reduce<SpecAttribute[]>((acc: SpecAttribute[], attr: SpecAttribute) => {
                     const normKey = String(attr.key || '').trim().toLowerCase();
                     if (!normKey) return acc;
                     if (seenKeys.has(normKey)) return acc;
@@ -219,8 +222,8 @@ const DeviceDetail: React.FC = () => {
                 try {
                     setLoading(true);
                     const flatSpecs: Record<string, string> = {};
-                    editorData.specifications?.forEach((cat) => {
-                        cat.attributes?.forEach((attr) => {
+                    editorData.specifications?.forEach((cat: { category: string; attributes?: SpecAttribute[] }) => {
+                        cat.attributes?.forEach((attr: SpecAttribute) => {
                             if (attr.key) {
                                 flatSpecs[attr.key] = attr.value;
                             }
@@ -250,37 +253,25 @@ const DeviceDetail: React.FC = () => {
     if (loading && !device) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
 
     return (
-        <div style={{ padding: screens.md ? 24 : 16, paddingBottom: 80 }}>
-            <div style={{
-                marginBottom: 24,
-                position: 'sticky',
-                top: 0,
-                zIndex: 100,
-                background: 'rgba(240, 242, 245, 0.95)',
-                backdropFilter: 'blur(8px)',
-                padding: '16px 0',
-                borderBottom: '1px solid rgba(0,0,0,0.05)',
-                margin: screens.md ? '-24px -24px 24px -24px' : '-16px -16px 16px -16px',
-                paddingLeft: screens.md ? 24 : 16,
-                paddingRight: screens.md ? 24 : 16
-            }}>
+        <div className={`device-detail-container ${isMobile ? 'mobile' : ''}`}>
+            <div className={`device-detail-header ${isMobile ? 'mobile' : 'desktop'}`}>
                 <Row justify="space-between" align="middle" gutter={[16, 16]}>
                     <Col xs={24} sm={8}>
                         <Button
                             icon={<ArrowLeftOutlined />}
                             onClick={() => navigate('/admin/cmp/devices')}
-                            block={!screens.sm}
+                            block={isMobile}
                         >
                             {t('cmp.device_detail.back_to_list')}
                         </Button>
                     </Col>
-                    <Col xs={24} sm={16} style={{ textAlign: screens.sm ? 'right' : 'left' }}>
-                        <Space orientation={screens.sm ? 'horizontal' : 'vertical'} style={{ width: '100%', justifyContent: screens.sm ? 'flex-end' : 'stretch', gap: 8 }}>
+                    <Col xs={24} sm={16} className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
+                        <Space orientation={!isMobile ? 'horizontal' : 'vertical'} style={{ width: '100%', justifyContent: !isMobile ? 'flex-end' : 'stretch', gap: 8 }}>
                             <Button
                                 icon={<ReloadOutlined />}
                                 onClick={fetchDevice}
                                 loading={loading}
-                                block={!screens.sm}
+                                block={isMobile}
                             >
                                 {t('cmp.device_detail.reset')}
                             </Button>
@@ -290,7 +281,7 @@ const DeviceDetail: React.FC = () => {
                                 onClick={handleSave}
                                 loading={loading}
                                 disabled={!hasChanges}
-                                block={!screens.sm}
+                                block={isMobile}
                             >
                                 {t('cmp.device_detail.save_changes')}
                             </Button>
@@ -301,34 +292,34 @@ const DeviceDetail: React.FC = () => {
 
             <Card
                 title={
-                    <div style={{ whiteSpace: 'normal', lineHeight: 1.5, padding: '8px 0' }}>
-                        {t('cmp.device_detail.edit_device')}: <span style={{ color: '#1890ff' }}>{device?.name}</span>
+                    <div className="device-detail-title-wrapper">
+                        {t('cmp.device_detail.edit_device')}: <span className="device-detail-title-product">{device?.name}</span>
                         {(() => {
                             const end = String(device?.specs?.end_date || device?.specs?.['End Date'] || '');
                             const days = getDaysRemaining(end);
-                            if (days === null) return <Tag style={{ marginLeft: 8 }}>{t('cmp.device_list.status_unknown')}</Tag>;
-                            if (days < 0) return <Tag color="red" style={{ marginLeft: 8 }}>{t('cmp.device_list.expired')}</Tag>;
-                            if (days <= 90) return <Tag color="orange" style={{ marginLeft: 8 }}>{t('cmp.device_list.expiring_label')}</Tag>;
-                            return <Tag color="green" style={{ marginLeft: 8 }}>{t('cmp.device_list.active_short')}</Tag>;
+                            if (days === null) return <Tag className="device-detail-status-tag">{t('cmp.device_list.status_unknown')}</Tag>;
+                            if (days < 0) return <Tag color="red" className="device-detail-status-tag">{t('cmp.device_list.expired')}</Tag>;
+                            if (days <= 90) return <Tag color="orange" className="device-detail-status-tag">{t('cmp.device_list.expiring_label')}</Tag>;
+                            return <Tag color="green" className="device-detail-status-tag">{t('cmp.device_list.active_short')}</Tag>;
                         })()}
                     </div>
                 }
                 styles={{ header: { height: 'auto' } }}
             >
-                <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
+                <Row gutter={[24, 24]} className="device-detail-mb-24">
                     <Col xs={24} md={12}>
-                        <div style={{ marginBottom: 8, fontWeight: 500 }}>{t('common.brand')}</div>
+                        <div className="device-detail-label">{t('common.brand')}</div>
                         <BrandSelect
                             value={device?.brand}
-                            onChange={(val) => setDevice((prev) => (prev ? { ...prev, brand: val } : prev))}
+                            onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, brand: val } : prev))}
                             style={{ width: '100%' }}
                         />
                     </Col>
                     <Col xs={24} md={12}>
-                        <div style={{ marginBottom: 8, fontWeight: 500 }}>{t('common.category')}</div>
+                        <div className="device-detail-label">{t('common.category')}</div>
                         <CategorySelect
                             value={device?.category}
-                            onChange={(val) => setDevice((prev) => (prev ? { ...prev, category: val } : prev))}
+                            onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, category: val } : prev))}
                             style={{ width: '100%' }}
                         />
                     </Col>
@@ -337,7 +328,7 @@ const DeviceDetail: React.FC = () => {
                 <Card
                     type="inner"
                     title={t('cmp.device_detail.images')}
-                    style={{ marginBottom: 24 }}
+                    className="device-detail-mb-24"
                     extra={
                         <Upload
                             name="file"
@@ -351,6 +342,7 @@ const DeviceDetail: React.FC = () => {
                                 icon={<UploadOutlined />}
                                 disabled={imageList.length >= 5}
                                 title={imageList.length >= 5 ? t('cmp.device_detail.max_images_warning') : t('cmp.device_detail.upload')}
+                                size={isMobile ? 'small' : 'middle'}
                             >
                                 {t('cmp.device_detail.upload')} ({imageList.length}/5)
                             </Button>
@@ -359,27 +351,14 @@ const DeviceDetail: React.FC = () => {
                 >
                     {imageList.length > 0 ? (
                         <Image.PreviewGroup>
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: `repeat(auto-fit, minmax(${screens.sm ? '150px' : '120px'}, 1fr))`,
-                                gap: 12,
-                                justifyItems: 'center'
-                            }}>
+                            <div className={`device-detail-images-grid ${isMobile ? 'mobile' : 'desktop'}`}>
                                 {imageList.map((img, index) => (
-                                    <div key={`${img}-${index}`} style={{ textAlign: 'center', width: '100%' }}>
+                                    <div key={`${img}-${index}`} className="device-detail-image-item">
                                         <Image
                                             src={getImageUrl(img)}
-                                            width={screens.sm ? 150 : 120}
-                                            height={screens.sm ? 120 : 100}
-                                            style={{
-                                                objectFit: 'contain',
-                                                borderRadius: 8,
-                                                border: '1px solid #f0f0f0',
-                                                background: '#fafafa',
-                                                padding: 8,
-                                                width: '100%',
-                                                maxWidth: screens.sm ? 150 : 120
-                                            }}
+                                            className={`device-detail-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
+                                            width={isMobile ? 120 : 150}
+                                            height={isMobile ? 100 : 120}
                                             onError={(e) => {
                                                 const target = e.target as HTMLImageElement;
                                                 if (target.src !== window.location.origin + '/images/customer-logo.png') {

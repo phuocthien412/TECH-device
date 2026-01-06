@@ -47,8 +47,9 @@ const ExpiringDevices: React.FC = () => {
             const resp = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
                 params: { limit: 1000 }
             });
-            const data = (resp as ApiResponse<Device[]>).data || [];
-            const mapped = data.map((d) => {
+            const apiResponse = resp as unknown as ApiResponse<Device[]>;
+            const data = (apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : [];
+            const mapped = data.map((d: Device) => {
                 const end = (d.specs?.['End Date'] as string) || (d.specs?.['end_date'] as string) || '';
                 return {
                     ...d,
@@ -57,7 +58,7 @@ const ExpiringDevices: React.FC = () => {
                 };
             });
             setDevices(mapped);
-        } catch (error) {
+        } catch {
             setDevices([]);
         } finally {
             setLoading(false);
@@ -79,7 +80,6 @@ const ExpiringDevices: React.FC = () => {
                 }),
         [devices]
     );
-    const expiringCount = expiringDevices.length;
     const expiringSoonCount = useMemo(
         () =>
             devices.filter(
