@@ -52,7 +52,7 @@ const NotificationList: React.FC = () => {
     const screens = Grid.useBreakpoint();
     const iconSize = screens.sm ? 28 : 22;
     const avatarBoxSize = screens.sm ? 48 : 40;
-    
+
     const { colors, styles } = getNotificationStyles(isDark, screens);
 
     const fetchNotifications = useCallback(async () => {
@@ -379,12 +379,12 @@ const NotificationList: React.FC = () => {
                                             </Paragraph>
                                             <Space separator={<Divider orientation="vertical" />} wrap>
                                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                                    {new Date(item.created_at).toLocaleString('en-US', {
-                                                        year: 'numeric',
-                                                        month: 'short',
-                                                        day: 'numeric',
+                                                    {new Date(item.created_at).toLocaleString('vi-VN', {
                                                         hour: '2-digit',
                                                         minute: '2-digit',
+                                                        day: '2-digit',
+                                                        month: '2-digit',
+                                                        year: 'numeric',
                                                     })}
                                                 </Text>
                                                 {item.target_name && (

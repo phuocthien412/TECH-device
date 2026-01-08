@@ -26,6 +26,7 @@ const PromptManager: React.FC = () => {
             const response = await axiosClient.get('/cmp/import/standard-prompt');
             setPrompt(response.data.content || '');
         } catch (error) {
+            console.error(error);
             notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.fetch_error'));
         } finally {
             setLoading(false);
@@ -38,6 +39,7 @@ const PromptManager: React.FC = () => {
             await axiosClient.put('/cmp/import/standard-prompt', { content: prompt });
             notify('success', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.save_success'));
         } catch (error) {
+            console.error(error);
             notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.save_error'));
         } finally {
             setSaving(false);

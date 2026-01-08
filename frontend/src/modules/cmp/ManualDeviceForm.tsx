@@ -99,6 +99,7 @@ const ManualDeviceForm: React.FC = () => {
                     initialValues={{
                         quantity: 1,
                         start_date: dayjs(),
+                        maintenance_year: 1,
                     }}
                     onFinish={onSubmit}
                 >
@@ -228,7 +229,12 @@ const ManualDeviceForm: React.FC = () => {
                                 rules={[{ required: true, message: t('cmp.manual_device.required') }]}
                                 required={false}
                             >
-                                <Input placeholder={t('cmp.manual_device.placeholders.maintenance_year')} />
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    addonAfter="Year"
+                                    placeholder={t('cmp.manual_device.placeholders.maintenance_year')}
+                                />
                             </Form.Item>
                         </Col>
 

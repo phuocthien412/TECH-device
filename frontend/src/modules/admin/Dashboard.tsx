@@ -467,7 +467,7 @@ const Dashboard: React.FC = () => {
                                             <Space size="small" separator={<span className="admin-dashboard-recent-device-meta-separator">•</span>}>
                                                 <span>{item.brand || t('admin.dashboard.no_brand')}</span>
                                                 <span>{item.category || t('admin.dashboard.no_category')}</span>
-                                                <span>{item.created_at ? dayjs(item.created_at).format('DD MMM YYYY') : t('common.na')}</span>
+                                                <span>{item.created_at ? dayjs(item.created_at).format('YYYY-MM-DD') : t('common.na')}</span>
                                             </Space>
                                         </div>
                                     </div>

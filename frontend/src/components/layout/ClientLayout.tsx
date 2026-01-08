@@ -39,11 +39,9 @@ const ClientLayout: React.FC = () => {
 
     const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
 
-    useEffect(() => {
-        if (location.pathname === '/client/expiring') {
-            setExpiringBadgeHidden(true);
-        }
-    }, [location.pathname]);
+    if (location.pathname === '/client/expiring' && !expiringBadgeHidden) {
+        setExpiringBadgeHidden(true);
+    }
 
     const handleLogout = async () => {
         try {
@@ -134,6 +132,7 @@ const ClientLayout: React.FC = () => {
     };
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchExpiringCount();
         const interval = setInterval(fetchExpiringCount, 60000 * 5); // Refresh every 5 mins
         return () => clearInterval(interval);

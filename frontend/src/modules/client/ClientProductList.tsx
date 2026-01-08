@@ -9,13 +9,13 @@ import {
     Card,
     Spin,
     Empty,
-    Tooltip,
+
     Row,
     Col,
     Grid
 } from 'antd';
 import {
-    EyeOutlined,
+
     LaptopOutlined,
     SearchOutlined
 } from '@ant-design/icons';
@@ -90,7 +90,11 @@ const ClientProductList: React.FC = () => {
 
                 return (
                     <div className={screens.xs ? 'client-product-list-product-cell client-product-list-product-cell-mobile' : 'client-product-list-product-cell'}>
-                        <div className={screens.xs ? 'client-product-list-product-image-wrapper client-product-list-product-image-wrapper-mobile' : 'client-product-list-product-image-wrapper'}>
+                        <div
+                            className={screens.xs ? 'client-product-list-product-image-wrapper client-product-list-product-image-wrapper-mobile' : 'client-product-list-product-image-wrapper'}
+                            onClick={() => navigate(`/client/products/${record._id}`)}
+                            style={{ cursor: 'pointer' }}
+                        >
                             <img
                                 src={primaryImage}
                                 alt={record.name}
@@ -105,7 +109,11 @@ const ClientProductList: React.FC = () => {
                             />
                         </div>
                         <div className={screens.xs ? 'client-product-list-product-content client-product-list-product-content-mobile' : 'client-product-list-product-content'}>
-                            <div className={screens.xs ? 'client-product-list-product-name client-product-list-product-name-mobile' : 'client-product-list-product-name'}>
+                            <div
+                                className={screens.xs ? 'client-product-list-product-name client-product-list-product-name-mobile' : 'client-product-list-product-name'}
+                                onClick={() => navigate(`/client/products/${record._id}`)}
+                                style={{ cursor: 'pointer' }}
+                            >
                                 {record.name}
                             </div>
                             <div className={screens.xs ? 'client-product-list-product-tags client-product-list-product-tags-mobile' : 'client-product-list-product-tags'}>
@@ -169,27 +177,7 @@ const ClientProductList: React.FC = () => {
                 return start || end || '-';
             }
         },
-        {
-            title: t('client.shared.actions'),
-            key: 'action',
-            width: screens.xs ? 120 : 160,
-            fixed: screens.xs ? undefined : ('right' as const),
-            render: (_: unknown, record: ClientDevice) => (
-                <Space size="small" className={screens.xs ? 'client-product-list-action-cell client-product-list-action-cell-mobile' : 'client-product-list-action-cell'}>
-                    <Tooltip title={t('client.product_list.view_details_tooltip')}>
-                        <Button
-                            type="default"
-                            size="small"
-                            icon={<EyeOutlined />}
-                            onClick={() => navigate(`/client/products/${record._id}`)}
-                            className={screens.xs ? 'client-product-list-view-button client-product-list-view-button-mobile' : 'client-product-list-view-button'}
-                        >
-                            {t('client.product_list.view_button')}
-                        </Button>
-                    </Tooltip>
-                </Space>
-            )
-        }
+
     ];
 
     return (
