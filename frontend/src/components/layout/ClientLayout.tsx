@@ -38,6 +38,10 @@ const ClientLayout: React.FC = () => {
     const [expiringBadgeHidden, setExpiringBadgeHidden] = useState(false);
 
     const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
+    const canSeeExpiring = !permissionsLoading && hasPermission('client.expiring.view');
+    const canSeeOverview = !permissionsLoading && hasPermission('client.overview.view');
+    const canSeeProducts = !permissionsLoading && hasPermission('client.products.view');
+    const canSeeCustomers = !permissionsLoading && hasPermission('client.customers.view');
 
     if (location.pathname === '/client/expiring' && !expiringBadgeHidden) {
         setExpiringBadgeHidden(true);
@@ -132,11 +136,12 @@ const ClientLayout: React.FC = () => {
     };
 
     useEffect(() => {
+        if (!canSeeExpiring) return;
         // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchExpiringCount();
         const interval = setInterval(fetchExpiringCount, 60000 * 5); // Refresh every 5 mins
         return () => clearInterval(interval);
-    }, []);
+    }, [canSeeExpiring]);
 
     const languageMenu = {
         items: [
@@ -165,22 +170,22 @@ const ClientLayout: React.FC = () => {
             label: t('client.layout.menu_dashboard'),
             icon: <AppstoreOutlined />,
         },
-        {
+        ...(canSeeOverview ? [{
             key: '/client/overview',
             label: t('client.layout.menu_overview', 'Tổng quan'),
             icon: <FileTextOutlined />,
-        },
-        {
+        }] : []),
+        ...(canSeeProducts ? [{
             key: '/client/products',
             label: t('client.layout.menu_products'),
             icon: <LaptopOutlined />,
-        },
-        {
+        }] : []),
+        ...(canSeeCustomers ? [{
             key: '/client/customers',
             label: t('client.layout.menu_customers'),
             icon: <TeamOutlined />,
-        },
-        {
+        }] : []),
+        ...(canSeeExpiring ? [{
             key: '/client/expiring',
             label: (
                 <Space>
@@ -189,7 +194,7 @@ const ClientLayout: React.FC = () => {
                 </Space>
             ),
             icon: <ClockCircleOutlined />,
-        },
+        }] : []),
         // {
         //     key: '/client/search',
         //     label: t('client.layout.menu_search'),

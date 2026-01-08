@@ -30,6 +30,7 @@ import { useNotify } from '../../hooks/useNotify';
 import { useAppStore } from '../../store/useAppStore';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getNotificationStyles, ICON_COLORS, MODULE_COLORS } from '../../styles/notificationStyles';
+import { useNavigate } from 'react-router-dom';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -40,6 +41,7 @@ const NotificationList: React.FC = () => {
     const { theme: appTheme } = useAppStore();
     const isDark = appTheme === 'dark';
     const { confirm } = useConfirmPopup();
+    const navigate = useNavigate();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<{
@@ -162,6 +164,33 @@ const NotificationList: React.FC = () => {
         const start = (currentPage - 1) * pageSize;
         return notifications.slice(start, start + pageSize);
     }, [currentPage, notifications, pageSize]);
+
+    const resolveNotificationRoute = (item: Notification): string => {
+        if (item.module === 'devices') {
+            if (item.action !== 'delete' && item.target_id) {
+                return `/admin/cmp/devices/${item.target_id}`;
+            }
+            return '/admin/cmp/devices';
+        }
+        if (item.module === 'brands') return '/admin/cmp/brands';
+        if (item.module === 'categories') return '/admin/cmp/categories';
+        if (item.module === 'employees') return '/admin/hrm/employees';
+        if (item.module === 'prompts') return '/admin/settings/prompts';
+        return '/admin/dashboard';
+    };
+
+    const handleOpenNotification = async (item: Notification) => {
+        const route = resolveNotificationRoute(item);
+        if (!item.is_read) {
+            try {
+                await notificationApi.markAsRead(item.id);
+                fetchUnreadCount();
+            } catch (err) {
+                console.error('Failed to mark as read:', err);
+            }
+        }
+        navigate(route);
+    };
 
     return (
         <div style={styles.container as React.CSSProperties}>
@@ -294,7 +323,9 @@ const NotificationList: React.FC = () => {
                                         display: 'flex',
                                         flexDirection: screens.sm ? 'row' : 'column',
                                         gap: 12,
+                                        cursor: 'pointer',
                                     }}
+                                    onClick={() => handleOpenNotification(item)}
                                     onMouseEnter={(e) => {
                                         e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
                                         e.currentTarget.style.transform = 'translateY(-2px)';
@@ -355,7 +386,10 @@ const NotificationList: React.FC = () => {
                                                     <Button
                                                         type="text"
                                                         icon={<CheckOutlined />}
-                                                        onClick={() => handleMarkAsRead(item.id)}
+                                                        onClick={(event) => {
+                                                            event.stopPropagation();
+                                                            handleMarkAsRead(item.id);
+                                                        }}
                                                         style={styles.buttonMarkRead as React.CSSProperties}
                                                     >
                                                         {t('admin.notifications.mark_read')}
@@ -365,7 +399,10 @@ const NotificationList: React.FC = () => {
                                                     type="text"
                                                     danger
                                                     icon={<DeleteOutlined />}
-                                                    onClick={() => handleDelete(item.id)}
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        handleDelete(item.id);
+                                                    }}
                                                     style={styles.buttonDelete as React.CSSProperties}
                                                 >
                                                     {t('common.delete')}

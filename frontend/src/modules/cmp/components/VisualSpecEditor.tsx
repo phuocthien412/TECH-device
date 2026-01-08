@@ -131,17 +131,6 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         const newHistory = history.slice(0, -1);
         setHistory(newHistory);
         onChange(previous); // This might trigger addToHistory if we are not careful. 
-        // Actually, onChange calls parent, which updates props 'data'.
-        // We should probably wrap onChange to NOT add to history when undoing.
-        // But here we are calling the parent's onChange.
-        // The parent updates 'data' prop.
-        // We need to distinguish between "User Action" (add to history) and "Undo Action" (don't add).
-        // A simple way is to expose a specific 'onUndo' or just handle history internally?
-        // But 'data' is controlled by parent.
-        // Let's assume parent just updates.
-        // We can't easily prevent the next 'data' update from being seen as a change.
-        // Wait, 'data' prop changes.
-        // We should only add to history BEFORE calling onChange in user interactions.
     };
 
     const handleReset = () => {
@@ -285,6 +274,12 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         handleChange({ ...data, specifications: newSpecs });
     };
 
+    const isHiddenSpecKey = (key: unknown) => {
+        if (typeof key !== 'string') return false;
+        const normalized = key.trim().toLowerCase();
+        return normalized === 'note' || normalized === 'status';
+    };
+
     // Helper to find the active item data
     const getActiveItemData = () => {
         if (!activeId) return null;
@@ -426,6 +421,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                 >
                     {(data.specifications || []).map((spec: any, index: number) => {
                         const isCollapsed = collapsedCategories.has(spec._id);
+                        const visibleAttributes = (spec.attributes || [])
+                            .map((attr: any, originalIndex: number) => ({ attr, originalIndex }))
+                            .filter(({ attr }) => !isHiddenSpecKey(attr.key));
                         return (
                             <SortableCategory key={spec._id} id={spec._id} isDragging={activeId === spec._id}>
                                 <Card
@@ -453,7 +451,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                             />
                                             {isCollapsed && (
                                                 <Badge
-                                                    count={spec.attributes?.length || 0}
+                                                    count={visibleAttributes.length}
                                                     style={{ backgroundColor: '#52c41a', marginLeft: 12 }}
                                                 />
                                             )}
@@ -476,10 +474,10 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                     {!isCollapsed && (
                                         <>
                                             <SortableContext
-                                                items={(spec.attributes || []).map((a: any) => a._id)}
+                                                items={visibleAttributes.map(({ attr }) => attr._id)}
                                                 strategy={verticalListSortingStrategy}
                                             >
-                                                {(spec.attributes || []).map((attr: any, attrIndex: number) => (
+                                                {visibleAttributes.map(({ attr, originalIndex }) => (
                                                     <SortableAttribute key={attr._id} id={attr._id} isDragging={activeId === attr._id}>
                                                         <div style={{ flex: 1, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                                             <Input
@@ -487,7 +485,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                                 value={attr.key}
                                                                 onChange={(e) => {
                                                                     const newSpecs = [...data.specifications];
-                                                                    newSpecs[index].attributes[attrIndex].key = e.target.value;
+                                                                    newSpecs[index].attributes[originalIndex].key = e.target.value;
                                                                     updateSpecs(newSpecs);
                                                                 }}
                                                                 style={{ flex: '1 1 120px', fontWeight: 500 }}
@@ -499,7 +497,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                                 value={attr.value}
                                                                 onChange={(e) => {
                                                                     const newSpecs = [...data.specifications];
-                                                                    newSpecs[index].attributes[attrIndex].value = e.target.value;
+                                                                    newSpecs[index].attributes[originalIndex].value = e.target.value;
                                                                     updateSpecs(newSpecs);
                                                                 }}
                                                                 style={{ flex: '2 1 200px', resize: 'vertical' }}
@@ -513,7 +511,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                             danger
                                                             onClick={() => {
                                                                 const newSpecs = [...data.specifications];
-                                                                newSpecs[index].attributes = newSpecs[index].attributes.filter((_: any, i: number) => i !== attrIndex);
+                                                                newSpecs[index].attributes = newSpecs[index].attributes.filter((_: any, i: number) => i !== originalIndex);
                                                                 updateSpecs(newSpecs);
                                                             }}
                                                         />

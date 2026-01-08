@@ -24,14 +24,23 @@ import '../../styles/admin-role-permissions.css';
 
 const { Paragraph, Text, Title } = Typography;
 
-const featureKeys: PermissionKey[] = [
+const adminKeys: PermissionKey[] = [
   'configs.manage',
   'devices.manage',
   'devices.expiring.manage',
   'brands.manage',
   'categories.manage',
   'customers.manage',
+  'roles.manage',
 ];
+
+const clientKeys: PermissionKey[] = [
+  'client.overview.view',
+  'client.products.view',
+  'client.customers.view',
+  'client.expiring.view',
+];
+
 
 const RolePermissions: React.FC = () => {
   const { t } = useTranslation();
@@ -251,27 +260,58 @@ const RolePermissions: React.FC = () => {
                   {t('admin.role_permissions.toggle_hint')} <strong>{selectedRole.name || selectedRole.key}</strong>
                 </Paragraph>
                 <Divider style={{ margin: '12px 0' }} />
-                <div style={{ display: 'grid', gap: 12 }}>
-                  {featureKeys.map((key) => {
-                    const normalized = key.split('.').join('_');
-                    const labelKey = `admin.role_permissions.features.${normalized}_label`;
-                    const descKey = `admin.role_permissions.features.${normalized}_desc`;
-                    return (
-                      <div
-                        key={key}
-                        className="permission-row"
-                      >
-                        <div className="permission-info">
-                          <Text className="permission-label">{t(labelKey as any)}</Text>
-                          <div className="permission-desc">{t(descKey as any)}</div>
-                        </div>
-                        <Switch
-                          checked={selectedRole.permissions?.includes(key)}
-                          onChange={(checked) => togglePermission(key, checked)}
-                        />
-                      </div>
-                    );
-                  })}
+                <div style={{ display: 'grid', gap: 24 }}>
+                  {/* Admin Portal Group */}
+                  <div>
+                    <Divider orientation="left" style={{ borderColor: '#d9d9d9', color: '#1890ff' }}>
+                      {t('admin.role_permissions.groups.admin_portal')}
+                    </Divider>
+                    <div style={{ display: 'grid', gap: 12 }}>
+                      {adminKeys.map((key) => {
+                        const normalized = key.split('.').join('_');
+                        const labelKey = `admin.role_permissions.features.${normalized}_label`;
+                        const descKey = `admin.role_permissions.features.${normalized}_desc`;
+                        return (
+                          <div key={key} className="permission-row">
+                            <div className="permission-info">
+                              <Text className="permission-label">{t(labelKey as any)}</Text>
+                              <div className="permission-desc">{t(descKey as any)}</div>
+                            </div>
+                            <Switch
+                              checked={selectedRole.permissions?.includes(key)}
+                              onChange={(checked) => togglePermission(key, checked)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Client Portal Group */}
+                  <div>
+                    <Divider orientation="left" style={{ borderColor: '#d9d9d9', color: '#52c41a' }}>
+                      {t('admin.role_permissions.groups.client_portal')}
+                    </Divider>
+                    <div style={{ display: 'grid', gap: 12 }}>
+                      {clientKeys.map((key) => {
+                        const normalized = key.split('.').join('_');
+                        const labelKey = `admin.role_permissions.features.${normalized}_label`;
+                        const descKey = `admin.role_permissions.features.${normalized}_desc`;
+                        return (
+                          <div key={key} className="permission-row">
+                            <div className="permission-info">
+                              <Text className="permission-label">{t(labelKey as any)}</Text>
+                              <div className="permission-desc">{t(descKey as any)}</div>
+                            </div>
+                            <Switch
+                              checked={selectedRole.permissions?.includes(key)}
+                              onChange={(checked) => togglePermission(key, checked)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </>
             )}

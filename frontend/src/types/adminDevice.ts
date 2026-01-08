@@ -10,6 +10,7 @@ export interface Device {
     name: string;
     brand?: string;
     category?: string;
+    service_status?: string;
     specs: Record<string, unknown>;
     created_at?: string;
     updated_at?: string;

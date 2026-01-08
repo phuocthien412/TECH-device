@@ -102,10 +102,65 @@ const ContractOverviewCard = <T extends BaseRow>({
         }
     }, [allColumns, visibleColumns.size, storageKey]);
 
-    const columns: TableColumnsType<T> = useMemo(
-        () => allColumns.filter(col => visibleColumns.has(col.key as string)),
-        [allColumns, visibleColumns]
-    );
+    const columns: TableColumnsType<T> = useMemo(() => {
+        const visibleCols = allColumns.filter(col => visibleColumns.has(col.key as string));
+
+        // Helper to extract text value from a record for a given column
+        const getValueFromRecord = (col: any, record: T) => {
+            let value = undefined;
+            // 1. Try dataIndex
+            if (col.dataIndex) {
+                if (Array.isArray(col.dataIndex)) {
+                    value = col.dataIndex.reduce((acc: any, curr: any) => acc?.[curr], record);
+                } else {
+                    value = (record as any)[col.dataIndex];
+                }
+            }
+
+            // 2. Try render if valid
+            if (col.render) {
+                try {
+                    const rendered = col.render(value, record, 0);
+                    if (typeof rendered === 'string' || typeof rendered === 'number') {
+                        return String(rendered);
+                    }
+                    if (React.isValidElement(rendered)) {
+                        // Attempt to extract text from simple elements if needed, 
+                        // but for now we fallback to value if render returns complex UI
+                        return value ? String(value) : '';
+                    }
+                    return String(rendered);
+                } catch (e) {
+                    return '';
+                }
+            }
+
+            if (value !== undefined && value !== null) return String(value);
+            return '';
+        };
+
+        return visibleCols.map(col => {
+            // Check if column already has these props to avoid overriding manual settings
+            if (col.filters || col.sorter) return col;
+
+            // Generate filters from data
+            const uniqueValues = Array.from(new Set(data.map(item => getValueFromRecord(col, item))))
+                .filter(v => v !== '' && v !== '-') // Exclude empty/dash if desired
+                .sort();
+
+            const filters = uniqueValues.map(v => ({ text: v, value: v }));
+
+            return {
+                ...col,
+                filters: filters.length > 0 ? filters : undefined,
+                filterSearch: filters.length > 5, // Enable search if many items
+                onFilter: (value: any, record: T) => {
+                    const recordValue = getValueFromRecord(col, record);
+                    return recordValue === value;
+                }
+            };
+        });
+    }, [allColumns, visibleColumns, data]);
 
     const filteredData = useMemo(() => {
         if (!searchText.trim()) return data;

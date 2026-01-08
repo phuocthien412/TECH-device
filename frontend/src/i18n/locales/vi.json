@@ -153,6 +153,10 @@
                 "save_success": "Đã cập nhật quyền hạn",
                 "save_error": "Lưu quyền hạn thất bại"
             },
+            "groups": {
+                "admin_portal": "Cổng Quản Trị (Admin)",
+                "client_portal": "Cổng Khách Hàng (Client)"
+            },
             "features": {
                 "users_manage_label": "Quản lý Người dùng",
                 "users_manage_desc": "Xem danh sách, đổi trạng thái, phân vai trò",
@@ -173,7 +177,15 @@
                 "customers_manage_label": "Quản lý Khách hàng",
                 "customers_manage_desc": "Quản lý mục khách hàng và báo cáo",
                 "roles_manage_label": "Quản trị Vai trò",
-                "roles_manage_desc": "Tạo, sửa và phân quyền"
+                "roles_manage_desc": "Tạo, sửa và phân quyền",
+                "client_expiring_view_label": "Sắp hết hạn",
+                "client_expiring_view_desc": "Xem danh sách thiết bị sắp hết hạn",
+                "client_overview_view_label": "Tổng quan",
+                "client_overview_view_desc": "Xem báo cáo tổng quan",
+                "client_products_view_label": "Sản phẩm",
+                "client_products_view_desc": "Xem danh sách sản phẩm",
+                "client_customers_view_label": "Khách hàng",
+                "client_customers_view_desc": "Xem danh sách khách hàng"
             },
             "edit_role": "Chỉnh sửa vai trò",
             "role_key": "Mã vai trò",
@@ -520,7 +532,12 @@
             "expired": "Đã hết hạn",
             "active": "Còn {{days}} ngày",
             "active_short": "Còn hạn",
-            "status": "Trạng thái",
+            "status": "Trạng thái hợp đồng",
+            "service_status": "Tình trạng xử lý",
+            "service_status_active": "Đang hoạt động",
+            "service_status_replaced": "Thay mới",
+            "service_status_exchanged": "Đổi",
+            "service_status_repaired": "Sửa chữa",
             "status_unknown": "Chưa có ngày hết hạn",
             "add_manual": "Thêm thủ công",
             "sla": "SLA"
@@ -533,6 +550,7 @@
                 "product_model": "Sản phẩm / Model",
                 "brand": "Thương hiệu",
                 "category": "Danh mục",
+                "service_status": "Tình trạng xử lý",
                 "serial_number": "Serial",
                 "contract_id": "Mã hợp đồng",
                 "deal_name": "Deal name",
@@ -548,6 +566,7 @@
                 "name": "Tên thiết bị",
                 "brand": "Hpe Aruba...",
                 "category": "Switch, Access Point...",
+                "service_status": "Chon tinh trang",
                 "contract_id": "Mã hợp đồng",
                 "deal_name": "Tên deal",
                 "service_level_agreement": "24x7x4, NBD...",
@@ -566,6 +585,8 @@
             "reset": "Đặt lại",
             "save_changes": "Lưu thay đổi",
             "edit_device": "Chỉnh sửa thiết bị",
+            "service_status": "Tình trạng xử lý",
+            "service_status_placeholder": "Chọn tình trạng xử lý",
             "images": "Hình ảnh",
             "upload": "Tải lên",
             "remove": "Xóa",

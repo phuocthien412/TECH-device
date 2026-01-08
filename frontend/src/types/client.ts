@@ -39,6 +39,7 @@ export interface ClientDevice {
     brand_id?: string;
     category?: string;
     category_id?: string;
+    service_status?: string;
     image?: string;
     specs?: Record<string, unknown>;
     created_at?: string;

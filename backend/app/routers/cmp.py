@@ -48,6 +48,10 @@ async def save_import(
             "raw_data": item.get("raw_data", {}),
             "updated_at": datetime.now()
         }
+
+        service_status = item.get("service_status")
+        if service_status:
+            device_doc["service_status"] = service_status
         
         # Handle brand - could be ID or name
         brand_value = item.get("brand_id") or item.get("brand")

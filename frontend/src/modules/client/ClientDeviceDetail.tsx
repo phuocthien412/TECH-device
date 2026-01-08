@@ -80,6 +80,60 @@ const ClientDeviceDetail: React.FC = () => {
         return '';
     };
 
+    const parseDateSafe = (value: string): Date | null => {
+        if (!value) return null;
+        const parsed = new Date(value);
+        if (!Number.isNaN(parsed.getTime())) return parsed;
+
+        const parts = value.split(/[/-]/).map((p) => Number(p));
+        if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+            const [a, b, c] = parts;
+            const day = a > 12 ? a : b;
+            const month = a > 12 ? b : a;
+            const year = c;
+            const parsedFallback = new Date(Date.UTC(year, month - 1, day));
+            if (!Number.isNaN(parsedFallback.getTime())) return parsedFallback;
+        }
+
+        return null;
+    };
+
+    const getDaysRemaining = (endDateValue: string): number | null => {
+        if (!endDateValue) return null;
+        const end = parseDateSafe(endDateValue);
+        if (!end) return null;
+        const today = new Date();
+        const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        const diffMs = end.getTime() - todayUTC;
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    };
+
+    const getStatusLabel = (): string => {
+        const end = getSpec(['End Date', 'end_date']);
+        const days = getDaysRemaining(end);
+        if (days === null) return t('cmp.device_list.status_unknown');
+        if (days < 0) return t('cmp.device_list.expired');
+        if (days <= 90) return t('cmp.device_list.expiring_label');
+        return t('cmp.device_list.active_short');
+    };
+
+    const getServiceStatusLabel = (): string => {
+        const raw = device?.service_status || getSpec(['Service Status', 'service_status']);
+        if (!raw) return '';
+        switch (raw) {
+            case 'active':
+                return t('cmp.device_list.service_status_active');
+            case 'replaced':
+                return t('cmp.device_list.service_status_replaced');
+            case 'exchanged':
+                return t('cmp.device_list.service_status_exchanged');
+            case 'repaired':
+                return t('cmp.device_list.service_status_repaired');
+            default:
+                return raw;
+        }
+    };
+
     const exportToExcel = () => {
         if (!device) return;
 
@@ -104,6 +158,7 @@ const ClientDeviceDetail: React.FC = () => {
                 'Start Date',
                 'End Date',
                 'Status',
+                'Service Status',
                 'Note'
             ];
 
@@ -126,7 +181,8 @@ const ClientDeviceDetail: React.FC = () => {
                 getSpec(['SLA', 'sla']),
                 formatDateValue(getSpec(['Start Date', 'start_date'])),
                 formatDateValue(getSpec(['End Date', 'end_date'])),
-                getSpec(['status']) || 'active',
+                getStatusLabel(),
+                getServiceStatusLabel() || 'active',
                 getSpec(['Note', 'note'])
             ];
 
@@ -146,61 +202,13 @@ const ClientDeviceDetail: React.FC = () => {
     if (loading) return <Spin size="large" className="client-device-detail-spinner" />;
     if (!device) return <Empty description={t('client.shared.device_not_found')} />;
 
-    // Helper to render general info
-    const renderGeneralInfo = () => {
-        if (!device?.raw_data?.general_info) return null;
-
-        const generalInfo = device.raw_data.general_info;
-        const importantFields = [
-            'Product', 'Part Number', 'Switch Type', 'Network OS',
-            'Routing / Switching', 'Description', 'Product Type',
-            'Brand', 'Price'
-        ];
-
-        return (
-            <Card
-                title={t('client.device_detail.general_information')}
-                className="client-device-detail-info-card"
-                size={screens.xs ? 'small' : 'default'}
-            >
-                <Descriptions
-                    column={screens.xs ? 1 : 2}
-                    bordered
-                    size={screens.xs ? 'small' : 'middle'}
-                >
-                    {importantFields.map(field => {
-                        const value = generalInfo[field];
-                        if (value) {
-                            return (
-                                <Descriptions.Item key={field} label={field}>
-                                    {field === 'Price' && typeof value === 'string' && !value.startsWith('$') ?
-                                        `$${value}` : String(value)
-                                    }
-                                </Descriptions.Item>
-                            );
-                        }
-                        return null;
-                    }).filter(Boolean)}
-
-                    {/* Show other fields that are not in importantFields */}
-                    {Object.entries(generalInfo)
-                        .filter(([key]) => !importantFields.includes(key) && generalInfo[key])
-                        .map(([key, value]) => (
-                            <Descriptions.Item key={key} label={key}>
-                                {String(value)}
-                            </Descriptions.Item>
-                        ))
-                    }
-                </Descriptions>
-            </Card>
-        );
-    };
-
     // Helper to render specs
     const renderSpecs = () => {
         if (!device) return null;
 
         const specs = device.specs || {};
+        const statusLabel = getStatusLabel();
+        const serviceStatusLabel = getServiceStatusLabel();
 
         // If we have raw_data with specifications array, use that for better grouping
         if (device.raw_data?.specifications) {
@@ -209,18 +217,45 @@ const ClientDeviceDetail: React.FC = () => {
                     key={index}
                     title={cat.category}
                     className="client-device-detail-info-card"
-                    size={screens.xs ? 'small' : 'default'}
+                    size="default"
                 >
                     <Descriptions
-                        column={screens.xs ? 1 : 2}
+                        column={1}
                         bordered
                         size={screens.xs ? 'small' : 'middle'}
+                        labelStyle={{ width: screens.xs ? '40%' : '250px', backgroundColor: '#fafafa' }}
                     >
-                        {cat.attributes.map((attr, idx) => (
-                            <Descriptions.Item key={idx} label={attr.key}>
-                                {String(attr.value)}
+                        {cat.attributes.map((attr, idx) => {
+                            const keyText = String(attr.key || '');
+                            const normalizedKey = keyText.trim().toLowerCase();
+                            if (normalizedKey === 'status') {
+                                return (
+                                    <Descriptions.Item key={idx} label={keyText}>
+                                        {statusLabel}
+                                    </Descriptions.Item>
+                                );
+                            }
+                            if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
+                                return (
+                                    <Descriptions.Item key={idx} label={keyText}>
+                                        {serviceStatusLabel || String(attr.value)}
+                                    </Descriptions.Item>
+                                );
+                            }
+                            return (
+                                <Descriptions.Item key={idx} label={keyText}>
+                                    {String(attr.value)}
+                                </Descriptions.Item>
+                            );
+                        })}
+                        {index === 0 && serviceStatusLabel && !cat.attributes.some((attr) => {
+                            const normalizedKey = String(attr.key || '').trim().toLowerCase();
+                            return normalizedKey === 'service status' || normalizedKey === 'service_status';
+                        }) && (
+                            <Descriptions.Item label="Service Status">
+                                {serviceStatusLabel}
                             </Descriptions.Item>
-                        ))}
+                        )}
                     </Descriptions>
                 </Card>
             ));
@@ -230,18 +265,45 @@ const ClientDeviceDetail: React.FC = () => {
         return (
             <Card
                 title={t('client.device_detail.specifications')}
-                size={screens.xs ? 'small' : 'default'}
+                className="client-device-detail-info-card"
+                size="default"
             >
                 <Descriptions
-                    column={screens.xs ? 1 : 2}
+                    column={1}
                     bordered
                     size={screens.xs ? 'small' : 'middle'}
+                    labelStyle={{ width: screens.xs ? '40%' : '250px', backgroundColor: '#fafafa' }}
                 >
-                    {Object.entries(specs).map(([key, value]) => (
-                        <Descriptions.Item key={key} label={key}>
-                            {String(value)}
+                    {Object.entries(specs).map(([key, value]) => {
+                        const normalizedKey = key.trim().toLowerCase();
+                        if (normalizedKey === 'status') {
+                            return (
+                                <Descriptions.Item key={key} label={key}>
+                                    {statusLabel}
+                                </Descriptions.Item>
+                            );
+                        }
+                        if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
+                            return (
+                                <Descriptions.Item key={key} label={key}>
+                                    {serviceStatusLabel || String(value)}
+                                </Descriptions.Item>
+                            );
+                        }
+                        return (
+                            <Descriptions.Item key={key} label={key}>
+                                {String(value)}
+                            </Descriptions.Item>
+                        );
+                    })}
+                    {serviceStatusLabel && !Object.keys(specs).some((key) => {
+                        const normalizedKey = key.trim().toLowerCase();
+                        return normalizedKey === 'service status' || normalizedKey === 'service_status';
+                    }) && (
+                        <Descriptions.Item label="Service Status">
+                            {serviceStatusLabel}
                         </Descriptions.Item>
-                    ))}
+                    )}
                 </Descriptions>
             </Card>
         );
@@ -316,7 +378,7 @@ const ClientDeviceDetail: React.FC = () => {
                 </Space>
             </div>
 
-            <Card>
+            <div className="client-device-detail-content">
                 <Row gutter={[24, 24]}>
                     <Col xs={24} lg={8}>
                         <div
@@ -378,39 +440,40 @@ const ClientDeviceDetail: React.FC = () => {
                             {device.category && <Tag color="green">{t('client.device_detail.category_tag', { category: device.category })}</Tag>}
                         </div>
                     </Col>
-                    <Col xs={24} lg={16}>
-                        <Title level={4}>{t('client.device_detail.product_overview')}</Title>
-                        <Descriptions
-                            column={screens.xs ? 1 : 2}
-                            bordered
-                            size={screens.xs ? 'small' : 'middle'}
-                            className="client-device-detail-overview"
-                        >
-                            <Descriptions.Item label={t('client.device_detail.name')}>{device.name}</Descriptions.Item>
-                            {device.brand && (
-                                <Descriptions.Item label={t('client.device_detail.brand')}>{device.brand}</Descriptions.Item>
-                            )}
-                            {device.category && (
-                                <Descriptions.Item label={t('client.device_detail.category')}>{device.category}</Descriptions.Item>
-                            )}
-                            <Descriptions.Item label={t('client.device_detail.created_at')}>
-                                {device.created_at
-                                    ? new Date(device.created_at).toISOString().slice(0, 10)
-                                    : t('common.na')}
-                            </Descriptions.Item>
-                            <Descriptions.Item label={t('client.device_detail.updated_at')}>
-                                {device.updated_at
-                                    ? new Date(device.updated_at).toISOString().slice(0, 10)
-                                    : t('common.na')}
-                            </Descriptions.Item>
-                        </Descriptions>
+                    <Col xs={24} lg={16} className="client-device-detail-right-col client-device-detail-container">
+                        <Card className="client-device-detail-info-card" title={t('client.device_detail.product_overview')}>
+                            <Descriptions
+                                column={1}
+                                bordered
+                                size={screens.xs ? 'small' : 'middle'}
+                                className="client-device-detail-overview"
+                                labelStyle={{ width: screens.xs ? '40%' : '250px', backgroundColor: '#fafafa' }}
+                            >
+                                <Descriptions.Item label={t('client.device_detail.name')}>{device.name}</Descriptions.Item>
+                                {device.brand && (
+                                    <Descriptions.Item label={t('client.device_detail.brand')}>{device.brand}</Descriptions.Item>
+                                )}
+                                {device.category && (
+                                    <Descriptions.Item label={t('client.device_detail.category')}>{device.category}</Descriptions.Item>
+                                )}
+                                <Descriptions.Item label={t('client.device_detail.created_at')}>
+                                    {device.created_at
+                                        ? new Date(device.created_at).toISOString().slice(0, 10)
+                                        : t('common.na')}
+                                </Descriptions.Item>
+                                <Descriptions.Item label={t('client.device_detail.updated_at')}>
+                                    {device.updated_at
+                                        ? new Date(device.updated_at).toISOString().slice(0, 10)
+                                        : t('common.na')}
+                                </Descriptions.Item>
+                            </Descriptions>
+                        </Card>
 
-                        {renderGeneralInfo()}
                         {renderSpecs()}
                     </Col>
                 </Row>
-            </Card >
-        </div >
+            </div>
+        </div>
     );
 };
 

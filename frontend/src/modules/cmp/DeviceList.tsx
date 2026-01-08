@@ -170,6 +170,22 @@ const DeviceList: React.FC = () => {
         return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     };
 
+    const getServiceStatusMeta = (value?: string): { color?: string; label: string } | null => {
+        if (!value) return null;
+        switch (value) {
+            case 'active':
+                return { color: 'green', label: t('cmp.device_list.service_status_active') };
+            case 'replaced':
+                return { color: 'blue', label: t('cmp.device_list.service_status_replaced') };
+            case 'exchanged':
+                return { color: 'purple', label: t('cmp.device_list.service_status_exchanged') };
+            case 'repaired':
+                return { color: 'gold', label: t('cmp.device_list.service_status_repaired') };
+            default:
+                return { label: value };
+        }
+    };
+
     const columns: ColumnsType<Device> = [
         {
             title: t('cmp.device_list.image'),
@@ -310,6 +326,16 @@ const DeviceList: React.FC = () => {
                 if (days < 0) return <Tag color="red">{t('cmp.device_list.expired')}</Tag>;
                 if (days <= 90) return <Tag color="orange">{t('cmp.device_list.expiring_label')}</Tag>;
                 return <Tag color="green">{t('cmp.device_list.active_short')}</Tag>;
+            }
+        },
+        {
+            title: t('cmp.device_list.service_status'),
+            key: 'service_status',
+            width: 160,
+            render: (_, record) => {
+                const meta = getServiceStatusMeta(record.service_status);
+                if (!meta) return <Text type="secondary">-</Text>;
+                return <Tag color={meta.color}>{meta.label}</Tag>;
             }
         },
         {

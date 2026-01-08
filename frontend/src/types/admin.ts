@@ -39,6 +39,7 @@ export interface DeviceSummary {
     name: string;
     brand?: string;
     category?: string;
+    service_status?: string;
     created_at?: string;
     updated_at?: string;
     raw_data?: {
@@ -58,7 +59,11 @@ export type PermissionKey =
     | 'uploads.manage'
     | 'configs.manage'
     | 'customers.manage'
-    | 'roles.manage';
+    | 'roles.manage'
+    | 'client.expiring.view'
+    | 'client.overview.view'
+    | 'client.products.view'
+    | 'client.customers.view';
 
 export interface RoleItem {
     _id?: string;

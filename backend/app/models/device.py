@@ -19,6 +19,8 @@ class DeviceInDB(BaseModel):
     # This allows for a flexible, schemaless design.
     specs: Dict[str, Any] = Field(default_factory=dict)
     
+    service_status: Optional[str] = None
+
     is_active: bool = True
     
     created_at: datetime = Field(default_factory=datetime.now)

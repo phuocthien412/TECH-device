@@ -18,6 +18,12 @@ const ManualDeviceForm: React.FC = () => {
     const [categories, setCategories] = useState<CategorySummary[]>([]);
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const serviceStatusOptions = [
+        { value: 'active', label: t('cmp.device_list.service_status_active') },
+        { value: 'replaced', label: t('cmp.device_list.service_status_replaced') },
+        { value: 'exchanged', label: t('cmp.device_list.service_status_exchanged') },
+        { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },
+    ];
 
     useEffect(() => {
         const loadMeta = async () => {
@@ -51,6 +57,7 @@ const ManualDeviceForm: React.FC = () => {
                 brand: selectedBrand?.name || undefined,
                 category_id: selectedCategory?._id,
                 category: selectedCategory?.name || undefined,
+                service_status: values.service_status || undefined,
                 specs: {
                     end_user: values.end_user,
                     contract_id: values.contract_id,
@@ -188,6 +195,18 @@ const ManualDeviceForm: React.FC = () => {
                                     filterOption={(input, option) =>
                                         (option?.label as string).toLowerCase().includes(input.toLowerCase())
                                     }
+                                />
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} md={12}>
+                            <Form.Item
+                                label={t('cmp.manual_device.fields.service_status')}
+                                name="service_status"
+                            >
+                                <Select
+                                    allowClear
+                                    placeholder={t('cmp.manual_device.placeholders.service_status')}
+                                    options={serviceStatusOptions}
                                 />
                             </Form.Item>
                         </Col>

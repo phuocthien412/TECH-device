@@ -15,6 +15,7 @@ class DeviceBase(BaseModel):
     category: Optional[str] = None # Keep for backward compatibility or display name
     specs: Dict[str, Any] = Field(default_factory=dict, description="Nested dynamic specifications")
     raw_data: Dict[str, Any] = Field(default_factory=dict, description="Backup of flat parsed data")
+    service_status: Optional[str] = None
 
 class DeviceCreate(DeviceBase):
     pass
@@ -27,6 +28,7 @@ class DeviceUpdate(BaseModel):
     category: Optional[str] = None
     specs: Optional[Dict[str, Any]] = None
     raw_data: Optional[Dict[str, Any]] = None
+    service_status: Optional[str] = None
 
 class DeviceResponse(DeviceBase):
     id: Optional[PyObjectId] = Field(alias="_id", default=None)

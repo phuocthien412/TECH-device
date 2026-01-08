@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag } from 'antd';
+import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag, Select, Typography, Input } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, EditOutlined, CodeOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import VisualSpecEditor from './components/VisualSpecEditor';
@@ -12,6 +12,8 @@ import type { UploadChangeParam } from 'antd/es/upload';
 import type { UploadFile } from 'antd/es/upload/interface';
 import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/adminDevice';
 import '../../styles/admin-device-detail.css';
+
+const { Text } = Typography;
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -42,6 +44,46 @@ const DeviceDetail: React.FC = () => {
         const diffMs = parsed.getTime() - todayUTC;
         return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     }, []);
+
+    const getEditorSpecValue = useCallback((key: string): string => {
+        if (!editorData?.specifications) return '';
+        const normalizedKey = key.trim().toLowerCase();
+        for (const category of editorData.specifications) {
+            for (const attr of category.attributes || []) {
+                const attrKey = String(attr.key || '').trim().toLowerCase();
+                if (attrKey === normalizedKey) {
+                    return String(attr.value ?? '');
+                }
+            }
+        }
+        return '';
+    }, [editorData]);
+
+    const serviceStatusOptions = useMemo(() => ([
+        { value: 'active', label: t('cmp.device_list.service_status_active') },
+        { value: 'replaced', label: t('cmp.device_list.service_status_replaced') },
+        { value: 'exchanged', label: t('cmp.device_list.service_status_exchanged') },
+        { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },
+    ]), [t]);
+
+    const getServiceStatusMeta = (value?: string): { color?: string; label: string } | null => {
+        if (!value) return null;
+        const match = serviceStatusOptions.find((option) => option.value === value);
+        if (match) {
+            let color: string | undefined;
+            if (value === 'active') color = 'green';
+            if (value === 'replaced') color = 'blue';
+            if (value === 'exchanged') color = 'purple';
+            if (value === 'repaired') color = 'gold';
+            return { color, label: match.label };
+        }
+        return { label: value };
+    };
+
+    const noteValue = useMemo(() => {
+        const note = getEditorSpecValue('Note') || getEditorSpecValue('note');
+        return note.trim();
+    }, [getEditorSpecValue]);
 
     const sanitizeData = useCallback((data: DeviceRawData | null): DeviceRawData | null => {
         if (!data) return data;
@@ -80,6 +122,43 @@ const DeviceDetail: React.FC = () => {
         }
         return newData;
     }, []);
+
+    const updateEditorSpecValue = useCallback((key: string, value: string) => {
+        if (!editorData) return;
+        const nextData = { ...editorData };
+        if (!nextData.specifications) {
+            nextData.specifications = [{ category: 'General', attributes: [] }];
+        }
+
+        const normalizedKey = key.trim().toLowerCase();
+        let targetCategory = nextData.specifications.find((cat) =>
+            (cat.attributes || []).some((attr) => String(attr.key || '').trim().toLowerCase() === normalizedKey)
+        );
+
+        if (!targetCategory) {
+            targetCategory = nextData.specifications[0];
+        }
+
+        if (!targetCategory.attributes) {
+            targetCategory.attributes = [];
+        }
+
+        const existing = targetCategory.attributes.find(
+            (attr) => String(attr.key || '').trim().toLowerCase() === normalizedKey
+        );
+
+        if (existing) {
+            existing.value = value;
+        } else {
+            targetCategory.attributes.push({
+                _id: crypto.randomUUID(),
+                key,
+                value
+            });
+        }
+
+        setEditorData(sanitizeData(nextData));
+    }, [editorData, sanitizeData]);
 
     const fetchDevice = useCallback(async () => {
         if (!id) return;
@@ -205,6 +284,9 @@ const DeviceDetail: React.FC = () => {
         if (device.brand !== originalDevice.brand || device.category !== originalDevice.category) {
             return true;
         }
+        if (device.service_status !== originalDevice.service_status) {
+            return true;
+        }
 
         // Check if data changed
         return JSON.stringify(editorData) !== JSON.stringify(originalData);
@@ -234,6 +316,7 @@ const DeviceDetail: React.FC = () => {
                         name: editorData.general_info?.Product || device.name,
                         brand: device.brand,
                         category: device.category,
+                        service_status: device.service_status,
                         specs: flatSpecs,
                         raw_data: editorData
                     };
@@ -302,6 +385,11 @@ const DeviceDetail: React.FC = () => {
                             if (days <= 90) return <Tag color="orange" className="device-detail-status-tag">{t('cmp.device_list.expiring_label')}</Tag>;
                             return <Tag color="green" className="device-detail-status-tag">{t('cmp.device_list.active_short')}</Tag>;
                         })()}
+                        {(() => {
+                            const meta = getServiceStatusMeta(device?.service_status);
+                            if (!meta) return null;
+                            return <Tag color={meta.color} className="device-detail-status-tag">{meta.label}</Tag>;
+                        })()}
                     </div>
                 }
                 styles={{ header: { height: 'auto' } }}
@@ -321,6 +409,30 @@ const DeviceDetail: React.FC = () => {
                             value={device?.category}
                             onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, category: val } : prev))}
                             style={{ width: '100%' }}
+                        />
+                    </Col>
+                </Row>
+                <Row gutter={[24, 24]} className="device-detail-mb-24">
+                    <Col xs={24} md={12}>
+                        <div className="device-detail-label">{t('cmp.device_detail.service_status')}</div>
+                        <Select
+                            allowClear
+                            placeholder={t('cmp.device_detail.service_status_placeholder')}
+                            value={device?.service_status}
+                            onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, service_status: val } : prev))}
+                            options={serviceStatusOptions}
+                            style={{ width: '100%' }}
+                        />
+                    </Col>
+                </Row>
+                <Row gutter={[24, 24]} className="device-detail-mb-24">
+                    <Col xs={24}>
+                        <div className="device-detail-label">{t('cmp.device_list.note')}</div>
+                        <Input.TextArea
+                            rows={3}
+                            value={noteValue}
+                            placeholder={t('cmp.manual_device.placeholders.note')}
+                            onChange={(event) => updateEditorSpecValue('Note', event.target.value)}
                         />
                     </Col>
                 </Row>
