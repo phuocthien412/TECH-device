@@ -2,7 +2,7 @@
 # Version: 1.0 - Notification Schemas
 
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from app.models.notification import NotificationType, NotificationAction, NotificationModule
 
@@ -16,6 +16,7 @@ class NotificationResponse(BaseModel):
     user_id: Optional[str] = None
     target_id: Optional[str] = None
     target_name: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
     is_read: bool
     created_at: datetime
     
@@ -31,6 +32,7 @@ class NotificationCreate(BaseModel):
     user_id: Optional[str] = None
     target_id: Optional[str] = None
     target_name: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
 
 class NotificationUpdate(BaseModel):
     is_read: Optional[bool] = None

@@ -37,6 +37,7 @@ class NotificationInDB(BaseModel):
     user_id: Optional[str] = None  # User who performed the action
     target_id: Optional[str] = None  # ID of the affected resource
     target_name: Optional[str] = None  # Name of the affected resource
+    metadata: Optional[dict] = None
     is_read: bool = False
     created_at: datetime = datetime.now()
     
@@ -51,6 +52,11 @@ class NotificationInDB(BaseModel):
                 "user_id": "507f1f77bcf86cd799439011",
                 "target_id": "507f1f77bcf86cd799439012",
                 "target_name": "iPhone 15",
+                "metadata": {
+                    "changes": [
+                        {"field": "Serial Number", "from": "SN001", "to": "SN002"}
+                    ]
+                },
                 "is_read": False,
                 "created_at": "2024-01-01T00:00:00"
             }

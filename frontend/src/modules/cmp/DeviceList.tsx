@@ -369,8 +369,7 @@ const DeviceList: React.FC = () => {
                             type="link"
                             size={isMobile ? 'small' : 'middle'}
                             icon={<EditOutlined />}
-                            onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
-                            className={`device-list-action-button ${isMobile ? 'mobile' : 'desktop'}`}
+                            onClick={() => navigate(`/admin/cmp/devices/${record._id}/edit`)}
                         />
                     </Tooltip>
                     <Popconfirm

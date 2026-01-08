@@ -51,7 +51,8 @@ async def create_crud_notification(
     resource_name: str,
     resource_id: Optional[str] = None,
     user_id: Optional[str] = None,
-    additional_info: Optional[str] = None
+    additional_info: Optional[str] = None,
+    metadata: Optional[dict] = None
 ) -> str:
     """
     Helper function to create CRUD notifications with standardized messages.
@@ -86,6 +87,7 @@ async def create_crud_notification(
         message=message,
         user_id=user_id,
         target_id=resource_id,
-        target_name=resource_name
+        target_name=resource_name,
+        metadata=metadata
     )
 

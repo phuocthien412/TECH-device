@@ -1,20 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag, Select, Typography, Input } from 'antd';
-import { ArrowLeftOutlined, SaveOutlined, EditOutlined, CodeOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { Button, Card, Spin, Typography, Descriptions, Tag, Row, Col, Empty, Image, Space, Grid } from 'antd';
+import { EditOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
-import VisualSpecEditor from './components/VisualSpecEditor';
-import JsonSpecEditor from './components/JsonSpecEditor';
-import CategorySelect from './components/CategorySelect';
-import BrandSelect from './components/BrandSelect';
 import { useTranslation } from 'react-i18next';
-import type { UploadChangeParam } from 'antd/es/upload';
-import type { UploadFile } from 'antd/es/upload/interface';
-import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/adminDevice';
-import '../../styles/admin-device-detail.css';
+import type { ApiResponse, DeviceRecord } from '../../types/adminDevice';
+import '../../styles/admin-device-detail.css'; // Reuse existing css file or update it if needed
 
-const { Text } = Typography;
-
+const { Title } = Typography;
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
 const getImageUrl = (path?: string) => {
@@ -29,13 +22,25 @@ const DeviceDetail: React.FC = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<DeviceRecord | null>(null);
-    const [editorData, setEditorData] = useState<DeviceRawData | null>(null);
-    const [originalData, setOriginalData] = useState<DeviceRawData | null>(null);
-    const [originalDevice, setOriginalDevice] = useState<DeviceRecord | null>(null);
     const screens = Grid.useBreakpoint();
-    const isMobile = !screens.md;
 
-    const getDaysRemaining = useCallback((endDateValue?: string): number | null => {
+    const fetchDevice = async () => {
+        try {
+            setLoading(true);
+            const response = await axiosClient.get<ApiResponse<DeviceRecord>>(`/cmp/devices/${id}`);
+            setDevice(response.data.data);
+        } catch (error) {
+            console.error('Failed to fetch device:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (id) fetchDevice();
+    }, [id]);
+
+    const getDaysRemaining = (endDateValue?: string): number | null => {
         if (!endDateValue) return null;
         const parsed = new Date(endDateValue);
         if (Number.isNaN(parsed.getTime())) return null;
@@ -43,481 +48,148 @@ const DeviceDetail: React.FC = () => {
         const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
         const diffMs = parsed.getTime() - todayUTC;
         return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    }, []);
-
-    const getEditorSpecValue = useCallback((key: string): string => {
-        if (!editorData?.specifications) return '';
-        const normalizedKey = key.trim().toLowerCase();
-        for (const category of editorData.specifications) {
-            for (const attr of category.attributes || []) {
-                const attrKey = String(attr.key || '').trim().toLowerCase();
-                if (attrKey === normalizedKey) {
-                    return String(attr.value ?? '');
-                }
-            }
-        }
-        return '';
-    }, [editorData]);
-
-    const serviceStatusOptions = useMemo(() => ([
-        { value: 'active', label: t('cmp.device_list.service_status_active') },
-        { value: 'replaced', label: t('cmp.device_list.service_status_replaced') },
-        { value: 'exchanged', label: t('cmp.device_list.service_status_exchanged') },
-        { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },
-    ]), [t]);
-
-    const getServiceStatusMeta = (value?: string): { color?: string; label: string } | null => {
-        if (!value) return null;
-        const match = serviceStatusOptions.find((option) => option.value === value);
-        if (match) {
-            let color: string | undefined;
-            if (value === 'active') color = 'green';
-            if (value === 'replaced') color = 'blue';
-            if (value === 'exchanged') color = 'purple';
-            if (value === 'repaired') color = 'gold';
-            return { color, label: match.label };
-        }
-        return { label: value };
     };
 
-    const noteValue = useMemo(() => {
-        const note = getEditorSpecValue('Note') || getEditorSpecValue('note');
-        return note.trim();
-    }, [getEditorSpecValue]);
+    if (loading) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
+    if (!device) return <Empty description={t('cmp.device_detail.not_found')} />;
 
-    const sanitizeData = useCallback((data: DeviceRawData | null): DeviceRawData | null => {
-        if (!data) return data;
-        const newData = { ...data };
-        const seenIds = new Set<string>();
-
-        const ensureUnique = (id?: string) => {
-            if (!id || seenIds.has(id)) {
-                return crypto.randomUUID();
-            }
-            seenIds.add(id);
-            return id;
-        };
-
-        if (newData.specifications) {
-            newData.specifications = newData.specifications.map((spec: { _id?: string; category: string; attributes?: SpecAttribute[] }) => {
-                const seenKeys = new Set<string>();
-                const dedupedAttrs = (spec.attributes || []).reduce<SpecAttribute[]>((acc: SpecAttribute[], attr: SpecAttribute) => {
-                    const normKey = String(attr.key || '').trim().toLowerCase();
-                    if (!normKey) return acc;
-                    if (seenKeys.has(normKey)) return acc;
-                    seenKeys.add(normKey);
-                    acc.push({
-                        ...attr,
-                        _id: ensureUnique(attr._id)
-                    });
-                    return acc;
-                }, []);
-
-                return {
-                    ...spec,
-                    _id: ensureUnique(spec._id),
-                    attributes: dedupedAttrs
-                };
-            });
-        }
-        return newData;
-    }, []);
-
-    const updateEditorSpecValue = useCallback((key: string, value: string) => {
-        if (!editorData) return;
-        const nextData = { ...editorData };
-        if (!nextData.specifications) {
-            nextData.specifications = [{ category: 'General', attributes: [] }];
-        }
-
-        const normalizedKey = key.trim().toLowerCase();
-        let targetCategory = nextData.specifications.find((cat) =>
-            (cat.attributes || []).some((attr) => String(attr.key || '').trim().toLowerCase() === normalizedKey)
-        );
-
-        if (!targetCategory) {
-            targetCategory = nextData.specifications[0];
-        }
-
-        if (!targetCategory.attributes) {
-            targetCategory.attributes = [];
-        }
-
-        const existing = targetCategory.attributes.find(
-            (attr) => String(attr.key || '').trim().toLowerCase() === normalizedKey
-        );
-
-        if (existing) {
-            existing.value = value;
-        } else {
-            targetCategory.attributes.push({
-                _id: crypto.randomUUID(),
-                key,
-                value
-            });
-        }
-
-        setEditorData(sanitizeData(nextData));
-    }, [editorData, sanitizeData]);
-
-    const fetchDevice = useCallback(async () => {
-        if (!id) return;
-        try {
-            setLoading(true);
-            const response = await axiosClient.get<ApiResponse<DeviceRecord>, ApiResponse<DeviceRecord>>(`/cmp/devices/${id}`);
-            const dev = response.data;
-            setDevice(dev);
-
-            // Initialize editor data
-            let initialData: DeviceRawData | undefined = dev.raw_data;
-
-            // If raw_data missing or doesn't carry structured spec info, build it from specs map
-            if (!initialData || (!initialData.general_info && !initialData.specifications)) {
-                const specEntries = Object.entries(dev.specs || {});
-                const attributes: SpecAttribute[] = specEntries.map(([key, value]) => ({
-                    key,
-                    value: String(value ?? '')
-                }));
-
-                // Avoid duplicating fields in both general_info and specifications
-                initialData = {
-                    ...initialData,
-                    general_info: {
-                        Product: dev.name
-                    },
-                    specifications: [
-                        {
-                            category: "General",
-                            attributes
-                        }
-                    ]
-                };
-            }
-
-            if (initialData?.image && !initialData.images) {
-                initialData.images = [initialData.image];
-            }
-
-            // Ensure every category has a unique ID for DnD
-            const sanitized = sanitizeData(initialData);
-            setEditorData(sanitized);
-            setOriginalData(JSON.parse(JSON.stringify(sanitized)));
-            setOriginalDevice(JSON.parse(JSON.stringify(dev)));
-        } catch (error) {
-            console.error('Failed to fetch device details', error);
-            message.error(t('cmp.device_detail.fetch_failed'));
-        } finally {
-            setLoading(false);
-        }
-    }, [id, sanitizeData, t]);
-
-    useEffect(() => {
-        if (id) fetchDevice();
-    }, [id, fetchDevice]);
-
-    const handleDataChange = (newData: DeviceRawData) => {
-        setEditorData(sanitizeData(newData));
+    // Helper to extract specs safely
+    const getSpec = (key: string) => {
+        if (!device.specs) return null;
+        const found = Object.entries(device.specs).find(([k]) => k.toLowerCase() === key.toLowerCase());
+        return found ? (found[1] as any) : null;
     };
 
-    const imageList = useMemo<string[]>(() => {
-        if (!editorData) return [];
-        if (Array.isArray(editorData.images)) {
-            return editorData.images.filter(Boolean);
-        }
-        if (editorData.image) {
-            return [editorData.image].filter(Boolean);
-        }
-        return [];
-    }, [editorData]);
+    const endDate = String(getSpec('End Date') || getSpec('end_date') || '');
+    const daysRemaining = getDaysRemaining(endDate);
 
-    const updateImages = (images: string[]) => {
-        if (!editorData) return;
-        const uniqueImages = Array.from(new Set(images.filter(Boolean)));
-        const newData = { ...editorData, images: uniqueImages };
-        if (uniqueImages.length > 0) {
-            newData.image = uniqueImages[0];
-        } else {
-            delete newData.image;
-        }
-        setEditorData(newData);
+    const renderStatusTag = () => {
+        if (!endDate) return <Tag>{t('cmp.device_list.status_unknown')}</Tag>;
+        if (daysRemaining === null) return <Tag>{t('cmp.device_list.status_unknown')}</Tag>;
+        if (daysRemaining < 0) return <Tag color="red">{t('cmp.device_list.expired')}</Tag>;
+        if (daysRemaining <= 90) return <Tag color="orange">{t('cmp.device_list.expiring_label')}</Tag>;
+        return <Tag color="green">{t('cmp.device_list.active_short')}</Tag>;
     };
 
-    const handleImageUpload = (info: UploadChangeParam<UploadFile>) => {
-        if (info.file.status === 'uploading') return;
-        if (info.file.status === 'done') {
-            if (imageList.length >= 5) {
-                message.warning(t('cmp.device_detail.max_images_warning'));
-                return;
-            }
-            const uploadResponse = info.file.response as { data?: { url?: string } } | undefined;
-            const url = uploadResponse?.data?.url;
-            if (!url) {
-                message.error('Invalid response from upload');
-                return;
-            }
-            updateImages([...imageList, url]);
-            message.success(t('cmp.device_detail.upload_success'));
-        } else if (info.file.status === 'error') {
-            message.error(t('cmp.device_detail.upload_failed'));
-        }
-    };
+    const renderServiceStatusTag = () => {
+        const status = device.service_status;
+        if (!status) return null;
+        let color = 'default';
+        let label = status;
 
-    const handleRemoveImage = (target: string) => {
-        const filtered = imageList.filter((img) => img !== target);
-        updateImages(filtered);
-    };
-
-    const confirmRemoveImage = (target: string) => {
-        Modal.confirm({
-            title: t('common.confirm', 'Confirm'),
-            content: t('cmp.device_detail.remove_image_confirm', 'Remove this image?'),
-            okText: t('common.confirm', 'Confirm'),
-            cancelText: t('common.cancel', 'Cancel'),
-            onOk: () => handleRemoveImage(target),
-        });
-    };
-
-    const hasChanges = useMemo(() => {
-        if (!device || !editorData || !originalDevice || !originalData) return false;
-
-        // Check if brand or category changed
-        if (device.brand !== originalDevice.brand || device.category !== originalDevice.category) {
-            return true;
-        }
-        if (device.service_status !== originalDevice.service_status) {
-            return true;
+        switch (status) {
+            case 'active': color = 'green'; label = t('cmp.device_list.service_status_active'); break;
+            case 'replaced': color = 'blue'; label = t('cmp.device_list.service_status_replaced'); break;
+            case 'exchanged': color = 'purple'; label = t('cmp.device_list.service_status_exchanged'); break;
+            case 'repaired': color = 'gold'; label = t('cmp.device_list.service_status_repaired'); break;
         }
 
-        // Check if data changed
-        return JSON.stringify(editorData) !== JSON.stringify(originalData);
-    }, [device, editorData, originalDevice, originalData]);
-
-    const handleSave = async () => {
-        if (!device || !editorData) return;
-
-        Modal.confirm({
-            title: t('common.confirm', 'Confirm'),
-            content: t('cmp.device_detail.save_confirm', 'Are you sure you want to save these changes?'),
-            okText: t('common.confirm', 'Confirm'),
-            cancelText: t('common.cancel', 'Cancel'),
-            onOk: async () => {
-                try {
-                    setLoading(true);
-                    const flatSpecs: Record<string, string> = {};
-                    editorData.specifications?.forEach((cat: { category: string; attributes?: SpecAttribute[] }) => {
-                        cat.attributes?.forEach((attr: SpecAttribute) => {
-                            if (attr.key) {
-                                flatSpecs[attr.key] = attr.value;
-                            }
-                        });
-                    });
-
-                    const payload = {
-                        name: editorData.general_info?.Product || device.name,
-                        brand: device.brand,
-                        category: device.category,
-                        service_status: device.service_status,
-                        specs: flatSpecs,
-                        raw_data: editorData
-                    };
-
-                    await axiosClient.put(`/cmp/devices/${id}`, payload);
-                    message.success(t('cmp.device_detail.update_success'));
-                    navigate('/admin/cmp/devices');
-                } catch (error) {
-                    console.error('Failed to update device', error);
-                    message.error(t('cmp.device_detail.update_failed'));
-                } finally {
-                    setLoading(false);
-                }
-            }
-        });
+        return <Tag color={color}>{label}</Tag>;
     };
-    if (loading && !device) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
+
+    // Prepare images
+    const images: string[] = [];
+    if (device.raw_data?.images && Array.isArray(device.raw_data.images)) {
+        device.raw_data.images.forEach(img => img && images.push(getImageUrl(img)));
+    } else if (device.raw_data?.image) {
+        images.push(getImageUrl(device.raw_data.image));
+    }
+    const uniqueImages = Array.from(new Set(images));
+    const primaryImage = uniqueImages[0] || '/images/customer-logo.png';
 
     return (
-        <div className={`device-detail-container ${isMobile ? 'mobile' : ''}`}>
-            <div className={`device-detail-header ${isMobile ? 'mobile' : 'desktop'}`}>
-                <Row justify="space-between" align="middle" gutter={[16, 16]}>
-                    <Col xs={24} sm={8}>
-                        <Button
-                            icon={<ArrowLeftOutlined />}
-                            onClick={() => navigate('/admin/cmp/devices')}
-                            block={isMobile}
-                        >
-                            {t('cmp.device_detail.back_to_list')}
-                        </Button>
-                    </Col>
-                    <Col xs={24} sm={16} className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
-                        <Space orientation={!isMobile ? 'horizontal' : 'vertical'} style={{ width: '100%', justifyContent: !isMobile ? 'flex-end' : 'stretch', gap: 8 }}>
-                            <Button
-                                icon={<ReloadOutlined />}
-                                onClick={fetchDevice}
-                                loading={loading}
-                                block={isMobile}
-                            >
-                                {t('cmp.device_detail.reset')}
-                            </Button>
-                            <Button
-                                type="primary"
-                                icon={<SaveOutlined />}
-                                onClick={handleSave}
-                                loading={loading}
-                                disabled={!hasChanges}
-                                block={isMobile}
-                            >
-                                {t('cmp.device_detail.save_changes')}
-                            </Button>
-                        </Space>
-                    </Col>
-                </Row>
+        <div style={{ padding: screens.xs ? 16 : 24, paddingBottom: 60, maxWidth: 1400, margin: '0 auto' }}>
+            {/* Header */}
+            <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+                <Space>
+                    <Title level={4} style={{ margin: 0 }}>{device.name}</Title>
+                </Space>
+                <Button type="primary" icon={<EditOutlined />} onClick={() => navigate(`/admin/cmp/devices/${id}/edit`)} />
             </div>
 
-            <Card
-                title={
-                    <div className="device-detail-title-wrapper">
-                        {t('cmp.device_detail.edit_device')}: <span className="device-detail-title-product">{device?.name}</span>
-                        {(() => {
-                            const end = String(device?.specs?.end_date || device?.specs?.['End Date'] || '');
-                            const days = getDaysRemaining(end);
-                            if (days === null) return <Tag className="device-detail-status-tag">{t('cmp.device_list.status_unknown')}</Tag>;
-                            if (days < 0) return <Tag color="red" className="device-detail-status-tag">{t('cmp.device_list.expired')}</Tag>;
-                            if (days <= 90) return <Tag color="orange" className="device-detail-status-tag">{t('cmp.device_list.expiring_label')}</Tag>;
-                            return <Tag color="green" className="device-detail-status-tag">{t('cmp.device_list.active_short')}</Tag>;
-                        })()}
-                        {(() => {
-                            const meta = getServiceStatusMeta(device?.service_status);
-                            if (!meta) return null;
-                            return <Tag color={meta.color} className="device-detail-status-tag">{meta.label}</Tag>;
-                        })()}
-                    </div>
-                }
-                styles={{ header: { height: 'auto' } }}
-            >
-                <Row gutter={[24, 24]} className="device-detail-mb-24">
-                    <Col xs={24} md={12}>
-                        <div className="device-detail-label">{t('common.brand')}</div>
-                        <BrandSelect
-                            value={device?.brand}
-                            onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, brand: val } : prev))}
-                            style={{ width: '100%' }}
+            <Row gutter={[24, 24]}>
+                {/* Left Column: Image & Key Info */}
+                <Col xs={24} lg={8}>
+                    <Card style={{ textAlign: 'center', marginBottom: 24 }} styles={{ body: { padding: 24 } }}>
+                        <Image
+                            src={primaryImage}
+                            alt={device.name}
+                            style={{ maxHeight: 300, objectFit: 'contain', width: '100%' }}
+                            onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src = '/images/customer-logo.png';
+                            }}
                         />
-                    </Col>
-                    <Col xs={24} md={12}>
-                        <div className="device-detail-label">{t('common.category')}</div>
-                        <CategorySelect
-                            value={device?.category}
-                            onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, category: val } : prev))}
-                            style={{ width: '100%' }}
-                        />
-                    </Col>
-                </Row>
-                <Row gutter={[24, 24]} className="device-detail-mb-24">
-                    <Col xs={24} md={12}>
-                        <div className="device-detail-label">{t('cmp.device_detail.service_status')}</div>
-                        <Select
-                            allowClear
-                            placeholder={t('cmp.device_detail.service_status_placeholder')}
-                            value={device?.service_status}
-                            onChange={(val) => setDevice((prev: DeviceRecord | null) => (prev ? { ...prev, service_status: val } : prev))}
-                            options={serviceStatusOptions}
-                            style={{ width: '100%' }}
-                        />
-                    </Col>
-                </Row>
-                <Row gutter={[24, 24]} className="device-detail-mb-24">
-                    <Col xs={24}>
-                        <div className="device-detail-label">{t('cmp.device_list.note')}</div>
-                        <Input.TextArea
-                            rows={3}
-                            value={noteValue}
-                            placeholder={t('cmp.manual_device.placeholders.note')}
-                            onChange={(event) => updateEditorSpecValue('Note', event.target.value)}
-                        />
-                    </Col>
-                </Row>
-
-                <Card
-                    type="inner"
-                    title={t('cmp.device_detail.images')}
-                    className="device-detail-mb-24"
-                    extra={
-                        <Upload
-                            name="file"
-                            action={FILE_BASE_URL + "/api/v1/uploads/images"}
-                            showUploadList={false}
-                            multiple
-                            onChange={handleImageUpload}
-                            disabled={imageList.length >= 5}
-                        >
-                            <Button
-                                icon={<UploadOutlined />}
-                                disabled={imageList.length >= 5}
-                                title={imageList.length >= 5 ? t('cmp.device_detail.max_images_warning') : t('cmp.device_detail.upload')}
-                                size={isMobile ? 'small' : 'middle'}
-                            >
-                                {t('cmp.device_detail.upload')} ({imageList.length}/5)
-                            </Button>
-                        </Upload>
-                    }
-                >
-                    {imageList.length > 0 ? (
-                        <Image.PreviewGroup>
-                            <div className={`device-detail-images-grid ${isMobile ? 'mobile' : 'desktop'}`}>
-                                {imageList.map((img, index) => (
-                                    <div key={`${img}-${index}`} className="device-detail-image-item">
-                                        <Image
-                                            src={getImageUrl(img)}
-                                            className={`device-detail-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
-                                            width={isMobile ? 120 : 150}
-                                            height={isMobile ? 100 : 120}
-                                            onError={(e) => {
-                                                const target = e.target as HTMLImageElement;
-                                                if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                    target.src = '/images/customer-logo.png';
-                                                }
-                                            }}
-                                        />
-                                        <Button
-                                            type="link"
-                                            danger
-                                            size="small"
-                                            onClick={() => confirmRemoveImage(img)}
-                                            style={{ padding: 0, marginTop: 4 }}
-                                        >
-                                            {t('cmp.device_detail.remove')}
-                                        </Button>
-                                    </div>
+                        {uniqueImages.length > 1 && (
+                            <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                {uniqueImages.map((img, idx) => (
+                                    <Image
+                                        key={idx}
+                                        src={img}
+                                        width={60}
+                                        height={60}
+                                        style={{ objectFit: 'contain', border: '1px solid #f0f0f0', padding: 4, cursor: 'pointer' }}
+                                        preview={{ src: img }}
+                                    />
                                 ))}
                             </div>
-                        </Image.PreviewGroup>
-                    ) : (
-                        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                            <Image
-                                src="/images/customer-logo.png"
-                                width={120}
-                                preview={false}
-                                style={{ objectFit: 'contain', marginBottom: 8, opacity: 0.6 }}
-                            />
+                        )}
+                        <div style={{ marginTop: 24 }}>
+                            {renderStatusTag()}
+                            {renderServiceStatusTag()}
                         </div>
+                    </Card>
+
+                    <Card title={t('cmp.device_list.contract')} size="small" style={{ marginBottom: 24 }}>
+                        <Descriptions column={1} size="small" bordered>
+                            <Descriptions.Item label="Contract ID">{getSpec('Contract ID') || getSpec('contract_id')}</Descriptions.Item>
+                            <Descriptions.Item label="Deal Name">{getSpec('Deal Name') || getSpec('deal_name')}</Descriptions.Item>
+                            <Descriptions.Item label="End User">{getSpec('End User') || getSpec('end_user')}</Descriptions.Item>
+                            <Descriptions.Item label="SI">{getSpec('SI') || getSpec('si')}</Descriptions.Item>
+                            <Descriptions.Item label="Distributor">{getSpec('Distributor') || getSpec('distributor')}</Descriptions.Item>
+                        </Descriptions>
+                    </Card>
+                </Col>
+
+                {/* Right Column: Detailed Specs */}
+                <Col xs={24} lg={16}>
+                    <Card title={t('client.device_detail.general_information')} style={{ marginBottom: 24 }}>
+                        <Descriptions column={screens.xs ? 1 : 2} bordered>
+                            <Descriptions.Item label={t('common.brand')}>{device.brand}</Descriptions.Item>
+                            <Descriptions.Item label={t('common.category')}>{device.category}</Descriptions.Item>
+                            <Descriptions.Item label="Serial Number">{getSpec('Serial Number') || getSpec('serial_number')}</Descriptions.Item>
+                            <Descriptions.Item label="SLA">{getSpec('SLA') || getSpec('sla') || getSpec('Service Level Agreement')}</Descriptions.Item>
+                            <Descriptions.Item label="Start Date">{String(getSpec('Start Date') || getSpec('start_date') || '-')}</Descriptions.Item>
+                            <Descriptions.Item label="End Date">{String(getSpec('End Date') || getSpec('end_date') || '-')}</Descriptions.Item>
+                            <Descriptions.Item label="Note" span={2}>{String(getSpec('Note') || getSpec('note') || '-')}</Descriptions.Item>
+                        </Descriptions>
+                    </Card>
+
+                    {device.raw_data?.specifications?.map((cat: any, idx: number) => (
+                        <Card key={idx} title={cat.category} style={{ marginBottom: 24 }} size="small">
+                            <Descriptions column={1} bordered labelStyle={{ width: screens.xs ? '40%' : 200 }}>
+                                {cat.attributes?.map((attr: any, aIdx: number) => (
+                                    <Descriptions.Item key={aIdx} label={attr.key}>
+                                        {String(attr.value)}
+                                    </Descriptions.Item>
+                                ))}
+                            </Descriptions>
+                        </Card>
+                    ))}
+
+                    {(!device.raw_data?.specifications || device.raw_data.specifications.length === 0) && device.specs && (
+                        <Card title={t('client.device_detail.specifications')} style={{ marginBottom: 24 }}>
+                            <Descriptions column={1} bordered labelStyle={{ width: screens.xs ? '40%' : 200 }}>
+                                {Object.entries(device.specs).map(([key, val]) => (
+                                    <Descriptions.Item key={key} label={key}>
+                                        {String(val)}
+                                    </Descriptions.Item>
+                                ))}
+                            </Descriptions>
+                        </Card>
                     )}
-                </Card>
-                <Tabs
-                    defaultActiveKey="visual"
-                    items={[
-                        {
-                            key: 'visual',
-                            label: (<span><EditOutlined /> {t('cmp.device_detail.visual_editor')}</span>),
-                            children: <VisualSpecEditor data={editorData || {}} onChange={handleDataChange} />
-                        },
-                        {
-                            key: 'json',
-                            label: (<span><CodeOutlined /> {t('cmp.device_detail.json_editor')}</span>),
-                            children: <JsonSpecEditor data={editorData || {}} onChange={handleDataChange} />
-                        }
-                    ]}
-                />
-            </Card>
+                </Col>
+            </Row>
         </div>
     );
 };

@@ -165,6 +165,19 @@ const NotificationList: React.FC = () => {
         return notifications.slice(start, start + pageSize);
     }, [currentPage, notifications, pageSize]);
 
+    const renderChanges = (changes?: Array<{ field: string; from?: string; to?: string }>) => {
+        if (!changes || !Array.isArray(changes) || changes.length === 0) return null;
+        return (
+            <div style={{ marginTop: 6 }}>
+                {changes.map((change, index) => (
+                    <Text key={`${change.field}-${index}`} type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                        {change.field}: {change.from ?? '-'} {'->'} {change.to ?? '-'}
+                    </Text>
+                ))}
+            </div>
+        );
+    };
+
     const resolveNotificationRoute = (item: Notification): string => {
         if (item.module === 'devices') {
             if (item.action !== 'delete' && item.target_id) {
@@ -414,6 +427,7 @@ const NotificationList: React.FC = () => {
                                             <Paragraph style={styles.messageText as React.CSSProperties}>
                                                 {item.message}
                                             </Paragraph>
+                                            {renderChanges(item.metadata?.changes)}
                                             <Space separator={<Divider orientation="vertical" />} wrap>
                                                 <Text type="secondary" style={{ fontSize: 12 }}>
                                                     {new Date(item.created_at).toLocaleString('vi-VN', {

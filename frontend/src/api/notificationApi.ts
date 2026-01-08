@@ -10,6 +10,13 @@ export interface Notification {
     module: 'users' | 'employees' | 'devices' | 'brands' | 'categories' | 'prompts' | 'system';
     title: string;
     message: string;
+    metadata?: {
+        changes?: Array<{
+            field: string;
+            from?: string;
+            to?: string;
+        }>;
+    };
     user_id?: string;
     target_id?: string;
     target_name?: string;

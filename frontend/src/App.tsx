@@ -17,6 +17,7 @@ const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
 const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
 const DeviceDetail = lazy(() => import('./modules/cmp/DeviceDetail'));
+const DeviceEdit = lazy(() => import('./modules/cmp/DeviceEdit'));
 const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));
 const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
 const CustomerInsights = lazy(() => import('./modules/cmp/CustomerInsights'));
@@ -101,6 +102,7 @@ const App: React.FC = () => {
               <Route path="cmp/expiring" element={withSuspense(<ExpiringDevices />)} />
               <Route path="cmp/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
               <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
+              <Route path="cmp/devices/:id/edit" element={withSuspense(<DeviceEdit />)} />
               <Route path="cmp/overview" element={withSuspense(<AdminContractOverview />)} />
               <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
               <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />

@@ -428,7 +428,8 @@ async def update_device(
     current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
-    
+    existing_device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+
     update_data = payload.model_dump(exclude_unset=True)
     if not update_data:
         return success(message="No changes")
@@ -458,6 +459,42 @@ async def update_device(
             category_name = update_data.pop("category_id")
             update_data["category"] = category_name
         
+    def normalize_value(value: Any) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, list):
+            return ", ".join(normalize_value(v) for v in value)
+        if isinstance(value, dict):
+            import json
+            return json.dumps(value, ensure_ascii=True)
+        return str(value)
+
+    changes: List[Dict[str, str]] = []
+    if existing_device:
+        for field, label in (
+            ("name", "Name"),
+            ("brand", "Brand"),
+            ("category", "Category"),
+            ("service_status", "Service status"),
+        ):
+            if field in update_data and existing_device.get(field) != update_data.get(field):
+                changes.append({
+                    "field": label,
+                    "from": normalize_value(existing_device.get(field)),
+                    "to": normalize_value(update_data.get(field))
+                })
+
+        if "specs" in update_data and isinstance(update_data["specs"], dict):
+            old_specs = existing_device.get("specs") or {}
+            for key, new_val in update_data["specs"].items():
+                old_val = old_specs.get(key)
+                if old_val != new_val:
+                    changes.append({
+                        "field": str(key),
+                        "from": normalize_value(old_val),
+                        "to": normalize_value(new_val)
+                    })
+
     update_data["updated_at"] = datetime.now()
     
     result = await db["cmp_devices"].update_one(
@@ -484,7 +521,8 @@ async def update_device(
         module=NotificationModule.DEVICES,
         resource_name=device_name,
         resource_id=device_id,
-        user_id=user_id
+        user_id=user_id,
+        metadata={"changes": changes} if changes else None
     )
         
     return success(message="Device updated successfully")
