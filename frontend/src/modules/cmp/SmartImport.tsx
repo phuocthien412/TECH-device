@@ -27,6 +27,7 @@ interface FormValues {
 
 interface SmartImportProps {
     onSuccess?: () => void;
+    trigger?: React.ReactNode;
 }
 
 interface AxiosError {
@@ -37,7 +38,7 @@ interface AxiosError {
     };
 }
 
-const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
+const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const { t } = useTranslation();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [currentStep, setCurrentStep] = useState(0);
@@ -214,7 +215,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
             setJsonContent(JSON.stringify(data, null, 2));
             setCurrentStep(1);
         } catch (error: unknown) {
-            const errorMessage = error instanceof Error && 'response' in error 
+            const errorMessage = error instanceof Error && 'response' in error
                 ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.preview_failed')
                 : t('cmp.smart_import.preview_failed');
             message.error(errorMessage);
@@ -265,7 +266,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
             setIsModalOpen(false);
             if (onSuccess) onSuccess();
         } catch (error: unknown) {
-            const errorMessage = error instanceof Error && 'response' in error 
+            const errorMessage = error instanceof Error && 'response' in error
                 ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.save_failed')
                 : t('cmp.smart_import.save_failed');
             message.error(errorMessage);
@@ -373,7 +374,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     return (
         <>
             <Tooltip title={t('cmp.smart_import.title')}>
-                <Button icon={<UploadOutlined />} onClick={() => setIsModalOpen(true)} />
+                {trigger ? (
+                    <span onClick={() => setIsModalOpen(true)}>{trigger}</span>
+                ) : (
+                    <Button icon={<UploadOutlined />} onClick={() => setIsModalOpen(true)} />
+                )}
             </Tooltip>
 
             <Modal
@@ -417,7 +422,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                 showIcon
                                 style={{ marginBottom: 16 }}
                             />
-                            
+
                             <Tabs
                                 activeKey={importMode}
                                 onChange={(key) => setImportMode(key as 'json' | 'excel')}
@@ -439,10 +444,10 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
                                                 <div style={{ marginBottom: 16 }}>
                                                     <h4>{t('cmp.smart_import.example_title')}</h4>
-                                                    <pre style={{ 
-                                                        background: '#f5f5f5', 
-                                                        padding: 12, 
-                                                        borderRadius: 6, 
+                                                    <pre style={{
+                                                        background: '#f5f5f5',
+                                                        padding: 12,
+                                                        borderRadius: 6,
                                                         fontSize: '12px',
                                                         overflow: 'auto'
                                                     }}>
@@ -458,7 +463,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                                         {t('cmp.smart_import.copy_sample_json')}
                                                     </Button>
                                                 </div>
-                                                
+
                                                 <Input.TextArea
                                                     rows={10}
                                                     value={textData}
@@ -488,10 +493,10 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                                     showIcon
                                                     style={{ marginBottom: 16 }}
                                                 />
-                                                
+
                                                 <div style={{ marginBottom: 16, textAlign: 'right' }}>
-                                                    <Button 
-                                                        icon={<DownloadOutlined />} 
+                                                    <Button
+                                                        icon={<DownloadOutlined />}
                                                         onClick={handleDownloadSampleExcel}
                                                         type="dashed"
                                                         style={{ marginBottom: 8 }}
@@ -499,11 +504,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                                         Tải xuống file Excel mẫu (.xlsx)
                                                     </Button>
                                                 </div>
-                                                
+
                                                 <Upload
                                                     fileList={excelFileList}
                                                     beforeUpload={(file) => {
-                                                        const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+                                                        const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                                                             || file.type === 'application/vnd.ms-excel'
                                                             || file.name.endsWith('.xlsx')
                                                             || file.name.endsWith('.xls');
@@ -537,7 +542,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                     }
                                 ]}
                             />
-                            
+
                             <div style={{ marginTop: 24, textAlign: 'right' }}>
                                 <Button type="primary" onClick={handlePreview} loading={loading}>
                                     {t('cmp.smart_import.next_preview')}
@@ -547,15 +552,15 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                     )}
 
                     {/* Step 1: Preview */}
-                            {currentStep === 1 && (
-                                <div>
-                                    <Alert
-                                        title={t('cmp.smart_import.preview_title')}
-                                        description={t('cmp.smart_import.preview_description')}
-                                        type="info"
-                                        showIcon
-                                        style={{ marginBottom: 16 }}
-                                    />
+                    {currentStep === 1 && (
+                        <div>
+                            <Alert
+                                title={t('cmp.smart_import.preview_title')}
+                                description={t('cmp.smart_import.preview_description')}
+                                type="info"
+                                showIcon
+                                style={{ marginBottom: 16 }}
+                            />
                             {previewParseError && (
                                 <Alert
                                     title={t('cmp.smart_import.invalid_json')}
@@ -566,25 +571,25 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                 />
                             )}
 
-                                    <Space size={[12, 12]} wrap style={{ marginBottom: 12 }}>
-                                        <Button type="text" icon={<CheckCircleOutlined />} style={{ padding: 0 }}>
-                                            {t('cmp.smart_import.preview_total', { count: summaryInfo.total }) || `Total: ${summaryInfo.total}`}
-                                        </Button>
-                                        <Button type="text" icon={<FileExcelOutlined />} style={{ padding: 0 }}>
-                                            {t('cmp.smart_import.preview_contracts', { count: summaryInfo.contracts }) || `Contracts: ${summaryInfo.contracts}`}
-                                        </Button>
-                                        <Button type="text" icon={<FileTextOutlined />} style={{ padding: 0 }}>
-                                            {t('cmp.smart_import.preview_brands', { count: summaryInfo.brands }) || `Brands: ${summaryInfo.brands}`}
-                                        </Button>
-                                        <Button type="text" icon={<CopyOutlined />} style={{ padding: 0 }}>
-                                            {t('cmp.smart_import.preview_categories', { count: summaryInfo.categories }) || `Categories: ${summaryInfo.categories}`}
-                                        </Button>
-                                    </Space>
+                            <Space size={[12, 12]} wrap style={{ marginBottom: 12 }}>
+                                <Button type="text" icon={<CheckCircleOutlined />} style={{ padding: 0 }}>
+                                    {t('cmp.smart_import.preview_total', { count: summaryInfo.total }) || `Total: ${summaryInfo.total}`}
+                                </Button>
+                                <Button type="text" icon={<FileExcelOutlined />} style={{ padding: 0 }}>
+                                    {t('cmp.smart_import.preview_contracts', { count: summaryInfo.contracts }) || `Contracts: ${summaryInfo.contracts}`}
+                                </Button>
+                                <Button type="text" icon={<FileTextOutlined />} style={{ padding: 0 }}>
+                                    {t('cmp.smart_import.preview_brands', { count: summaryInfo.brands }) || `Brands: ${summaryInfo.brands}`}
+                                </Button>
+                                <Button type="text" icon={<CopyOutlined />} style={{ padding: 0 }}>
+                                    {t('cmp.smart_import.preview_categories', { count: summaryInfo.categories }) || `Categories: ${summaryInfo.categories}`}
+                                </Button>
+                            </Space>
 
-                                    <Tabs
-                                        activeKey={previewTab}
-                                        onChange={(key) => setPreviewTab(key as 'json' | 'table')}
-                                        items={[
+                            <Tabs
+                                activeKey={previewTab}
+                                onChange={(key) => setPreviewTab(key as 'json' | 'table')}
+                                items={[
                                     {
                                         key: 'table',
                                         label: t('cmp.smart_import.table_preview') || 'Table',

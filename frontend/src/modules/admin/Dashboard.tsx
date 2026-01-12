@@ -1,38 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import {
-    Card,
-    Col,
-    Row,
-    Statistic,
-    Typography,
-    Progress,
-    Spin,
-    Tag,
-    Space,
-    Avatar,
-    Divider,
-    Empty
-} from 'antd';
-import {
-    UserOutlined,
-    LaptopOutlined,
-    DashboardOutlined,
-    AppstoreOutlined,
-    ClusterOutlined,
-    RiseOutlined,
-    ThunderboltOutlined
-} from '@ant-design/icons';
+    Grid,
+    HardDrive,
+    LayoutDashboard,
+    Layers,
+    Laptop,
+    TrendingUp,
+    Users,
+    Zap
+} from 'lucide-react';
 import dayjs from 'dayjs';
 import axiosClient from '../../api/axiosClient';
-import { useNotify } from '../../hooks/useNotify';
+import { notificationService } from '../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/admin-dashboard.css';
 const DeviceGrowthChart = lazy(() => import('../../components/chart/DeviceGrowthChart'));
 const StatusPieChart = lazy(() => import('../../components/chart/StatusPieChart'));
 import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../types/admin';
-
-const { Title, Text } = Typography;
+import Card from '../../components/ui/Card';
+import Tag from '../../components/ui/Tag';
+import Spinner from '../../components/ui/Spinner';
+import Progress from '../../components/ui/Progress';
+import Avatar from '../../components/ui/Avatar';
+import Divider from '../../components/ui/Divider';
+import Empty from '../../components/ui/Empty';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -51,8 +43,6 @@ const Dashboard: React.FC = () => {
     const [devices, setDevices] = useState<DeviceSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [lastUpdated, setLastUpdated] = useState('');
-    const { notify, contextHolder } = useNotify();
-    const hasInitialDataRef = useRef(false);
     // Responsive sizing refs/state for progress widgets and trend bars
     const cpuContainerRef = useRef<HTMLDivElement | null>(null);
     const trendContainerRef = useRef<HTMLDivElement | null>(null);
@@ -87,14 +77,17 @@ const Dashboard: React.FC = () => {
             // Fetch stats immediately once as well to ensure data is present
             await fetchRealTimeStats();
 
-            hasInitialDataRef.current = true;
         } catch (error) {
             console.error('Fetch taxonomy data error:', error);
-            notify('warning', t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'));
+            notificationService.alert(
+                t('admin.dashboard.notifications.title'),
+                t('admin.dashboard.notifications.taxonomy_outdated'),
+                'warning'
+            );
         } finally {
             setLoading(false);
         }
-    }, [notify, t, fetchRealTimeStats]);
+    }, [t, fetchRealTimeStats]);
 
     const openDeviceDetail = useCallback((id?: string) => {
         if (!id) return;
@@ -247,274 +240,288 @@ const Dashboard: React.FC = () => {
     const COLORS = ['#52c41a', '#ff4d4f'];
 
     if (loading && !stats) {
-        return <Spin size="large" className="admin-dashboard-spinner" />;
+        return (
+            <div className="admin-dashboard-spinner">
+                <Spinner size={40} label={t('common.loading')} />
+            </div>
+        );
     }
 
     return (
         <div className="admin-dashboard-container">
-            {contextHolder}
             <div className="admin-dashboard-header">
                 <div className="admin-dashboard-header-row">
-                    <Title level={2} className="admin-dashboard-title">
-                        <DashboardOutlined style={{ marginRight: 12, color: '#1890ff' }} />
+                    <h2 className="admin-dashboard-title">
+                        <LayoutDashboard className="admin-dashboard-title-icon" />
                         {t('admin.dashboard.title')}
-                    </Title>
+                    </h2>
                     <div className="admin-dashboard-live">
                         <span className="admin-dashboard-live-dot" />
-                        <Text type="secondary">
+                        <span className="admin-dashboard-live-text">
                             {lastUpdated ? `${lastUpdated}` : ''}
-                        </Text>
+                        </span>
                     </div>
                 </div>
-                <Text type="secondary" className="admin-dashboard-subtitle">{t('admin.dashboard.subtitle')}</Text>
+                <p className="admin-dashboard-subtitle">{t('admin.dashboard.subtitle')}</p>
             </div>
 
-            <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
-                <Col xs={24} sm={12} md={6}>
-                    <Card variant="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-users">
-                        <Statistic
-                            title={t('admin.dashboard.users')}
-                            value={stats?.users || 0}
-                            prefix={<UserOutlined style={{ color: '#1890ff', marginRight: 8 }} />}
-                            styles={{ content: { color: '#1890ff', fontWeight: 700 } }}
-                        />
-                        <Text type="secondary">{t('admin.dashboard.users_desc')}</Text>
-                    </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                    <Card variant="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-devices">
-                        <Statistic
-                            title={t('admin.dashboard.devices')}
-                            value={totalDevices}
-                            prefix={<LaptopOutlined style={{ color: '#52c41a', marginRight: 8 }} />}
-                            styles={{ content: { color: '#52c41a', fontWeight: 700 } }}
-                        />
-                        <Text type="secondary">{t('admin.dashboard.devices_desc')}</Text>
-                    </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                    <Card variant="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-brands">
-                        <Statistic
-                            title={t('admin.dashboard.active_brands')}
-                            value={activeBrands}
-                            prefix={<AppstoreOutlined style={{ color: '#faad14', marginRight: 8 }} />}
-                            styles={{ content: { color: '#faad14', fontWeight: 700 } }}
-                        />
-                        <Text type="secondary">{t('admin.dashboard.total_brands', { count: brands.length })}</Text>
-                    </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                    <Card variant="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-categories">
-                        <Statistic
-                            title={t('admin.dashboard.active_categories')}
-                            value={activeCategories}
-                            prefix={<ClusterOutlined style={{ color: '#13c2c2', marginRight: 8 }} />}
-                            styles={{ content: { color: '#13c2c2', fontWeight: 700 } }}
-                        />
-                        <Text type="secondary">{t('admin.dashboard.total_categories', { count: categories.length })}</Text>
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* Charts Section */}
-            {/* Device Growth Chart - Full Width */}
-            <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
-                <Col xs={24}>
-                    <Suspense fallback={<div className="admin-dashboard-chart-container"><Spin /></div>}>
-                        <DeviceGrowthChart
-                            title={t('admin.dashboard.charts.device_growth_daily')}
-                            data={dailyDeviceGrowth}
-                            lineLabel={t('admin.dashboard.devices')}
-                        />
-                    </Suspense>
-                </Col>
-            </Row>
-
-            {/* Brand and Category Status Charts */}
-            <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
-                <Col xs={24} lg={12}>
-                    <Suspense fallback={<div className="admin-dashboard-chart-container"><Spin /></div>}>
-                        <StatusPieChart
-                            title={t('admin.dashboard.charts.brand_status')}
-                            data={brandStatusData}
-                            colors={COLORS}
-                        />
-                    </Suspense>
-                </Col>
-                <Col xs={24} lg={12}>
-                    <Suspense fallback={<div className="admin-dashboard-chart-container"><Spin /></div>}>
-                        <StatusPieChart
-                            title={t('admin.dashboard.charts.category_status')}
-                            data={categoryStatusData}
-                            colors={COLORS}
-                        />
-                    </Suspense>
-                </Col>
-            </Row>
-            <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
-                <Col xs={24} sm={24} md={8}>
-                    <Card title={t('admin.dashboard.cpu_usage')} variant="borderless" className="admin-dashboard-cpu-card" extra={<Tag icon={<ThunderboltOutlined />} color={stats?.system?.cpu && stats.system.cpu > 80 ? 'red' : 'blue'}>{stats?.system?.cpu ?? 0}%</Tag>}>
-                        <div ref={cpuContainerRef} className="admin-dashboard-cpu-container">
-                            <Progress
-                                type="dashboard"
-                                percent={stats?.system?.cpu ?? 0}
-                                strokeColor={stats?.system?.cpu && stats.system.cpu > 80 ? '#ff4d4f' : {
-                                    '0%': '#108ee9',
-                                    '100%': '#87d068',
-                                }}
-                                status="normal"
-                                size={progressWidth}
-                                strokeWidth={10}
-                            />
-                            <Text type="secondary" className="admin-dashboard-cpu-desc">{t('admin.dashboard.cpu_desc')}</Text>
+            <div className="admin-dashboard-grid admin-dashboard-grid-stats">
+                <Card tone="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-users">
+                    <div className="admin-dashboard-stat">
+                        <div className="admin-dashboard-stat-label">
+                            <Users className="admin-dashboard-stat-icon text-blue" />
+                            <span>{t('admin.dashboard.users')}</span>
                         </div>
-                    </Card>
-                </Col>
-                <Col xs={24} sm={24} md={8}>
-                    <Card title={t('admin.dashboard.memory_usage')} variant="borderless" className="admin-dashboard-memory-card" extra={<Tag color={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? 'red' : 'green'}>{stats?.system?.ram_percent ?? 0}%</Tag>}>
-                        <div className="admin-dashboard-memory-container">
-                            <Progress
-                                type="dashboard"
-                                percent={stats?.system?.ram_percent ?? 0}
-                                strokeColor={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? '#ff4d4f' : {
-                                    '0%': '#87d068',
-                                    '100%': '#108ee9',
-                                }}
-                                status="normal"
-                                size={progressWidth}
-                                strokeWidth={10}
-                            />
-                            <Text type="secondary" style={{ marginTop: 16 }}>{stats?.system?.ram_used} GB / {stats?.system?.ram_total} GB</Text>
+                        <div className="admin-dashboard-stat-value text-blue">{stats?.users || 0}</div>
+                        <p className="admin-dashboard-stat-desc">{t('admin.dashboard.users_desc')}</p>
+                    </div>
+                </Card>
+                <Card tone="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-devices">
+                    <div className="admin-dashboard-stat">
+                        <div className="admin-dashboard-stat-label">
+                            <Laptop className="admin-dashboard-stat-icon text-green" />
+                            <span>{t('admin.dashboard.devices')}</span>
                         </div>
-                    </Card>
-                </Col>
-                <Col xs={24} sm={24} md={8}>
-                    <Card title={t('admin.dashboard.device_growth')} variant="borderless" className="admin-dashboard-trend-card" extra={<Tag color="blue">{t('admin.dashboard.trend')}</Tag>}>
-                        <div ref={trendContainerRef} className="admin-dashboard-trend-container">
-                            {monthlyTrend.length === 0 ? (
-                                <Empty description={t('admin.dashboard.no_data')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }} />
-                            ) : (
-                                <div className="admin-dashboard-trend-bar-container">
-                                    {monthlyTrend.map(point => (
-                                        <div key={point.key} className="admin-dashboard-trend-bar-item">
-                                            <div className="admin-dashboard-trend-bar-wrapper" style={{ height: trendInnerHeight }}>
-                                                <div
-                                                    className="admin-dashboard-trend-bar"
-                                                    style={{
-                                                        height: `${Math.max((point.value / maxTrendValue) * (trendInnerHeight - 30), 8)}px`,
-                                                    }}
-                                                />
-                                            </div>
-                                            <Text className="admin-dashboard-trend-label">{point.label}</Text>
-                                            <Text type="secondary" className="admin-dashboard-trend-value">{point.value}</Text>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                        <div className="admin-dashboard-stat-value text-green">{totalDevices}</div>
+                        <p className="admin-dashboard-stat-desc">{t('admin.dashboard.devices_desc')}</p>
+                    </div>
+                </Card>
+                <Card tone="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-brands">
+                    <div className="admin-dashboard-stat">
+                        <div className="admin-dashboard-stat-label">
+                            <Layers className="admin-dashboard-stat-icon text-yellow" />
+                            <span>{t('admin.dashboard.active_brands')}</span>
                         </div>
-                    </Card>
-                </Col>
-            </Row>
+                        <div className="admin-dashboard-stat-value text-yellow">{activeBrands}</div>
+                        <p className="admin-dashboard-stat-desc">
+                            {t('admin.dashboard.total_brands', { count: brands.length })}
+                        </p>
+                    </div>
+                </Card>
+                <Card tone="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-categories">
+                    <div className="admin-dashboard-stat">
+                        <div className="admin-dashboard-stat-label">
+                            <Grid className="admin-dashboard-stat-icon text-teal" />
+                            <span>{t('admin.dashboard.active_categories')}</span>
+                        </div>
+                        <div className="admin-dashboard-stat-value text-teal">{activeCategories}</div>
+                        <p className="admin-dashboard-stat-desc">
+                            {t('admin.dashboard.total_categories', { count: categories.length })}
+                        </p>
+                    </div>
+                </Card>
+            </div>
 
-            <Row gutter={[24, 24]}>
-                <Col xs={24} lg={14}>
-                    <Card
-                        title={t('admin.dashboard.recent_devices')}
-                        variant="borderless"
-                        className="admin-dashboard-recent-devices-card"
-                    >
-                        {recentDevices.length === 0 ? (
-                            <Empty description={t('admin.dashboard.no_devices')} />
+            <div className="admin-dashboard-section">
+                <Suspense fallback={<div className="admin-dashboard-chart-container"><Spinner /></div>}>
+                    <DeviceGrowthChart
+                        title={t('admin.dashboard.charts.device_growth_daily')}
+                        data={dailyDeviceGrowth}
+                        lineLabel={t('admin.dashboard.devices')}
+                    />
+                </Suspense>
+            </div>
+
+            <div className="admin-dashboard-grid admin-dashboard-grid-2">
+                <Suspense fallback={<div className="admin-dashboard-chart-container"><Spinner /></div>}>
+                    <StatusPieChart
+                        title={t('admin.dashboard.charts.brand_status')}
+                        data={brandStatusData}
+                        colors={COLORS}
+                    />
+                </Suspense>
+                <Suspense fallback={<div className="admin-dashboard-chart-container"><Spinner /></div>}>
+                    <StatusPieChart
+                        title={t('admin.dashboard.charts.category_status')}
+                        data={categoryStatusData}
+                        colors={COLORS}
+                    />
+                </Suspense>
+            </div>
+
+            <div className="admin-dashboard-grid admin-dashboard-grid-3">
+                <Card
+                    title={t('admin.dashboard.cpu_usage')}
+                    tone="borderless"
+                    className="admin-dashboard-cpu-card"
+                    extra={(
+                        <Tag tone={stats?.system?.cpu && stats.system.cpu > 80 ? 'red' : 'blue'} icon={<Zap size={14} />}>
+                            {stats?.system?.cpu ?? 0}%
+                        </Tag>
+                    )}
+                >
+                    <div ref={cpuContainerRef} className="admin-dashboard-cpu-container">
+                        <Progress
+                            variant="circle"
+                            percent={stats?.system?.cpu ?? 0}
+                            size={progressWidth}
+                            strokeWidth={10}
+                            color={stats?.system?.cpu && stats.system.cpu > 80 ? '#ef4444' : '#38bdf8'}
+                        />
+                        <p className="admin-dashboard-cpu-desc">{t('admin.dashboard.cpu_desc')}</p>
+                    </div>
+                </Card>
+                <Card
+                    title={t('admin.dashboard.memory_usage')}
+                    tone="borderless"
+                    className="admin-dashboard-memory-card"
+                    extra={(
+                        <Tag tone={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? 'red' : 'green'}>
+                            {stats?.system?.ram_percent ?? 0}%
+                        </Tag>
+                    )}
+                >
+                    <div className="admin-dashboard-memory-container">
+                        <Progress
+                            variant="circle"
+                            percent={stats?.system?.ram_percent ?? 0}
+                            size={progressWidth}
+                            strokeWidth={10}
+                            color={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? '#ef4444' : '#22c55e'}
+                        />
+                        <p className="admin-dashboard-memory-desc">
+                            <HardDrive size={14} />
+                            {stats?.system?.ram_used} GB / {stats?.system?.ram_total} GB
+                        </p>
+                    </div>
+                </Card>
+                <Card
+                    title={t('admin.dashboard.device_growth')}
+                    tone="borderless"
+                    className="admin-dashboard-trend-card"
+                    extra={<Tag tone="blue">{t('admin.dashboard.trend')}</Tag>}
+                >
+                    <div ref={trendContainerRef} className="admin-dashboard-trend-container">
+                        {monthlyTrend.length === 0 ? (
+                            <Empty description={t('admin.dashboard.no_data')} className="admin-dashboard-empty" />
                         ) : (
-                            <div className="admin-dashboard-recent-devices-list">
-                                {recentDevices.map((item) => (
-                                    <div
-                                        key={item._id}
-                                        className="admin-dashboard-recent-device-item admin-dashboard-clickable"
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => openDeviceDetail(item._id)}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter' || event.key === ' ') {
-                                                event.preventDefault();
-                                                openDeviceDetail(item._id);
-                                            }
-                                        }}
-                                    >
-                                        <Avatar
-                                            shape="square"
-                                            size={48}
-                                            className="admin-dashboard-recent-device-avatar"
-                                            src={item.raw_data?.image ? getImageUrl(item.raw_data.image) : item.raw_data?.images?.length ? getImageUrl(item.raw_data.images[0]) : undefined}
-                                        >
-                                            {item.name.substring(0, 2).toUpperCase()}
-                                        </Avatar>
-                                        <div className="admin-dashboard-recent-device-content">
-                                            <div className="admin-dashboard-recent-device-name">{item.name}</div>
-                                            <Space size="small" separator={<span className="admin-dashboard-recent-device-meta-separator">•</span>}>
-                                                <span>{item.brand || t('admin.dashboard.no_brand')}</span>
-                                                <span>{item.category || t('admin.dashboard.no_category')}</span>
-                                                <span>{item.created_at ? dayjs(item.created_at).format('YYYY-MM-DD') : t('common.na')}</span>
-                                            </Space>
+                            <div className="admin-dashboard-trend-bar-container">
+                                {monthlyTrend.map(point => (
+                                    <div key={point.key} className="admin-dashboard-trend-bar-item">
+                                        <div className="admin-dashboard-trend-bar-wrapper" style={{ height: trendInnerHeight }}>
+                                            <div
+                                                className="admin-dashboard-trend-bar"
+                                                style={{
+                                                    height: `${Math.max((point.value / maxTrendValue) * (trendInnerHeight - 30), 8)}px`,
+                                                }}
+                                            />
                                         </div>
+                                        <span className="admin-dashboard-trend-label">{point.label}</span>
+                                        <span className="admin-dashboard-trend-value">{point.value}</span>
                                     </div>
                                 ))}
                             </div>
                         )}
-                    </Card>
-                </Col>
-                <Col xs={24} lg={10}>
-                    <Card title={t('admin.dashboard.taxonomy_snapshot')} variant="borderless" className="admin-dashboard-taxonomy-card">
-                        <Space orientation="vertical" size="large" className="admin-dashboard-taxonomy-space">
-                            <div className="admin-dashboard-taxonomy-section">
-                                <Text strong className="admin-dashboard-taxonomy-title">{t('admin.dashboard.top_categories')}</Text>
-                                <div className="admin-dashboard-taxonomy-content">
-                                    {topCategories.length === 0 && <Empty description={t('admin.dashboard.no_categories')} />}
-                                    {topCategories.map(([name, count]) => (
-                                        <div
-                                            key={name}
-                                            className="admin-dashboard-top-category-item admin-dashboard-clickable"
-                                            role="button"
-                                            tabIndex={0}
-                                            onClick={openCategories}
-                                            onKeyDown={(event) => {
-                                                if (event.key === 'Enter' || event.key === ' ') {
-                                                    event.preventDefault();
-                                                    openCategories();
-                                                }
-                                            }}
-                                        >
-                                            <div className="admin-dashboard-top-category-content">
-                                                <Text>{name}</Text>
-                                                <Progress percent={totalDevices ? Math.round((count / totalDevices) * 100) : 0} showInfo={false} size="small" />
-                                            </div>
-                                            <Tag color="blue" className="admin-dashboard-top-category-tag">{count}</Tag>
+                    </div>
+                </Card>
+            </div>
+
+            <div className="admin-dashboard-grid admin-dashboard-grid-main">
+                <Card
+                    title={t('admin.dashboard.recent_devices')}
+                    tone="borderless"
+                    className="admin-dashboard-recent-devices-card"
+                >
+                    {recentDevices.length === 0 ? (
+                        <Empty description={t('admin.dashboard.no_devices')} />
+                    ) : (
+                        <div className="admin-dashboard-recent-devices-list">
+                            {recentDevices.map((item) => (
+                                <div
+                                    key={item._id}
+                                    className="admin-dashboard-recent-device-item admin-dashboard-clickable"
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => openDeviceDetail(item._id)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.preventDefault();
+                                            openDeviceDetail(item._id);
+                                        }
+                                    }}
+                                >
+                                    <Avatar
+                                        shape="square"
+                                        size={48}
+                                        className="admin-dashboard-recent-device-avatar"
+                                        src={item.raw_data?.image ? getImageUrl(item.raw_data.image) : item.raw_data?.images?.length ? getImageUrl(item.raw_data.images[0]) : undefined}
+                                        fallback={item.name.substring(0, 2).toUpperCase()}
+                                        alt={item.name}
+                                    />
+                                    <div className="admin-dashboard-recent-device-content">
+                                        <div className="admin-dashboard-recent-device-name">{item.name}</div>
+                                        <div className="admin-dashboard-recent-device-meta">
+                                            <span>{item.brand || t('admin.dashboard.no_brand')}</span>
+                                            <span className="admin-dashboard-recent-device-meta-separator">|</span>
+                                            <span>{item.category || t('admin.dashboard.no_category')}</span>
+                                            <span className="admin-dashboard-recent-device-meta-separator">|</span>
+                                            <span>{item.created_at ? dayjs(item.created_at).format('YYYY-MM-DD') : t('common.na')}</span>
                                         </div>
-                                    ))}
+                                    </div>
                                 </div>
+                            ))}
+                        </div>
+                    )}
+                </Card>
+                <Card
+                    title={t('admin.dashboard.taxonomy_snapshot')}
+                    tone="borderless"
+                    className="admin-dashboard-taxonomy-card"
+                >
+                    <div className="admin-dashboard-taxonomy-space">
+                        <div className="admin-dashboard-taxonomy-section">
+                            <div className="admin-dashboard-taxonomy-title">{t('admin.dashboard.top_categories')}</div>
+                            <div className="admin-dashboard-taxonomy-content">
+                                {topCategories.length === 0 && <Empty description={t('admin.dashboard.no_categories')} />}
+                                {topCategories.map(([name, count]) => (
+                                    <div
+                                        key={name}
+                                        className="admin-dashboard-top-category-item admin-dashboard-clickable"
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={openCategories}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' || event.key === ' ') {
+                                                event.preventDefault();
+                                                openCategories();
+                                            }
+                                        }}
+                                    >
+                                        <div className="admin-dashboard-top-category-content">
+                                            <span>{name}</span>
+                                            <Progress
+                                                percent={totalDevices ? Math.round((count / totalDevices) * 100) : 0}
+                                                height={6}
+                                                className="admin-dashboard-mini-progress"
+                                            />
+                                        </div>
+                                        <Tag tone="blue" className="admin-dashboard-top-category-tag">{count}</Tag>
+                                    </div>
+                                ))}
                             </div>
-                            <Divider />
-                            <div className="admin-dashboard-taxonomy-section">
-                                <Text strong className="admin-dashboard-taxonomy-title">{t('admin.dashboard.top_brands')}</Text>
-                                <Space wrap className="admin-dashboard-top-brands-space">
-                                    {topBrands.length === 0 && <Empty description={t('admin.dashboard.no_brands')} />}
-                                    {topBrands.map(([name, count]) => (
-                                        <Tag
-                                            key={name}
-                                            icon={<RiseOutlined />}
-                                            color="cyan"
-                                            className="admin-dashboard-clickable"
-                                            onClick={openBrands}
-                                        >
-                                            {name} • {count}
+                        </div>
+                        <Divider />
+                        <div className="admin-dashboard-taxonomy-section">
+                            <div className="admin-dashboard-taxonomy-title">{t('admin.dashboard.top_brands')}</div>
+                            <div className="admin-dashboard-top-brands-space">
+                                {topBrands.length === 0 && <Empty description={t('admin.dashboard.no_brands')} />}
+                                {topBrands.map(([name, count]) => (
+                                    <button
+                                        key={name}
+                                        type="button"
+                                        className="admin-dashboard-tag-button"
+                                        onClick={openBrands}
+                                    >
+                                        <Tag tone="cyan" icon={<TrendingUp size={12} />}>
+                                            {name} | {count}
                                         </Tag>
-                                    ))}
-                                </Space>
+                                    </button>
+                                ))}
                             </div>
-                        </Space>
-                    </Card>
-                </Col>
-            </Row>
+                        </div>
+                    </div>
+                </Card>
+            </div>
         </div>
     );
 };

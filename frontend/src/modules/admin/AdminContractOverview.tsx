@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import { Empty } from 'antd';
-import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { Device } from '../../types/device';
 import ContractOverviewCard from '../../components/common/ContractOverviewCard';
+import type { ColumnType } from '../../components/common/SimpleTable';
+import EmptyData from '../../components/common/EmptyData';
 import '../../styles/admin-contract-overview.css';
 
 const AdminContractOverview: React.FC = () => {
@@ -19,7 +19,7 @@ const AdminContractOverview: React.FC = () => {
     };
 
     // Định nghĩa tất cả các cột
-    const allColumns: TableColumnsType<Device> = useMemo(
+    const allColumns: ColumnType<Device>[] = useMemo(
         () => [
             { title: 'Contract ID', key: 'contract_id', width: 140, render: (_: unknown, r: Device) => getSpecValue(r, 'Contract ID') || getSpecValue(r, 'contract_id') || '-' },
             { title: 'Deal Name', key: 'deal_name', width: 180, render: (_: unknown, r: Device) => getSpecValue(r, 'Deal Name') || '-' },
@@ -52,7 +52,7 @@ const AdminContractOverview: React.FC = () => {
             allColumns={allColumns}
             storageKey="admin_contract_visible_columns"
             classPrefix="admin"
-            emptyText={<Empty description={t('admin.notifications.no_notifications', 'No data')} />}
+            emptyText={<EmptyData description={t('admin.notifications.no_notifications', 'No data')} />}
             columnsLabel={t('admin.overview.columns', 'Cột')}
             columnSettingsLabel={t('admin.overview.column_settings', 'Cài đặt cột')}
             selectAllLabel={t('admin.overview.select_all', 'Chọn tất cả')}

@@ -16,10 +16,49 @@
 
 .admin-dashboard-title {
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.admin-dashboard-title-icon {
+    width: 28px;
+    height: 28px;
+    color: #1890ff;
 }
 
 .admin-dashboard-subtitle {
-    /* Typography.Text type="secondary" */
+    margin: 6px 0 0;
+    color: #64748b;
+}
+
+.admin-dashboard-grid {
+    display: grid;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.admin-dashboard-grid-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-dashboard-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-dashboard-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-dashboard-grid-main {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.admin-dashboard-section {
+    margin-bottom: 24px;
 }
 
 .admin-dashboard-stat-card {
@@ -50,39 +89,82 @@
     box-shadow: 0 20px 60px rgba(19, 194, 194, 0.15);
 }
 
+.admin-dashboard-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-dashboard-stat-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.admin-dashboard-stat-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.admin-dashboard-stat-value {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.admin-dashboard-stat-desc {
+    margin: 0;
+    color: #64748b;
+}
+
+.text-blue {
+    color: #1890ff;
+}
+
+.text-green {
+    color: #22c55e;
+}
+
+.text-yellow {
+    color: #f59e0b;
+}
+
+.text-teal {
+    color: #14b8a6;
+}
+
 .admin-dashboard-chart-container {
     width: 100%;
     height: 300px;
     min-height: 300px;
-}
-
-.admin-dashboard-cpu-card {
-    border-radius: 16px;
-    height: 320px;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    animation: admin-fade-up 0.7s ease both;
-}
-
-.admin-dashboard-cpu-container {
-    text-align: center;
-    padding: 16px 0;
-    height: 240px;
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: center;
 }
 
-.admin-dashboard-cpu-desc {
-    margin-top: 16px;
-}
-
-.admin-dashboard-memory-card {
+.admin-dashboard-cpu-card,
+.admin-dashboard-memory-card,
+.admin-dashboard-trend-card {
     border-radius: 16px;
     height: 320px;
     transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.admin-dashboard-cpu-card {
+    animation: admin-fade-up 0.7s ease both;
+}
+
+.admin-dashboard-memory-card {
     animation: admin-fade-up 0.8s ease both;
 }
 
+.admin-dashboard-trend-card {
+    animation: admin-fade-up 0.9s ease both;
+}
+
+.admin-dashboard-cpu-container,
 .admin-dashboard-memory-container {
     text-align: center;
     padding: 16px 0;
@@ -90,13 +172,21 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: center;
+    gap: 12px;
 }
 
-.admin-dashboard-trend-card {
-    border-radius: 16px;
-    height: 320px;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    animation: admin-fade-up 0.9s ease both;
+.admin-dashboard-cpu-desc {
+    margin: 0;
+    color: #64748b;
+}
+
+.admin-dashboard-memory-desc {
+    margin: 0;
+    color: #64748b;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
 }
 
 .admin-dashboard-trend-container {
@@ -138,22 +228,27 @@
 .admin-dashboard-trend-label {
     display: block;
     font-size: 12px;
+    color: #0f172a;
 }
 
 .admin-dashboard-trend-value {
     font-size: 11px;
+    color: #64748b;
 }
 
-.admin-dashboard-recent-devices-card {
+.admin-dashboard-recent-devices-card,
+.admin-dashboard-taxonomy-card {
     border-radius: 16px;
     transition: transform 0.25s ease, box-shadow 0.25s ease;
     animation: admin-fade-up 1s ease both;
 }
 
-.admin-dashboard-recent-devices-card:hover {
+.admin-dashboard-recent-devices-card:hover,
+.admin-dashboard-taxonomy-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 26px 60px rgba(15, 23, 42, 0.12);
 }
+
 .admin-dashboard-recent-devices-list {
     display: flex;
     flex-direction: column;
@@ -173,7 +268,6 @@
 }
 
 .admin-dashboard-recent-device-avatar {
-    background-color: #f5f5f5;
     margin-right: 16px;
 }
 
@@ -183,43 +277,31 @@
 
 .admin-dashboard-recent-device-name {
     font-weight: 600;
+    color: #0f172a;
 }
 
 .admin-dashboard-recent-device-meta {
-    /* Space component handles spacing */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #64748b;
+    font-size: 12px;
+    flex-wrap: wrap;
 }
 
 .admin-dashboard-recent-device-meta-separator {
-    color: #d9d9d9;
-}
-
-.admin-dashboard-recent-device-avatar {
-    background-color: #f5f5f5;
-    margin-right: 16px;
-}
-
-.admin-dashboard-taxonomy-card {
-    border-radius: 16px;
-    margin-bottom: 24px;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    animation: admin-fade-up 1.1s ease both;
-}
-
-.admin-dashboard-taxonomy-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 26px 60px rgba(15, 23, 42, 0.12);
+    color: #cbd5f5;
 }
 
 .admin-dashboard-taxonomy-space {
-    width: 100%;
-}
-
-.admin-dashboard-taxonomy-section {
-    /* Space orientation="vertical" */
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
 }
 
 .admin-dashboard-taxonomy-title {
-    /* Text strong */
+    font-weight: 700;
+    color: #0f172a;
 }
 
 .admin-dashboard-taxonomy-content {
@@ -229,11 +311,19 @@
 .admin-dashboard-top-category-item {
     display: flex;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 12px;
 }
 
 .admin-dashboard-top-category-content {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-dashboard-mini-progress {
+    height: 6px;
 }
 
 .admin-dashboard-top-category-tag {
@@ -242,11 +332,22 @@
 
 .admin-dashboard-top-brands-space {
     margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-dashboard-tag-button {
+    border: none;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
 }
 
 .admin-dashboard-spinner {
     display: block;
     margin: 80px auto;
+    text-align: center;
 }
 
 .admin-dashboard-clickable {
@@ -267,6 +368,11 @@
     background: rgba(82, 196, 26, 0.1);
 }
 
+.admin-dashboard-live-text {
+    color: #64748b;
+    font-size: 13px;
+}
+
 .admin-dashboard-live-dot {
     width: 8px;
     height: 8px;
@@ -276,11 +382,19 @@
     animation: admin-pulse 1.6s infinite;
 }
 
+.admin-dashboard-empty {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 @keyframes admin-fade-up {
     from {
         opacity: 0;
         transform: translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -291,11 +405,97 @@
     0% {
         box-shadow: 0 0 0 0 rgba(82, 196, 26, 0.6);
     }
+
     70% {
         box-shadow: 0 0 0 8px rgba(82, 196, 26, 0);
     }
+
     100% {
         box-shadow: 0 0 0 0 rgba(82, 196, 26, 0);
     }
 }
 
+@media (max-width: 1200px) {
+    .admin-dashboard-grid-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-dashboard-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-dashboard-grid-main {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-dashboard-container {
+        padding: 16px;
+    }
+
+    .admin-dashboard-grid-2,
+    .admin-dashboard-grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-dashboard-cpu-card,
+    .admin-dashboard-memory-card,
+    .admin-dashboard-trend-card {
+        height: auto;
+        min-height: 280px;
+    }
+
+    .admin-dashboard-cpu-container,
+    .admin-dashboard-memory-container {
+        height: auto;
+        padding: 24px 0;
+    }
+
+    .admin-dashboard-title {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 576px) {
+    .admin-dashboard-container {
+        padding: 12px;
+    }
+
+    .admin-dashboard-grid-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-dashboard-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .admin-dashboard-live {
+        align-self: flex-start;
+    }
+
+    .admin-dashboard-title {
+        font-size: 20px;
+    }
+
+    .admin-dashboard-stat-value {
+        font-size: 24px;
+    }
+
+    .admin-dashboard-chart-container {
+        height: 250px;
+        min-height: 250px;
+    }
+
+    .admin-dashboard-recent-device-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .admin-dashboard-recent-device-meta-separator {
+        display: none;
+    }
+}

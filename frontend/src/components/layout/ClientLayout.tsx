@@ -15,6 +15,7 @@ import { getUserRole, clearUserRole } from '../../utils/auth';
 import '../../styles/client-responsive.css';
 import Footer from './Footer';
 import SearchInput from '../common/SearchInput';
+import ScrollToTop from '../common/ScrollToTop';
 import { usePermissions } from '../../hooks/usePermissions';
 import type { Device, ApiResponse } from '../../types/device';
 
@@ -404,6 +405,7 @@ const ClientLayout: React.FC = () => {
                         style={{ border: 'none' }}
                     />
                 </Drawer>
+                <ScrollToTop />
             </Layout>
         </SearchContext.Provider>
     );

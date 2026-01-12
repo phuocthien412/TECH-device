@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card } from 'antd';
+import Card from '../ui/Card';
 
 type RechartsModule = typeof import('recharts');
 
@@ -35,7 +35,7 @@ const StatusPieChart: React.FC<StatusPieChartProps> = ({ title, data, colors }) 
 
     if (!recharts) {
         return (
-            <Card title={title} variant="borderless" style={{ borderRadius: 16 }}>
+            <Card title={title} tone="borderless">
                 <div className="admin-dashboard-chart-container" />
             </Card>
         );
@@ -44,7 +44,7 @@ const StatusPieChart: React.FC<StatusPieChartProps> = ({ title, data, colors }) 
     const { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } = recharts;
 
     return (
-        <Card title={title} variant="borderless" style={{ borderRadius: 16 }}>
+        <Card title={title} tone="borderless">
             <div className="admin-dashboard-chart-container">
                 <ResponsiveContainer>
                     <PieChart>

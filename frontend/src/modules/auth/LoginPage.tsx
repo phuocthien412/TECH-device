@@ -1,8 +1,7 @@
 // src/modules/auth/LoginPage.tsx
-// Version: 1.4 - Redesigned UI with Animations & Logo
+// Version: 1.5 - Custom UI (no antd)
 import React, { useState, useEffect } from 'react';
-import { Form, Input, Button, Card, Typography, Layout, theme, Checkbox, Space } from 'antd';
-import { UserOutlined, LockOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Lock, RefreshCw, User } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
@@ -26,40 +25,89 @@ interface LoginApiResponse {
     data: AuthResponse;
 }
 
-const { Title, Text } = Typography;
-const { Content, Footer } = Layout;
+type FormErrors = Partial<Record<keyof LoginFormData, string>>;
 
 const LoginPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
+    const [formValues, setFormValues] = useState<LoginFormData>({
+        email: '',
+        password: '',
+        remember_me: true,
+        captcha: ''
+    });
+    const [errors, setErrors] = useState<FormErrors>({});
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const {
-        token: { colorPrimary },
-    } = theme.useToken();
-
     const { login } = useAppStore();
 
     useEffect(() => {
         loadCaptchaEnginge(6);
     }, []);
 
-    const onFinish = async (values: LoginFormData) => {
+    const handleFieldChange =
+        (field: keyof LoginFormData) => (event: React.ChangeEvent<HTMLInputElement>) => {
+            const value =
+                field === 'remember_me' ? event.target.checked : event.target.value;
+            setFormValues((prev) => ({
+                ...prev,
+                [field]: value
+            }));
+            if (errors[field]) {
+                setErrors((prev) => ({
+                    ...prev,
+                    [field]: undefined
+                }));
+            }
+        };
+
+    const validateForm = (values: LoginFormData): FormErrors => {
+        const nextErrors: FormErrors = {};
+        if (!values.email.trim()) {
+            nextErrors.email = 'Vui lAýng nh §-p Email!';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+            nextErrors.email = 'Email khA\'ng h ¯œp l ¯Ø!';
+        }
+        if (!values.password.trim()) {
+            nextErrors.password = 'Vui lAýng nh §-p m §-t kh §cu!';
+        }
+        if (!values.captcha.trim()) {
+            nextErrors.captcha = 'Vui lAýng nh §-p mAœ CAPTCHA!';
+        }
+        return nextErrors;
+    };
+
+    const handleCaptchaReload = () => {
+        loadCaptchaEnginge(6);
+        setFormValues((prev) => ({
+            ...prev,
+            captcha: ''
+        }));
+    };
+
+    const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
         if (loading) return;
-        
-        // Validate CAPTCHA
-        if (!validateCaptcha(values.captcha)) {
-            notificationService.alert('Error', 'CAPTCHA không đúng!', 'error');
-            loadCaptchaEnginge(6); // Reload captcha
+
+        const nextErrors = validateForm(formValues);
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
             return;
         }
-        
+
+        // Validate CAPTCHA
+        if (!validateCaptcha(formValues.captcha)) {
+            notificationService.alert('Error', 'CAPTCHA khA\'ng Ž`A§ng!', 'error');
+            handleCaptchaReload();
+            return;
+        }
+
         setLoading(true);
 
         try {
             const loginData = {
-                email: values.email,
-                password: values.password,
-                remember_me: values.remember_me || false
+                email: formValues.email,
+                password: formValues.password,
+                remember_me: formValues.remember_me || false
             };
 
             const response: LoginApiResponse = await axiosClient.post('/auth/login', loginData);
@@ -85,10 +133,10 @@ const LoginPage: React.FC = () => {
                 try {
                     const profileResponse = await axiosClient.get('/users/me');
                     const userData = profileResponse.data;
-                    
+
                     login({
                         _id: userData._id || 'temp-id',
-                        email: userData.email || values.email,
+                        email: userData.email || formValues.email,
                         full_name: userData.full_name || 'User',
                         role: role,
                         is_active: userData.is_active ?? true,
@@ -99,7 +147,7 @@ const LoginPage: React.FC = () => {
                     // Fallback to basic info if profile fetch fails
                     login({
                         _id: 'temp-id',
-                        email: values.email,
+                        email: formValues.email,
                         full_name: 'User',
                         role: role,
                         is_active: true
@@ -130,7 +178,7 @@ const LoginPage: React.FC = () => {
                     axiosError.message ||
                     errorMessage;
                 const detailText = axiosError.response?.data?.detail || '';
-                isLocked = /khóa/i.test(detailText) || /locked/i.test(detailText);
+                isLocked = /khA3a/i.test(detailText) || /locked/i.test(detailText);
             } else if (error instanceof Error) {
                 errorMessage = error.message;
             } else if (typeof error === 'string') {
@@ -139,7 +187,7 @@ const LoginPage: React.FC = () => {
 
             try {
                 if (isLocked) {
-                    await notificationService.accountLocked(values.email);
+                    await notificationService.accountLocked(formValues.email);
                 } else {
                     await notificationService.alert('Error', errorMessage, 'error');
                 }
@@ -153,118 +201,126 @@ const LoginPage: React.FC = () => {
     };
 
     return (
-        <Layout className="auth-layout">
-            {/* Modern Background with Glassmorphism feel */}
+        <div className="auth-layout">
             <div className="auth-background" />
-            
-            {/* Decorative Elements */}
             <div className="auth-decorative-circle-1" />
             <div className="auth-decorative-circle-2" />
 
-            <Content className="auth-content">
+            <div className="auth-content">
                 <div className="animate-fade-in-up auth-header">
                     <div className="auth-logo-container">
                         <img src="/images/aitc.png" alt="AITC Logo" className="auth-logo-img" />
                     </div>
-                    <Title level={2} className="auth-subtitle">
+                    <h2 className="auth-subtitle">
                         {t('login.subtitle')}
-                    </Title>
+                    </h2>
                 </div>
 
-                <Card
-                    className="animate-fade-in-up glass-card auth-card"
-                    variant="borderless"
-                >
-                    <Title level={4} className="auth-title" style={{ color: colorPrimary }}>
+                <div className="animate-fade-in-up glass-card auth-card">
+                    <h3 className="auth-title">
                         {t('login.title')}
-                    </Title>
-                    <Form
-                        name="login_form"
-                        initialValues={{ remember: true }}
-                        onFinish={onFinish}
-                        layout="vertical"
-                        size="large"
-                    >
-                        <Form.Item
-                            name="email"
-                            rules={[
-                                { required: true, message: 'Vui lòng nhập Email!' },
-                                { type: 'email', message: 'Email không hợp lệ!' },
-                            ]}
-                        >
-                            <Input
-                                prefix={<UserOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
-                                placeholder={t('login.email_placeholder')}
-                                autoComplete="email"
-                                className="auth-input"
-                            />
-                        </Form.Item>
-
-                        <Form.Item
-                            name="password"
-                            rules={[{ required: true, message: 'Vui lòng nhập mật khẩu!' }]}
-                        >
-                            <Input.Password
-                                prefix={<LockOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
-                                placeholder={t('login.password_placeholder')}
-                                autoComplete="current-password"
-                                className="auth-input"
-                            />
-                        </Form.Item>
-
-                        <Form.Item name="remember_me" valuePropName="checked">
-                            <Checkbox>Remember me</Checkbox>
-                        </Form.Item>
-
-                        <Form.Item
-                            name="captcha"
-                            rules={[{ required: true, message: 'Vui lòng nhập mã CAPTCHA!' }]}
-                        >
-                            <Space orientation="vertical" style={{ width: '100%' }}>
-                                <div className="auth-captcha-container">
-                                    <LoadCanvasTemplate />
-                                    <Button 
-                                        type="text" 
-                                        icon={<ReloadOutlined />} 
-                                        onClick={() => loadCaptchaEnginge(6)}
-                                        title="Tải lại CAPTCHA"
-                                    />
-                                </div>
-                                <Input
-                                    placeholder="Nhập mã CAPTCHA"
-                                    className="auth-input"
+                    </h3>
+                    <form className="auth-form" onSubmit={onSubmit}>
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-email">
+                                {t('login.email_placeholder')}
+                            </label>
+                            <div className={`auth-input ${errors.email ? 'is-error' : ''}`}>
+                                <User className="auth-input-icon" />
+                                <input
+                                    id="auth-email"
+                                    type="email"
+                                    placeholder={t('login.email_placeholder')}
+                                    autoComplete="email"
+                                    value={formValues.email}
+                                    onChange={handleFieldChange('email')}
+                                    className="auth-input-control"
                                 />
-                            </Space>
-                        </Form.Item>
+                            </div>
+                            {errors.email && <span className="auth-error">{errors.email}</span>}
+                        </div>
 
-                        <Form.Item>
-                            <Button
-                                type="primary"
-                                htmlType="submit"
-                                block
-                                loading={loading}
-                                className="auth-submit-button"
-                            >
-                                {t('login.submit')}
-                            </Button>
-                        </Form.Item>
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-password">
+                                {t('login.password_placeholder')}
+                            </label>
+                            <div className={`auth-input ${errors.password ? 'is-error' : ''}`}>
+                                <Lock className="auth-input-icon" />
+                                <input
+                                    id="auth-password"
+                                    type="password"
+                                    placeholder={t('login.password_placeholder')}
+                                    autoComplete="current-password"
+                                    value={formValues.password}
+                                    onChange={handleFieldChange('password')}
+                                    className="auth-input-control"
+                                />
+                            </div>
+                            {errors.password && <span className="auth-error">{errors.password}</span>}
+                        </div>
+
+                        <label className="auth-checkbox">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(formValues.remember_me)}
+                                onChange={handleFieldChange('remember_me')}
+                            />
+                            <span>Remember me</span>
+                        </label>
+
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-captcha">
+                                CAPTCHA
+                            </label>
+                            <div className="auth-captcha-container">
+                                <LoadCanvasTemplate />
+                                <button
+                                    type="button"
+                                    className="auth-captcha-refresh"
+                                    onClick={handleCaptchaReload}
+                                    title="Reload CAPTCHA"
+                                >
+                                    <RefreshCw size={16} />
+                                </button>
+                            </div>
+                            <div className={`auth-input ${errors.captcha ? 'is-error' : ''}`}>
+                                <input
+                                    id="auth-captcha"
+                                    type="text"
+                                    placeholder="Nh §-p mAœ CAPTCHA"
+                                    value={formValues.captcha}
+                                    onChange={handleFieldChange('captcha')}
+                                    className="auth-input-control"
+                                />
+                            </div>
+                            {errors.captcha && <span className="auth-error">{errors.captcha}</span>}
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="auth-submit-button"
+                            disabled={loading}
+                        >
+                            {loading && <span className="auth-loading-spinner" />}
+                            {t('login.submit')}
+                        </button>
 
                         <div className="auth-footer-text">
-                            <Text type="secondary" className="auth-footer-credential">
+                            <span className="auth-footer-credential">
                                 {t('login.default_credential')}
-                            </Text>
+                            </span>
                             <div>
-                                <Text>Don't have an account? </Text>
+                                <span>Don't have an account? </span>
                                 <Link to="/register" className="auth-link">Register now</Link>
                             </div>
                         </div>
-                    </Form>
-                </Card>
-            </Content>
-            <Footer className="auth-footer">
-                AITC ©2025
-            </Footer>
-        </Layout>
+                    </form>
+                </div>
+            </div>
+            <footer className="auth-footer">
+                AITC Ac2025
+            </footer>
+        </div>
     );
 };
 

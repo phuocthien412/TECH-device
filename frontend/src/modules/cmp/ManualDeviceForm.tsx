@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Form, Input, DatePicker, Button, Space, message, Typography, Row, Col, Select } from 'antd';
-import { SaveOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -8,29 +7,78 @@ import axiosClient from '../../api/axiosClient';
 import type { ApiResponse, BrandSummary, CategorySummary } from '../../types/admin';
 import type { Device } from '../../types/customer';
 import RequiredLabel from '../../components/common/RequiredLabel';
+import Card from '../../components/ui/Card';
+import Select from '../../components/ui/Select';
+import Input from '../../components/ui/Input';
+import Button from '../../components/ui/Button';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { useNotify } from '../../hooks/useNotify';
+import '../../styles/manual-device-form.css';
 
-const { Text } = Typography;
+type FormState = {
+    name: string;
+    end_user: string;
+    product_model: string;
+    contract_id: string;
+    deal_name: string;
+    brand: string;
+    category: string;
+    service_status: string;
+    serial_number: string;
+    quantity: number;
+    service_level_agreement: string;
+    maintenance_year: number;
+    start_date: string;
+    end_date: string;
+    note: string;
+};
+
+type FormErrors = Partial<Record<keyof FormState, string>>;
 
 const ManualDeviceForm: React.FC = () => {
-    const [form] = Form.useForm();
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const { confirm } = useConfirmPopup();
+    const { notify, contextHolder } = useNotify();
     const [submitting, setSubmitting] = useState(false);
     const [brands, setBrands] = useState<BrandSummary[]>([]);
     const [categories, setCategories] = useState<CategorySummary[]>([]);
-    const { t } = useTranslation();
-    const navigate = useNavigate();
-    const serviceStatusOptions = [
+    const [errors, setErrors] = useState<FormErrors>({});
+
+    const initialState: FormState = useMemo(() => ({
+        name: '',
+        end_user: '',
+        product_model: '',
+        contract_id: '',
+        deal_name: '',
+        brand: '',
+        category: '',
+        service_status: '',
+        serial_number: '',
+        quantity: 1,
+        service_level_agreement: '',
+        maintenance_year: 1,
+        start_date: dayjs().format('YYYY-MM-DD'),
+        end_date: '',
+        note: '',
+    }), []);
+
+    const [form, setForm] = useState<FormState>(initialState);
+    const initialRef = useRef<FormState>(initialState);
+
+    const serviceStatusOptions = useMemo(() => ([
         { value: 'active', label: t('cmp.device_list.service_status_active') },
         { value: 'replaced', label: t('cmp.device_list.service_status_replaced') },
         { value: 'exchanged', label: t('cmp.device_list.service_status_exchanged') },
         { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },
-    ];
+    ]), [t]);
 
     useEffect(() => {
         const loadMeta = async () => {
             try {
                 const [brandRes, categoryRes] = await Promise.all([
                     axiosClient.get<ApiResponse<BrandSummary[]>>('/brands'),
-                    axiosClient.get<ApiResponse<CategorySummary[]>>('/categories')
+                    axiosClient.get<ApiResponse<CategorySummary[]>>('/categories'),
                 ]);
                 const brandApiResponse = brandRes as unknown as ApiResponse<BrandSummary[]>;
                 const categoryApiResponse = categoryRes as unknown as ApiResponse<CategorySummary[]>;
@@ -38,264 +86,349 @@ const ManualDeviceForm: React.FC = () => {
                 setCategories((categoryApiResponse.success && Array.isArray(categoryApiResponse.data)) ? categoryApiResponse.data : []);
             } catch (error) {
                 console.error('Failed to load brands/categories', error);
+                notify('error', t('common.error'), t('cmp.manual_device.error'));
             }
         };
         loadMeta();
-    }, []);
+    }, [notify, t]);
 
-    const onSubmit = async () => {
-        try {
-            const values = await form.validateFields();
-            setSubmitting(true);
+    const hasChanges = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialRef.current), [form]);
 
-            const selectedBrand = brands.find((b) => b._id === values.brand);
-            const selectedCategory = categories.find((c) => c._id === values.category);
+    const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+        setForm((prev) => ({ ...prev, [key]: value }));
+        setErrors((prev) => ({ ...prev, [key]: undefined }));
+    };
 
-            const payload = {
-                name: values.name,
-                brand_id: selectedBrand?._id,
-                brand: selectedBrand?.name || undefined,
-                category_id: selectedCategory?._id,
-                category: selectedCategory?.name || undefined,
-                service_status: values.service_status || undefined,
-                specs: {
-                    end_user: values.end_user,
-                    contract_id: values.contract_id,
-                    deal_name: values.deal_name,
-                    product_model: values.product_model,
-                    serial_number: values.serial_number,
-                    quantity: values.quantity,
-                    start_date: values.start_date ? values.start_date.format('YYYY-MM-DD') : undefined,
-                    end_date: values.end_date ? values.end_date.format('YYYY-MM-DD') : undefined,
-                    service_level_agreement: values.service_level_agreement,
-                    maintenance_year: values.maintenance_year,
-                    note: values.note
-                },
-                raw_data: {}
-            };
+    const validate = (): FormErrors => {
+        const nextErrors: FormErrors = {};
+        const requiredFields: Array<keyof FormState> = [
+            'name',
+            'end_user',
+            'product_model',
+            'contract_id',
+            'deal_name',
+            'brand',
+            'category',
+            'serial_number',
+            'quantity',
+            'service_level_agreement',
+            'maintenance_year',
+            'start_date',
+            'end_date',
+        ];
 
-            // Reuse import/save endpoint for manual entry
-            await axiosClient.post<ApiResponse<Device[]>>('/cmp/import/save', [payload]);
-            message.success(t('cmp.manual_device.success'));
-            navigate('/admin/cmp/devices');
-        } catch (error) {
-            if ((error as Error)?.message?.includes('Validate')) {
-                return;
+        requiredFields.forEach((field) => {
+            const value = form[field];
+            if (typeof value === 'string' && !value.trim()) {
+                nextErrors[field] = t('cmp.manual_device.required');
             }
-            console.error('Create device failed', error);
-            message.error(t('cmp.manual_device.error'));
-        } finally {
-            setSubmitting(false);
+            if (typeof value === 'number' && Number.isNaN(value)) {
+                nextErrors[field] = t('cmp.manual_device.required');
+            }
+        });
+
+        if (form.quantity <= 0) {
+            nextErrors.quantity = t('cmp.manual_device.required');
         }
+
+        if (form.maintenance_year < 0) {
+            nextErrors.maintenance_year = t('cmp.manual_device.required');
+        }
+
+        return nextErrors;
+    };
+
+    const handleSubmit = async () => {
+        const validationErrors = validate();
+        if (Object.keys(validationErrors).length > 0) {
+            setErrors(validationErrors);
+            notify('warning', t('common.warning', 'Warning'), t('cmp.manual_device.required'));
+            return;
+        }
+
+        confirm({
+            title: t('common.confirm', 'Confirm'),
+            content: t('cmp.manual_device.confirm_submit', 'Create this device with the provided details?'),
+            onConfirm: async () => {
+                try {
+                    setSubmitting(true);
+                    const selectedBrand = brands.find((b) => b._id === form.brand);
+                    const selectedCategory = categories.find((c) => c._id === form.category);
+
+                    const payload = {
+                        name: form.name,
+                        brand_id: selectedBrand?._id,
+                        brand: selectedBrand?.name || undefined,
+                        category_id: selectedCategory?._id,
+                        category: selectedCategory?.name || undefined,
+                        service_status: form.service_status || undefined,
+                        specs: {
+                            end_user: form.end_user,
+                            contract_id: form.contract_id,
+                            deal_name: form.deal_name,
+                            product_model: form.product_model,
+                            serial_number: form.serial_number,
+                            quantity: form.quantity,
+                            start_date: form.start_date || undefined,
+                            end_date: form.end_date || undefined,
+                            service_level_agreement: form.service_level_agreement,
+                            maintenance_year: form.maintenance_year,
+                            note: form.note,
+                        },
+                        raw_data: {},
+                    };
+
+                    await axiosClient.post<ApiResponse<Device[]>>('/cmp/import/save', [payload]);
+                    notify('success', t('common.success'), t('cmp.manual_device.success'));
+                    navigate('/admin/cmp/devices');
+                } catch (error) {
+                    console.error('Create device failed', error);
+                    notify('error', t('common.error'), t('cmp.manual_device.error'));
+                } finally {
+                    setSubmitting(false);
+                }
+            },
+        });
+    };
+
+    const handleBack = () => {
+        if (!hasChanges) {
+            navigate('/admin/cmp/devices');
+            return;
+        }
+        confirm({
+            title: t('common.confirm', 'Confirm'),
+            content: t('cmp.device_detail.unsaved_changes_warning', 'You have unsaved changes. Are you sure you want to leave?'),
+            okType: 'danger',
+            onConfirm: () => navigate('/admin/cmp/devices'),
+        });
     };
 
     return (
-        <Card
-            title={t('cmp.manual_device.title')}
-            extra={
-                <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/admin/cmp/devices')}>
-                    {t('cmp.manual_device.back')}
-                </Button>
-            }
-        >
-            <Space direction="vertical" size="large" style={{ width: '100%' }}>
-                <Text type="secondary">{t('cmp.manual_device.description')}</Text>
-                <Form
-                    form={form}
-                    layout="vertical"
-                    initialValues={{
-                        quantity: 1,
-                        start_date: dayjs(),
-                        maintenance_year: 1,
-                    }}
-                    onFinish={onSubmit}
-                >
-                    <Row gutter={[16, 16]}>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.name')} />}
-                                name="name"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false} // Hide default asterisk to use ours
-                            >
-                                <Input placeholder={t('cmp.manual_device.placeholders.name')} />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.end_user')} />}
-                                name="end_user"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input placeholder={t('cmp.manual_device.placeholders.end_user')} />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.product_model')} />}
-                                name="product_model"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input placeholder="Aruba AP-505" />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.contract_id')} />}
-                                name="contract_id"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input placeholder={t('cmp.manual_device.placeholders.contract_id')} />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.deal_name')} />}
-                                name="deal_name"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input placeholder={t('cmp.manual_device.placeholders.deal_name')} />
-                            </Form.Item>
-                        </Col>
+        <div className="manual-device-page">
+            {contextHolder}
+            <div className="manual-device-header">
+                <div>
+                    <h2 className="manual-device-title">{t('cmp.manual_device.title')}</h2>
+                    <p className="manual-device-subtitle">{t('cmp.manual_device.description')}</p>
+                </div>
+            </div>
 
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.brand')} />}
-                                name="brand"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Select
-                                    showSearch
-                                    allowClear
-                                    placeholder={t('cmp.manual_device.placeholders.brand')}
-                                    options={brands.map((b) => ({ label: b.name, value: b._id }))}
-                                    filterOption={(input, option) =>
-                                        (option?.label as string).toLowerCase().includes(input.toLowerCase())
-                                    }
-                                />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.category')} />}
-                                name="category"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Select
-                                    showSearch
-                                    allowClear
-                                    placeholder={t('cmp.manual_device.placeholders.category')}
-                                    options={categories.map((c) => ({ label: c.name, value: c._id }))}
-                                    filterOption={(input, option) =>
-                                        (option?.label as string).toLowerCase().includes(input.toLowerCase())
-                                    }
-                                />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={t('cmp.manual_device.fields.service_status')}
-                                name="service_status"
-                            >
-                                <Select
-                                    allowClear
-                                    placeholder={t('cmp.manual_device.placeholders.service_status')}
-                                    options={serviceStatusOptions}
-                                />
-                            </Form.Item>
-                        </Col>
+            <Card className="manual-device-card">
+                <div className="manual-device-grid">
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.name')} />
+                        </label>
+                        <Input
+                            value={form.name}
+                            onChange={(event) => updateField('name', event.target.value)}
+                            placeholder={t('cmp.manual_device.placeholders.name')}
+                        />
+                        {errors.name && <span className="manual-device-error">{errors.name}</span>}
+                    </div>
 
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.serial_number')} />}
-                                name="serial_number"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input placeholder="SN123456789" />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.quantity')} />}
-                                name="quantity"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input type="number" min={1} />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.service_level_agreement')} />}
-                                name="service_level_agreement"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input placeholder={t('cmp.manual_device.placeholders.service_level_agreement')} />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.maintenance_year')} />}
-                                name="maintenance_year"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    addonAfter="Year"
-                                    placeholder={t('cmp.manual_device.placeholders.maintenance_year')}
-                                />
-                            </Form.Item>
-                        </Col>
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.end_user')} />
+                        </label>
+                        <Input
+                            value={form.end_user}
+                            onChange={(event) => updateField('end_user', event.target.value)}
+                            placeholder={t('cmp.manual_device.placeholders.end_user')}
+                        />
+                        {errors.end_user && <span className="manual-device-error">{errors.end_user}</span>}
+                    </div>
 
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.start_date')} />}
-                                name="start_date"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                            <Form.Item
-                                label={<RequiredLabel label={t('cmp.manual_device.fields.end_date')} />}
-                                name="end_date"
-                                rules={[{ required: true, message: t('cmp.manual_device.required') }]}
-                                required={false}
-                            >
-                                <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
-                            </Form.Item>
-                        </Col>
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.product_model')} />
+                        </label>
+                        <Input
+                            value={form.product_model}
+                            onChange={(event) => updateField('product_model', event.target.value)}
+                            placeholder="Aruba AP-505"
+                        />
+                        {errors.product_model && <span className="manual-device-error">{errors.product_model}</span>}
+                    </div>
 
-                        <Col span={24}>
-                            <Form.Item label={t('cmp.manual_device.fields.note')} name="note">
-                                <Input.TextArea rows={3} placeholder={t('cmp.manual_device.placeholders.note')} />
-                            </Form.Item>
-                        </Col>
-                    </Row>
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.contract_id')} />
+                        </label>
+                        <Input
+                            value={form.contract_id}
+                            onChange={(event) => updateField('contract_id', event.target.value)}
+                            placeholder={t('cmp.manual_device.placeholders.contract_id')}
+                        />
+                        {errors.contract_id && <span className="manual-device-error">{errors.contract_id}</span>}
+                    </div>
 
-                    <Space>
-                        <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={submitting}>
-                            {t('cmp.manual_device.save')}
-                        </Button>
-                        <Button onClick={() => navigate('/admin/cmp/devices')}>
-                            {t('cmp.manual_device.back')}
-                        </Button>
-                    </Space>
-                </Form>
-            </Space>
-        </Card>
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.deal_name')} />
+                        </label>
+                        <Input
+                            value={form.deal_name}
+                            onChange={(event) => updateField('deal_name', event.target.value)}
+                            placeholder={t('cmp.manual_device.placeholders.deal_name')}
+                        />
+                        {errors.deal_name && <span className="manual-device-error">{errors.deal_name}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.brand')} />
+                        </label>
+                        <Select
+                            showSearch
+                            allowClear
+                            placeholder={t('cmp.manual_device.placeholders.brand')}
+                            options={brands.map((b) => ({ label: b.name, value: b._id }))}
+                            value={form.brand}
+                            onChange={(value) => updateField('brand', value)}
+                        />
+                        {errors.brand && <span className="manual-device-error">{errors.brand}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.category')} />
+                        </label>
+                        <Select
+                            showSearch
+                            allowClear
+                            placeholder={t('cmp.manual_device.placeholders.category')}
+                            options={categories.map((c) => ({ label: c.name, value: c._id }))}
+                            value={form.category}
+                            onChange={(value) => updateField('category', value)}
+                        />
+                        {errors.category && <span className="manual-device-error">{errors.category}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">{t('cmp.manual_device.fields.service_status')}</label>
+                        <Select
+                            allowClear
+                            placeholder={t('cmp.manual_device.placeholders.service_status')}
+                            options={serviceStatusOptions}
+                            value={form.service_status}
+                            onChange={(value) => updateField('service_status', value)}
+                        />
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.serial_number')} />
+                        </label>
+                        <Input
+                            value={form.serial_number}
+                            onChange={(event) => updateField('serial_number', event.target.value)}
+                            placeholder="SN123456789"
+                        />
+                        {errors.serial_number && <span className="manual-device-error">{errors.serial_number}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.quantity')} />
+                        </label>
+                        <input
+                            type="number"
+                            min={1}
+                            className="manual-device-input"
+                            value={form.quantity}
+                            onChange={(event) => updateField('quantity', Number(event.target.value))}
+                        />
+                        {errors.quantity && <span className="manual-device-error">{errors.quantity}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.service_level_agreement')} />
+                        </label>
+                        <Input
+                            value={form.service_level_agreement}
+                            onChange={(event) => updateField('service_level_agreement', event.target.value)}
+                            placeholder={t('cmp.manual_device.placeholders.service_level_agreement')}
+                        />
+                        {errors.service_level_agreement && <span className="manual-device-error">{errors.service_level_agreement}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.maintenance_year')} />
+                        </label>
+                        <div className="manual-device-unit">
+                            <input
+                                type="number"
+                                min={0}
+                                className="manual-device-input"
+                                value={form.maintenance_year}
+                                onChange={(event) => updateField('maintenance_year', Number(event.target.value))}
+                            />
+                            <span>Year</span>
+                        </div>
+                        {errors.maintenance_year && <span className="manual-device-error">{errors.maintenance_year}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.start_date')} />
+                        </label>
+                        <input
+                            type="date"
+                            className="manual-device-input"
+                            value={form.start_date}
+                            onChange={(event) => updateField('start_date', event.target.value)}
+                        />
+                        {errors.start_date && <span className="manual-device-error">{errors.start_date}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.end_date')} />
+                        </label>
+                        <input
+                            type="date"
+                            className="manual-device-input"
+                            value={form.end_date}
+                            onChange={(event) => updateField('end_date', event.target.value)}
+                        />
+                        {errors.end_date && <span className="manual-device-error">{errors.end_date}</span>}
+                    </div>
+
+                    <div className="manual-device-field full">
+                        <label className="manual-device-label">{t('cmp.manual_device.fields.note')}</label>
+                        <textarea
+                            rows={4}
+                            className="manual-device-textarea"
+                            value={form.note}
+                            placeholder={t('cmp.manual_device.placeholders.note')}
+                            onChange={(event) => updateField('note', event.target.value)}
+                        />
+                    </div>
+                </div>
+
+                <div className="manual-device-actions">
+                    <Button
+                        variant="secondary"
+                        icon={<ArrowLeft size={16} />}
+                        onClick={handleBack}
+                    >
+                        {t('cmp.manual_device.back')}
+                    </Button>
+                    <Button
+                        variant="primary"
+                        icon={<Save size={16} />}
+                        loading={submitting}
+                        onClick={handleSubmit}
+                    >
+                        {t('cmp.manual_device.save')}
+                    </Button>
+                </div>
+            </Card>
+        </div>
     );
 };
 

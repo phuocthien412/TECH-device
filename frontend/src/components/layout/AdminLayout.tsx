@@ -25,6 +25,7 @@ import { notificationApi } from '../../api/notificationApi';
 import { usePermissions } from '../../hooks/usePermissions';
 import AppSidebar from './AppSidebar';
 import AppBreadcrumb from './AppBreadcrumb';
+import ScrollToTop from '../common/ScrollToTop';
 const { Header, Content } = Layout;
 const { Text } = Typography;
 
@@ -401,6 +402,7 @@ const AdminLayout: React.FC = () => {
                     <Outlet />
                 </Content>
             </Layout>
+            <ScrollToTop />
         </Layout>
     );
 };

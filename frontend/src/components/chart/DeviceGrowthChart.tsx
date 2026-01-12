@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card } from 'antd';
+import Card from '../ui/Card';
 
 type RechartsModule = typeof import('recharts');
 
@@ -35,7 +35,7 @@ const DeviceGrowthChart: React.FC<DeviceGrowthChartProps> = ({ title, data, line
 
     if (!recharts) {
         return (
-            <Card title={title} variant="borderless" style={{ borderRadius: 16 }}>
+            <Card title={title} tone="borderless">
                 <div className="admin-dashboard-chart-container" />
             </Card>
         );
@@ -53,7 +53,7 @@ const DeviceGrowthChart: React.FC<DeviceGrowthChartProps> = ({ title, data, line
     } = recharts;
 
     return (
-        <Card title={title} variant="borderless" style={{ borderRadius: 16 }}>
+        <Card title={title} tone="borderless">
             <div className="admin-dashboard-chart-container">
                 <ResponsiveContainer>
                     <LineChart data={data}>

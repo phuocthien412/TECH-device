@@ -1,6 +1,6 @@
 // src/modules/cmp/components/CategorySelect.tsx
 import React, { useEffect, useState } from 'react';
-import { Select } from 'antd';
+import Select from '../../../components/ui/Select';
 import axiosClient from '../../../api/axiosClient';
 
 interface CategorySelectProps {
@@ -22,7 +22,6 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
         setLoading(true);
         try {
             const response = await axiosClient.get('/categories', { params: { is_active: true } });
-            // @ts-ignore - backend wraps data under `.data`
             const categories = response.data?.data || response.data || [];
             const activeCategories = categories.filter((c: any) => c.is_active !== false);
 
@@ -42,11 +41,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
             // Generate Options
             const opts = activeCategories.map((c: any) => ({
                 label: getPath(c),
-                value: c.name // We are saving the Name, not ID, based on current DeviceList implementation. 
-                // Ideally should save ID, but keeping consistency with current data.
-                // Wait, user asked to sync. If I save Name, it might be ambiguous if names are dupes.
-                // But DeviceList uses 'category' string.
-                // Let's stick to Name for now to avoid breaking existing data, but use the Path as Label.
+                value: c.name
             })).sort((a: any, b: any) => a.label.localeCompare(b.label));
 
             setOptions(opts);
@@ -65,7 +60,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
             onChange={onChange}
             loading={loading}
             showSearch
-            optionFilterProp="label"
+            allowClear
             options={options}
         />
     );

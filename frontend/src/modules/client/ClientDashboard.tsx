@@ -1,41 +1,68 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Card,
-  Row,
-  Col,
-  Typography,
-  Button,
-  Space,
-  Spin,
-  Tag,
-  Grid,
-  Statistic,
-  Progress,
-  Badge,
-} from "antd";
-import {
-  LaptopOutlined,
-  AppstoreOutlined,
-  ArrowRightOutlined,
-  RocketOutlined,
-  SafetyOutlined,
-  TrophyOutlined,
-  FireOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  TeamOutlined,
-} from "@ant-design/icons";
+  ArrowRight,
+  Flame,
+  Laptop,
+  LayoutGrid,
+  Rocket,
+  ShieldCheck,
+  Trophy,
+  Users,
+  CheckCircle,
+  Clock,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import { useTranslation } from "react-i18next";
 import "../../styles/client-dashboard.css";
 import type { ApiResponse, ClientDevice, BrandOption, CategoryOption } from "../../types/client";
+import Card from "../../components/ui/Card";
+import Tag from "../../components/ui/Tag";
+import Button from "../../components/ui/Button";
+import Spinner from "../../components/ui/Spinner";
+import Empty from "../../components/ui/Empty";
+import { useConfirmPopup } from "../../components/common/ConfirmPopup";
 
-const { Title, Paragraph } = Typography;
+type Breakpoints = {
+  sm: boolean;
+  md: boolean;
+};
+
+const useBreakpoints = (): Breakpoints => {
+  const [state, setState] = useState<Breakpoints>({
+    sm: false,
+    md: false,
+  });
+
+  useEffect(() => {
+    const smQuery = window.matchMedia("(min-width: 576px)");
+    const mdQuery = window.matchMedia("(min-width: 768px)");
+
+    const update = () => {
+      setState({
+        sm: smQuery.matches,
+        md: mdQuery.matches,
+      });
+    };
+
+    update();
+
+    smQuery.addEventListener?.("change", update);
+    mdQuery.addEventListener?.("change", update);
+
+    return () => {
+      smQuery.removeEventListener?.("change", update);
+      mdQuery.removeEventListener?.("change", update);
+    };
+  }, []);
+
+  return state;
+};
 
 const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { confirm } = useConfirmPopup();
   const [loading, setLoading] = useState(true);
   const [featuredDevices, setFeaturedDevices] = useState<ClientDevice[]>([]);
   const [stats, setStats] = useState({
@@ -77,22 +104,25 @@ const ClientDashboard: React.FC = () => {
     }
   };
 
-  const screens = Grid.useBreakpoint();
+  const screens = useBreakpoints();
 
   const features = useMemo(
     () => [
       {
-        icon: <SafetyOutlined style={{ fontSize: 28, color: "#1890ff" }} />,
+        icon: <ShieldCheck size={28} />,
+        iconColor: "#1890ff",
         title: t("client.dashboard.features.secure.title"),
         description: t("client.dashboard.features.secure.description"),
       },
       {
-        icon: <RocketOutlined style={{ fontSize: 28, color: "#52c41a" }} />,
+        icon: <Rocket size={28} />,
+        iconColor: "#22c55e",
         title: t("client.dashboard.features.performance.title"),
         description: t("client.dashboard.features.performance.description"),
       },
       {
-        icon: <TrophyOutlined style={{ fontSize: 28, color: "#faad14" }} />,
+        icon: <Trophy size={28} />,
+        iconColor: "#f59e0b",
         title: t("client.dashboard.features.awards.title"),
         description: t("client.dashboard.features.awards.description"),
       },
@@ -106,7 +136,7 @@ const ClientDashboard: React.FC = () => {
         key: "devices",
         title: t("client.dashboard.stats.total_devices"),
         value: stats.totalDevices,
-        icon: <LaptopOutlined style={{ color: "#2563eb" }} />,
+        icon: <Laptop size={22} />,
         color: "#2563eb",
         accent: "#22c55e",
         max: 120,
@@ -116,7 +146,7 @@ const ClientDashboard: React.FC = () => {
         key: "categories",
         title: t("client.dashboard.stats.categories"),
         value: stats.categories,
-        icon: <AppstoreOutlined style={{ color: "#0ea5e9" }} />,
+        icon: <LayoutGrid size={22} />,
         color: "#0ea5e9",
         accent: "#a855f7",
         max: 40,
@@ -126,7 +156,7 @@ const ClientDashboard: React.FC = () => {
         key: "brands",
         title: t("client.dashboard.stats.brands"),
         value: stats.brands,
-        icon: <TeamOutlined style={{ color: "#a855f7" }} />,
+        icon: <Users size={22} />,
         color: "#a855f7",
         accent: "#f97316",
         max: 80,
@@ -136,39 +166,38 @@ const ClientDashboard: React.FC = () => {
     [stats, t]
   );
 
-
-
   return (
     <div className="client-dashboard-root">
-      {/* Hero Section */}
       <div className="client-dashboard-hero">
-        {/* Background Pattern */}
         <div className="client-dashboard-hero-bgpattern" />
 
         <div className="client-dashboard-hero-inner">
-          <Title
-            level={1}
-            className="client-dashboard-hero-title"
-          >
+          <h1 className="client-dashboard-hero-title">
             {t("client.dashboard.hero.title_prefix")}{" "}
             <span className="client-dashboard-hero-title-highlight">
               {t("client.dashboard.hero.title_highlight")}
             </span>
-          </Title>
+          </h1>
 
-          <Paragraph className="client-dashboard-hero-description">
+          <p className="client-dashboard-hero-description">
             {t("client.dashboard.hero.description_line1")}
             <br />
             {t("client.dashboard.hero.description_line2")}
-          </Paragraph>
+          </p>
 
           <div className="client-dashboard-hero-actions">
             <Button
-              type="primary"
+              variant="secondary"
               size="large"
-              icon={<RocketOutlined />}
-              onClick={() => navigate("/client/products")}
+              icon={<Rocket size={18} />}
               className="client-dashboard-hero-primary-btn"
+              onClick={() =>
+                confirm({
+                  title: t("common.confirm", "Confirm"),
+                  content: t("client.dashboard.hero.confirm_view", "View products now?"),
+                  onConfirm: () => navigate("/client/products"),
+                })
+              }
             >
               {t("client.dashboard.hero.primary_cta")}
             </Button>
@@ -177,257 +206,205 @@ const ClientDashboard: React.FC = () => {
       </div>
 
       <div className="client-dashboard-container">
-        {/* Stats Section */}
-        <Row gutter={[16, 24]} style={{ marginBottom: screens.md ? 64 : 48 }}>
+        <div className="client-dashboard-stats-grid">
           {statCards.map((card) => (
-            <Col xs={24} sm={12} md={8} key={card.key}>
-              <Card className="client-dashboard-stat-card">
-                <div
-                  className="client-dashboard-stat-bar"
+            <Card key={card.key} className="client-dashboard-stat-card">
+              <div
+                className="client-dashboard-stat-bar"
+                style={{
+                  background: `linear-gradient(90deg, ${card.color}, ${card.accent})`,
+                }}
+              />
+              <div className="client-dashboard-stat-icon" style={{ color: card.color }}>
+                {card.icon}
+              </div>
+              <div className="client-dashboard-stat-title">{card.title}</div>
+              <div className="client-dashboard-stat-value" style={{ color: card.color }}>
+                {card.value}
+              </div>
+              <div className="client-dashboard-progress">
+                <span
                   style={{
-                    background: `linear-gradient(90deg, ${card.color}, ${card.accent})`,
+                    width: `${Math.min((card.value / card.max) * 100, 100)}%`,
+                    background: card.color,
+                    boxShadow: `0 8px 18px ${card.shadow}`,
                   }}
                 />
-                <Statistic
-                  title={
-                    <span className="client-dashboard-stat-title">
-                      {card.title}
-                    </span>
-                  }
-                  value={card.value}
-                  prefix={card.icon}
-                  styles={{
-                    content: {
-                      color: card.color,
-                      fontSize: screens.xs ? 26 : 34,
-                      fontWeight: 700,
-                    },
-                  }}
-                />
-                <Progress
-                  percent={Math.min((card.value / card.max) * 100, 100)}
-                  strokeColor={card.color}
-                  showInfo={false}
-                  className="client-dashboard-stat-progress"
-                />
-              </Card>
-            </Col>
+              </div>
+            </Card>
           ))}
-        </Row>
-
-        {/* Features Section */}
-        <div style={{ marginBottom: screens.md ? 64 : 48 }}>
-          <div style={{ textAlign: "center", marginBottom: 48 }}>
-            <Title level={2} className="client-dashboard-section-title">
-              {t("client.dashboard.features.title")}
-            </Title>
-            <Paragraph className="client-dashboard-section-subtitle">
-              {t("client.dashboard.features.subtitle")}
-            </Paragraph>
-          </div>
-
-          <Row gutter={[16, 24]} justify="center" align="stretch">
-            {features.map((feature, index) => (
-              <Col xs={24} sm={12} md={8} key={index}>
-                <Card hoverable className="client-dashboard-feature-card">
-                  <div className="client-dashboard-feature-overlay" />
-                  <div
-                    className="client-dashboard-feature-icon"
-                    style={{
-                      background:
-                        index === 0
-                          ? "rgba(24, 144, 255, 0.1)"
-                          : index === 1
-                            ? "rgba(82, 196, 26, 0.1)"
-                            : "rgba(250, 173, 20, 0.1)",
-                    }}
-                  >
-                    {feature.icon}
-                  </div>
-                  <div className="client-dashboard-feature-content">
-                    <Title level={4} className="client-dashboard-feature-title">
-                      {feature.title}
-                    </Title>
-                    <Paragraph className="client-dashboard-feature-description">
-                      {feature.description}
-                    </Paragraph>
-                  </div>
-                </Card>
-              </Col>
-            ))}
-          </Row>
         </div>
 
-        {/* Featured Devices Section */}
-        <div>
-          <div
-            className="client-dashboard-featured-header"
-            style={{
-              alignItems: screens.xs ? "flex-start" : "center",
-              flexDirection: screens.xs ? "column" : "row",
-              gap: screens.xs ? 16 : 0,
-            }}
-          >
+        <div className="client-dashboard-section">
+          <div className="client-dashboard-section-head">
+            <h2 className="client-dashboard-section-title">
+              {t("client.dashboard.features.title")}
+            </h2>
+            <p className="client-dashboard-section-subtitle">
+              {t("client.dashboard.features.subtitle")}
+            </p>
+          </div>
+
+          <div className="client-dashboard-feature-grid">
+            {features.map((feature, index) => (
+              <Card key={index} className="client-dashboard-feature-card">
+                <div className="client-dashboard-feature-overlay" />
+                <div
+                  className="client-dashboard-feature-icon"
+                  style={{
+                    color: feature.iconColor,
+                    background:
+                      index === 0
+                        ? "rgba(24, 144, 255, 0.1)"
+                        : index === 1
+                          ? "rgba(34, 197, 94, 0.1)"
+                          : "rgba(245, 158, 11, 0.1)",
+                  }}
+                >
+                  {feature.icon}
+                </div>
+                <div className="client-dashboard-feature-content">
+                  <h3 className="client-dashboard-feature-title">{feature.title}</h3>
+                  <p className="client-dashboard-feature-description">{feature.description}</p>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        <div className="client-dashboard-section">
+          <div className="client-dashboard-featured-header">
             <div>
-              <Title level={2} className="client-dashboard-featured-title">
-                <FireOutlined style={{ color: "#ff4d4f", marginRight: 12 }} />
+              <h2 className="client-dashboard-featured-title">
+                <Flame size={22} />
                 {t("client.dashboard.featured.title")}
-              </Title>
-              <Paragraph className="client-dashboard-featured-subtitle">
+              </h2>
+              <p className="client-dashboard-featured-subtitle">
                 {t("client.dashboard.featured.subtitle")}
-              </Paragraph>
+              </p>
             </div>
             <Button
-              type="primary"
-              ghost
-              onClick={() => navigate("/client/products")}
+              variant="secondary"
+              size={screens.sm ? "medium" : "small"}
+              icon={<ArrowRight size={16} />}
               className="client-dashboard-featured-button"
-              style={{
-                alignSelf: screens.xs ? "flex-start" : "auto",
-              }}
+              onClick={() =>
+                confirm({
+                  title: t("common.confirm", "Confirm"),
+                  content: t("client.dashboard.featured.confirm_view", "Go to all products?"),
+                  onConfirm: () => navigate("/client/products"),
+                })
+              }
             >
-              {t("client.dashboard.featured.view_all")} <ArrowRightOutlined />
+              {t("client.dashboard.featured.view_all")}
             </Button>
           </div>
 
           {loading ? (
-            <div style={{ textAlign: "center", padding: "80px 0" }}>
-              <Spin size="large" />
-              <div style={{ marginTop: 16, color: "#666" }}>
-                {t("client.shared.loading_devices")}
-              </div>
+            <div className="client-dashboard-loading">
+              <Spinner size={36} label={t("client.shared.loading_devices")} />
             </div>
           ) : featuredDevices.length === 0 ? (
-            <Card style={{ textAlign: "center", padding: "60px 20px" }}>
-              <ClockCircleOutlined
-                style={{ fontSize: 64, color: "#d9d9d9", marginBottom: 16 }}
-              />
-              <Title level={3} style={{ color: "#999" }}>
-                {t("client.shared.coming_soon")}
-              </Title>
-              <Paragraph style={{ color: "#666" }}>
+            <Card className="client-dashboard-empty-card">
+              <div className="client-dashboard-empty-icon">
+                <Clock size={48} />
+              </div>
+              <h3 className="client-dashboard-empty-title">{t("client.shared.coming_soon")}</h3>
+              <p className="client-dashboard-empty-text">
                 {t("client.shared.coming_soon_description")}
-              </Paragraph>
+              </p>
               <Button
-                type="primary"
+                variant="primary"
+                icon={<ArrowRight size={16} />}
                 onClick={() => navigate("/client/products")}
               >
                 {t("client.shared.browse_all_products")}
               </Button>
             </Card>
           ) : (
-            <Row gutter={[16, 24]} justify="center">
+            <div className="client-dashboard-device-grid">
               {featuredDevices.map((device) => {
                 const imgPath = device.raw_data?.image || device.image;
                 const imgUrl = imgPath
                   ? imgPath.startsWith("http")
                     ? imgPath
                     : `${import.meta.env.VITE_FILE_BASE_URL}${imgPath}`
-                  : '/images/customer-logo.png';
+                  : "/images/customer-logo.png";
 
                 return (
-                  <Col xs={24} sm={12} lg={8} key={device._id}>
-                    <Badge.Ribbon
-                      text={t("client.dashboard.featured.ribbon")}
-                      color="red"
-                      style={{ display: "block" }}
-                    >
-                      <Card
-                        hoverable
-                        className="client-dashboard-device-card"
-                        cover={
-                          <div
-                            className="client-dashboard-device-cover"
-                            style={{
-                              height: screens.xs ? 160 : 200,
-                              padding: screens.xs ? 16 : 24,
-                            }}
-                          >
-                            <div className="client-dashboard-device-cover-overlay" />
-                            <img
-                              src={imgUrl}
-                              alt={device.name}
-                              className="client-dashboard-device-image"
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                if (
-                                  target.src !==
-                                  window.location.origin + "/images/customer-logo.png"
-                                ) {
-                                  target.src = "/images/customer-logo.png";
-                                }
-                              }}
-                            />
-                          </div>
-                        }
+                  <div key={device._id} className="client-dashboard-device-wrap">
+                    <div className="client-dashboard-ribbon">
+                      {t("client.dashboard.featured.ribbon")}
+                    </div>
+                    <Card className="client-dashboard-device-card">
+                      <div
+                        className="client-dashboard-device-cover"
+                        style={{
+                          height: screens.sm ? 200 : 160,
+                          padding: screens.sm ? 24 : 16,
+                        }}
                       >
-                        <div className="client-dashboard-device-body">
-                          <div className="client-dashboard-device-header">
-                            <Title
-                              level={4}
-                              className="client-dashboard-device-title"
-                            >
-                              {device.name}
-                            </Title>
-                            {device.brand && (
-                              <Tag
-                                color="processing"
-                                className="client-dashboard-device-brand"
-                              >
-                                {device.brand}
-                              </Tag>
-                            )}
-                          </div>
-
-                          {device.specs &&
-                            Object.keys(device.specs).length > 0 && (
-                              <div className="client-dashboard-device-specs">
-                                {Object.entries(device.specs)
-                                  .slice(0, 3)
-                                  .map(([k, v]) => (
-                                    <div
-                                      key={k}
-                                      className="client-dashboard-device-spec"
-                                    >
-                                      <span className="client-dashboard-device-spec-key">
-                                        {k}:
-                                      </span>
-                                      <span className="client-dashboard-device-spec-value">
-                                        {String(v)}
-                                      </span>
-                                    </div>
-                                  ))}
-                              </div>
-                            )}
-
-                          <Space
-                            className="client-dashboard-device-actions"
-                            orientation={screens.xs ? "vertical" : "horizontal"}
-                            size={screens.xs ? 8 : "small"}
-                          >
-                            <Button
-                              type="primary"
-                              icon={<CheckCircleOutlined />}
-                              onClick={() =>
-                                navigate(`/client/products/${device._id}`)
-                              }
-                              className="client-dashboard-device-button"
-                              size={screens.xs ? "small" : "middle"}
-                            >
-                              {t("client.shared.view_details")}
-                            </Button>
-                          </Space>
+                        <div className="client-dashboard-device-cover-overlay" />
+                        <img
+                          src={imgUrl}
+                          alt={device.name}
+                          className="client-dashboard-device-image"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            if (target.src !== window.location.origin + "/images/customer-logo.png") {
+                              target.src = "/images/customer-logo.png";
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="client-dashboard-device-body">
+                        <div className="client-dashboard-device-header">
+                          <h3 className="client-dashboard-device-title">
+                            {device.name}
+                          </h3>
+                          {device.brand && (
+                            <Tag tone="blue" className="client-dashboard-device-brand">
+                              {device.brand}
+                            </Tag>
+                          )}
                         </div>
-                      </Card>
-                    </Badge.Ribbon>
-                  </Col>
+
+                        {device.specs && Object.keys(device.specs).length > 0 && (
+                          <div className="client-dashboard-device-specs">
+                            {Object.entries(device.specs)
+                              .slice(0, 3)
+                              .map(([k, v]) => (
+                                <div key={k} className="client-dashboard-device-spec">
+                                  <span className="client-dashboard-device-spec-key">{k}:</span>
+                                  <span className="client-dashboard-device-spec-value">
+                                    {String(v)}
+                                  </span>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+
+                        <div className="client-dashboard-device-actions">
+                          <Button
+                            variant="primary"
+                            icon={<CheckCircle size={16} />}
+                            onClick={() => navigate(`/client/products/${device._id}`)}
+                            className="client-dashboard-device-button"
+                            size={screens.sm ? "medium" : "small"}
+                          >
+                            {t("client.shared.view_details")}
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  </div>
                 );
               })}
-            </Row>
+            </div>
           )}
-        </div >
-      </div >
-    </div >
+        </div>
+      </div>
+    </div>
   );
 };
 

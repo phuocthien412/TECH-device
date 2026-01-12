@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './styles/ui-components.css'
 import App from './App.tsx'
 
 // Global error handlers for unhandled promise rejections

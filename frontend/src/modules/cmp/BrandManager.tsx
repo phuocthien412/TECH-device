@@ -1,16 +1,14 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { Table, Button, Modal, Form, Input, Space, Card, Tag, Tooltip, Typography, Upload, Image, Switch } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
-import type { UploadChangeParam } from 'antd/es/upload';
-import type { UploadFile } from 'antd/es/upload/interface';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { Plus, Pencil, Trash2, RefreshCw, UploadCloud } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
-import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import type { Brand, BrandFormData, ApiResponse, UploadResponse, ApiError } from '../../types/brand';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import AppPagination from '../../components/common/AppPagination';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import '../../styles/simple-table.css';
+import '../../styles/brand-manager.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -19,13 +17,28 @@ const getImageUrl = (path?: string) => {
     return path.startsWith('http') ? path : `${FILE_BASE_URL}${path}`;
 };
 
+const buildSlug = (value: string) =>
+    value
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, '');
+
 const BrandManager: React.FC = () => {
     const [brands, setBrands] = useState<Brand[]>([]);
     const [loading, setLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
     const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
-    const [form] = Form.useForm();
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+    const [formValues, setFormValues] = useState<BrandFormData>({
+        name: '',
+        slug: '',
+        logo: '',
+        is_active: true,
+    });
+    const [slugTouched, setSlugTouched] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -35,8 +48,8 @@ const BrandManager: React.FC = () => {
         setLoading(true);
         try {
             const response = await axiosClient.get<ApiResponse<Brand[]>>('/brands');
-            // @ts-expect-error - axiosClient response structure may vary
-            if (response.data) setBrands(response.data);
+            const data = response as unknown as ApiResponse<Brand[]>;
+            if (data.data) setBrands(data.data);
         } catch {
             notify('error', t('common.error'), t('cmp.brand_manager.fetch_error'));
         } finally {
@@ -58,7 +71,9 @@ const BrandManager: React.FC = () => {
                 notify('success', t('common.success'), t('cmp.brand_manager.create_success'));
             }
             setModalVisible(false);
-            form.resetFields();
+            setEditingBrand(null);
+            setFormValues({ name: '', slug: '', logo: '', is_active: true });
+            setSlugTouched(false);
             fetchBrands();
         } catch (error: unknown) {
             const apiError = error as ApiError;
@@ -80,98 +95,71 @@ const BrandManager: React.FC = () => {
     const openModal = (brand?: Brand) => {
         setEditingBrand(brand || null);
         if (brand) {
-            form.setFieldsValue(brand);
+            setFormValues({
+                name: brand.name,
+                slug: brand.slug,
+                logo: brand.logo ?? '',
+                is_active: brand.is_active,
+            });
+            setSlugTouched(true);
         } else {
-            form.resetFields();
+            setFormValues({ name: '', slug: '', logo: '', is_active: true });
+            setSlugTouched(false);
         }
         setModalVisible(true);
     };
 
-    const handleLogoUpload = (info: UploadChangeParam<UploadFile>) => {
-        if (info.file.status === 'uploading') return;
-        if (info.file.status === 'done') {
-            const url = (info.file.response as UploadResponse)?.data?.url;
+    const handleCloseModal = () => {
+        confirm({
+            title: t('common.cancel', 'Cancel'),
+            content: t('cmp.brand_manager.cancel_confirm', 'Are you sure you want to cancel? All changes will be lost.'),
+            okType: 'danger',
+            onConfirm: () => {
+                setModalVisible(false);
+                setEditingBrand(null);
+                setFormValues({ name: '', slug: '', logo: '', is_active: true });
+                setSlugTouched(false);
+            },
+        });
+    };
+
+    const handleSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!formValues.name.trim() || !formValues.slug.trim()) {
+            notify('error', t('common.error'), t('cmp.brand_manager.save_error'));
+            return;
+        }
+        const title = editingBrand ? t('cmp.brand_manager.edit_brand') : t('cmp.brand_manager.new_brand');
+        const content = editingBrand ? 'Confirm update this brand?' : 'Confirm create new brand?';
+        confirm({
+            title,
+            content,
+            onConfirm: () => handleSave(formValues),
+        });
+    };
+
+    const handleLogoUpload = async (file: File) => {
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const response = await axiosClient.post<UploadResponse>('/uploads/images', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            const data = response as unknown as UploadResponse;
+            const url = data.data?.url;
             if (url) {
-                form.setFieldValue('logo', url);
+                setFormValues((prev) => ({ ...prev, logo: url }));
                 notify('success', t('common.success'), t('cmp.device_detail.upload_success'));
             } else {
                 notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
             }
-        } else if (info.file.status === 'error') {
+        } catch {
             notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
+        } finally {
+            setUploading(false);
         }
     };
-
-    const columns: ColumnsType<Brand> = [
-        {
-            title: t('cmp.device_list.image'),
-            dataIndex: 'logo',
-            key: 'logo',
-            width: 120,
-            render: (logo) => logo ? (
-                <Image
-                    src={getImageUrl(logo)}
-                    width={64}
-                    height={64}
-                    style={{ objectFit: 'contain', border: '1px solid #f0f0f0', borderRadius: 8, padding: 4, background: '#fafafa' }}
-                    alt="Brand logo"
-                />
-            ) : <Tag>{t('cmp.device_list.no_image')}</Tag>
-        },
-        {
-            title: 'ID',
-            dataIndex: '_id',
-            key: '_id',
-            width: 100,
-            render: (text) => (
-                <Tooltip title={text}>
-                    <Typography.Text code style={{ fontSize: 12 }}>{text.substring(text.length - 6)}</Typography.Text>
-                </Tooltip>
-            )
-        },
-        { title: t('common.name'), dataIndex: 'name', key: 'name' },
-        { title: t('common.slug'), dataIndex: 'slug', key: 'slug' },
-        {
-            title: t('common.status'),
-            dataIndex: 'is_active',
-            key: 'is_active',
-            render: (active) => <Tag color={active ? 'green' : 'red'}>{active ? t('common.active') : t('common.inactive')}</Tag>
-        },
-        {
-            title: t('cmp.device_list.created_at'),
-            dataIndex: 'created_at',
-            key: 'created_at',
-            width: 150,
-            render: (date) => date ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{new Date(date).toLocaleDateString()}</Typography.Text> : '-'
-        },
-        {
-            title: t('cmp.device_list.updated_at'),
-            dataIndex: 'updated_at',
-            key: 'updated_at',
-            width: 150,
-            render: (date) => date ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{new Date(date).toLocaleDateString()}</Typography.Text> : '-'
-        },
-        {
-            title: t('cmp.device_list.actions'),
-            key: 'actions',
-            render: (_, record) => (
-                <Space>
-                    <Button icon={<EditOutlined />} onClick={() => openModal(record)} />
-                    <Button
-                        icon={<DeleteOutlined />}
-                        danger
-                        onClick={() => {
-                            confirmDelete({
-                                title: t('common.confirm_delete'),
-                                content: `This will delete ${record.name || 'this brand'}.`,
-                                onConfirm: () => handleDelete(record._id)
-                            });
-                        }}
-                    />
-                </Space>
-            )
-        }
-    ];
 
     const pagedBrands = useMemo(() => {
         const start = (pagination.current - 1) * pagination.pageSize;
@@ -179,25 +167,121 @@ const BrandManager: React.FC = () => {
     }, [brands, pagination.current, pagination.pageSize]);
 
     return (
-        <div style={{ padding: 24 }}>
+        <div className="brand-manager-page">
             {contextHolder}
-            <Card
-                title={t('cmp.brand_manager.title')}
-                extra={
-                    <Space>
-                        <Button icon={<ReloadOutlined />} onClick={fetchBrands} />
-                        <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>{t('cmp.brand_manager.add_brand')}</Button>
-                    </Space>
-                }
-            >
-                <Table
-                    columns={columns}
-                    dataSource={pagedBrands}
-                    rowKey="_id"
-                    loading={loading}
-                    scroll={{ x: 800 }}
-                    pagination={false}
-                />
+            <div className="ui-card">
+                <div className="ui-card-header">
+                    <div className="ui-card-title">{t('cmp.brand_manager.title')}</div>
+                    <div className="ui-card-extra">
+                        <button
+                            type="button"
+                            className="ui-button ui-button-outline"
+                            onClick={fetchBrands}
+                        >
+                            <RefreshCw size={16} />
+                            {t('admin.user_list.reload', 'Reload')}
+                        </button>
+                        <button
+                            type="button"
+                            className="ui-button ui-button-primary"
+                            onClick={() => openModal()}
+                        >
+                            <Plus size={16} />
+                            {t('cmp.brand_manager.add_brand')}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="simple-table-container brand-manager-table">
+                    <table className="simple-table">
+                        <thead>
+                            <tr>
+                                <th>{t('cmp.device_list.image')}</th>
+                                <th>ID</th>
+                                <th>{t('common.name')}</th>
+                                <th>{t('common.slug')}</th>
+                                <th>{t('common.status')}</th>
+                                <th>{t('cmp.device_list.created_at')}</th>
+                                <th>{t('cmp.device_list.updated_at')}</th>
+                                <th>{t('cmp.device_list.actions')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={8} className="simple-table-loading">
+                                        Loading...
+                                    </td>
+                                </tr>
+                            ) : pagedBrands.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="simple-table-empty">
+                                        {t('common.no_data', 'No data')}
+                                    </td>
+                                </tr>
+                            ) : (
+                                pagedBrands.map((brand) => (
+                                    <tr key={brand._id}>
+                                        <td>
+                                            {brand.logo ? (
+                                                <img
+                                                    src={getImageUrl(brand.logo)}
+                                                    alt={brand.name}
+                                                    className="brand-manager-logo"
+                                                />
+                                            ) : (
+                                                <span className="ui-tag ui-tag-neutral">
+                                                    {t('cmp.device_list.no_image')}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <span className="brand-manager-id" title={brand._id}>
+                                                {brand._id.substring(brand._id.length - 6)}
+                                            </span>
+                                        </td>
+                                        <td>{brand.name}</td>
+                                        <td>{brand.slug}</td>
+                                        <td>
+                                            <span className={`ui-tag ${brand.is_active ? 'ui-tag-green' : 'ui-tag-red'}`}>
+                                                {brand.is_active ? t('common.active') : t('common.inactive')}
+                                            </span>
+                                        </td>
+                                        <td>{brand.created_at ? new Date(brand.created_at).toLocaleDateString() : '-'}</td>
+                                        <td>{brand.updated_at ? new Date(brand.updated_at).toLocaleDateString() : '-'}</td>
+                                        <td>
+                                            <div className="brand-manager-actions">
+                                                <button
+                                                    type="button"
+                                                    className="ui-button ui-button-ghost"
+                                                    onClick={() => openModal(brand)}
+                                                    title={t('common.edit', 'Edit')}
+                                                >
+                                                    <Pencil size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="ui-button ui-button-ghost ui-button-danger"
+                                                    onClick={() => {
+                                                        confirmDelete({
+                                                            title: t('common.confirm_delete'),
+                                                            content: `This will delete ${brand.name || 'this brand'}.`,
+                                                            onConfirm: () => handleDelete(brand._id),
+                                                        });
+                                                    }}
+                                                    title={t('common.delete', 'Delete')}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
                 <AppPagination
                     current={pagination.current}
                     pageSize={pagination.pageSize}
@@ -205,88 +289,131 @@ const BrandManager: React.FC = () => {
                     onChange={(page, pageSize) => {
                         setPagination({
                             current: page,
-                            pageSize: pageSize || pagination.pageSize
+                            pageSize: pageSize || pagination.pageSize,
                         });
                     }}
                     size="default"
                     align="right"
                 />
-            </Card>
+            </div>
 
-            <Modal
-                title={editingBrand ? t('cmp.brand_manager.edit_brand') : t('cmp.brand_manager.new_brand')}
-                open={modalVisible}
-                onCancel={() => {
-                    confirm({
-                        title: t('common.cancel'),
-                        content: 'Are you sure you want to cancel? All changes will be lost.',
-                        okType: 'danger',
-                        onConfirm: () => {
-                            setModalVisible(false);
-                            form.resetFields();
-                        }
-                    });
-                }}
-                onOk={() => {
-                    confirm({
-                        title: editingBrand ? t('cmp.brand_manager.edit_brand') : t('cmp.brand_manager.new_brand'),
-                        content: editingBrand ? 'Confirm update this brand?' : 'Confirm create new brand?',
-                        onConfirm: () => form.submit()
-                    });
-                }}
-            >
-                <Form form={form} layout="vertical" onFinish={handleSave}>
-                    <Form.Item name="name" label={<RequiredLabel label={t('common.name')} />} required={false} rules={[{ required: true }]}>
-                        <Input onChange={(e) => {
-                            if (!editingBrand) {
-                                form.setFieldValue('slug', e.target.value.toLowerCase().replace(/ /g, '-'));
-                            }
-                        }} />
-                    </Form.Item>
-                    <Form.Item name="slug" label={<RequiredLabel label={t('common.slug')} />} required={false} rules={[{ required: true }]}>
-                        <Input />
-                    </Form.Item>
-                    <Form.Item
-                        name="is_active"
-                        label={t('common.status')}
-                        valuePropName="checked"
-                        initialValue={true}
-                    >
-                        <Switch checkedChildren={t('common.active')} unCheckedChildren={t('common.inactive')} />
-                    </Form.Item>
-                    <Form.Item label={t('cmp.device_list.image')}>
-                        <Space align="start">
-                            <Form.Item name="logo" noStyle>
-                                <Input placeholder="/static/uploads/xxx.jpg" />
-                            </Form.Item>
-                            <Upload
-                                name="file"
-                                action={`${FILE_BASE_URL}/api/v1/uploads/images`}
-                                showUploadList={false}
-                                onChange={handleLogoUpload}
-                                accept="image/*"
-                            >
-                                <Button icon={<UploadOutlined />}>{t('cmp.device_detail.upload')}</Button>
-                            </Upload>
-                        </Space>
-                        <Form.Item shouldUpdate noStyle>
-                            {() => {
-                                const logo = form.getFieldValue('logo');
-                                return logo ? (
-                                    <div style={{ marginTop: 12 }}>
-                                        <Image
-                                            src={getImageUrl(logo)}
-                                            width={180}
-                                            height={110}
-                                            style={{ objectFit: 'contain', borderRadius: 8, border: '1px solid #f0f0f0', padding: 8, background: '#fafafa' }}
+            {modalVisible && (
+                <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
+                    <div className="ui-modal brand-manager-modal">
+                        <div className="ui-modal-header">
+                            <h3 className="ui-modal-title">
+                                {editingBrand ? t('cmp.brand_manager.edit_brand') : t('cmp.brand_manager.new_brand')}
+                            </h3>
+                            <button type="button" className="ui-modal-close" onClick={handleCloseModal}>
+                                ×
+                            </button>
+                        </div>
+                        <form onSubmit={handleSubmit}>
+                            <div className="ui-modal-body">
+                                <div className="brand-manager-form">
+                                    <label className="brand-manager-field">
+                                        <span className="brand-manager-label">
+                                            <RequiredLabel label={t('common.name')} />
+                                        </span>
+                                        <input
+                                            className="brand-manager-input"
+                                            value={formValues.name}
+                                            onChange={(event) => {
+                                                const value = event.target.value;
+                                                setFormValues((prev) => ({
+                                                    ...prev,
+                                                    name: value,
+                                                    slug: !editingBrand && !slugTouched ? buildSlug(value) : prev.slug,
+                                                }));
+                                            }}
+                                            required
                                         />
+                                    </label>
+
+                                    <label className="brand-manager-field">
+                                        <span className="brand-manager-label">
+                                            <RequiredLabel label={t('common.slug')} />
+                                        </span>
+                                        <input
+                                            className="brand-manager-input"
+                                            value={formValues.slug}
+                                            onChange={(event) => {
+                                                setSlugTouched(true);
+                                                setFormValues((prev) => ({ ...prev, slug: event.target.value }));
+                                            }}
+                                            required
+                                        />
+                                    </label>
+
+                                    <label className="brand-manager-field brand-manager-switch">
+                                        <span className="brand-manager-label">{t('common.status')}</span>
+                                        <span className="ui-switch">
+                                            <input
+                                                type="checkbox"
+                                                checked={formValues.is_active}
+                                                onChange={(event) =>
+                                                    setFormValues((prev) => ({ ...prev, is_active: event.target.checked }))
+                                                }
+                                            />
+                                            <span className="ui-switch-slider" />
+                                        </span>
+                                    </label>
+
+                                    <div className="brand-manager-field">
+                                        <span className="brand-manager-label">{t('cmp.device_list.image')}</span>
+                                        <div className="brand-manager-upload">
+                                            <input
+                                                className="brand-manager-input"
+                                                placeholder="/static/uploads/xxx.jpg"
+                                                value={formValues.logo ?? ''}
+                                                onChange={(event) =>
+                                                    setFormValues((prev) => ({ ...prev, logo: event.target.value }))
+                                                }
+                                            />
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                accept="image/*"
+                                                className="brand-manager-file"
+                                                onChange={(event) => {
+                                                    const file = event.target.files?.[0];
+                                                    if (file) handleLogoUpload(file);
+                                                    event.currentTarget.value = '';
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="ui-button ui-button-outline"
+                                                onClick={() => fileInputRef.current?.click()}
+                                                disabled={uploading}
+                                            >
+                                                <UploadCloud size={16} />
+                                                {uploading ? t('common.loading', 'Uploading') : t('cmp.device_detail.upload')}
+                                            </button>
+                                        </div>
+                                        {formValues.logo ? (
+                                            <div className="brand-manager-preview">
+                                                <img
+                                                    src={getImageUrl(formValues.logo)}
+                                                    alt="Brand preview"
+                                                />
+                                            </div>
+                                        ) : null}
                                     </div>
-                                ) : null;
-                            }}
-                        </Form.Item>
-                    </Form.Item>
-                </Form>
-            </Modal>
+                                </div>
+                            </div>
+                            <div className="ui-modal-footer">
+                                <button type="button" className="ui-button" onClick={handleCloseModal}>
+                                    {t('common.cancel', 'Cancel')}
+                                </button>
+                                <button type="submit" className="ui-button ui-button-primary">
+                                    {editingBrand ? t('common.save', 'Save') : t('common.create', 'Create')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

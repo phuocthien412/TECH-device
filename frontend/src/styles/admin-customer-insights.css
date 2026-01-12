@@ -1,4 +1,3 @@
-/* Main Container */
 .customer-insights-container {
     padding: 24px;
 }
@@ -7,31 +6,80 @@
     padding: 16px;
 }
 
-/* Card */
-.customer-insights-card .ant-card-head {
-    padding: 0 24px;
+.customer-insights-card {
+    gap: 12px;
 }
 
-.customer-insights-card.mobile .ant-card-head {
-    padding: 0 16px;
+.customer-insights-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
-.customer-insights-card .ant-card-body {
-    padding: 24px;
+.customer-insights-table {
+    width: 100%;
 }
 
-.customer-insights-card.mobile .ant-card-body {
-    padding: 16px;
+.customer-insights-row {
+    cursor: pointer;
 }
 
-/* Chart Container */
+.customer-insights-name {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.customer-insights-link {
+    padding: 6px 10px;
+}
+
+.customer-insights-modal {
+    max-width: 860px;
+}
+
+.customer-insights-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.customer-insights-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.customer-insights-panel-title {
+    font-weight: 700;
+    color: #0f172a;
+}
+
 .customer-insights-chart-container {
     width: 100%;
     height: 260px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    background: #ffffff;
 }
 
-/* Mobile Adjustments */
-@media (max-width: 576px) {
+.customer-insights-chart-loading {
+    width: 100%;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 768px) {
+    .customer-insights-container {
+        padding: 12px;
+    }
+
+    .customer-insights-grid {
+        grid-template-columns: 1fr;
+    }
+
     .customer-insights-chart-container {
         height: 220px;
     }

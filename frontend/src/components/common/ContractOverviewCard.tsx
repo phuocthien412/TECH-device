@@ -1,22 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-    Card,
-    Table,
-    Typography,
-    Tag,
-    Space,
-    Spin,
-    Grid,
-    Button,
-    Dropdown,
-    Checkbox
-} from 'antd';
-import SearchInput from './SearchInput';
-import type { TableColumnsType, MenuProps, TableProps } from 'antd';
-import { FileTextOutlined, SettingOutlined } from '@ant-design/icons';
+import { FileText, Settings } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
-
-const { Title, Text } = Typography;
+import { SimpleTable, type ColumnType } from './SimpleTable';
+import CustomSearchInput from './CustomSearchInput';
+import '../../styles/admin-contract-overview.css';
 
 type ApiResp<T> = { data?: T };
 
@@ -25,7 +12,7 @@ type BaseRow = { _id?: string };
 interface ContractOverviewCardProps<T extends BaseRow> {
     title: React.ReactNode;
     subtitle: React.ReactNode;
-    allColumns: TableColumnsType<T>;
+    allColumns: ColumnType<T>[];
     storageKey: string;
     classPrefix: string;
     emptyText: React.ReactNode;
@@ -37,7 +24,7 @@ interface ContractOverviewCardProps<T extends BaseRow> {
     fetchUrl?: string;
     fetchParams?: Record<string, unknown>;
     rowKey?: string | ((record: T) => string);
-    tableProps?: Partial<TableProps<T>>;
+    tableProps?: any; // loose type for now
 }
 
 const ContractOverviewCard = <T extends BaseRow>({
@@ -48,19 +35,19 @@ const ContractOverviewCard = <T extends BaseRow>({
     classPrefix,
     emptyText,
     columnsLabel,
-    columnSettingsLabel,
+    columnSettingsLabel: _columnSettingsLabel,
     selectAllLabel = 'Select all',
     deselectAllLabel = 'Deselect all',
     searchPlaceholder = 'Search...',
     fetchUrl = '/cmp/devices',
     fetchParams,
     rowKey = '_id',
-    tableProps
+    tableProps: _tableProps
 }: ContractOverviewCardProps<T>) => {
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchText, setSearchText] = useState('');
-    const screens = Grid.useBreakpoint();
+    const [showColumnMenu, setShowColumnMenu] = useState(false);
 
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(storageKey);
@@ -102,7 +89,7 @@ const ContractOverviewCard = <T extends BaseRow>({
         }
     }, [allColumns, visibleColumns.size, storageKey]);
 
-    const columns: TableColumnsType<T> = useMemo(() => {
+    const columns: ColumnType<T>[] = useMemo(() => {
         const visibleCols = allColumns.filter(col => visibleColumns.has(col.key as string));
 
         // Helper to extract text value from a record for a given column
@@ -138,8 +125,8 @@ const ContractOverviewCard = <T extends BaseRow>({
         };
 
         return visibleCols.map(col => {
-            // Check if column already has these props to avoid overriding manual settings
-            if (col.filters || col.sorter) return col;
+            // If filters are already manually defined, skip auto-generation
+            if (col.filters) return col;
 
             // Generate filters from data
             const uniqueValues = Array.from(new Set(data.map(item => getValueFromRecord(col, item))))
@@ -151,7 +138,6 @@ const ContractOverviewCard = <T extends BaseRow>({
             return {
                 ...col,
                 filters: filters.length > 0 ? filters : undefined,
-                filterSearch: filters.length > 5, // Enable search if many items
                 onFilter: (value: any, record: T) => {
                     const recordValue = getValueFromRecord(col, record);
                     return recordValue === value;
@@ -167,7 +153,7 @@ const ContractOverviewCard = <T extends BaseRow>({
         return data.filter(record => {
             // Search in top-level fields
             const topLevelMatch = Object.entries(record).some(([key, value]) => {
-                if (key === 'specs') return false; // Skip specs, will handle separately
+                if (key === 'specs') return false;
                 if (value === null || value === undefined) return false;
                 const strValue = String(value).toLowerCase();
                 return strValue.includes(searchLower);
@@ -175,7 +161,7 @@ const ContractOverviewCard = <T extends BaseRow>({
 
             if (topLevelMatch) return true;
 
-            // Search in specs object (Deal Name, Contract ID, Serial Number, etc.)
+            // Search in specs object
             const specs = (record as BaseRow & { specs?: Record<string, unknown> }).specs;
             if (specs && typeof specs === 'object') {
                 return Object.values(specs).some(value => {
@@ -214,133 +200,150 @@ const ContractOverviewCard = <T extends BaseRow>({
         localStorage.setItem(storageKey, JSON.stringify([]));
     };
 
-    const columnMenu: MenuProps = {
-        className: `${classPrefix}-contract-overview-column-menu`,
-        items: [
-            {
-                key: 'header',
-                label: (
-                    <div className={`${classPrefix}-contract-overview-column-menu-header`}>
-                        <span style={{ fontWeight: 600 }}>
-                            {columnSettingsLabel || columnsLabel}
-                        </span>
-                        <Space size="small">
-                            <Button
-                                type="link"
-                                size="small"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleSelectAll();
-                                }}
-                                style={{ padding: 0, height: 'auto' }}
-                            >
-                                {selectAllLabel}
-                            </Button>
-                            <Button
-                                type="link"
-                                size="small"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeselectAll();
-                                }}
-                                style={{ padding: 0, height: 'auto' }}
-                            >
-                                {deselectAllLabel}
-                            </Button>
-                        </Space>
-                    </div>
-                ),
-                disabled: true
-            },
-            {
-                type: 'divider'
-            },
-            ...allColumns.map(col => ({
-                key: col.key as string,
-                label: (
-                    <div className={`${classPrefix}-contract-overview-column-menu-item`}>
-                        <Checkbox
-                            checked={visibleColumns.has(col.key as string)}
-                            onChange={(e) => {
-                                e.stopPropagation();
-                                handleColumnVisibilityChange(col.key as string, e.target.checked);
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                            className={`${classPrefix}-contract-overview-column-checkbox`}
-                        >
-                            {col.title as string}
-                        </Checkbox>
-                    </div>
-                )
-            }))
-        ]
-    };
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            if (!target.closest('.column-menu-container') && !target.closest('.column-menu-trigger')) {
+                setShowColumnMenu(false);
+            }
+        };
 
-    const { pagination: customPagination, locale: customLocale, ...restTableProps } = tableProps || {};
+        if (showColumnMenu) {
+            document.addEventListener('click', handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener('click', handleClickOutside);
+        };
+    }, [showColumnMenu]);
 
     return (
         <div className={`${classPrefix}-contract-overview-container`}>
-            <Card
-                style={{ borderRadius: 12 }}
-                title={
-                    <div className={`${classPrefix}-contract-overview-header`}>
-                        <div className={`${classPrefix}-contract-overview-title-section`}>
-                            <FileTextOutlined />
-                            <Title level={4} style={{ margin: 0 }}>
-                                {title}
-                            </Title>
-                            <Tag color="blue">{data.length}</Tag>
-                        </div>
-                        <Space size="middle">
-                            <SearchInput
-                                placeholder={searchPlaceholder}
-                                value={searchText}
-                                onChange={setSearchText}
-                                style={{ width: screens.xs ? 120 : 200 }}
-                            />
-                            <Dropdown
-                                menu={columnMenu}
-                                trigger={['click']}
-                                placement={screens.xs ? 'bottomLeft' : 'bottomRight'}
-                                classNames={{ root: `${classPrefix}-contract-overview-column-dropdown` }}
-                            >
-                                <Button
-                                    icon={<SettingOutlined />}
-                                    size={screens.xs ? 'small' : 'middle'}
-                                    className={`${classPrefix}-contract-overview-column-button`}
-                                >
-                                    {columnsLabel}
-                                </Button>
-                            </Dropdown>
-                        </Space>
+            {/* Card Replacement */}
+            <div className={`${classPrefix}-contract-overview-content-card`}>
+
+                {/* Header */}
+                <div className={`${classPrefix}-contract-overview-header`}>
+                    <div className={`${classPrefix}-contract-overview-title-section`}>
+                        <FileText size={20} color="#1890ff" />
+                        <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>
+                            {title}
+                        </h4>
+                        <span style={{
+                            background: '#e6f7ff',
+                            color: '#1890ff',
+                            padding: '2px 8px',
+                            borderRadius: '4px',
+                            fontSize: '12px',
+                            border: '1px solid #91caff'
+                        }}>
+                            {data.length}
+                        </span>
                     </div>
-                }
-            >
-                <Text type="secondary">{subtitle}</Text>
-                <Spin spinning={loading}>
-                    <Table
-                        className={`${classPrefix}-contract-overview-table`}
-                        style={{ marginTop: 16 }}
-                        dataSource={filteredData}
-                        columns={columns}
-                        rowKey={rowKey}
-                        size={screens.xs ? 'small' : 'middle'}
-                        scroll={{ x: 'max-content', y: screens.xs ? 420 : undefined }}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: !screens.xs,
-                            showQuickJumper: !screens.xs,
-                            simple: screens.xs,
-                            ...customPagination
-                        }}
-                        locale={{ emptyText, ...customLocale }}
-                        {...restTableProps}
-                    />
-                </Spin>
-            </Card>
+
+                    <div className={`${classPrefix}-contract-overview-controls`}>
+                        <CustomSearchInput
+                            placeholder={searchPlaceholder}
+                            value={searchText}
+                            onChange={setSearchText}
+                            className={`${classPrefix}-contract-overview-search`}
+                        />
+
+                        <div className={`${classPrefix}-contract-overview-settings-wrapper`}>
+                            <button
+                                className={`${classPrefix}-contract-overview-settings-btn column-menu-trigger`}
+                                onClick={() => setShowColumnMenu(!showColumnMenu)}
+                            >
+                                <Settings size={16} />
+                                {columnsLabel || 'Columns'}
+                            </button>
+
+                            {/* Column Menu Dropdown */}
+                            {showColumnMenu && (
+                                <div
+                                    className="column-menu-container"
+                                    style={{
+                                        position: 'absolute',
+                                        right: 0,
+                                        top: '100%',
+                                        marginTop: '4px',
+                                        background: '#fff',
+                                        border: '1px solid #f0f0f0',
+                                        borderRadius: '6px',
+                                        boxShadow: '0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
+                                        zIndex: 1050,
+                                        width: '250px',
+                                        maxHeight: '400px',
+                                        overflowY: 'auto',
+                                        display: 'flex',
+                                        flexDirection: 'column'
+                                    }}
+                                >
+                                    <div style={{ padding: '8px 12px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', backgroundColor: '#fafafa', position: 'sticky', top: 0 }}>
+                                        <span style={{ fontWeight: 600, fontSize: '13px' }}>{columnsLabel}</span>
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <button
+                                                onClick={handleSelectAll}
+                                                style={{ border: 'none', background: 'none', color: '#1890ff', cursor: 'pointer', fontSize: '12px', padding: 0 }}
+                                            >
+                                                {selectAllLabel}
+                                            </button>
+                                            <button
+                                                onClick={handleDeselectAll}
+                                                style={{ border: 'none', background: 'none', color: '#1890ff', cursor: 'pointer', fontSize: '12px', padding: 0 }}
+                                            >
+                                                {deselectAllLabel}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div style={{ padding: '4px 0' }}>
+                                        {allColumns.map(col => (
+                                            <label
+                                                key={col.key}
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    padding: '6px 12px',
+                                                    cursor: 'pointer',
+                                                    fontSize: '13px',
+                                                    gap: '8px'
+                                                }}
+                                                className="hover:bg-gray-50"
+                                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f5f5f5')}
+                                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={visibleColumns.has(col.key)}
+                                                    onChange={(e) => handleColumnVisibilityChange(col.key, e.target.checked)}
+                                                    style={{ cursor: 'pointer' }}
+                                                />
+                                                {col.title}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                <div style={{ marginTop: '8px', marginBottom: '16px', color: '#8c8c8c', fontSize: '14px' }}>
+                    {subtitle}
+                </div>
+
+                {/* Table */}
+                <SimpleTable
+                    columns={columns}
+                    dataSource={filteredData}
+                    loading={loading}
+                    rowKey={rowKey}
+                    pagination={{ pageSize: 12 }}
+                    emptyText={emptyText}
+                />
+            </div>
         </div>
     );
 };
 
 export default ContractOverviewCard;
-

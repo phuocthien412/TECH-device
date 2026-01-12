@@ -1,8 +1,7 @@
 // src/modules/auth/RegisterPage.tsx
-// Version: 1.2 - Redesigned UI with Animations & Logo
+// Version: 1.3 - Custom UI (no antd)
 import React, { useState, useEffect } from 'react';
-import { Form, Input, Button, Card, Typography, Layout, Space } from 'antd';
-import { UserOutlined, LockOutlined, MailOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Lock, Mail, RefreshCw, User } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
 import axiosClient from '../../api/axiosClient';
@@ -17,38 +16,95 @@ interface RegisterFormData {
     captcha: string;
 }
 
-const { Title, Text } = Typography;
-const { Content, Footer } = Layout;
+type FormErrors = Partial<Record<keyof RegisterFormData, string>>;
 
 const RegisterPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
+    const [formValues, setFormValues] = useState<RegisterFormData>({
+        full_name: '',
+        email: '',
+        password: '',
+        confirm_password: '',
+        captcha: ''
+    });
+    const [errors, setErrors] = useState<FormErrors>({});
     const navigate = useNavigate();
 
     useEffect(() => {
         loadCaptchaEnginge(6);
     }, []);
 
+    const handleFieldChange =
+        (field: keyof RegisterFormData) => (event: React.ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.value;
+            setFormValues((prev) => ({
+                ...prev,
+                [field]: value
+            }));
+            if (errors[field]) {
+                setErrors((prev) => ({
+                    ...prev,
+                    [field]: undefined
+                }));
+            }
+        };
 
-    const onFinish = async (values: RegisterFormData) => {
-        if (values.password !== values.confirm_password) {
-            notificationService.alert('Error', 'Passwords do not match!', 'error');
+    const validateForm = (values: RegisterFormData): FormErrors => {
+        const nextErrors: FormErrors = {};
+        if (!values.full_name.trim()) {
+            nextErrors.full_name = 'Please input your full name!';
+        }
+        if (!values.email.trim()) {
+            nextErrors.email = 'Please input your email!';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+            nextErrors.email = 'Invalid email!';
+        }
+        if (!values.password.trim()) {
+            nextErrors.password = 'Please input your password!';
+        }
+        if (!values.confirm_password.trim()) {
+            nextErrors.confirm_password = 'Please confirm your password!';
+        }
+        if (!values.captcha.trim()) {
+            nextErrors.captcha = 'Vui lAýng nh §-p mAœ CAPTCHA!';
+        }
+        if (values.password && values.confirm_password && values.password !== values.confirm_password) {
+            nextErrors.confirm_password = 'Passwords do not match!';
+        }
+        return nextErrors;
+    };
+
+    const handleCaptchaReload = () => {
+        loadCaptchaEnginge(6);
+        setFormValues((prev) => ({
+            ...prev,
+            captcha: ''
+        }));
+    };
+
+    const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        const nextErrors = validateForm(formValues);
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
             return;
         }
 
         // Validate CAPTCHA
-        if (!validateCaptcha(values.captcha)) {
-            notificationService.alert('Error', 'CAPTCHA không đúng!', 'error');
-            loadCaptchaEnginge(6); // Reload captcha
+        if (!validateCaptcha(formValues.captcha)) {
+            notificationService.alert('Error', 'CAPTCHA khA\'ng Ž`A§ng!', 'error');
+            handleCaptchaReload();
             return;
         }
 
         setLoading(true);
         try {
             const registerData = {
-                email: values.email,
-                password: values.password,
-                full_name: values.full_name,
-                role: 'client' // Default role for new registrations
+                email: formValues.email,
+                password: formValues.password,
+                full_name: formValues.full_name,
+                role: 'client'
             };
 
             await axiosClient.post('/auth/register', registerData);
@@ -60,14 +116,14 @@ const RegisterPage: React.FC = () => {
         } catch (error: unknown) {
             console.error('Register error:', error);
             let errorMessage = 'Something went wrong';
-            
+
             if (error && typeof error === 'object' && 'response' in error) {
                 const axiosError = error as { response?: { data?: { detail?: string }; }; };
                 errorMessage = axiosError.response?.data?.detail || errorMessage;
             } else if (error instanceof Error) {
                 errorMessage = error.message;
             }
-            
+
             notificationService.alert('Error', errorMessage, 'error');
         } finally {
             setLoading(false);
@@ -75,125 +131,146 @@ const RegisterPage: React.FC = () => {
     };
 
     return (
-        <Layout className="auth-layout">
-            {/* Modern Background with Glassmorphism feel */}
+        <div className="auth-layout">
             <div className="auth-background" />
-            
-            {/* Decorative Elements */}
             <div className="auth-decorative-circle-1" />
             <div className="auth-decorative-circle-2" />
 
-            <Content className="auth-content">
+            <div className="auth-content">
                 <div className="animate-fade-in-up auth-header">
                     <div className="auth-logo-container">
                         <img src="/images/aitc.png" alt="AITC Logo" className="auth-logo-img" />
                     </div>
-                    <Title level={2} className="auth-subtitle">
+                    <h2 className="auth-subtitle">
                         Create Account
-                    </Title>
+                    </h2>
                 </div>
 
-                <Card
-                    className="animate-fade-in-up glass-card auth-card"
-                    bordered={false}
-                >
-                    <Form
-                        name="register_form"
-                        onFinish={onFinish}
-                        layout="vertical"
-                        size="large"
-                    >
-                        <Form.Item
-                            name="full_name"
-                            rules={[{ required: true, message: 'Please input your full name!' }]}
-                        >
-                            <Input
-                                prefix={<UserOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
-                                placeholder="Full Name"
-                                className="auth-input"
-                            />
-                        </Form.Item>
-
-                        <Form.Item
-                            name="email"
-                            rules={[
-                                { required: true, message: 'Please input your email!' },
-                                { type: 'email', message: 'Invalid email!' },
-                            ]}
-                        >
-                            <Input
-                                prefix={<MailOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
-                                placeholder="Email"
-                                className="auth-input"
-                            />
-                        </Form.Item>
-
-                        <Form.Item
-                            name="password"
-                            rules={[{ required: true, message: 'Please input your password!' }]}
-                        >
-                            <Input.Password
-                                prefix={<LockOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
-                                placeholder="Password"
-                                className="auth-input"
-                            />
-                        </Form.Item>
-
-                        <Form.Item
-                            name="confirm_password"
-                            rules={[{ required: true, message: 'Please confirm your password!' }]}
-                        >
-                            <Input.Password
-                                prefix={<LockOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
-                                placeholder="Confirm Password"
-                                className="auth-input"
-                            />
-                        </Form.Item>
-
-                        <Form.Item
-                            name="captcha"
-                            rules={[{ required: true, message: 'Vui lòng nhập mã CAPTCHA!' }]}
-                        >
-                            <Space orientation="vertical" style={{ width: '100%' }}>
-                                <div className="auth-captcha-container">
-                                    <LoadCanvasTemplate />
-                                    <Button 
-                                        type="text" 
-                                        icon={<ReloadOutlined />} 
-                                        onClick={() => loadCaptchaEnginge(6)}
-                                        title="Tải lại CAPTCHA"
-                                    />
-                                </div>
-                                <Input
-                                    placeholder="Nhập mã CAPTCHA"
-                                    className="auth-input"
+                <div className="animate-fade-in-up glass-card auth-card">
+                    <h3 className="auth-title">
+                        Register
+                    </h3>
+                    <form className="auth-form" onSubmit={onSubmit}>
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-fullname">
+                                Full Name
+                            </label>
+                            <div className={`auth-input ${errors.full_name ? 'is-error' : ''}`}>
+                                <User className="auth-input-icon" />
+                                <input
+                                    id="auth-fullname"
+                                    type="text"
+                                    placeholder="Full Name"
+                                    value={formValues.full_name}
+                                    onChange={handleFieldChange('full_name')}
+                                    className="auth-input-control"
                                 />
-                            </Space>
-                        </Form.Item>
+                            </div>
+                            {errors.full_name && <span className="auth-error">{errors.full_name}</span>}
+                        </div>
 
-                        <Form.Item>
-                            <Button
-                                type="primary"
-                                htmlType="submit"
-                                block
-                                loading={loading}
-                                className="auth-submit-button"
-                            >
-                                Register
-                            </Button>
-                        </Form.Item>
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-email">
+                                Email
+                            </label>
+                            <div className={`auth-input ${errors.email ? 'is-error' : ''}`}>
+                                <Mail className="auth-input-icon" />
+                                <input
+                                    id="auth-email"
+                                    type="email"
+                                    placeholder="Email"
+                                    value={formValues.email}
+                                    onChange={handleFieldChange('email')}
+                                    className="auth-input-control"
+                                />
+                            </div>
+                            {errors.email && <span className="auth-error">{errors.email}</span>}
+                        </div>
+
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-password">
+                                Password
+                            </label>
+                            <div className={`auth-input ${errors.password ? 'is-error' : ''}`}>
+                                <Lock className="auth-input-icon" />
+                                <input
+                                    id="auth-password"
+                                    type="password"
+                                    placeholder="Password"
+                                    value={formValues.password}
+                                    onChange={handleFieldChange('password')}
+                                    className="auth-input-control"
+                                />
+                            </div>
+                            {errors.password && <span className="auth-error">{errors.password}</span>}
+                        </div>
+
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-confirm-password">
+                                Confirm Password
+                            </label>
+                            <div className={`auth-input ${errors.confirm_password ? 'is-error' : ''}`}>
+                                <Lock className="auth-input-icon" />
+                                <input
+                                    id="auth-confirm-password"
+                                    type="password"
+                                    placeholder="Confirm Password"
+                                    value={formValues.confirm_password}
+                                    onChange={handleFieldChange('confirm_password')}
+                                    className="auth-input-control"
+                                />
+                            </div>
+                            {errors.confirm_password && <span className="auth-error">{errors.confirm_password}</span>}
+                        </div>
+
+                        <div className="auth-field">
+                            <label className="auth-label" htmlFor="auth-captcha">
+                                CAPTCHA
+                            </label>
+                            <div className="auth-captcha-container">
+                                <LoadCanvasTemplate />
+                                <button
+                                    type="button"
+                                    className="auth-captcha-refresh"
+                                    onClick={handleCaptchaReload}
+                                    title="Reload CAPTCHA"
+                                >
+                                    <RefreshCw size={16} />
+                                </button>
+                            </div>
+                            <div className={`auth-input ${errors.captcha ? 'is-error' : ''}`}>
+                                <input
+                                    id="auth-captcha"
+                                    type="text"
+                                    placeholder="Nh §-p mAœ CAPTCHA"
+                                    value={formValues.captcha}
+                                    onChange={handleFieldChange('captcha')}
+                                    className="auth-input-control"
+                                />
+                            </div>
+                            {errors.captcha && <span className="auth-error">{errors.captcha}</span>}
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="auth-submit-button"
+                            disabled={loading}
+                        >
+                            {loading && <span className="auth-loading-spinner" />}
+                            Register
+                        </button>
 
                         <div className="auth-footer-text">
-                            <Text>Already have an account? </Text>
+                            <span>Already have an account? </span>
                             <Link to="/login" className="auth-link">Login now</Link>
                         </div>
-                    </Form>
-                </Card>
-            </Content>
-            <Footer className="auth-footer">
-                AITC ©2025
-            </Footer>
-        </Layout>
+                    </form>
+                </div>
+            </div>
+            <footer className="auth-footer">
+                AITC Ac2025
+            </footer>
+        </div>
     );
 };
 

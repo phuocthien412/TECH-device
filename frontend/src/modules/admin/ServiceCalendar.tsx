@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Calendar, Card, Col, DatePicker, Empty, Modal, Row, Select, Space, Tag, Typography, message } from 'antd';
+import { Badge, Button, Calendar, Card, Col, DatePicker, Empty, Modal, Row, Select, Space, Tag, Typography, message, Grid } from 'antd';
 import type { CalendarProps } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
@@ -9,6 +9,7 @@ import type { ApiResponse } from '../../types/admin';
 import type { DeviceRecord, ServiceActionRecord, ServiceStatus } from '../../types/device';
 
 const { Text } = Typography;
+const { useBreakpoint } = Grid;
 
 type ActionFormState = {
     deviceId?: string;
@@ -19,12 +20,13 @@ type ActionFormState = {
 
 const ServiceCalendar: React.FC = () => {
     const { t } = useTranslation();
+    const screens = useBreakpoint();
     const [devices, setDevices] = useState<DeviceRecord[]>([]);
     const [actions, setActions] = useState<ServiceActionRecord[]>([]);
     const [loading, setLoading] = useState(false);
-    const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(undefined);
-    const [selectedStatus, setSelectedStatus] = useState<ServiceStatus | undefined>(undefined);
-    const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+    const [selectedDeviceId] = useState<string | undefined>(undefined);
+    const [selectedStatus] = useState<ServiceStatus | undefined>(undefined);
+    const [range] = useState<[Dayjs | null, Dayjs | null] | null>(null);
     const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs());
     const [modalOpen, setModalOpen] = useState(false);
     const [formState, setFormState] = useState<ActionFormState>({
@@ -165,11 +167,41 @@ const ServiceCalendar: React.FC = () => {
         if (info.type !== 'date') return info.originNode;
         const key = value.format('YYYY-MM-DD');
         const items = actionsByDate.get(key);
-        if (!items || items.length === 0) return info.originNode;
+
+        // If there are no items, return null so we don't duplicate the date number
+        // (Ant Design Calendar `cellRender` appends content to the cell body, but the date is in the header)
+        if (!items || items.length === 0) return null;
+
+        if (!screens.md) {
+            return (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    {/* info.originNode is removed to avoid duplicate date rendering on mobile (mini calendar) where it might be appended */}
+                    <Space size={2} wrap style={{ justifyContent: 'center', marginTop: 2, maxWidth: '100%' }}>
+                        {items.slice(0, 4).map((action) => {
+                            const meta = getStatusMeta(action.status);
+                            return (
+                                <div
+                                    key={action._id}
+                                    style={{
+                                        width: 4,
+                                        height: 4,
+                                        borderRadius: '50%',
+                                        backgroundColor: getBadgeColor(meta.color)
+                                    }}
+                                />
+                            );
+                        })}
+                        {items.length > 4 && (
+                            <div style={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: '#d9d9d9' }} />
+                        )}
+                    </Space>
+                </div>
+            );
+        }
 
         return (
             <div>
-                {info.originNode}
+                {/* Removed info.originNode to avoid duplicate date number */}
                 <div style={{ marginTop: 6 }}>
                     {items.slice(0, 3).map((action) => {
                         const meta = getStatusMeta(action.status);
@@ -190,20 +222,31 @@ const ServiceCalendar: React.FC = () => {
         );
     };
 
+    // Helper to map status color name to hex for custom div dots if Badge doesn't suit mini-cells perfectly
+    const getBadgeColor = (color: string) => {
+        switch (color) {
+            case 'green': return '#52c41a';
+            case 'blue': return '#1890ff';
+            case 'purple': return '#722ed1';
+            case 'gold': return '#faad14';
+            default: return '#d9d9d9';
+        }
+    };
+
     return (
-        <div style={{ padding: 24 }}>
-            
+        <div style={{ padding: screens.xs ? 12 : 24 }}>
+
 
             <Row gutter={[24, 24]}>
                 <Col xs={24} lg={16}>
-                <Button type="primary" onClick={openCreateModal}>
-                            Create
-                        </Button>
+                    <Button type="primary" onClick={openCreateModal} block={!screens.md} style={{ marginBottom: !screens.md ? 16 : 0 }}>
+                        Create
+                    </Button>
                 </Col>
                 <Col xs={24} lg={16}>
-                    <Card loading={loading}>
+                    <Card loading={loading} bodyStyle={{ padding: screens.xs ? 8 : 24 }}>
                         <Calendar
-                            fullscreen
+                            fullscreen={screens.md}
                             value={selectedDate}
                             onSelect={(date) => setSelectedDate(date)}
                             cellRender={calendarCellRender}

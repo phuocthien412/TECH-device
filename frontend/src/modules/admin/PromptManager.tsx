@@ -1,19 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Input, Typography, Alert, Button } from 'antd';
 import axiosClient from '../../api/axiosClient';
-import { useNotify } from '../../hooks/useNotify';
+import { notificationService } from '../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin-prompt-manager.css';
-
-const { Title, Paragraph } = Typography;
-const { TextArea } = Input;
-
+import Card from '../../components/ui/Card';
+import Alert from '../../components/ui/Alert';
+import Spinner from '../../components/ui/Spinner';
 
 const PromptManager: React.FC = () => {
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
-    const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
 
     useEffect(() => {
@@ -27,7 +24,11 @@ const PromptManager: React.FC = () => {
             setPrompt(response.data.content || '');
         } catch (error) {
             console.error(error);
-            notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.fetch_error'));
+            notificationService.alert(
+                t('admin.prompt_manager.notifications.title'),
+                t('admin.prompt_manager.fetch_error'),
+                'error'
+            );
         } finally {
             setLoading(false);
         }
@@ -37,10 +38,18 @@ const PromptManager: React.FC = () => {
         try {
             setSaving(true);
             await axiosClient.put('/cmp/import/standard-prompt', { content: prompt });
-            notify('success', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.save_success'));
+            notificationService.alert(
+                t('admin.prompt_manager.notifications.title'),
+                t('admin.prompt_manager.save_success'),
+                'success'
+            );
         } catch (error) {
             console.error(error);
-            notify('error', t('admin.prompt_manager.notifications.title'), t('admin.prompt_manager.save_error'));
+            notificationService.alert(
+                t('admin.prompt_manager.notifications.title'),
+                t('admin.prompt_manager.save_error'),
+                'error'
+            );
         } finally {
             setSaving(false);
         }
@@ -48,38 +57,50 @@ const PromptManager: React.FC = () => {
 
     return (
         <div className="admin-prompt-manager-container">
-            {contextHolder}
             <div className="admin-prompt-manager-header">
                 <div className="admin-prompt-manager-header-content">
-                    <Title level={2} className="admin-prompt-manager-title">{t('admin.prompt_manager.title')}</Title>
-                    <Paragraph className="admin-prompt-manager-subtitle">
+                    <h2 className="admin-prompt-manager-title">{t('admin.prompt_manager.title')}</h2>
+                    <p className="admin-prompt-manager-subtitle">
                         {t('admin.prompt_manager.subtitle')}
-                    </Paragraph>
+                    </p>
                 </div>
-                <Button type="primary" onClick={handleSave} loading={saving} className="admin-prompt-manager-save-button">
+                <button
+                    type="button"
+                    onClick={handleSave}
+                    className="admin-prompt-manager-save-button"
+                    disabled={saving}
+                >
+                    {saving && <Spinner size={16} className="admin-prompt-manager-save-spinner" />}
                     {t('admin.prompt_manager.save_button')}
-                </Button>
+                </button>
             </div>
 
             <Card
                 title={t('admin.prompt_manager.card_title')}
-                loading={loading}
                 className="admin-prompt-manager-card"
             >
-                <Alert
-                    title={t('admin.prompt_manager.alert_title')}
-                    description={t('admin.prompt_manager.alert_description')}
-                    type="info"
-                    showIcon
-                    className="admin-prompt-manager-alert"
-                />
+                {loading ? (
+                    <div className="admin-prompt-manager-loading">
+                        <Spinner size={32} />
+                    </div>
+                ) : (
+                    <>
+                        <Alert
+                            message={t('admin.prompt_manager.alert_title')}
+                            description={t('admin.prompt_manager.alert_description')}
+                            tone="info"
+                            showIcon
+                            className="admin-prompt-manager-alert"
+                        />
 
-                <TextArea
-                    rows={25}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    className="admin-prompt-manager-textarea"
-                />
+                        <textarea
+                            rows={25}
+                            value={prompt}
+                            onChange={(e) => setPrompt(e.target.value)}
+                            className="admin-prompt-manager-textarea"
+                        />
+                    </>
+                )}
             </Card>
         </div>
     );

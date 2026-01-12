@@ -7,34 +7,89 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 16px;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 
-.admin-prompt-manager-header-content {
-    /* Title and Paragraph */
-}
+
 
 .admin-prompt-manager-title {
     margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
 }
 
 .admin-prompt-manager-subtitle {
     margin: 0;
+    color: #64748b;
 }
 
 .admin-prompt-manager-save-button {
-    /* Button component */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.25);
 }
 
 .admin-prompt-manager-card {
-    /* Card component */
+    border-radius: 16px;
 }
 
 .admin-prompt-manager-alert {
     margin-bottom: 16px;
 }
 
+.admin-prompt-manager-loading {
+    display: flex;
+    justify-content: center;
+    padding: 32px 0;
+}
+
 .admin-prompt-manager-textarea {
     font-family: monospace;
     font-size: 14px;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 12px;
+    background: #f8fafc;
+    color: #0f172a;
+    resize: vertical;
 }
 
+.admin-prompt-manager-textarea:focus {
+    outline: 2px solid rgba(56, 189, 248, 0.3);
+    border-color: #38bdf8;
+}
+
+.admin-prompt-manager-save-spinner {
+    color: #ffffff;
+}
+
+@media (max-width: 576px) {
+    .admin-prompt-manager-container {
+        padding: 16px;
+    }
+
+    .admin-prompt-manager-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-prompt-manager-title {
+        font-size: 20px;
+    }
+
+    .admin-prompt-manager-save-button {
+        justify-content: center;
+        width: 100%;
+    }
+}

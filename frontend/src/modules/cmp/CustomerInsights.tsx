@@ -1,21 +1,61 @@
 import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
-import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal, Grid, Spin } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { PieChartOutlined, ReloadOutlined } from '@ant-design/icons';
+import { RefreshCw, PieChart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
 import AppPagination from '../../components/common/AppPagination';
+import Card from '../../components/ui/Card';
+import Empty from '../../components/ui/Empty';
+import Spinner from '../../components/ui/Spinner';
+import { useNotify } from '../../hooks/useNotify';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import '../../styles/simple-table.css';
 import '../../styles/admin-customer-insights.css';
-
-const { Title, Text } = Typography;
 
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
 
 const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
 
+type Breakpoints = {
+    sm: boolean;
+    md: boolean;
+};
+
+const useBreakpoints = (): Breakpoints => {
+    const [state, setState] = useState<Breakpoints>({
+        sm: false,
+        md: false,
+    });
+
+    useEffect(() => {
+        const smQuery = window.matchMedia('(min-width: 576px)');
+        const mdQuery = window.matchMedia('(min-width: 768px)');
+
+        const update = () => {
+            setState({
+                sm: smQuery.matches,
+                md: mdQuery.matches,
+            });
+        };
+
+        update();
+
+        smQuery.addEventListener?.('change', update);
+        mdQuery.addEventListener?.('change', update);
+
+        return () => {
+            smQuery.removeEventListener?.('change', update);
+            mdQuery.removeEventListener?.('change', update);
+        };
+    }, []);
+
+    return state;
+};
+
 const CustomerInsights: React.FC = () => {
     const { t } = useTranslation();
+    const { notify, contextHolder } = useNotify();
+    const { confirm } = useConfirmPopup();
     const [loading, setLoading] = useState(false);
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
@@ -23,18 +63,18 @@ const CustomerInsights: React.FC = () => {
     const [pagination, setPagination] = useState({
         current: 1,
         pageSize: 10,
-        total: 0
+        total: 0,
     });
 
-    const screens = Grid.useBreakpoint();
+    const screens = useBreakpoints();
     const isMobile = !screens.md;
 
     const unknownLabels = useMemo(
         () => ({
             brand: t('cmp.customers.labels.unknown_brand'),
-            category: t('cmp.customers.labels.unknown_category')
+            category: t('cmp.customers.labels.unknown_category'),
         }),
-        [t]
+        [t],
     );
 
     const getSpecValue = (device: Device, key: string): string => {
@@ -55,20 +95,14 @@ const CustomerInsights: React.FC = () => {
         };
 
         const model = getByKeys(KEY_ALIASES.model) || device.name;
-        const brand =
-            device.brand ||
-            getByKeys(KEY_ALIASES.brand) ||
-            detectBrandFromModel(model);
-        const category =
-            device.category ||
-            getByKeys(KEY_ALIASES.category) ||
-            detectCategoryFromModel(model);
+        const brand = device.brand || getByKeys(KEY_ALIASES.brand) || detectBrandFromModel(model);
+        const category = device.category || getByKeys(KEY_ALIASES.category) || detectCategoryFromModel(model);
 
         return {
             customer: getByKeys(KEY_ALIASES.customer) || '',
             brand: brand || undefined,
             category: category || undefined,
-            model
+            model,
         };
     };
 
@@ -82,7 +116,7 @@ const CustomerInsights: React.FC = () => {
                 customer: key,
                 total: 0,
                 brands: {},
-                categories: {}
+                categories: {},
             };
 
             const brandKey = row.brand || unknownLabels.brand;
@@ -111,7 +145,7 @@ const CustomerInsights: React.FC = () => {
 
             for (let i = 0; i < iterations; i++) {
                 const resp = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
-                    params: { skip: i * pageSize, limit: pageSize }
+                    params: { skip: i * pageSize, limit: pageSize },
                 });
                 const apiData = resp as unknown as ApiResponse<Device[]>;
                 if (apiData.success && Array.isArray(apiData.data)) {
@@ -121,7 +155,7 @@ const CustomerInsights: React.FC = () => {
 
             const rows = devices.map(mapDeviceToRow).filter((row) => row.customer);
             if (!rows.length) {
-                message.warning(t('cmp.customers.errors.no_rows'));
+                notify('warning', t('common.warning', 'Warning'), t('cmp.customers.errors.no_rows'));
                 setCustomers([]);
                 setSelectedCustomer(null);
                 setDetailVisible(false);
@@ -131,79 +165,31 @@ const CustomerInsights: React.FC = () => {
             const grouped = aggregateRows(rows);
             setCustomers(grouped);
             setSelectedCustomer(grouped[0]?.customer ?? null);
-            setPagination(prev => ({
+            setPagination((prev) => ({
                 ...prev,
                 current: 1,
-                total: grouped.length
+                total: grouped.length,
             }));
         } catch (error) {
             console.error('Failed to fetch devices for customer insights', error);
-            message.error(t('cmp.customers.errors.parse_failed'));
+            notify('error', t('common.error'), t('cmp.customers.errors.parse_failed'));
         } finally {
             setLoading(false);
         }
-    }
+    };
 
     useEffect(() => {
         fetchDevices();
     }, []);
 
-    const columns: ColumnsType<CustomerGroup> = [
-        {
-            title: t('cmp.customers.table.customer'),
-            dataIndex: 'customer',
-            key: 'customer',
-            render: (text) => <Text strong>{text}</Text>
-        },
-        {
-            title: t('cmp.customers.table.total_devices'),
-            dataIndex: 'total',
-            key: 'total',
-            width: 140
-        },
-        {
-            title: t('cmp.customers.table.brand_count'),
-            key: 'brandCount',
-            width: 140,
-            render: (_, record) => Object.keys(record.brands).length
-        },
-        {
-            title: t('cmp.customers.table.category_count'),
-            key: 'categoryCount',
-            width: 160,
-            render: (_, record) => Object.keys(record.categories).length
-        },
-        {
-            title: t('cmp.customers.table.actions'),
-            key: 'actions',
-            width: 160,
-            render: (_, record) => (
-                <Button
-                    type="link"
-                    size="small"
-                    icon={<PieChartOutlined />}
-                    onClick={() => {
-                        setSelectedCustomer(record.customer);
-                        setDetailVisible(true);
-                    }}
-                >
-                    {t('cmp.customers.table.view_charts')}
-                </Button>
-            )
-        }
-    ];
-
     const selectedData = useMemo(
         () => customers.find((item) => item.customer === selectedCustomer) || null,
-        [customers, selectedCustomer]
+        [customers, selectedCustomer],
     );
 
     const brandData = useMemo(
-        () =>
-            selectedData
-                ? Object.entries(selectedData.brands).map(([name, value]) => ({ name, value }))
-                : [],
-        [selectedData]
+        () => (selectedData ? Object.entries(selectedData.brands).map(([name, value]) => ({ name, value })) : []),
+        [selectedData],
     );
 
     const categoryData = useMemo(() => {
@@ -221,42 +207,94 @@ const CustomerInsights: React.FC = () => {
         return customers.slice(start, end);
     }, [customers, pagination]);
 
+    const handleReload = () => {
+        confirm({
+            title: t('cmp.customers.actions.reload'),
+            content: t('cmp.customers.confirm_reload', 'Reload customer insights data?'),
+            onConfirm: fetchDevices,
+        });
+    };
+
     return (
         <div className={`customer-insights-container ${isMobile ? 'mobile' : ''}`}>
+            {contextHolder}
             <Card
                 title={t('cmp.customers.title')}
                 className={`customer-insights-card ${isMobile ? 'mobile' : ''}`}
                 extra={
-                    <Space>
-                        <Button
-                            icon={<ReloadOutlined />}
-                            onClick={fetchDevices}
-                            loading={loading}
-                            size={isMobile ? 'small' : 'middle'}
-                        >
-                            {t('cmp.customers.actions.reload')}
-                        </Button>
-                    </Space>
+                    <button
+                        type="button"
+                        className="ui-button ui-button-outline"
+                        onClick={handleReload}
+                        disabled={loading}
+                    >
+                        <RefreshCw size={16} />
+                        {t('cmp.customers.actions.reload')}
+                    </button>
                 }
             >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 12 : 16 }}>
-                    <Table
-                        bordered
-                        loading={loading}
-                        dataSource={pagedCustomers}
-                        columns={columns}
-                        rowKey={(record) => record.customer}
-                        size={isMobile ? 'small' : 'middle'}
-                        scroll={{ x: 'max-content' }}
-                        pagination={false}
-                        onRow={(record) => ({
-                            onClick: () => {
-                                setSelectedCustomer(record.customer);
-                                setDetailVisible(true);
-                            },
-                            style: { cursor: 'pointer' }
-                        })}
-                    />
+                <div className="customer-insights-body">
+                    <div className="simple-table-container customer-insights-table">
+                        <table className="simple-table">
+                            <thead>
+                                <tr>
+                                    <th>{t('cmp.customers.table.customer')}</th>
+                                    <th>{t('cmp.customers.table.total_devices')}</th>
+                                    <th>{t('cmp.customers.table.brand_count')}</th>
+                                    <th>{t('cmp.customers.table.category_count')}</th>
+                                    <th>{t('cmp.customers.table.actions')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {loading ? (
+                                    <tr>
+                                        <td colSpan={5} className="simple-table-loading">
+                                            <Spinner size={28} label={t('common.loading', 'Loading')} />
+                                        </td>
+                                    </tr>
+                                ) : pagedCustomers.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={5} className="simple-table-empty">
+                                            <Empty description={t('cmp.customers.empty_state')} />
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    pagedCustomers.map((record) => (
+                                        <tr
+                                            key={record.customer}
+                                            className="customer-insights-row"
+                                            onClick={() => {
+                                                setSelectedCustomer(record.customer);
+                                                setDetailVisible(true);
+                                            }}
+                                        >
+                                            <td>
+                                                <span className="customer-insights-name">{record.customer}</span>
+                                            </td>
+                                            <td>{record.total}</td>
+                                            <td>{Object.keys(record.brands).length}</td>
+                                            <td>{Object.keys(record.categories).length}</td>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className="ui-button ui-button-ghost customer-insights-link"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        setSelectedCustomer(record.customer);
+                                                        setDetailVisible(true);
+                                                    }}
+                                                >
+                                                    <PieChart size={16} />
+                                                    {t('cmp.customers.table.view_charts')}
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
                     <AppPagination
                         current={pagination.current}
                         pageSize={pagination.pageSize}
@@ -264,15 +302,13 @@ const CustomerInsights: React.FC = () => {
                         showSizeChanger={!isMobile}
                         showQuickJumper={!isMobile}
                         showTotal={(total, range) =>
-                            isMobile
-                                ? `${total} items`
-                                : `${range[0]}-${range[1]} of ${total} items`
+                            isMobile ? `${total} items` : `${range[0]}-${range[1]} of ${total} items`
                         }
                         onChange={(page, pageSize) => {
-                            setPagination(prev => ({
+                            setPagination((prev) => ({
                                 ...prev,
                                 current: page,
-                                pageSize: pageSize || prev.pageSize
+                                pageSize: pageSize || prev.pageSize,
                             }));
                         }}
                         size={isMobile ? 'small' : 'default'}
@@ -282,64 +318,92 @@ const CustomerInsights: React.FC = () => {
                 </div>
             </Card>
 
-            <Modal
-                open={detailVisible}
-                title={selectedData?.customer || t('cmp.customers.title')}
-                onCancel={() => setDetailVisible(false)}
-                footer={[
-                    <Button key="close" type="primary" onClick={() => setDetailVisible(false)}>
-                        {t('common.close') || 'Close'}
-                    </Button>
-                ]}
-                width={isMobile ? '100%' : 760}
-                destroyOnHidden
-            >
-                {selectedData ? (
-                    <Row gutter={[16, 16]}>
-                        <Col xs={24} md={12}>
-                            <Title level={5}>{t('cmp.customers.charts.brand')}</Title>
-                            {brandData.length ? (
-                                <div className="customer-insights-chart-container">
-                                    <Suspense fallback={<div style={{ width: '100%', height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
-                                        <CustomerPieChart
-                                            data={brandData}
-                                            colors={COLOR_PALETTE}
-                                            height={isMobile ? 220 : 280}
-                                            outerRadius={isMobile ? 80 : 100}
-                                            showTooltip
-                                            legendProps={{ wrapperStyle: { fontSize: isMobile ? '12px' : '14px' } }}
-                                        />
-                                    </Suspense>
-                                </div>
-                            ) : (
-                                <Empty description={t('cmp.customers.labels.no_brand_data')} />
-                            )}
-                        </Col>
+            {detailVisible && (
+                <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
+                    <div className="ui-modal customer-insights-modal">
+                        <div className="ui-modal-header">
+                            <h3 className="ui-modal-title">
+                                {selectedData?.customer || t('cmp.customers.title')}
+                            </h3>
+                            <button type="button" className="ui-modal-close" onClick={() => setDetailVisible(false)}>
+                                ×
+                            </button>
+                        </div>
+                        <div className="ui-modal-body">
+                            {selectedData ? (
+                                <div className="customer-insights-grid">
+                                    <div className="customer-insights-panel">
+                                        <div className="customer-insights-panel-title">
+                                            {t('cmp.customers.charts.brand')}
+                                        </div>
+                                        {brandData.length ? (
+                                            <div className="customer-insights-chart-container">
+                                                <Suspense
+                                                    fallback={
+                                                        <div className="customer-insights-chart-loading">
+                                                            <Spinner size={28} />
+                                                        </div>
+                                                    }
+                                                >
+                                                    <CustomerPieChart
+                                                        data={brandData}
+                                                        colors={COLOR_PALETTE}
+                                                        height={isMobile ? 220 : 280}
+                                                        outerRadius={isMobile ? 80 : 100}
+                                                        showTooltip
+                                                        legendProps={{
+                                                            wrapperStyle: { fontSize: isMobile ? '12px' : '14px' },
+                                                        }}
+                                                    />
+                                                </Suspense>
+                                            </div>
+                                        ) : (
+                                            <Empty description={t('cmp.customers.labels.no_brand_data')} />
+                                        )}
+                                    </div>
 
-                        <Col xs={24} md={12}>
-                            <Title level={5}>{t('cmp.customers.charts.category')}</Title>
-                            {categoryData.length ? (
-                                <div className="customer-insights-chart-container">
-                                    <Suspense fallback={<div style={{ width: '100%', height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
-                                        <CustomerPieChart
-                                            data={categoryData}
-                                            colors={COLOR_PALETTE}
-                                            height={isMobile ? 220 : 280}
-                                            outerRadius={isMobile ? 80 : 100}
-                                            showTooltip
-                                            legendProps={{ wrapperStyle: { fontSize: isMobile ? '12px' : '14px' } }}
-                                        />
-                                    </Suspense>
+                                    <div className="customer-insights-panel">
+                                        <div className="customer-insights-panel-title">
+                                            {t('cmp.customers.charts.category')}
+                                        </div>
+                                        {categoryData.length ? (
+                                            <div className="customer-insights-chart-container">
+                                                <Suspense
+                                                    fallback={
+                                                        <div className="customer-insights-chart-loading">
+                                                            <Spinner size={28} />
+                                                        </div>
+                                                    }
+                                                >
+                                                    <CustomerPieChart
+                                                        data={categoryData}
+                                                        colors={COLOR_PALETTE}
+                                                        height={isMobile ? 220 : 280}
+                                                        outerRadius={isMobile ? 80 : 100}
+                                                        showTooltip
+                                                        legendProps={{
+                                                            wrapperStyle: { fontSize: isMobile ? '12px' : '14px' },
+                                                        }}
+                                                    />
+                                                </Suspense>
+                                            </div>
+                                        ) : (
+                                            <Empty description={t('cmp.customers.labels.no_category_data')} />
+                                        )}
+                                    </div>
                                 </div>
                             ) : (
-                                <Empty description={t('cmp.customers.labels.no_category_data')} />
+                                <Empty description={t('cmp.customers.empty_state')} />
                             )}
-                        </Col>
-                    </Row>
-                ) : (
-                    <Empty description={t('cmp.customers.empty_state')} />
-                )}
-            </Modal>
+                        </div>
+                        <div className="ui-modal-footer">
+                            <button type="button" className="ui-button ui-button-primary" onClick={() => setDetailVisible(false)}>
+                                {t('common.close') || 'Close'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

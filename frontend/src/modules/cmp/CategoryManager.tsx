@@ -1,18 +1,14 @@
-// src/modules/cmp/CategoryManager.tsx
-// Version: 1.3 - Category Management (Tree + Image + Status Toggle)
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { Table, Button, Modal, Form, Input, Space, Card, Tag, TreeSelect, Tooltip, Typography, Upload, Image, Switch } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
-import type { UploadChangeParam } from 'antd/es/upload';
-import type { UploadFile } from 'antd/es/upload/interface';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { Plus, Pencil, Trash2, RefreshCw, UploadCloud } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
-import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError, TreeSelectOption } from '../../types/category';
+import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError } from '../../types/category';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import AppPagination from '../../components/common/AppPagination';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import '../../styles/simple-table.css';
+import '../../styles/category-manager.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -21,18 +17,35 @@ const getImageUrl = (path?: string) => {
     return path.startsWith('http') ? path : `${FILE_BASE_URL}${path}`;
 };
 
+const buildSlug = (value: string) =>
+    value
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, '');
+
 const buildTree = (items: Category[], parentId: string | null = null): Category[] => {
     return items
-        .filter(item => {
+        .filter((item) => {
             if (parentId === null) {
-                return !item.parent_id; // Matches null, undefined, or empty
+                return !item.parent_id;
             }
             return item.parent_id === parentId;
         })
-        .map(item => ({
+        .map((item) => ({
             ...item,
-            children: buildTree(items, item._id)
+            children: buildTree(items, item._id),
         }));
+};
+
+type FlattenedCategory = Category & { level: number };
+
+const flattenTree = (nodes: Category[], level = 0): FlattenedCategory[] => {
+    return nodes.flatMap((node) => {
+        const current: FlattenedCategory = { ...node, level };
+        const children = node.children?.length ? flattenTree(node.children, level + 1) : [];
+        return [current, ...children];
+    });
 };
 
 const CategoryManager: React.FC = () => {
@@ -40,8 +53,17 @@ const CategoryManager: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-    const [form] = Form.useForm();
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+    const [formValues, setFormValues] = useState<CategoryFormData>({
+        name: '',
+        slug: '',
+        parent_id: undefined,
+        image: '',
+        is_active: true,
+    });
+    const [slugTouched, setSlugTouched] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -51,10 +73,9 @@ const CategoryManager: React.FC = () => {
         setLoading(true);
         try {
             const response = await axiosClient.get<ApiResponse<Category[]>>('/categories');
-            if (response.data) {
-                // Build Tree
-                const raw = (response.data as unknown) as Category[];
-                const tree = buildTree(raw);
+            const data = response as unknown as ApiResponse<Category[]>;
+            if (data.data) {
+                const tree = buildTree(data.data);
                 setCategories(tree);
             }
         } catch {
@@ -78,7 +99,9 @@ const CategoryManager: React.FC = () => {
                 notify('success', t('common.success'), t('cmp.category_manager.create_success'));
             }
             setModalVisible(false);
-            form.resetFields();
+            setEditingCategory(null);
+            setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
+            setSlugTouched(false);
             fetchCategories();
         } catch (error: unknown) {
             const apiError = error as ApiError;
@@ -100,229 +123,359 @@ const CategoryManager: React.FC = () => {
     const openModal = (category?: Category) => {
         setEditingCategory(category || null);
         if (category) {
-            form.setFieldsValue(category);
+            setFormValues({
+                name: category.name,
+                slug: category.slug,
+                parent_id: category.parent_id,
+                image: category.image ?? '',
+                is_active: category.is_active,
+            });
+            setSlugTouched(true);
         } else {
-            form.resetFields();
+            setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
+            setSlugTouched(false);
         }
         setModalVisible(true);
     };
 
-    const handleImageUpload = (info: UploadChangeParam<UploadFile>) => {
-        if (info.file.status === 'uploading') return;
-        if (info.file.status === 'done') {
-            const url = (info.file.response as UploadResponse)?.data?.url;
+    const handleCloseModal = () => {
+        confirm({
+            title: t('common.cancel', 'Cancel'),
+            content: t('cmp.category_manager.cancel_confirm', 'Are you sure you want to cancel? All changes will be lost.'),
+            okType: 'danger',
+            onConfirm: () => {
+                setModalVisible(false);
+                setEditingCategory(null);
+                setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
+                setSlugTouched(false);
+            },
+        });
+    };
+
+    const handleSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!formValues.name.trim() || !formValues.slug.trim()) {
+            notify('error', t('common.error'), t('cmp.category_manager.save_error'));
+            return;
+        }
+        const title = editingCategory ? t('cmp.category_manager.edit_category') : t('cmp.category_manager.new_category');
+        const content = editingCategory ? 'Confirm update this category?' : 'Confirm create new category?';
+        confirm({
+            title,
+            content,
+            onConfirm: () => handleSave(formValues),
+        });
+    };
+
+    const handleImageUpload = async (file: File) => {
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const response = await axiosClient.post<UploadResponse>('/uploads/images', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            const data = response as unknown as UploadResponse;
+            const url = data.data?.url;
             if (url) {
-                form.setFieldValue('image', url);
+                setFormValues((prev) => ({ ...prev, image: url }));
                 notify('success', t('common.success'), t('cmp.device_detail.upload_success'));
             } else {
                 notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
             }
-        } else if (info.file.status === 'error') {
+        } catch {
             notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
+        } finally {
+            setUploading(false);
         }
     };
 
-    const columns: ColumnsType<Category> = [
-        { title: t('common.name'), dataIndex: 'name', key: 'name' },
-        {
-            title: t('cmp.device_list.image'),
-            dataIndex: 'image',
-            key: 'image',
-            width: 120,
-            render: (image) => image ? (
-                <Image
-                    src={getImageUrl(image)}
-                    width={64}
-                    height={64}
-                    style={{ objectFit: 'contain', border: '1px solid #f0f0f0', borderRadius: 8, padding: 4, background: '#fafafa' }}
-                    alt="Category image"
-                />
-            ) : <Tag>{t('cmp.device_list.no_image')}</Tag>
-        },
-        {
-            title: 'ID',
-            dataIndex: '_id',
-            key: '_id',
-            width: 100,
-            render: (text) => (
-                <Tooltip title={text}>
-                    <Typography.Text code style={{ fontSize: 12 }}>{text.substring(text.length - 6)}</Typography.Text>
-                </Tooltip>
-            )
-        },
-        { title: t('common.slug'), dataIndex: 'slug', key: 'slug' },
-        {
-            title: t('common.status'),
-            dataIndex: 'is_active',
-            key: 'is_active',
-            render: (active) => <Tag color={active ? 'green' : 'red'}>{active ? t('common.active') : t('common.inactive')}</Tag>
-        },
-        {
-            title: t('cmp.device_list.created_at'),
-            dataIndex: 'created_at',
-            key: 'created_at',
-            width: 150,
-            render: (date) => date ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{new Date(date).toLocaleDateString()}</Typography.Text> : '-'
-        },
-        {
-            title: t('cmp.device_list.updated_at'),
-            dataIndex: 'updated_at',
-            key: 'updated_at',
-            width: 150,
-            render: (date) => date ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{new Date(date).toLocaleDateString()}</Typography.Text> : '-'
-        },
-        {
-            title: t('cmp.device_list.actions'),
-            key: 'actions',
-            render: (_, record) => (
-                <Space>
-                    <Button icon={<EditOutlined />} onClick={() => openModal(record)} />
-                    <Button
-                        icon={<DeleteOutlined />}
-                        danger
-                        onClick={() => {
-                            confirmDelete({
-                                title: t('common.confirm_delete'),
-                                content: `This will delete ${record.name || 'this category'}.`,
-                                onConfirm: () => handleDelete(record._id)
-                            });
-                        }}
-                    />
-                </Space>
-            )
-        }
-    ];
-
-    // Flatten for TreeSelect
-    const getTreeData = (nodes: Category[]): TreeSelectOption[] => {
-        return nodes.map(node => ({
-            title: node.name,
-            value: node._id,
-            children: node.children && node.children.length > 0 ? getTreeData(node.children) : []
-        }));
-    };
-
+    const flattened = useMemo(() => flattenTree(categories), [categories]);
     const pagedCategories = useMemo(() => {
         const start = (pagination.current - 1) * pagination.pageSize;
-        return categories.slice(start, start + pagination.pageSize);
-    }, [categories, pagination.current, pagination.pageSize]);
+        return flattened.slice(start, start + pagination.pageSize);
+    }, [flattened, pagination.current, pagination.pageSize]);
+
+    const parentOptions = useMemo(() => {
+        return flattened.filter((cat) => cat._id !== editingCategory?._id);
+    }, [editingCategory?._id, flattened]);
 
     return (
-        <div style={{ padding: 24 }}>
+        <div className="category-manager-page">
             {contextHolder}
-            <Card
-                title={t('cmp.category_manager.title')}
-                extra={
-                    <Space>
-                        <Button icon={<ReloadOutlined />} onClick={fetchCategories} />
-                        <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>{t('cmp.category_manager.add_category')}</Button>
-                    </Space>
-                }
-            >
-                <Table
-                    columns={columns}
-                    dataSource={pagedCategories}
-                    rowKey="_id"
-                    loading={loading}
-                    scroll={{ x: 800 }}
-                    pagination={false}
-                />
+            <div className="ui-card">
+                <div className="ui-card-header">
+                    <div className="ui-card-title">{t('cmp.category_manager.title')}</div>
+                    <div className="ui-card-extra">
+                        <button type="button" className="ui-button ui-button-outline" onClick={fetchCategories}>
+                            <RefreshCw size={16} />
+                            {t('admin.user_list.reload', 'Reload')}
+                        </button>
+                        <button type="button" className="ui-button ui-button-primary" onClick={() => openModal()}>
+                            <Plus size={16} />
+                            {t('cmp.category_manager.add_category')}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="simple-table-container category-manager-table">
+                    <table className="simple-table">
+                        <thead>
+                            <tr>
+                                <th>{t('common.name')}</th>
+                                <th>{t('cmp.device_list.image')}</th>
+                                <th>ID</th>
+                                <th>{t('common.slug')}</th>
+                                <th>{t('common.status')}</th>
+                                <th>{t('cmp.device_list.created_at')}</th>
+                                <th>{t('cmp.device_list.updated_at')}</th>
+                                <th>{t('cmp.device_list.actions')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={8} className="simple-table-loading">
+                                        Loading...
+                                    </td>
+                                </tr>
+                            ) : pagedCategories.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="simple-table-empty">
+                                        {t('common.no_data', 'No data')}
+                                    </td>
+                                </tr>
+                            ) : (
+                                pagedCategories.map((category) => (
+                                    <tr key={category._id}>
+                                        <td>
+                                            <span
+                                                className="category-manager-name"
+                                                style={{ paddingLeft: `${category.level * 16}px` }}
+                                            >
+                                                {category.name}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {category.image ? (
+                                                <img
+                                                    src={getImageUrl(category.image)}
+                                                    width={64}
+                                                    height={64}
+                                                    className="category-manager-image"
+                                                    alt="Category"
+                                                />
+                                            ) : (
+                                                <span className="ui-tag ui-tag-neutral">
+                                                    {t('cmp.device_list.no_image')}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <span className="category-manager-id" title={category._id}>
+                                                {category._id.substring(category._id.length - 6)}
+                                            </span>
+                                        </td>
+                                        <td>{category.slug}</td>
+                                        <td>
+                                            <span
+                                                className={`ui-tag ${category.is_active ? 'ui-tag-green' : 'ui-tag-red'}`}
+                                            >
+                                                {category.is_active ? t('common.active') : t('common.inactive')}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {category.created_at ? new Date(category.created_at).toLocaleDateString() : '-'}
+                                        </td>
+                                        <td>
+                                            {category.updated_at ? new Date(category.updated_at).toLocaleDateString() : '-'}
+                                        </td>
+                                        <td>
+                                            <div className="category-manager-actions">
+                                                <button
+                                                    type="button"
+                                                    className="ui-button ui-button-ghost"
+                                                    onClick={() => openModal(category)}
+                                                    title={t('common.edit', 'Edit')}
+                                                >
+                                                    <Pencil size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="ui-button ui-button-ghost ui-button-danger"
+                                                    onClick={() => {
+                                                        confirmDelete({
+                                                            title: t('common.confirm_delete'),
+                                                            content: `This will delete ${category.name || 'this category'}.`,
+                                                            onConfirm: () => handleDelete(category._id),
+                                                        });
+                                                    }}
+                                                    title={t('common.delete', 'Delete')}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
                 <AppPagination
                     current={pagination.current}
                     pageSize={pagination.pageSize}
-                    total={categories.length}
+                    total={flattened.length}
                     onChange={(page, pageSize) => {
                         setPagination({
                             current: page,
-                            pageSize: pageSize || pagination.pageSize
+                            pageSize: pageSize || pagination.pageSize,
                         });
                     }}
                     size="default"
                     align="right"
                 />
-            </Card>
+            </div>
 
-            <Modal
-                title={editingCategory ? t('cmp.category_manager.edit_category') : t('cmp.category_manager.new_category')}
-                open={modalVisible}
-                onCancel={() => {
-                    confirm({
-                        title: t('common.cancel'),
-                        content: 'Are you sure you want to cancel? All changes will be lost.',
-                        okType: 'danger',
-                        onConfirm: () => {
-                            setModalVisible(false);
-                            form.resetFields();
-                        }
-                    });
-                }}
-                onOk={() => {
-                    confirm({
-                        title: editingCategory ? t('cmp.category_manager.edit_category') : t('cmp.category_manager.new_category'),
-                        content: editingCategory ? 'Confirm update this category?' : 'Confirm create new category?',
-                        onConfirm: () => form.submit()
-                    });
-                }}
-            >
-                <Form form={form} layout="vertical" onFinish={handleSave}>
-                    <Form.Item name="parent_id" label={t('cmp.category_manager.parent_category')}>
-                        <TreeSelect
-                            treeData={getTreeData(categories)}
-                            placeholder={t('cmp.category_manager.root_category')}
-                            allowClear
-                        />
-                    </Form.Item>
-                    <Form.Item name="name" label={<RequiredLabel label={t('common.name')} />} required={false} rules={[{ required: true }]}>
-                        <Input onChange={(e) => {
-                            if (!editingCategory) {
-                                form.setFieldValue('slug', e.target.value.toLowerCase().replace(/ /g, '-'));
-                            }
-                        }} />
-                    </Form.Item>
-                    <Form.Item name="slug" label={<RequiredLabel label={t('common.slug')} />} required={false} rules={[{ required: true }]}>
-                        <Input />
-                    </Form.Item>
-                    <Form.Item label={t('cmp.device_list.image')}>
-                        <Space align="start">
-                            <Form.Item name="image" noStyle>
-                                <Input placeholder="/static/uploads/category.jpg" />
-                            </Form.Item>
-                            <Upload
-                                name="file"
-                                action={`${FILE_BASE_URL}/api/v1/uploads/images`}
-                                showUploadList={false}
-                                onChange={handleImageUpload}
-                                accept="image/*"
-                            >
-                                <Button icon={<UploadOutlined />}>{t('cmp.device_detail.upload')}</Button>
-                            </Upload>
-                        </Space>
-                        <Form.Item shouldUpdate noStyle>
-                            {() => {
-                                const image = form.getFieldValue('image');
-                                return image ? (
-                                    <div style={{ marginTop: 12 }}>
-                                        <Image
-                                            src={getImageUrl(image)}
-                                            width={180}
-                                            height={110}
-                                            style={{ objectFit: 'contain', borderRadius: 8, border: '1px solid #f0f0f0', padding: 8, background: '#fafafa' }}
+            {modalVisible && (
+                <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
+                    <div className="ui-modal category-manager-modal">
+                        <div className="ui-modal-header">
+                            <h3 className="ui-modal-title">
+                                {editingCategory ? t('cmp.category_manager.edit_category') : t('cmp.category_manager.new_category')}
+                            </h3>
+                            <button type="button" className="ui-modal-close" onClick={handleCloseModal}>
+                                ×
+                            </button>
+                        </div>
+                        <form onSubmit={handleSubmit}>
+                            <div className="ui-modal-body">
+                                <div className="category-manager-form">
+                                    <label className="category-manager-field">
+                                        <span className="category-manager-label">{t('cmp.category_manager.parent_category')}</span>
+                                        <select
+                                            className="category-manager-input"
+                                            value={formValues.parent_id ?? ''}
+                                            onChange={(event) =>
+                                                setFormValues((prev) => ({
+                                                    ...prev,
+                                                    parent_id: event.target.value || undefined,
+                                                }))
+                                            }
+                                        >
+                                            <option value="">{t('cmp.category_manager.root_category')}</option>
+                                            {parentOptions.map((option) => (
+                                                <option key={option._id} value={option._id}>
+                                                    {'—'.repeat(option.level)} {option.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label className="category-manager-field">
+                                        <span className="category-manager-label">
+                                            <RequiredLabel label={t('common.name')} />
+                                        </span>
+                                        <input
+                                            className="category-manager-input"
+                                            value={formValues.name}
+                                            onChange={(event) => {
+                                                const value = event.target.value;
+                                                setFormValues((prev) => ({
+                                                    ...prev,
+                                                    name: value,
+                                                    slug: !editingCategory && !slugTouched ? buildSlug(value) : prev.slug,
+                                                }));
+                                            }}
+                                            required
                                         />
+                                    </label>
+
+                                    <label className="category-manager-field">
+                                        <span className="category-manager-label">
+                                            <RequiredLabel label={t('common.slug')} />
+                                        </span>
+                                        <input
+                                            className="category-manager-input"
+                                            value={formValues.slug}
+                                            onChange={(event) => {
+                                                setSlugTouched(true);
+                                                setFormValues((prev) => ({ ...prev, slug: event.target.value }));
+                                            }}
+                                            required
+                                        />
+                                    </label>
+
+                                    <div className="category-manager-field">
+                                        <span className="category-manager-label">{t('cmp.device_list.image')}</span>
+                                        <div className="category-manager-upload">
+                                            <input
+                                                className="category-manager-input"
+                                                placeholder="/static/uploads/category.jpg"
+                                                value={formValues.image ?? ''}
+                                                onChange={(event) =>
+                                                    setFormValues((prev) => ({ ...prev, image: event.target.value }))
+                                                }
+                                            />
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                accept="image/*"
+                                                className="category-manager-file"
+                                                onChange={(event) => {
+                                                    const file = event.target.files?.[0];
+                                                    if (file) handleImageUpload(file);
+                                                    event.currentTarget.value = '';
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="ui-button ui-button-outline"
+                                                onClick={() => fileInputRef.current?.click()}
+                                                disabled={uploading}
+                                            >
+                                                <UploadCloud size={16} />
+                                                {uploading ? t('common.loading', 'Uploading') : t('cmp.device_detail.upload')}
+                                            </button>
+                                        </div>
+                                        {formValues.image ? (
+                                            <div className="category-manager-preview">
+                                                <img src={getImageUrl(formValues.image)} alt="Category preview" />
+                                            </div>
+                                        ) : null}
                                     </div>
-                                ) : null;
-                            }}
-                        </Form.Item>
-                    </Form.Item>
-                    <Form.Item
-                        name="is_active"
-                        label={t('common.status')}
-                        valuePropName="checked"
-                        initialValue={true}
-                    >
-                        <Switch checkedChildren={t('common.active')} unCheckedChildren={t('common.inactive')} />
-                    </Form.Item>
-                </Form>
-            </Modal>
+
+                                    <label className="category-manager-field category-manager-switch">
+                                        <span className="category-manager-label">{t('common.status')}</span>
+                                        <span className="ui-switch">
+                                            <input
+                                                type="checkbox"
+                                                checked={formValues.is_active}
+                                                onChange={(event) =>
+                                                    setFormValues((prev) => ({
+                                                        ...prev,
+                                                        is_active: event.target.checked,
+                                                    }))
+                                                }
+                                            />
+                                            <span className="ui-switch-slider" />
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div className="ui-modal-footer">
+                                <button type="button" className="ui-button" onClick={handleCloseModal}>
+                                    {t('common.cancel', 'Cancel')}
+                                </button>
+                                <button type="submit" className="ui-button ui-button-primary">
+                                    {editingCategory ? t('common.save', 'Save') : t('common.create', 'Create')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

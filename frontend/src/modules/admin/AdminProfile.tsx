@@ -1,7 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Form, Input, Button, Card, Typography, message, Spin, Upload, Avatar, Row, Col, Tag, Space } from 'antd';
-import type { UploadProps } from 'antd';
-import { UserOutlined, LockOutlined, SaveOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Loader2, Lock, Save, Trash2, Upload, User } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../store/useAppStore';
@@ -11,7 +9,7 @@ import '../../styles/admin-profile.css';
 
 import type { ProfileFormValues, ApiResponse, UserData } from '../../types/adminProfile';
 
-const { Title } = Typography;
+type FieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
 
 const AdminProfile: React.FC = () => {
     const { user, login } = useAppStore();
@@ -19,12 +17,29 @@ const AdminProfile: React.FC = () => {
     const [submitting, setSubmitting] = useState(false);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const [avatarPreview, setAvatarPreview] = useState<string | undefined>(undefined); // For preview when uploading
-    const [form] = Form.useForm<ProfileFormValues>();
+    const [formValues, setFormValues] = useState<ProfileFormValues>({
+        full_name: '',
+        old_password: '',
+        password: '',
+        confirm_password: '',
+        email: '',
+        avatar: ''
+    });
+    const [errors, setErrors] = useState<FieldErrors>({});
     const { t } = useTranslation();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const avatarWrapRef = useRef<HTMLDivElement | null>(null);
     const [avatarSize, setAvatarSize] = useState<number>(96);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
+
+    const formatRoleLabel = (role?: string) => {
+        if (!role) return '';
+        const parts = role.split(/[_-]+/).filter(Boolean);
+        if (parts.length === 0) return role;
+        return parts
+            .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+            .join(' - ');
+    };
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
@@ -40,11 +55,12 @@ const AdminProfile: React.FC = () => {
                 // axiosClient interceptor returns response.data from axios, which is the APIResponse object
                 // So response is already APIResponse<UserData>, and response.data is UserData
                 const userData = response.data;
-                form.setFieldsValue({
-                    full_name: userData.full_name,
-                    email: userData.email,
-                    avatar: userData.avatar
-                });
+                setFormValues((prev) => ({
+                    ...prev,
+                    full_name: userData.full_name ?? '',
+                    email: userData.email ?? '',
+                    avatar: userData.avatar ?? ''
+                }));
 
                 // Update store with data from database
                 if (user && userData) {
@@ -57,7 +73,7 @@ const AdminProfile: React.FC = () => {
                 }
             } catch (error) {
                 console.error('Failed to fetch profile:', error);
-                message.error(t('admin.profile.fetch_error'));
+                notificationService.alert(t('common.error'), t('admin.profile.fetch_error'), 'error');
             } finally {
                 setLoading(false);
             }
@@ -99,10 +115,9 @@ const AdminProfile: React.FC = () => {
         return () => ro.disconnect();
     }, []);
 
-    const handleAvatarUpload: UploadProps['customRequest'] = async (options) => {
-        const { file, onError, onSuccess } = options;
+    const handleAvatarUpload = async (file: File) => {
         const formData = new FormData();
-        formData.append('file', file as Blob);
+        formData.append('file', file);
         setUploadingAvatar(true);
         try {
             const uploadRes = await axiosClient.post('/uploads/images', formData, {
@@ -112,7 +127,10 @@ const AdminProfile: React.FC = () => {
             if (!uploadedPath) {
                 throw new Error('No upload url returned');
             }
-            form.setFieldsValue({ avatar: uploadedPath });
+            setFormValues((prev) => ({
+                ...prev,
+                avatar: uploadedPath
+            }));
             setAvatarPreview(uploadedPath);
 
             // Update store immediately so AdminLayout shows new avatar
@@ -123,20 +141,36 @@ const AdminProfile: React.FC = () => {
                 });
             }
 
-            message.success(t('admin.profile.avatar_upload_success'));
-            onSuccess?.(uploadRes, new XMLHttpRequest());
+            notificationService.alert(
+                t('common.success'),
+                t('admin.profile.avatar_upload_success'),
+                'success'
+            );
         } catch (error) {
             console.error('Avatar upload failed:', error);
-            message.error(t('admin.profile.avatar_upload_failed'));
-            onError?.(error as Error);
+            notificationService.alert(
+                t('common.error'),
+                t('admin.profile.avatar_upload_failed'),
+                'error'
+            );
         } finally {
             setUploadingAvatar(false);
         }
     };
 
+    const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        await handleAvatarUpload(file);
+        event.target.value = '';
+    };
+
     const handleRemoveAvatar = () => {
         setAvatarPreview(undefined);
-        form.setFieldsValue({ avatar: '' });
+        setFormValues((prev) => ({
+            ...prev,
+            avatar: ''
+        }));
 
         // Update store immediately so AdminLayout shows removed avatar
         if (user) {
@@ -147,32 +181,68 @@ const AdminProfile: React.FC = () => {
         }
     };
 
-    const onFinish = async (values: ProfileFormValues) => {
+    const validateForm = (values: ProfileFormValues): FieldErrors => {
+        const nextErrors: FieldErrors = {};
+        if (!values.full_name?.trim()) {
+            nextErrors.full_name = t('admin.profile.full_name_required');
+        }
+        if (values.old_password && values.old_password.length < 6) {
+            nextErrors.old_password = t('admin.profile.password_min_length');
+        }
+        if (values.password && values.password.length < 6) {
+            nextErrors.password = t('admin.profile.password_min_length');
+        }
+        if (values.password && !values.old_password) {
+            nextErrors.old_password = t('admin.profile.current_password_required');
+        }
+        if (values.old_password && !values.password) {
+            nextErrors.password = t('admin.profile.new_password_required');
+        }
+        if (values.password && values.confirm_password !== values.password) {
+            nextErrors.confirm_password = t('admin.profile.confirm_password_mismatch');
+        }
+        return nextErrors;
+    };
+
+    const handleInputChange =
+        (field: keyof ProfileFormValues) => (event: React.ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.value;
+            setFormValues((prev) => ({
+                ...prev,
+                [field]: value
+            }));
+            if (errors[field]) {
+                setErrors((prev) => ({
+                    ...prev,
+                    [field]: undefined
+                }));
+            }
+        };
+
+    const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const validationErrors = validateForm(formValues);
+        if (Object.keys(validationErrors).length > 0) {
+            setErrors(validationErrors);
+            return;
+        }
         setSubmitting(true);
         try {
             const updateData: Partial<UserData> = {
-                full_name: values.full_name
+                full_name: formValues.full_name
             };
 
-            if (values.password) {
-                if (values.password !== values.confirm_password) {
-                    notificationService.alert(t('common.error'), t('admin.profile.password_mismatch'), 'error');
-                    setSubmitting(false);
-                    return;
-                }
-            }
-
-            if (values.avatar !== undefined) {
-                updateData.avatar = values.avatar;
+            if (formValues.avatar !== undefined) {
+                updateData.avatar = formValues.avatar;
             }
 
             const requestPayload: Partial<UserData & { password?: string; old_password?: string }> = {
                 ...updateData
             };
 
-            if (values.password) {
-                requestPayload.password = values.password;
-                requestPayload.old_password = values.old_password;
+            if (formValues.password) {
+                requestPayload.password = formValues.password;
+                requestPayload.old_password = formValues.old_password;
             }
 
             const response = await axiosClient.put<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me', requestPayload);
@@ -180,7 +250,7 @@ const AdminProfile: React.FC = () => {
 
             // Update store with latest data from database
             if (user && updatedUser) {
-                const newAvatar = updatedUser.avatar ?? values.avatar ?? user.avatar;
+                const newAvatar = updatedUser.avatar ?? formValues.avatar ?? user.avatar;
                 login({
                     ...user,
                     full_name: updatedUser.full_name ?? user.full_name ?? '',
@@ -193,9 +263,12 @@ const AdminProfile: React.FC = () => {
             }
 
             notificationService.alert(t('common.success'), t('admin.profile.update_success'), 'success');
-            form.setFieldsValue({ password: '' });
-            form.setFieldsValue({ confirm_password: '' });
-            form.setFieldsValue({ old_password: '' });
+            setFormValues((prev) => ({
+                ...prev,
+                password: '',
+                confirm_password: '',
+                old_password: ''
+            }));
         } catch (err: unknown) {
             console.error('Update error:', err);
             let errorMessage = t('admin.profile.update_error');
@@ -216,169 +289,211 @@ const AdminProfile: React.FC = () => {
         }
     };
 
-    if (loading) return <Spin size="large" className="admin-profile-spinner" />;
+    if (loading) {
+        return (
+            <div className="admin-profile-spinner" aria-live="polite">
+                <Loader2 className="admin-spinner-icon" />
+            </div>
+        );
+    }
+
+    const avatarPath = avatarPreview || user?.avatar || formValues.avatar;
+    const avatarSrc = avatarPath && avatarPath.trim() ? getImageUrl(avatarPath) : '';
 
     return (
         <div className="admin-profile-container">
-            <Space align="center" size="middle" style={{ marginBottom: 8 }}>
-                <Title level={2} className="admin-profile-title" style={{ margin: 0 }}>
-                    {t('admin.profile.title')}
-                </Title>
+            <div className="admin-profile-header">
+                <h2 className="admin-profile-title">{t('admin.profile.title')}</h2>
                 {user?.role && (
-                    <Tag color="blue" style={{ fontSize: 12, padding: '2px 8px' }}>
-                        {roleNames[user.role] || user.role}
-                    </Tag>
+                    <span className="admin-profile-role">
+                        {roleNames[user.role] || formatRoleLabel(user.role)}
+                    </span>
                 )}
-            </Space>
-            <Card>
-                <Form
-                    form={form}
-                    layout="vertical"
-                    onFinish={onFinish}
-                >
-                    <Form.Item name="avatar" hidden>
-                        <Input />
-                    </Form.Item>
-
-                    <Form.Item label={t('admin.profile.avatar_label')}>
+            </div>
+            <div className="admin-profile-card">
+                <form onSubmit={onSubmit} className="admin-profile-form">
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label">{t('admin.profile.avatar_label')}</label>
                         <div ref={avatarWrapRef} className="admin-profile-avatar-wrapper">
-                            <Row gutter={[12, 12]} align="middle" className="admin-profile-avatar-row">
-                                <Col xs={24} sm={8} md={6} className="admin-profile-avatar-col">
-                                    <Avatar
-                                        size={avatarSize}
-                                        src={(() => {
-                                            const avatarPath = avatarPreview || user?.avatar;
-                                            return avatarPath && avatarPath.trim() ? getImageUrl(avatarPath) : undefined;
-                                        })()}
-                                        icon={<UserOutlined />}
-                                    />
-                                </Col>
-                                <Col xs={24} sm={16} md={18}>
+                            <div className="admin-profile-avatar-grid">
+                                <div className="admin-profile-avatar-col">
+                                    <div
+                                        className="admin-profile-avatar"
+                                        style={{ width: avatarSize, height: avatarSize }}
+                                    >
+                                        {avatarSrc ? (
+                                            <img
+                                                src={avatarSrc}
+                                                alt={t('admin.profile.avatar_label')}
+                                                className="admin-profile-avatar-image"
+                                            />
+                                        ) : (
+                                            <User className="admin-profile-avatar-icon" />
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="admin-profile-avatar-col">
                                     <div className="admin-profile-avatar-controls">
-                                        <div className="admin-profile-avatar-buttons">
-                                            <Upload
+                                        <label className="admin-btn admin-btn-secondary">
+                                            {uploadingAvatar ? (
+                                                <Loader2 className="admin-btn-icon admin-btn-spinner" />
+                                            ) : (
+                                                <Upload className="admin-btn-icon" />
+                                            )}
+                                            {t('admin.profile.upload_avatar')}
+                                            <input
+                                                type="file"
                                                 accept="image/*"
-                                                showUploadList={false}
-                                                customRequest={handleAvatarUpload}
+                                                className="admin-file-input"
+                                                onChange={handleAvatarChange}
+                                                disabled={uploadingAvatar}
+                                            />
+                                        </label>
+                                        {(avatarPreview || user?.avatar) ? (
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn-ghost"
+                                                onClick={handleRemoveAvatar}
                                                 disabled={uploadingAvatar}
                                             >
-                                                <Button icon={<UploadOutlined />} loading={uploadingAvatar}>
-                                                    {t('admin.profile.upload_avatar')}
-                                                </Button>
-                                            </Upload>
-                                            {(avatarPreview || user?.avatar) ? (
-                                                <Button
-                                                    type="link"
-                                                    danger
-                                                    icon={<DeleteOutlined />}
-                                                    onClick={handleRemoveAvatar}
-                                                    disabled={uploadingAvatar}
-                                                >
-                                                    {t('admin.profile.remove_avatar')}
-                                                </Button>
-                                            ) : (
-                                                <Typography.Text type="secondary" className="admin-profile-avatar-hint">
-                                                    {t('admin.profile.avatar_hint')}
-                                                </Typography.Text>
-                                            )}
-                                        </div>
+                                                <Trash2 className="admin-btn-icon" />
+                                                {t('admin.profile.remove_avatar')}
+                                            </button>
+                                        ) : (
+                                            <p className="admin-profile-hint">
+                                                {t('admin.profile.avatar_hint')}
+                                            </p>
+                                        )}
                                     </div>
-                                </Col>
-                            </Row>
+                                </div>
+                            </div>
                         </div>
-                    </Form.Item>
+                    </div>
 
-                    <Form.Item label={t('admin.profile.email_label')}>
-                        <Input disabled value={user?.email} prefix={<UserOutlined />} />
-                    </Form.Item>
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label" htmlFor="admin-email">
+                            {t('admin.profile.email_label')}
+                        </label>
+                        <div className="admin-input">
+                            <User className="admin-input-icon" />
+                            <input
+                                id="admin-email"
+                                type="text"
+                                value={user?.email ?? formValues.email ?? ''}
+                                disabled
+                                className="admin-input-control"
+                            />
+                        </div>
+                    </div>
 
-                    <Form.Item
-                        name="full_name"
-                        label={t('admin.profile.full_name_label')}
-                        rules={[{ required: true, message: t('admin.profile.full_name_required') }]}
-                    >
-                        <Input prefix={<UserOutlined />} placeholder={t('admin.profile.full_name_placeholder')} />
-                    </Form.Item>
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label" htmlFor="admin-fullname">
+                            {t('admin.profile.full_name_label')}
+                        </label>
+                        <div className={`admin-input ${errors.full_name ? 'is-error' : ''}`}>
+                            <User className="admin-input-icon" />
+                            <input
+                                id="admin-fullname"
+                                type="text"
+                                value={formValues.full_name}
+                                onChange={handleInputChange('full_name')}
+                                placeholder={t('admin.profile.full_name_placeholder')}
+                                className="admin-input-control"
+                            />
+                        </div>
+                        {errors.full_name && (
+                            <span className="admin-profile-error">{errors.full_name}</span>
+                        )}
+                    </div>
 
-                    <Typography.Title level={5} className="admin-profile-password-section">
-                        {t('admin.profile.password_section_title')}
-                    </Typography.Title>
-                    <Typography.Text type="secondary" className="admin-profile-password-hint">
-                        {t('admin.profile.password_section_hint')}
-                    </Typography.Text>
+                    <div className="admin-profile-password">
+                        <h3 className="admin-profile-section-title">
+                            {t('admin.profile.password_section_title')}
+                        </h3>
+                        <p className="admin-profile-hint">
+                            {t('admin.profile.password_section_hint')}
+                        </p>
+                    </div>
 
-                    <Form.Item
-                        name="old_password"
-                        label={t('admin.profile.current_password_label')}
-                        dependencies={['password']}
-                        rules={[
-                            { min: 6, message: t('admin.profile.password_min_length') },
-                            ({ getFieldValue }) => ({
-                                validator(_, value) {
-                                    if (getFieldValue('password') && !value) {
-                                        return Promise.reject(new Error(t('admin.profile.current_password_required')));
-                                    }
-                                    return Promise.resolve();
-                                },
-                            }),
-                        ]}
-                    >
-                        <Input.Password
-                            prefix={<LockOutlined />}
-                            placeholder={t('admin.profile.current_password_placeholder')}
-                        />
-                    </Form.Item>
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label" htmlFor="admin-old-password">
+                            {t('admin.profile.current_password_label')}
+                        </label>
+                        <div className={`admin-input ${errors.old_password ? 'is-error' : ''}`}>
+                            <Lock className="admin-input-icon" />
+                            <input
+                                id="admin-old-password"
+                                type="password"
+                                value={formValues.old_password}
+                                onChange={handleInputChange('old_password')}
+                                placeholder={t('admin.profile.current_password_placeholder')}
+                                className="admin-input-control"
+                                autoComplete="current-password"
+                            />
+                        </div>
+                        {errors.old_password && (
+                            <span className="admin-profile-error">{errors.old_password}</span>
+                        )}
+                    </div>
 
-                    <Form.Item
-                        name="password"
-                        label={t('admin.profile.new_password_label')}
-                        dependencies={['old_password']}
-                        rules={[
-                            { min: 6, message: t('admin.profile.password_min_length') },
-                            ({ getFieldValue }) => ({
-                                validator(_, value) {
-                                    if (getFieldValue('old_password') && !value) {
-                                        return Promise.reject(new Error(t('admin.profile.new_password_required')));
-                                    }
-                                    return Promise.resolve();
-                                },
-                            }),
-                        ]}
-                    >
-                        <Input.Password
-                            prefix={<LockOutlined />}
-                            placeholder={t('admin.profile.new_password_placeholder')}
-                        />
-                    </Form.Item>
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label" htmlFor="admin-password">
+                            {t('admin.profile.new_password_label')}
+                        </label>
+                        <div className={`admin-input ${errors.password ? 'is-error' : ''}`}>
+                            <Lock className="admin-input-icon" />
+                            <input
+                                id="admin-password"
+                                type="password"
+                                value={formValues.password}
+                                onChange={handleInputChange('password')}
+                                placeholder={t('admin.profile.new_password_placeholder')}
+                                className="admin-input-control"
+                                autoComplete="new-password"
+                            />
+                        </div>
+                        {errors.password && (
+                            <span className="admin-profile-error">{errors.password}</span>
+                        )}
+                    </div>
 
-                    <Form.Item
-                        name="confirm_password"
-                        label={t('admin.profile.confirm_password_label')}
-                        dependencies={['password']}
-                        rules={[
-                            ({ getFieldValue }) => ({
-                                validator(_, value) {
-                                    if (!value || getFieldValue('password') === value) {
-                                        return Promise.resolve();
-                                    }
-                                    return Promise.reject(new Error(t('admin.profile.confirm_password_mismatch')));
-                                },
-                            }),
-                        ]}
-                    >
-                        <Input.Password
-                            prefix={<LockOutlined />}
-                            placeholder={t('admin.profile.confirm_password_placeholder')}
-                        />
-                    </Form.Item>
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label" htmlFor="admin-confirm-password">
+                            {t('admin.profile.confirm_password_label')}
+                        </label>
+                        <div className={`admin-input ${errors.confirm_password ? 'is-error' : ''}`}>
+                            <Lock className="admin-input-icon" />
+                            <input
+                                id="admin-confirm-password"
+                                type="password"
+                                value={formValues.confirm_password}
+                                onChange={handleInputChange('confirm_password')}
+                                placeholder={t('admin.profile.confirm_password_placeholder')}
+                                className="admin-input-control"
+                                autoComplete="new-password"
+                            />
+                        </div>
+                        {errors.confirm_password && (
+                            <span className="admin-profile-error">{errors.confirm_password}</span>
+                        )}
+                    </div>
 
-                    <Form.Item className="admin-profile-submit-button">
-                        <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={submitting} block>
+                    <div className="admin-profile-actions">
+                        <button
+                            type="submit"
+                            className="admin-btn admin-btn-primary"
+                            disabled={submitting}
+                        >
+                            {submitting ? (
+                                <Loader2 className="admin-btn-icon admin-btn-spinner" />
+                            ) : (
+                                <Save className="admin-btn-icon" />
+                            )}
                             {t('admin.profile.submit')}
-                        </Button>
-                    </Form.Item>
-                </Form>
-            </Card>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 };

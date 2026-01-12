@@ -5,6 +5,7 @@ import { ConfigProvider, theme, Spin } from 'antd';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAppStore } from './store/useAppStore';
 import './i18n/config';
+import './styles/ui.css';
 
 import { premiumTheme } from './theme/themeConfig';
 import { notificationService } from './services/notificationService';

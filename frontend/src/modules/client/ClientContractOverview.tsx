@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import { Empty } from 'antd';
-import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { ClientDevice } from '../../types/client';
 import ContractOverviewCard from '../../components/common/ContractOverviewCard';
+import type { ColumnType } from '../../components/common/SimpleTable';
+import EmptyData from '../../components/common/EmptyData';
 import '../../styles/client-contract-overview.css';
 
 const ClientContractOverview: React.FC = () => {
@@ -19,7 +19,7 @@ const ClientContractOverview: React.FC = () => {
     };
 
     // Định nghĩa tất cả các cột
-    const allColumns: TableColumnsType<ClientDevice> = useMemo(
+    const allColumns: ColumnType<ClientDevice>[] = useMemo(
         () => [
             { title: t('client.overview.contract_id'), key: 'contract_id', dataIndex: 'specs', width: 140, render: (_: unknown, r: ClientDevice) => getSpecValue(r, 'Contract ID') || getSpecValue(r, 'contract_id') || '-' },
             { title: t('client.overview.deal_name'), key: 'deal_name', width: 180, render: (_: unknown, r: ClientDevice) => getSpecValue(r, 'Deal Name') || '-' },
@@ -49,7 +49,7 @@ const ClientContractOverview: React.FC = () => {
             allColumns={allColumns}
             storageKey="client_contract_visible_columns"
             classPrefix="client"
-            emptyText={<Empty description={t('client.product_list.empty_state')} />}
+            emptyText={<EmptyData description={t('client.product_list.empty_state')} />}
             columnsLabel={t('client.overview.columns', 'Cột')}
             columnSettingsLabel={t('client.overview.column_settings', 'Cài đặt cột')}
             selectAllLabel={t('client.overview.select_all', 'Chọn tất cả')}

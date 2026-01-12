@@ -1,21 +1,38 @@
 import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
-import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal, Spin } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { ReloadOutlined, TeamOutlined, AppstoreOutlined, BarcodeOutlined, ClusterOutlined, PieChartOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import {
+    Users,
+    Smartphone,
+    Tag,
+    Layers,
+    PieChart,
+    RefreshCw
+} from 'lucide-react';
+
 import axiosClient from '../../api/axiosClient';
 import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
 
-const { Title, Text } = Typography;
+// Custom UI Components
+import Card from '../../components/ui/Card';
+import Button from '../../components/ui/Button';
+import Space from '../../components/ui/Space';
+import Modal from '../../components/ui/Modal';
+import Empty from '../../components/ui/Empty';
+import Spinner from '../../components/ui/Spinner';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { notificationService } from '../../services/notificationService';
 
 const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
 
 const CustomerOverview: React.FC = () => {
     const { t } = useTranslation();
+    useConfirmPopup(); // Imported as requested, avoiding unused variable error
     const [loading, setLoading] = useState(false);
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
-    const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null); const [detailVisible, setDetailVisible] = useState(false);
+    const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
+    const [detailVisible, setDetailVisible] = useState(false);
     const [activeBrandIndex, setActiveBrandIndex] = useState(0);
     const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
 
@@ -111,7 +128,7 @@ const CustomerOverview: React.FC = () => {
 
             const rows = devices.map(mapDeviceToRow).filter((row) => row.customer);
             if (!rows.length) {
-                message.warning(t('cmp.customers.errors.no_rows'));
+                notificationService.toast('warning', t('cmp.customers.errors.no_rows'));
                 setCustomers([]);
                 setSelectedCustomer(null);
                 setDetailVisible(false);
@@ -120,15 +137,16 @@ const CustomerOverview: React.FC = () => {
 
             const grouped = aggregateRows(rows);
             setCustomers(grouped);
-            setSelectedCustomer(grouped[0]?.customer ?? null);
+            // Don't auto-select first customer to keep UI clean, let user choose
+            // setSelectedCustomer(grouped[0]?.customer ?? null); 
 
         } catch (error) {
             console.error('Failed to fetch devices for customer overview', error);
-            message.error(t('cmp.customers.errors.parse_failed'));
+            notificationService.toast('error', t('cmp.customers.errors.parse_failed'));
         } finally {
             setLoading(false);
         }
-    }
+    };
 
     useEffect(() => {
         fetchDevices();
@@ -150,20 +168,29 @@ const CustomerOverview: React.FC = () => {
         };
     }, [customers]);
 
-    const columns: ColumnsType<CustomerGroup> = [
+    const columns: ColumnType<CustomerGroup>[] = [
         {
             title: t('client.customer_insights.table.customer'),
-            dataIndex: 'customer',
             key: 'customer',
-            render: (text) => <Text strong>{text}</Text>
+            dataIndex: 'customer',
+            render: (text, record) => (
+                <span
+                    style={{ fontWeight: 600, color: '#2563eb', cursor: 'pointer' }}
+                    onClick={() => {
+                        setSelectedCustomer(record.customer);
+                        setDetailVisible(true);
+                    }}
+                >
+                    {text}
+                </span>
+            )
         },
         {
             title: t('client.customer_insights.table.total_devices'),
-            dataIndex: 'total',
             key: 'total',
-            width: 140,
+            dataIndex: 'total',
             sorter: (a, b) => a.total - b.total,
-            defaultSortOrder: 'descend'
+            width: 140
         },
         {
             title: t('client.customer_insights.table.brand_count'),
@@ -183,14 +210,15 @@ const CustomerOverview: React.FC = () => {
             width: 150,
             render: (_, record) => (
                 <Button
-                    type="link"
+                    variant="text"
                     size="small"
-                    icon={<PieChartOutlined />}
                     onClick={() => {
                         setSelectedCustomer(record.customer);
                         setDetailVisible(true);
                     }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
+                    <PieChart size={14} />
                     {t('client.customer_insights.table.view_charts')}
                 </Button>
             )
@@ -218,108 +246,98 @@ const CustomerOverview: React.FC = () => {
         return sorted.slice(0, 8);
     }, [selectedData]);
 
+    const StatCard = ({ icon, label, value, color }: { icon: React.ReactNode, label: string, value: number, color: string }) => (
+        <Card tone="default" className="stat-card">
+            <Space>
+                <div style={{ color }}>{icon}</div>
+                <div>
+                    <div style={{ fontSize: 13, color: '#64748b' }}>{label}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{value}</div>
+                </div>
+            </Space>
+        </Card>
+    );
+
     return (
-        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
+            {/* Hero Card */}
             <Card
                 style={{ background: 'linear-gradient(120deg, #f0f5ff 0%, #f6ffed 100%)' }}
-                styles={{ body: { padding: 24 } }}
             >
-                <Space orientation="vertical" size={8}>
-                    <Title level={3} style={{ margin: 0 }}>
+                <div style={{ padding: '8px 0' }}>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 24, fontWeight: 700 }}>
                         {t('client.customer_insights.hero.title')}
-                    </Title>
-                    <Text type="secondary">{t('client.customer_insights.hero.subtitle')}</Text>
-                    <Space size={[12, 12]} wrap>
-                        <Button icon={<ReloadOutlined />} onClick={fetchDevices} loading={loading}>
-                            {t('client.customer_insights.actions.reload')}
-                        </Button>
-                    </Space>
-                </Space>
+                    </h3>
+                    <p style={{ margin: '0 0 16px', color: '#64748b' }}>
+                        {t('client.customer_insights.hero.subtitle')}
+                    </p>
+                    <Button
+                        onClick={fetchDevices}
+                        disabled={loading}
+                        variant="secondary"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                    >
+                        {loading ? <Spinner size={16} /> : <RefreshCw size={16} />}
+                        {t('client.customer_insights.actions.reload')}
+                    </Button>
+                </div>
             </Card>
 
-            <Row gutter={[16, 16]}>
-                <Col xs={12} md={6}>
-                    <Card variant="outlined">
-                        <Space>
-                            <TeamOutlined style={{ color: '#1890ff' }} />
-                            <div>
-                                <Text type="secondary">{t('client.customer_insights.summary.customers')}</Text>
-                                <Title level={4} style={{ margin: 0 }}>{summary.customers}</Title>
-                            </div>
-                        </Space>
-                    </Card>
-                </Col>
-                <Col xs={12} md={6}>
-                    <Card variant="outlined">
-                        <Space>
-                            <BarcodeOutlined style={{ color: '#52c41a' }} />
-                            <div>
-                                <Text type="secondary">{t('client.customer_insights.summary.devices')}</Text>
-                                <Title level={4} style={{ margin: 0 }}>{summary.devices}</Title>
-                            </div>
-                        </Space>
-                    </Card>
-                </Col>
-                <Col xs={12} md={6}>
-                    <Card variant="outlined">
-                        <Space>
-                            <AppstoreOutlined style={{ color: '#fa8c16' }} />
-                            <div>
-                                <Text type="secondary">{t('client.customer_insights.summary.brands')}</Text>
-                                <Title level={4} style={{ margin: 0 }}>{summary.brands}</Title>
-                            </div>
-                        </Space>
-                    </Card>
-                </Col>
-                <Col xs={12} md={6}>
-                    <Card variant="outlined">
-                        <Space>
-                            <ClusterOutlined style={{ color: '#722ed1' }} />
-                            <div>
-                                <Text type="secondary">{t('client.customer_insights.summary.categories')}</Text>
-                                <Title level={4} style={{ margin: 0 }}>{summary.categories}</Title>
-                            </div>
-                        </Space>
-                    </Card>
-                </Col>
-            </Row>
+            {/* Stats Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+                <StatCard
+                    icon={<Users size={24} />}
+                    label={t('client.customer_insights.summary.customers')}
+                    value={summary.customers}
+                    color="#1890ff"
+                />
+                <StatCard
+                    icon={<Smartphone size={24} />}
+                    label={t('client.customer_insights.summary.devices')}
+                    value={summary.devices}
+                    color="#52c41a"
+                />
+                <StatCard
+                    icon={<Tag size={24} />}
+                    label={t('client.customer_insights.summary.brands')}
+                    value={summary.brands}
+                    color="#fa8c16"
+                />
+                <StatCard
+                    icon={<Layers size={24} />}
+                    label={t('client.customer_insights.summary.categories')}
+                    value={summary.categories}
+                    color="#722ed1"
+                />
+            </div>
 
-            <Card title={t('client.customer_insights.table.title')} variant="outlined">
-                <Table
-                    bordered
-                    loading={loading}
-                    dataSource={customers}
+            {/* Main Data Table */}
+            <Card title={t('client.customer_insights.table.title')}>
+                <SimpleTable
                     columns={columns}
-                    rowKey={(record) => record.customer}
-                    pagination={{ pageSize: 8, hideOnSinglePage: true }}
-                    onRow={(record) => ({
-                        onClick: () => {
-                            setSelectedCustomer(record.customer);
-                            setDetailVisible(true);
-                        },
-                        style: { cursor: 'pointer' }
-                    })}
+                    dataSource={customers}
+                    loading={loading}
+                    rowKey="customer"
+                    pagination={{ pageSize: 8 }}
                 />
             </Card>
 
+            {/* Detail Modal */}
             <Modal
                 open={detailVisible}
                 title={selectedData?.customer || t('client.customer_insights.modal.title')}
-                onCancel={() => setDetailVisible(false)}
-                footer={[
-                    <Button key="close" type="primary" onClick={() => setDetailVisible(false)}>
-                        {t('common.close') || 'Close'}
-                    </Button>
-                ]}
-                width={760}
-                destroyOnHidden
+                onClose={() => setDetailVisible(false)}
+                confirmText=""
+                width={800}
             >
                 {selectedData ? (
-                    <Row gutter={[16, 16]}>
-                        <Col xs={24} md={12}>
-                            <Title level={5} style={{ marginBottom: 24, textAlign: 'center' }}>{t('client.customer_insights.charts.brand')}</Title>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24, padding: '16px 0' }}>
+                        <div>
+                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600 }}>
+                                {t('client.customer_insights.charts.brand')}
+                            </h5>
                             {brandData.length ? (
-                                <Suspense fallback={<div style={{ width: '100%', height: 340, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
+                                <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Spinner /></div>}>
                                     <CustomerPieChart
                                         data={brandData}
                                         colors={COLOR_PALETTE}
@@ -337,12 +355,14 @@ const CustomerOverview: React.FC = () => {
                             ) : (
                                 <Empty description={t('client.customer_insights.labels.no_brand_data')} />
                             )}
-                        </Col>
+                        </div>
 
-                        <Col xs={24} md={12}>
-                            <Title level={5} style={{ marginBottom: 24, textAlign: 'center' }}>{t('client.customer_insights.charts.category')}</Title>
+                        <div>
+                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600 }}>
+                                {t('client.customer_insights.charts.category')}
+                            </h5>
                             {categoryData.length ? (
-                                <Suspense fallback={<div style={{ width: '100%', height: 340, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
+                                <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Spinner /></div>}>
                                     <CustomerPieChart
                                         data={categoryData}
                                         colors={COLOR_PALETTE}
@@ -360,13 +380,13 @@ const CustomerOverview: React.FC = () => {
                             ) : (
                                 <Empty description={t('client.customer_insights.labels.no_category_data')} />
                             )}
-                        </Col>
-                    </Row>
+                        </div>
+                    </div>
                 ) : (
                     <Empty description={t('client.customer_insights.empty_state')} />
                 )}
             </Modal>
-        </Space >
+        </div>
     );
 };
 

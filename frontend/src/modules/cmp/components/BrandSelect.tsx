@@ -1,6 +1,6 @@
 // src/modules/cmp/components/BrandSelect.tsx
 import React, { useEffect, useState } from 'react';
-import { Select } from 'antd';
+import Select from '../../../components/ui/Select';
 import axiosClient from '../../../api/axiosClient';
 
 interface BrandSelectProps {
@@ -21,12 +21,10 @@ const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder 
     const fetchBrands = async () => {
         setLoading(true);
         try {
-            const response = await axiosClient.get('/brands', { params: { is_active: true } });
-            // @ts-ignore - API wraps payload under data
-            const brandData = response.data?.data || response.data || [];
+            const response = await axiosClient.get('/brands', { params: { is_active: true } });            const brandData = response.data?.data || response.data || [];
             setBrands(brandData.filter((b: any) => b.is_active !== false));
         } catch (error) {
-            console.error('Failed to fetch brands');
+            console.error('Failed to fetch brands', error);
         } finally {
             setLoading(false);
         }
@@ -40,11 +38,8 @@ const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder 
             onChange={onChange}
             loading={loading}
             showSearch
-            optionFilterProp="children"
-            filterOption={(input, option) =>
-                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-            }
-            options={brands.map((b) => ({ label: b.name, value: b.name }))} // Assuming we save Brand Name, not ID, based on DeviceList
+            allowClear
+            options={brands.map((b) => ({ label: b.name, value: b.name }))}
         />
     );
 };

@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Input, Alert, Button, message } from 'antd';
-import { FormatPainterOutlined } from '@ant-design/icons';
+import Input from '../../../components/ui/Input';
+import Alert from '../../../components/ui/Alert';
+import Button from '../../../components/ui/Button';
+import { FileCode } from 'lucide-react';
+import { notificationService } from '../../../services/notificationService';
 
 interface JsonSpecEditorProps {
-    data: any;
-    onChange: (data: any) => void;
+    data: Record<string, unknown>;
+    onChange: (data: Record<string, unknown>) => void;
 }
 
 const JsonSpecEditor: React.FC<JsonSpecEditorProps> = ({ data, onChange }) => {
@@ -26,15 +29,10 @@ const JsonSpecEditor: React.FC<JsonSpecEditorProps> = ({ data, onChange }) => {
                 return; // No change needed, preserve user's cursor/formatting
             }
         } catch (e) {
-            // Current text is invalid, but we received new data?
-            // If the user is typing and it's invalid, we probably shouldn't overwrite 
-            // unless the data prop REALLY changed from somewhere else (like Visual Editor).
-            // But here data only changes if WE called onChange (valid JSON) or Visual Editor changed it.
-            // If Visual Editor changed it, we definitely want to update.
-            // If WE changed it, we want to skip.
+            console.warn('Failed to parse existing JSON text, updating with new data', e);  
         }
         setJsonText(JSON.stringify(data, null, 2));
-    }, [data]);
+    }, [data, jsonText]);
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         const value = e.target.value;
@@ -43,8 +41,8 @@ const JsonSpecEditor: React.FC<JsonSpecEditorProps> = ({ data, onChange }) => {
             const parsed = JSON.parse(value);
             setError(null);
             onChange(parsed);
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : String(err));
             // Do not call onChange if invalid
         }
     };
@@ -54,41 +52,46 @@ const JsonSpecEditor: React.FC<JsonSpecEditorProps> = ({ data, onChange }) => {
             const parsed = JSON.parse(jsonText);
             setJsonText(JSON.stringify(parsed, null, 2));
             setError(null);
-        } catch (err) {
-            message.error("Invalid JSON, cannot format");
+        } catch {
+            notificationService.alert('Error', 'Invalid JSON, cannot format', 'error');
         }
     };
 
     return (
         <div>
-            <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                 <Alert
-                    title="Raw JSON Editor"
+                    message="Raw JSON Editor"
                     description="Edit the full device data structure directly. Useful for bulk updates or advanced properties."
-                    type="warning"
+                    tone="warning"
                     showIcon
-                    style={{ flex: 1, marginRight: 16 }}
+                    style={{ flex: 1, minWidth: 300 }}
                 />
-                <Button icon={<FormatPainterOutlined />} onClick={handleFormat}>
+                <Button 
+                    icon={<FileCode size={16} />} 
+                    onClick={handleFormat}
+                    variant="secondary"
+                >
                     Format JSON
                 </Button>
             </div>
 
             {error && (
                 <Alert
-                    title="JSON Error"
+                    message="JSON Error"
                     description={error}
-                    type="error"
+                    tone="error"
                     showIcon
                     style={{ marginBottom: 16 }}
                 />
             )}
 
-            <Input.TextArea
+            <Input
+                multiline
                 value={jsonText}
                 onChange={handleChange}
                 rows={20}
-                style={{ fontFamily: 'monospace', fontSize: 14 }}
+                style={{ fontFamily: 'monospace', fontSize: 14, width: '100%' }}
             />
         </div>
     );

@@ -1,17 +1,63 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Input, Button, Card, Typography, Space, Badge, Tooltip, Divider, Grid } from 'antd';
-import { PlusOutlined, DeleteOutlined, HolderOutlined, DragOutlined, DownOutlined, RightOutlined, CompressOutlined, ExpandOutlined, UndoOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+    Plus,
+    Trash2,
+    GripVertical,
+    Move,
+    ChevronDown,
+    ChevronRight,
+    Minimize2,
+    Maximize2,
+    Undo2,
+    RotateCcw,
+} from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay, defaultDropAnimationSideEffects, type DropAnimation, type DragStartEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../../components/common/ConfirmPopup';
+import Card from '../../../components/ui/Card';
+import '../../../styles/visual-spec-editor.css';
 
-const { Title, Text } = Typography;
+type Breakpoints = {
+    sm: boolean;
+    md: boolean;
+};
+
+const useBreakpoints = (): Breakpoints => {
+    const [state, setState] = useState<Breakpoints>({
+        sm: false,
+        md: false,
+    });
+
+    useEffect(() => {
+        const smQuery = window.matchMedia('(min-width: 576px)');
+        const mdQuery = window.matchMedia('(min-width: 768px)');
+
+        const update = () => {
+            setState({
+                sm: smQuery.matches,
+                md: mdQuery.matches,
+            });
+        };
+
+        update();
+
+        smQuery.addEventListener?.('change', update);
+        mdQuery.addEventListener?.('change', update);
+
+        return () => {
+            smQuery.removeEventListener?.('change', update);
+            mdQuery.removeEventListener?.('change', update);
+        };
+    }, []);
+
+    return state;
+};
 
 // --- Components ---
 
-const SortableCategory = ({ id, children, isDragging }: any) => {
+const SortableCategory = ({ id, children, isDragging }: { id: string; children: React.ReactNode; isDragging?: boolean }) => {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
 
     const style = {
@@ -23,38 +69,33 @@ const SortableCategory = ({ id, children, isDragging }: any) => {
 
     return (
         <div ref={setNodeRef} style={style}>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-                <div {...attributes} {...listeners} style={{ cursor: 'grab', marginRight: 12, marginTop: 16 }}>
-                    <HolderOutlined style={{ fontSize: 20, color: '#999' }} />
-                </div>
-                <div style={{ flex: 1 }}>{children}</div>
+            <div className="visual-spec-category-row">
+                <button type="button" {...attributes} {...listeners} className="visual-spec-drag-handle" title="Drag">
+                    <GripVertical size={18} />
+                </button>
+                <div className="visual-spec-category-content">{children}</div>
             </div>
         </div>
     );
 };
 
-const SortableAttribute = ({ id, children, isDragging }: { id: string, children: React.ReactNode, isDragging?: boolean }) => {
+const SortableAttribute = ({ id, children, isDragging }: { id: string; children: React.ReactNode; isDragging?: boolean }) => {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
 
     const style = {
         transform: CSS.Transform.toString(transform),
         transition,
-        // marginBottom: 8, // Handled by Row gutter
         display: 'flex',
         alignItems: 'center',
-        background: '#fff',
-        padding: '12px',
-        border: '1px solid #f0f0f0',
-        borderRadius: '8px',
         opacity: isDragging ? 0.3 : 1,
     };
 
     return (
-        <div ref={setNodeRef} style={style}>
-            <div {...attributes} {...listeners} style={{ cursor: 'grab', marginRight: 12, display: 'flex', alignItems: 'center' }}>
-                <HolderOutlined style={{ color: '#bbb' }} />
-            </div>
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', flexFlow: 'row nowrap' }}>{children}</div>
+        <div ref={setNodeRef} style={style} className="visual-spec-attr-card">
+            <button type="button" {...attributes} {...listeners} className="visual-spec-drag-handle" title="Drag">
+                <GripVertical size={16} />
+            </button>
+            <div className="visual-spec-attr-content">{children}</div>
         </div>
     );
 };
@@ -62,42 +103,23 @@ const SortableAttribute = ({ id, children, isDragging }: { id: string, children:
 // --- Overlay Components ---
 
 const CategoryOverlay = ({ category }: { category: any }) => (
-    <Card
-        size="small"
-        style={{
-            width: 400,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-            cursor: 'grabbing',
-            borderRadius: '8px',
-            border: '1px solid #1890ff'
-        }}
-    >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Space>
-                <DragOutlined style={{ color: '#1890ff' }} />
-                <Text strong style={{ fontSize: 16 }}>{category.category || "Untitled Category"}</Text>
-            </Space>
-            <Badge count={category.attributes?.length || 0} style={{ backgroundColor: '#52c41a' }} />
+    <div className="visual-spec-overlay-card">
+        <div className="visual-spec-overlay-header">
+            <div className="visual-spec-overlay-title">
+                <Move size={16} />
+                <span>{category.category || 'Untitled Category'}</span>
+            </div>
+            <span className="visual-spec-badge">{category.attributes?.length || 0}</span>
         </div>
-    </Card>
+    </div>
 );
 
 const AttributeOverlay = ({ attr }: { attr: any }) => (
-    <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        background: '#fff',
-        padding: '12px',
-        border: '1px solid #1890ff',
-        borderRadius: '8px',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-        width: '100%',
-        maxWidth: 600
-    }}>
-        <DragOutlined style={{ color: '#1890ff', marginRight: 12 }} />
-        <Input value={attr.key} style={{ width: '30%', marginRight: 8 }} disabled />
-        <div style={{ width: 1, height: 20, background: '#eee', marginRight: 8 }} />
-        <Input value={attr.value} style={{ flex: 1 }} disabled />
+    <div className="visual-spec-overlay-attr">
+        <Move size={16} />
+        <input className="visual-spec-input" value={attr.key} disabled />
+        <div className="visual-spec-separator" />
+        <input className="visual-spec-input" value={attr.value} disabled />
     </div>
 );
 
@@ -124,7 +146,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
     const { confirmDelete } = useConfirmPopup();
     const [activeId, setActiveId] = useState<string | null>(null);
     const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
-    const screens = Grid.useBreakpoint();
+    const screens = useBreakpoints();
 
     // History Management
     const [history, setHistory] = useState<any[]>([]);
@@ -137,7 +159,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
     }, [data]);
 
     const addToHistory = () => {
-        setHistory(prev => [...prev, JSON.parse(JSON.stringify(data))]);
+        setHistory((prev) => [...prev, JSON.parse(JSON.stringify(data))]);
     };
 
     const handleUndo = () => {
@@ -145,7 +167,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         const previous = history[history.length - 1];
         const newHistory = history.slice(0, -1);
         setHistory(newHistory);
-        onChange(previous); // This might trigger addToHistory if we are not careful. 
+        onChange(previous);
     };
 
     const handleReset = () => {
@@ -155,7 +177,6 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         }
     };
 
-    // Wrapper for all changes
     const handleChange = (newData: any) => {
         addToHistory();
         onChange(newData);
@@ -167,7 +188,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                 distance: 8,
             },
         }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
 
     const toggleCollapse = (id: string) => {
@@ -200,12 +221,10 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
 
         const specs = [...(data.specifications || [])];
 
-        // 1. Check if it's a Category Drag
         const oldCatIndex = specs.findIndex((item: any) => item._id === active.id);
         if (oldCatIndex !== -1) {
             let newCatIndex = specs.findIndex((item: any) => item._id === over.id);
 
-            // If over is not a category, check if it's an attribute inside a category
             if (newCatIndex === -1) {
                 specs.forEach((cat: any, index: number) => {
                     if (cat.attributes && cat.attributes.some((attr: any) => attr._id === over.id)) {
@@ -221,11 +240,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
             return;
         }
 
-        // 2. Check if it's an Attribute Drag
         let sourceCatIndex = -1;
         let sourceAttrIndex = -1;
 
-        // Find source attribute
         specs.forEach((cat, cIdx) => {
             const aIdx = (cat.attributes || []).findIndex((a: any) => a._id === active.id);
             if (aIdx !== -1) {
@@ -235,7 +252,6 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         });
 
         if (sourceCatIndex !== -1) {
-            // Find target attribute
             let targetCatIndex = -1;
             let targetAttrIndex = -1;
 
@@ -248,17 +264,14 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
             });
 
             if (targetCatIndex !== -1 && sourceCatIndex === targetCatIndex) {
-                // Reorder within the same category
                 const cat = { ...specs[sourceCatIndex] };
                 cat.attributes = arrayMove(cat.attributes, sourceAttrIndex, targetAttrIndex);
                 specs[sourceCatIndex] = cat;
                 onChange({ ...data, specifications: specs });
             } else if (targetCatIndex !== -1 && sourceCatIndex !== targetCatIndex) {
-                // Move attribute to a different category
                 const newSpecs = [...specs];
                 const [movedAttribute] = newSpecs[sourceCatIndex].attributes.splice(sourceAttrIndex, 1);
 
-                // Insert into target category at targetAttrIndex, or at the end if targetAttrIndex is -1 (meaning over.id was a category)
                 if (!newSpecs[targetCatIndex].attributes) newSpecs[targetCatIndex].attributes = [];
                 if (targetAttrIndex !== -1) {
                     newSpecs[targetCatIndex].attributes.splice(targetAttrIndex, 0, movedAttribute);
@@ -267,12 +280,11 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                 }
                 onChange({ ...data, specifications: newSpecs });
             } else if (targetCatIndex === -1) {
-                // Dragging attribute over a category itself (not an attribute within it)
                 const targetCategory = specs.find((cat: any) => cat._id === over.id);
                 if (targetCategory) {
                     const newSpecs = [...specs];
                     const [movedAttribute] = newSpecs[sourceCatIndex].attributes.splice(sourceAttrIndex, 1);
-                    const targetCatIdx = newSpecs.findIndex(cat => cat._id === over.id);
+                    const targetCatIdx = newSpecs.findIndex((cat) => cat._id === over.id);
                     if (!newSpecs[targetCatIdx].attributes) newSpecs[targetCatIdx].attributes = [];
                     newSpecs[targetCatIdx].attributes.push(movedAttribute);
                     onChange({ ...data, specifications: newSpecs });
@@ -295,16 +307,13 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         return normalized === 'note' || normalized === 'status';
     };
 
-    // Helper to find the active item data
     const getActiveItemData = () => {
         if (!activeId) return null;
 
-        // Check if it's a category
         const category = (data.specifications || []).find((s: any) => s._id === activeId);
         if (category) return { type: 'category', data: category };
 
-        // Check if it's an attribute
-        for (const cat of (data.specifications || [])) {
+        for (const cat of data.specifications || []) {
             const attr = (cat.attributes || []).find((a: any) => a._id === activeId);
             if (attr) return { type: 'attribute', data: attr };
         }
@@ -325,13 +334,12 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
 
     return (
         <div>
-            {/* General Info Section */}
-            <Card title="General Information" style={{ marginBottom: 24, borderRadius: 8 }} variant="borderless" className="shadow-sm">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Card title="General Information" tone="borderless" className="visual-spec-card">
+                <div className="visual-spec-general">
                     {Object.entries(data.general_info || {}).map(([key, value]) => (
-                        <div key={key} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-                            <Input
-                                style={{ width: '30%', fontWeight: 'bold' }}
+                        <div key={key} className="visual-spec-general-row">
+                            <input
+                                className="visual-spec-input visual-spec-key"
                                 value={key}
                                 onChange={(e) => {
                                     const newInfo = { ...data.general_info };
@@ -342,8 +350,8 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                 }}
                                 placeholder="Field Name"
                             />
-                            <Input.TextArea
-                                style={{ flex: 1 }}
+                            <textarea
+                                className="visual-spec-textarea"
                                 value={value as string}
                                 onChange={(e) => {
                                     const newInfo = { ...data.general_info };
@@ -351,83 +359,87 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                     handleGeneralInfoChange(null, newInfo);
                                 }}
                                 placeholder="Value"
-                                autoSize={{ minRows: 1, maxRows: 10 }}
+                                rows={1}
                             />
-                            <Button
-                                type="text"
-                                danger
-                                icon={<DeleteOutlined />}
+                            <button
+                                type="button"
+                                className="ui-button ui-button-ghost ui-button-danger"
                                 onClick={() => {
                                     confirmDelete({
                                         title: t('common.confirm_delete', 'Delete Confirmation'),
-                                        content: t('cmp.editor.delete_field_confirm', { name: key, defaultValue: `Are you sure you want to delete the field "${key}"?` }),
+                                        content: t('cmp.editor.delete_field_confirm', {
+                                            name: key,
+                                            defaultValue: `Are you sure you want to delete the field "${key}"?`,
+                                        }),
                                         onConfirm: () => {
                                             const newInfo = { ...data.general_info };
                                             delete newInfo[key];
                                             handleGeneralInfoChange(null, newInfo);
-                                        }
+                                        },
                                     });
                                 }}
-                            />
+                            >
+                                <Trash2 size={16} />
+                            </button>
                         </div>
                     ))}
-                    <Button
-                        type="dashed"
-                        icon={<PlusOutlined />}
+                    <button
+                        type="button"
+                        className="ui-button ui-button-outline visual-spec-add"
                         onClick={() => {
-                            const newInfo = { ...data.general_info, "": "" };
+                            const newInfo = { ...data.general_info, '': '' };
                             handleGeneralInfoChange(null, newInfo);
                         }}
                     >
+                        <Plus size={16} />
                         Add Field
-                    </Button>
+                    </button>
                 </div>
             </Card>
 
-            {/* Specifications Section */}
-            <div
-                style={{
-                    marginBottom: 16,
-                    display: 'flex',
-                    flexDirection: screens.md ? 'row' : 'column',
-                    alignItems: screens.md ? 'center' : 'stretch',
-                    gap: 12
-                }}
-            >
-                <Space align="center" style={{ flex: 1, minWidth: 220 }}>
-                    <Title level={4} style={{ margin: 0 }}>Specifications</Title>
-                    <Space>
-                        <Tooltip title="Collapse All">
-                            <Button icon={<CompressOutlined />} onClick={handleCollapseAll} size="small" />
-                        </Tooltip>
-                        <Tooltip title="Expand All">
-                            <Button icon={<ExpandOutlined />} onClick={handleExpandAll} size="small" />
-                        </Tooltip>
-                        <Divider orientation="vertical" />
-                        <Tooltip title="Undo">
-                            <Button icon={<UndoOutlined />} onClick={handleUndo} disabled={history.length === 0} size="small" />
-                        </Tooltip>
-                        <Tooltip title="Reset to Initial">
-                            <Button icon={<ReloadOutlined />} onClick={handleReset} size="small" danger />
-                        </Tooltip>
-                    </Space>
-                </Space>
-                <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    size="large"
+            <div className={`visual-spec-toolbar ${screens.md ? 'is-row' : 'is-column'}`}>
+                <div className="visual-spec-toolbar-left">
+                    <h3 className="visual-spec-title">Specifications</h3>
+                    <div className="visual-spec-toolbar-actions">
+                        <button type="button" className="ui-button ui-button-ghost" onClick={handleCollapseAll} title="Collapse All">
+                            <Minimize2 size={16} />
+                        </button>
+                        <button type="button" className="ui-button ui-button-ghost" onClick={handleExpandAll} title="Expand All">
+                            <Maximize2 size={16} />
+                        </button>
+                        <span className="visual-spec-divider" />
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost"
+                            onClick={handleUndo}
+                            disabled={history.length === 0}
+                            title="Undo"
+                        >
+                            <Undo2 size={16} />
+                        </button>
+                        <button type="button" className="ui-button ui-button-ghost ui-button-danger" onClick={handleReset} title="Reset to Initial">
+                            <RotateCcw size={16} />
+                        </button>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    className="ui-button ui-button-primary"
                     onClick={() => {
-                        const newSpecs = [...(data.specifications || []), {
-                            _id: crypto.randomUUID(),
-                            category: "New Category",
-                            attributes: []
-                        }];
+                        const newSpecs = [
+                            ...(data.specifications || []),
+                            {
+                                _id: crypto.randomUUID(),
+                                category: 'New Category',
+                                attributes: [],
+                            },
+                        ];
                         updateSpecs(newSpecs);
                     }}
-                    block={!screens.md}
                 >
+                    <Plus size={16} />
                     Add Category
-                </Button>
+                </button>
             </div>
 
             <DndContext
@@ -436,10 +448,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
             >
-                <SortableContext
-                    items={(data.specifications || []).map((s: any) => s._id)}
-                    strategy={verticalListSortingStrategy}
-                >
+                <SortableContext items={(data.specifications || []).map((s: any) => s._id)} strategy={verticalListSortingStrategy}>
                     {(data.specifications || []).map((spec: any, index: number) => {
                         const isCollapsed = collapsedCategories.has(spec._id);
                         const visibleAttributes = (spec.attributes || [])
@@ -448,55 +457,53 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                         return (
                             <SortableCategory key={spec._id} id={spec._id} isDragging={activeId === spec._id}>
                                 <Card
-                                    size="small"
                                     title={
-                                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                                            <Button
-                                                type="text"
-                                                size="small"
-                                                icon={isCollapsed ? <RightOutlined /> : <DownOutlined />}
+                                        <div className="visual-spec-category-header">
+                                            <button
+                                                type="button"
+                                                className="ui-button ui-button-ghost"
                                                 onClick={() => toggleCollapse(spec._id)}
-                                                style={{ marginRight: 8 }}
-                                            />
-                                            <Input
+                                            >
+                                                {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                                            </button>
+                                            <input
                                                 value={spec.category}
                                                 onChange={(e) => {
                                                     const newSpecs = [...data.specifications];
                                                     newSpecs[index].category = e.target.value;
                                                     updateSpecs(newSpecs);
                                                 }}
-                                                style={{ flex: 1, fontWeight: 'bold', fontSize: 16, minWidth: 150 }}
-                                                variant="borderless"
+                                                className="visual-spec-input visual-spec-category-input"
                                                 placeholder="Category Name"
                                                 onClick={(e) => e.stopPropagation()}
                                             />
                                             {isCollapsed && (
-                                                <Badge
-                                                    count={visibleAttributes.length}
-                                                    style={{ backgroundColor: '#52c41a', marginLeft: 12 }}
-                                                />
+                                                <span className="visual-spec-badge">{visibleAttributes.length}</span>
                                             )}
                                         </div>
                                     }
                                     extra={
-                                        <Button
-                                            type="text"
-                                            danger
-                                            icon={<DeleteOutlined />}
+                                        <button
+                                            type="button"
+                                            className="ui-button ui-button-ghost ui-button-danger"
                                             onClick={() => {
                                                 confirmDelete({
                                                     title: t('common.confirm_delete', 'Delete Confirmation'),
-                                                    content: t('cmp.editor.delete_category_confirm', { name: spec.category, defaultValue: `Are you sure you want to delete the category "${spec.category}" and all its attributes?` }),
+                                                    content: t('cmp.editor.delete_category_confirm', {
+                                                        name: spec.category,
+                                                        defaultValue: `Are you sure you want to delete the category "${spec.category}" and all its attributes?`,
+                                                    }),
                                                     onConfirm: () => {
                                                         const newSpecs = data.specifications.filter((_: any, i: number) => i !== index);
                                                         updateSpecs(newSpecs);
-                                                    }
+                                                    },
                                                 });
                                             }}
-                                        />
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
                                     }
-                                    style={{ background: '#fafafa', borderRadius: 8, border: '1px solid #f0f0f0' }}
-                                    styles={{ body: { padding: isCollapsed ? '0px' : '16px', display: isCollapsed ? 'none' : 'block' } }}
+                                    className="visual-spec-category-card"
                                 >
                                     {!isCollapsed && (
                                         <>
@@ -506,72 +513,81 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                     .filter((id: string | undefined): id is string => Boolean(id))}
                                                 strategy={verticalListSortingStrategy}
                                             >
-                                                {visibleAttributes.map(({ attr, originalIndex }: VisibleAttribute) => (
-                                                    <SortableAttribute key={attr._id || `${spec._id}-${originalIndex}`} id={attr._id || `${spec._id}-${originalIndex}`} isDragging={activeId === attr._id}>
-                                                        <div style={{ flex: 1, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                                                            <Input
-                                                                placeholder="Key"
-                                                                value={attr.key}
-                                                                onChange={(e) => {
-                                                                    const newSpecs = [...data.specifications];
-                                                                    newSpecs[index].attributes[originalIndex].key = e.target.value;
-                                                                    updateSpecs(newSpecs);
-                                                                }}
-                                                                style={{ flex: '1 1 120px', fontWeight: 500 }}
-                                                                variant="borderless"
-                                                            />
-                                                            <div style={{ width: 1, background: '#eee', alignSelf: 'stretch' }} />
-                                                            <Input.TextArea
-                                                                placeholder="Value"
-                                                                value={attr.value}
-                                                                onChange={(e) => {
-                                                                    const newSpecs = [...data.specifications];
-                                                                    newSpecs[index].attributes[originalIndex].value = e.target.value;
-                                                                    updateSpecs(newSpecs);
-                                                                }}
-                                                                style={{ flex: '2 1 200px', resize: 'vertical' }}
-                                                                autoSize={{ minRows: 1, maxRows: 6 }}
-                                                                variant="borderless"
-                                                            />
-                                                        </div>
-                                                        <Button
-                                                            type="text"
-                                                            icon={<DeleteOutlined />}
-                                                            danger
-                                                            onClick={() => {
-                                                                confirmDelete({
-                                                                    title: t('common.confirm_delete', 'Delete Confirmation'),
-                                                                    content: t('cmp.editor.delete_attribute_confirm', { name: attr.key, defaultValue: `Are you sure you want to delete the attribute "${attr.key}"?` }),
-                                                                    onConfirm: () => {
+                                                <div className="visual-spec-attr-list">
+                                                    {visibleAttributes.map(({ attr, originalIndex }: VisibleAttribute) => (
+                                                        <SortableAttribute
+                                                            key={attr._id || `${spec._id}-${originalIndex}`}
+                                                            id={attr._id || `${spec._id}-${originalIndex}`}
+                                                            isDragging={activeId === attr._id}
+                                                        >
+                                                            <div className="visual-spec-attr-fields">
+                                                                <input
+                                                                    placeholder="Key"
+                                                                    value={attr.key}
+                                                                    onChange={(e) => {
                                                                         const newSpecs = [...data.specifications];
-                                                                        newSpecs[index].attributes = newSpecs[index].attributes.filter((_: any, i: number) => i !== originalIndex);
+                                                                        newSpecs[index].attributes[originalIndex].key = e.target.value;
                                                                         updateSpecs(newSpecs);
-                                                                    }
-                                                                });
-                                                            }}
-                                                        />
-                                                    </SortableAttribute>
-                                                ))}
+                                                                    }}
+                                                                    className="visual-spec-input"
+                                                                />
+                                                                <div className="visual-spec-separator" />
+                                                                <textarea
+                                                                    placeholder="Value"
+                                                                    value={attr.value}
+                                                                    onChange={(e) => {
+                                                                        const newSpecs = [...data.specifications];
+                                                                        newSpecs[index].attributes[originalIndex].value = e.target.value;
+                                                                        updateSpecs(newSpecs);
+                                                                    }}
+                                                                    className="visual-spec-textarea"
+                                                                    rows={1}
+                                                                />
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                className="ui-button ui-button-ghost ui-button-danger"
+                                                                onClick={() => {
+                                                                    confirmDelete({
+                                                                        title: t('common.confirm_delete', 'Delete Confirmation'),
+                                                                        content: t('cmp.editor.delete_attribute_confirm', {
+                                                                            name: attr.key,
+                                                                            defaultValue: `Are you sure you want to delete the attribute "${attr.key}"?`,
+                                                                        }),
+                                                                        onConfirm: () => {
+                                                                            const newSpecs = [...data.specifications];
+                                                                            newSpecs[index].attributes = newSpecs[index].attributes.filter(
+                                                                                (_: any, i: number) => i !== originalIndex,
+                                                                            );
+                                                                            updateSpecs(newSpecs);
+                                                                        },
+                                                                    });
+                                                                }}
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </SortableAttribute>
+                                                    ))}
+                                                </div>
                                             </SortableContext>
 
-                                            <Button
-                                                type="dashed"
-                                                block
-                                                icon={<PlusOutlined />}
-                                                style={{ marginTop: 12, borderRadius: 6 }}
+                                            <button
+                                                type="button"
+                                                className="ui-button ui-button-outline visual-spec-add-attr"
                                                 onClick={() => {
                                                     const newSpecs = [...data.specifications];
                                                     if (!newSpecs[index].attributes) newSpecs[index].attributes = [];
                                                     newSpecs[index].attributes.push({
                                                         _id: crypto.randomUUID(),
-                                                        key: "",
-                                                        value: ""
+                                                        key: '',
+                                                        value: '',
                                                     });
                                                     updateSpecs(newSpecs);
                                                 }}
                                             >
+                                                <Plus size={16} />
                                                 Add Attribute
-                                            </Button>
+                                            </button>
                                         </>
                                     )}
                                 </Card>

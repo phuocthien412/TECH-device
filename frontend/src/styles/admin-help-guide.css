@@ -3,28 +3,95 @@
 }
 
 .admin-help-guide-title {
-    /* Title level={2} */
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f172a;
 }
 
 .admin-help-guide-description {
     font-size: 16px;
     margin-bottom: 24px;
+    color: #64748b;
 }
 
 .admin-help-guide-tabs {
-    /* Tabs component */
+    margin-bottom: 24px;
 }
 
 .admin-help-guide-divider {
-    /* Divider component */
-}
-
-.admin-help-guide-alert {
     margin-top: 24px;
 }
 
+.admin-help-guide-section-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: #0f172a;
+}
+
+.admin-help-guide-subsection-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 12px 0;
+    color: #0f172a;
+}
+
+.admin-help-guide-paragraph {
+    margin: 0 0 12px;
+    color: #475569;
+}
+
+.admin-help-guide-strong {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.admin-help-guide-block {
+    display: block;
+    margin-top: 12px;
+}
+
 .admin-help-guide-list-item {
-    /* List.Item component */
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: #f8fafc;
+    padding: 14px;
+    border-radius: 12px;
+}
+
+.admin-help-guide-list-icon-wrap {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.admin-help-guide-list-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.admin-help-guide-list-title {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.admin-help-guide-list-desc {
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.admin-help-guide-feature-item,
+.admin-help-guide-tips-item,
+.admin-help-guide-faq-item {
+    font-size: 15px;
+    color: #475569;
 }
 
 .admin-help-guide-card {
@@ -32,39 +99,67 @@
 }
 
 .admin-help-guide-card-content {
-    /* Space component */
+    width: 100%;
+    justify-content: flex-start;
 }
 
 .admin-help-guide-card-number {
     font-size: 18px;
     color: #1890ff;
+    font-weight: 700;
 }
 
 .admin-help-guide-card-text {
     font-size: 15px;
+    color: #475569;
 }
 
-.admin-help-guide-collapse {
-    /* Collapse component */
+.admin-help-guide-alert {
+    margin-top: 16px;
 }
 
-.admin-help-guide-collapse-label {
-    /* Text strong */
+.text-blue {
+    color: #1890ff;
 }
 
-.admin-help-guide-collapse-content {
-    /* Paragraph or List */
+.text-green {
+    color: #22c55e;
 }
 
-.admin-help-guide-feature-item {
-    font-size: 15px;
+.text-yellow {
+    color: #f59e0b;
 }
 
-.admin-help-guide-tips-item {
-    font-size: 15px;
+.text-purple {
+    color: #7c3aed;
 }
 
-.admin-help-guide-faq-item {
-    font-size: 15px;
-}
+@media (max-width: 768px) {
+    .admin-help-guide-container {
+        padding: 16px;
+    }
 
+    .admin-help-guide-title {
+        font-size: 22px;
+    }
+
+    .admin-help-guide-description {
+        font-size: 14px;
+    }
+
+    .admin-help-guide-list-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .admin-help-guide-list-icon-wrap {
+        width: 36px;
+        height: 36px;
+    }
+
+    .admin-help-guide-list-icon {
+        width: 18px;
+        height: 18px;
+    }
+}

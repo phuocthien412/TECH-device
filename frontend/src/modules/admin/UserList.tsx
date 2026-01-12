@@ -1,7 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Table, Tag, Switch, Card, Space, Button, Avatar, Tooltip, Typography, Modal, Grid, Select } from 'antd';
-import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
@@ -16,18 +13,32 @@ const UserList: React.FC = () => {
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
     const [roles, setRoles] = useState<RoleOption[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const { user: currentUser } = useAppStore();
-    const { Text } = Typography;
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
-    const screens = Grid.useBreakpoint();
-    const avatarSize = screens.sm ? 40 : 32;
+    const pageSizes = [5, 10, 20];
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
         if (path.startsWith('http')) return path;
         return `${FILE_BASE_URL}${path}`;
+    };
+
+    const getInitials = (user: User) => {
+        const source = (user.full_name || user.email || '').trim();
+        if (!source) return '?';
+        if (source.includes(' ')) {
+            return source
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((chunk) => chunk[0].toUpperCase())
+                .join('');
+        }
+        return source.slice(0, 2).toUpperCase();
     };
 
     const fetchUsers = async () => {
@@ -78,15 +89,15 @@ const UserList: React.FC = () => {
         }
 
         const name = user.full_name || user.email || t('common.na');
-        Modal.confirm({
-            title: t('admin.user_list.confirm_status_change', 'Confirm status change'),
-            content: nextStatus
-                ? t('admin.user_list.confirm_set_active', { name })
-                : t('admin.user_list.confirm_set_inactive', { name }),
-            okText: t('common.confirm', 'Yes'),
-            cancelText: t('common.cancel', 'No'),
-            onOk: () => handleToggleStatus(id, nextStatus),
-        });
+        const message = nextStatus
+            ? t('admin.user_list.confirm_set_active', { name })
+            : t('admin.user_list.confirm_set_inactive', { name });
+        const confirmed = window.confirm(
+            `${t('admin.user_list.confirm_status_change', 'Confirm status change')}\n\n${message}`,
+        );
+        if (confirmed) {
+            handleToggleStatus(id, nextStatus);
+        }
     };
 
     const handleToggleStatus = async (userId: string, isActive: boolean) => {
@@ -121,119 +132,188 @@ const UserList: React.FC = () => {
         if (currentUser?.role === 'manager') {
             return base.filter((r) => r.key === 'staff');
         }
-        return base.filter((r) => r.key !== 'admin'); // không chỉnh admin
+        return base.filter((r) => r.key !== 'admin');
     }, [currentUser?.role, roles]);
 
     const handleRoleChange = async (record: User, newRole: string) => {
         if (record.role === newRole) return;
         const id = record.id || record._id;
         if (!id) {
-            notify('error', t('common.error'), 'Thiếu user id');
+            notify('error', t('common.error'), 'Missing user id');
             return;
         }
         setRoleUpdatingId(id);
         try {
             await axiosClient.put(`/users/${id}/role`, { role: newRole });
-            notify('success', t('common.success'), 'Cập nhật role thành công');
+            notify('success', t('common.success'), 'Role updated');
             fetchUsers();
         } catch (error: unknown) {
             console.error('Failed to update role', error);
-            notify('error', t('common.error'), 'Cập nhật role thất bại (kiểm tra quyền roles.manage)');
+            notify('error', t('common.error'), 'Role update failed');
         } finally {
             setRoleUpdatingId(null);
         }
     };
 
-    const columns: ColumnsType<User> = [
-        {
-            title: t('admin.user_list.name'),
-            dataIndex: 'full_name',
-            key: 'full_name',
-            render: (text: string, record) => (
-                <Space className={screens.sm ? 'admin-user-list-name-cell' : 'admin-user-list-name-cell admin-user-list-name-cell-mobile'}>
-                    <Avatar
-                        size={avatarSize}
-                        src={record.avatar ? getImageUrl(record.avatar) : undefined}
-                        icon={<UserOutlined />}
-                    />
-                    <div className="admin-user-list-name-content">
-                        <Text strong className="admin-user-list-name-text">{text || t('common.na')}</Text>
-                        <div className="admin-user-list-name-email">{record.email}</div>
-                    </div>
-                </Space>
-            ),
-        },
-        {
-            title: 'Role',
-            dataIndex: 'role',
-            key: 'role',
-            width: 200,
-            render: (role: string, record) => (
-                <Select
-                    value={role}
-                    style={{ width: '100%' }}
-                    options={availableRoles.map((r) => ({ label: r.name || r.key, value: r.key }))}
-                    disabled={roleUpdatingId === (record.id || record._id) || role === 'admin'}
-                    loading={roleUpdatingId === (record.id || record._id)}
-                    onChange={(value) => handleRoleChange(record, value)}
-                />
-            ),
-        },
-        {
-            title: t('admin.user_list.status'),
-            dataIndex: 'is_active',
-            key: 'is_active',
-            width: 180,
-            render: (isActive: boolean, record) => {
-                const id = record.id || record._id || '';
-                const isAdmin = record.role === 'admin';
-                return (
-                    <Space className="admin-user-list-status-cell">
-                        <Tag color={isActive ? 'success' : 'error'} className="admin-user-list-status-tag">
-                            {isActive ? t('common.active') : t('common.inactive')}
-                        </Tag>
-                        <Tooltip title={isAdmin ? t('admin.user_list.admin_edit_not_allowed') : undefined}>
-                            <Switch
-                                size="small"
-                                checked={isActive}
-                                loading={updatingId === id}
-                                disabled={isAdmin}
-                                onChange={(checked) => confirmToggleStatus(record, checked)}
-                            />
-                        </Tooltip>
-                    </Space>
-                );
-            },
-        },
-    ];
+    const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
+    const pagedUsers = useMemo(() => {
+        const start = (currentPage - 1) * pageSize;
+        return users.slice(start, start + pageSize);
+    }, [currentPage, pageSize, users]);
 
-    const cardClassName = screens.md
-        ? 'admin-user-list-card-desktop'
-        : screens.sm
-            ? 'admin-user-list-card-tablet'
-            : 'admin-user-list-card-mobile';
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [pageSize]);
 
     return (
         <div className="admin-user-list-container">
             {contextHolder}
-            <Card
-                title={t('admin.user_list.title')}
-                extra={
-                    <Tooltip title={t('admin.user_list.reload')}>
-                        <Button icon={<ReloadOutlined />} onClick={fetchUsers} />
-                    </Tooltip>
-                }
-                className={`admin-user-list-card ${cardClassName}`}
-            >
-                <Table
-                    columns={columns}
-                    dataSource={users}
-                    rowKey={(record) => record.id || record._id || record.email}
-                    loading={loading}
-                    pagination={{ pageSize: 10 }}
-                    scroll={{ x: 'max-content' }}
-                />
-            </Card>
+            <div className="admin-user-list-card">
+                <div className="admin-user-list-card-header">
+                    <div className="admin-user-list-title">{t('admin.user_list.title')}</div>
+                    <button
+                        type="button"
+                        className="admin-user-list-reload"
+                        onClick={fetchUsers}
+                        title={t('admin.user_list.reload')}
+                        disabled={loading}
+                    >
+                        {t('admin.user_list.reload')}
+                    </button>
+                </div>
+                {loading ? (
+                    <div className="admin-user-list-loading">Loading...</div>
+                ) : (
+                    <div className="admin-user-list-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>{t('admin.user_list.name')}</th>
+                                    <th>Role</th>
+                                    <th>{t('admin.user_list.status')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {pagedUsers.length ? (
+                                    pagedUsers.map((record) => {
+                                        const id = record.id || record._id || '';
+                                        const isAdmin = record.role === 'admin';
+                                        const isRoleUpdating = roleUpdatingId === id;
+                                        return (
+                                            <tr key={id || record.email}>
+                                                <td>
+                                                    <div className="admin-user-list-name-cell">
+                                                        <div className="admin-user-list-avatar">
+                                                            {record.avatar ? (
+                                                                <img
+                                                                    src={getImageUrl(record.avatar)}
+                                                                    alt={record.full_name || record.email || 'user'}
+                                                                    loading="lazy"
+                                                                />
+                                                            ) : (
+                                                                <span>{getInitials(record)}</span>
+                                                            )}
+                                                        </div>
+                                                        <div className="admin-user-list-name-content">
+                                                            <div className="admin-user-list-name-text">
+                                                                {record.full_name || t('common.na')}
+                                                            </div>
+                                                            <div className="admin-user-list-name-email">{record.email}</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div className="admin-user-list-role-cell">
+                                                        <select
+                                                            value={record.role}
+                                                            className="admin-user-list-select"
+                                                            disabled={isRoleUpdating || record.role === 'admin'}
+                                                            onChange={(event) => handleRoleChange(record, event.target.value)}
+                                                        >
+                                                            {availableRoles.map((role) => (
+                                                                <option key={role.key} value={role.key}>
+                                                                    {role.name || role.key}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                        {isRoleUpdating ? (
+                                                            <span className="admin-user-list-inline-spinner">Updating...</span>
+                                                        ) : null}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div className="admin-user-list-status-cell">
+                                                        <span
+                                                            className={`admin-user-list-tag ${record.is_active ? 'is-active' : 'is-inactive'}`}
+                                                        >
+                                                            {record.is_active ? t('common.active') : t('common.inactive')}
+                                                        </span>
+                                                        <label
+                                                            className={`admin-user-list-switch ${isAdmin ? 'is-disabled' : ''}`}
+                                                            title={isAdmin ? t('admin.user_list.admin_edit_not_allowed') : ''}
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={record.is_active}
+                                                                disabled={isAdmin || updatingId === id}
+                                                                onChange={(event) => confirmToggleStatus(record, event.target.checked)}
+                                                            />
+                                                            <span className="admin-user-list-slider" />
+                                                        </label>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td colSpan={3} className="admin-user-list-empty">
+                                            {t('common.no_data', 'No data')}
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+                <div className="admin-user-list-pagination">
+                    <button
+                        type="button"
+                        className="admin-user-list-page-btn"
+                        onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                        disabled={currentPage === 1}
+                    >
+                        Prev
+                    </button>
+                    <div className="admin-user-list-page-info">
+                        {currentPage} / {totalPages}
+                    </div>
+                    <button
+                        type="button"
+                        className="admin-user-list-page-btn"
+                        onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                        disabled={currentPage === totalPages}
+                    >
+                        Next
+                    </button>
+                    <label className="admin-user-list-page-size">
+                        Rows
+                        <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
+                            {pageSizes.map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            </div>
         </div>
     );
 };
