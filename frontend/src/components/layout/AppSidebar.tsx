@@ -9,6 +9,7 @@ import {
     TeamOutlined,
     SafetyCertificateOutlined,
     SettingOutlined,
+    CalendarOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import type { PermissionKey } from '../../types/admin';
@@ -46,6 +47,12 @@ const buildMenuItems = (
             key: '/admin/dashboard',
             icon: <DashboardOutlined />,
             label: t('common.dashboard'),
+        },
+        {
+            key: '/admin/calendar',
+            icon: <CalendarOutlined />,
+            label: t('admin.calendar.menu', 'Service Calendar'),
+            requiredPermission: 'service.calendar.manage',
         },
         {
             key: '/admin/cmp/overview',

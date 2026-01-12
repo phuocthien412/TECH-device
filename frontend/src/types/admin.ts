@@ -54,6 +54,7 @@ export type PermissionKey =
     | 'employees.manage'
     | 'devices.manage'
     | 'devices.expiring.manage'
+    | 'service.calendar.manage'
     | 'brands.manage'
     | 'categories.manage'
     | 'uploads.manage'

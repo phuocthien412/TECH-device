@@ -4,6 +4,8 @@ import { PlusOutlined, DeleteOutlined, HolderOutlined, DragOutlined, DownOutline
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay, defaultDropAnimationSideEffects, type DropAnimation, type DragStartEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useTranslation } from 'react-i18next';
+import { useConfirmPopup } from '../../../components/common/ConfirmPopup';
 
 const { Title, Text } = Typography;
 
@@ -118,6 +120,8 @@ type VisibleAttribute = {
 };
 
 const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) => {
+    const { t } = useTranslation();
+    const { confirmDelete } = useConfirmPopup();
     const [activeId, setActiveId] = useState<string | null>(null);
     const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
     const screens = Grid.useBreakpoint();
@@ -354,9 +358,15 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                 danger
                                 icon={<DeleteOutlined />}
                                 onClick={() => {
-                                    const newInfo = { ...data.general_info };
-                                    delete newInfo[key];
-                                    handleGeneralInfoChange(null, newInfo);
+                                    confirmDelete({
+                                        title: t('common.confirm_delete', 'Delete Confirmation'),
+                                        content: t('cmp.editor.delete_field_confirm', { name: key, defaultValue: `Are you sure you want to delete the field "${key}"?` }),
+                                        onConfirm: () => {
+                                            const newInfo = { ...data.general_info };
+                                            delete newInfo[key];
+                                            handleGeneralInfoChange(null, newInfo);
+                                        }
+                                    });
                                 }}
                             />
                         </div>
@@ -393,7 +403,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                         <Tooltip title="Expand All">
                             <Button icon={<ExpandOutlined />} onClick={handleExpandAll} size="small" />
                         </Tooltip>
-                        <Divider type="vertical" />
+                        <Divider orientation="vertical" />
                         <Tooltip title="Undo">
                             <Button icon={<UndoOutlined />} onClick={handleUndo} disabled={history.length === 0} size="small" />
                         </Tooltip>
@@ -474,8 +484,14 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                             danger
                                             icon={<DeleteOutlined />}
                                             onClick={() => {
-                                                const newSpecs = data.specifications.filter((_: any, i: number) => i !== index);
-                                                updateSpecs(newSpecs);
+                                                confirmDelete({
+                                                    title: t('common.confirm_delete', 'Delete Confirmation'),
+                                                    content: t('cmp.editor.delete_category_confirm', { name: spec.category, defaultValue: `Are you sure you want to delete the category "${spec.category}" and all its attributes?` }),
+                                                    onConfirm: () => {
+                                                        const newSpecs = data.specifications.filter((_: any, i: number) => i !== index);
+                                                        updateSpecs(newSpecs);
+                                                    }
+                                                });
                                             }}
                                         />
                                     }
@@ -523,9 +539,15 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                             icon={<DeleteOutlined />}
                                                             danger
                                                             onClick={() => {
-                                                                const newSpecs = [...data.specifications];
-                                                                newSpecs[index].attributes = newSpecs[index].attributes.filter((_: any, i: number) => i !== originalIndex);
-                                                                updateSpecs(newSpecs);
+                                                                confirmDelete({
+                                                                    title: t('common.confirm_delete', 'Delete Confirmation'),
+                                                                    content: t('cmp.editor.delete_attribute_confirm', { name: attr.key, defaultValue: `Are you sure you want to delete the attribute "${attr.key}"?` }),
+                                                                    onConfirm: () => {
+                                                                        const newSpecs = [...data.specifications];
+                                                                        newSpecs[index].attributes = newSpecs[index].attributes.filter((_: any, i: number) => i !== originalIndex);
+                                                                        updateSpecs(newSpecs);
+                                                                    }
+                                                                });
                                                             }}
                                                         />
                                                     </SortableAttribute>

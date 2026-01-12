@@ -26,6 +26,7 @@ import dayjs from 'dayjs';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import '../../styles/admin-dashboard.css';
 const DeviceGrowthChart = lazy(() => import('../../components/chart/DeviceGrowthChart'));
 const StatusPieChart = lazy(() => import('../../components/chart/StatusPieChart'));
@@ -43,11 +44,13 @@ const getImageUrl = (path?: string) => {
 
 const Dashboard: React.FC = () => {
     const { t } = useTranslation();
+    const navigate = useNavigate();
     const [stats, setStats] = useState<SystemStats | null>(null);
     const [brands, setBrands] = useState<BrandSummary[]>([]);
     const [categories, setCategories] = useState<CategorySummary[]>([]);
     const [devices, setDevices] = useState<DeviceSummary[]>([]);
     const [loading, setLoading] = useState(true);
+    const [lastUpdated, setLastUpdated] = useState('');
     const { notify, contextHolder } = useNotify();
     const hasInitialDataRef = useRef(false);
     // Responsive sizing refs/state for progress widgets and trend bars
@@ -61,6 +64,7 @@ const Dashboard: React.FC = () => {
             const statsRes = await axiosClient.get<any, ApiResponse<SystemStats>>('/admin/stats');
             if (statsRes?.data) {
                 setStats(statsRes.data);
+                setLastUpdated(dayjs().format('HH:mm:ss'));
             }
         } catch (error) {
             console.error('Fetch stats error:', error);
@@ -91,6 +95,19 @@ const Dashboard: React.FC = () => {
             setLoading(false);
         }
     }, [notify, t, fetchRealTimeStats]);
+
+    const openDeviceDetail = useCallback((id?: string) => {
+        if (!id) return;
+        navigate(`/admin/cmp/devices/${id}`);
+    }, [navigate]);
+
+    const openCategories = useCallback(() => {
+        navigate('/admin/cmp/categories');
+    }, [navigate]);
+
+    const openBrands = useCallback(() => {
+        navigate('/admin/cmp/brands');
+    }, [navigate]);
 
     useEffect(() => {
         fetchStaticData();
@@ -237,10 +254,18 @@ const Dashboard: React.FC = () => {
         <div className="admin-dashboard-container">
             {contextHolder}
             <div className="admin-dashboard-header">
-                <Title level={2} className="admin-dashboard-title">
-                    <DashboardOutlined style={{ marginRight: 12, color: '#1890ff' }} />
-                    {t('admin.dashboard.title')}
-                </Title>
+                <div className="admin-dashboard-header-row">
+                    <Title level={2} className="admin-dashboard-title">
+                        <DashboardOutlined style={{ marginRight: 12, color: '#1890ff' }} />
+                        {t('admin.dashboard.title')}
+                    </Title>
+                    <div className="admin-dashboard-live">
+                        <span className="admin-dashboard-live-dot" />
+                        <Text type="secondary">
+                            {lastUpdated ? `${lastUpdated}` : ''}
+                        </Text>
+                    </div>
+                </div>
                 <Text type="secondary" className="admin-dashboard-subtitle">{t('admin.dashboard.subtitle')}</Text>
             </div>
 
@@ -397,14 +422,25 @@ const Dashboard: React.FC = () => {
                         title={t('admin.dashboard.recent_devices')}
                         variant="borderless"
                         className="admin-dashboard-recent-devices-card"
-                        extra={<Tag color="green">{t('admin.dashboard.live')}</Tag>}
                     >
                         {recentDevices.length === 0 ? (
                             <Empty description={t('admin.dashboard.no_devices')} />
                         ) : (
                             <div className="admin-dashboard-recent-devices-list">
                                 {recentDevices.map((item) => (
-                                    <div key={item._id} className="admin-dashboard-recent-device-item">
+                                    <div
+                                        key={item._id}
+                                        className="admin-dashboard-recent-device-item admin-dashboard-clickable"
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => openDeviceDetail(item._id)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' || event.key === ' ') {
+                                                event.preventDefault();
+                                                openDeviceDetail(item._id);
+                                            }
+                                        }}
+                                    >
                                         <Avatar
                                             shape="square"
                                             size={48}
@@ -435,7 +471,19 @@ const Dashboard: React.FC = () => {
                                 <div className="admin-dashboard-taxonomy-content">
                                     {topCategories.length === 0 && <Empty description={t('admin.dashboard.no_categories')} />}
                                     {topCategories.map(([name, count]) => (
-                                        <div key={name} className="admin-dashboard-top-category-item">
+                                        <div
+                                            key={name}
+                                            className="admin-dashboard-top-category-item admin-dashboard-clickable"
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={openCategories}
+                                            onKeyDown={(event) => {
+                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                    event.preventDefault();
+                                                    openCategories();
+                                                }
+                                            }}
+                                        >
                                             <div className="admin-dashboard-top-category-content">
                                                 <Text>{name}</Text>
                                                 <Progress percent={totalDevices ? Math.round((count / totalDevices) * 100) : 0} showInfo={false} size="small" />
@@ -451,7 +499,13 @@ const Dashboard: React.FC = () => {
                                 <Space wrap className="admin-dashboard-top-brands-space">
                                     {topBrands.length === 0 && <Empty description={t('admin.dashboard.no_brands')} />}
                                     {topBrands.map(([name, count]) => (
-                                        <Tag key={name} icon={<RiseOutlined />} color="cyan">
+                                        <Tag
+                                            key={name}
+                                            icon={<RiseOutlined />}
+                                            color="cyan"
+                                            className="admin-dashboard-clickable"
+                                            onClick={openBrands}
+                                        >
                                             {name} • {count}
                                         </Tag>
                                     ))}

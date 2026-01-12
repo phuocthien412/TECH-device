@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag, Select, Input } from 'antd';
+import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag, Select, Input, DatePicker } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, EditOutlined, CodeOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import VisualSpecEditor from './components/VisualSpecEditor';
@@ -8,9 +8,10 @@ import JsonSpecEditor from './components/JsonSpecEditor';
 import CategorySelect from './components/CategorySelect';
 import BrandSelect from './components/BrandSelect';
 import { useTranslation } from 'react-i18next';
+import dayjs from 'dayjs';
 import type { UploadChangeParam } from 'antd/es/upload';
 import type { UploadFile } from 'antd/es/upload/interface';
-import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/device';
+import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute, ServiceActionRecord, ServiceStatus } from '../../types/device';
 import '../../styles/admin-device-detail.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -82,6 +83,50 @@ const DeviceEdit: React.FC = () => {
         const note = getEditorSpecValue('Note') || getEditorSpecValue('note');
         return note.trim();
     }, [getEditorSpecValue]);
+
+    const toDayjs = (value: string) => {
+        if (!value) return null;
+        const parsed = dayjs(value);
+        return parsed.isValid() ? parsed : null;
+    };
+
+    const getServiceDates = () => {
+        const startRaw = getEditorSpecValue('Service Start Date') || getEditorSpecValue('service_start_date');
+        const endRaw = getEditorSpecValue('Service End Date') || getEditorSpecValue('service_end_date');
+        const start = toDayjs(startRaw);
+        const end = toDayjs(endRaw);
+        return {
+            startDate: start ? start.format('YYYY-MM-DD') : '',
+            endDate: end ? end.format('YYYY-MM-DD') : ''
+        };
+    };
+
+    const syncServiceAction = async (deviceId: string, status: ServiceStatus, startDate: string, endDate?: string) => {
+        const today = dayjs().startOf('day');
+        if (!startDate || dayjs(startDate).isBefore(today, 'day')) return;
+
+        const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/cmp/service-actions', {
+            params: { device_id: deviceId }
+        });
+        const api = res as unknown as ApiResponse<ServiceActionRecord[]>;
+        const actions = Array.isArray(api.data) ? api.data : [];
+        const match = actions.find((action) => action.status === status) || actions[0];
+
+        if (match?._id) {
+            await axiosClient.put(`/cmp/service-actions/${match._id}`, {
+                status,
+                start_date: startDate,
+                end_date: endDate || undefined
+            });
+        } else {
+            await axiosClient.post('/cmp/service-actions', {
+                device_id: deviceId,
+                status,
+                start_date: startDate,
+                end_date: endDate || undefined
+            });
+        }
+    };
 
     const sanitizeData = useCallback((data: DeviceRawData | null): DeviceRawData | null => {
         if (!data) return data;
@@ -350,6 +395,17 @@ const DeviceEdit: React.FC = () => {
                     };
 
                     await axiosClient.put(`/cmp/devices/${id}`, payload);
+
+                    const serviceStatus = device.service_status as ServiceStatus | undefined;
+                    const { startDate, endDate } = getServiceDates();
+                    if (serviceStatus && startDate) {
+                        try {
+                            await syncServiceAction(device._id, serviceStatus, startDate, endDate || undefined);
+                        } catch (error) {
+                            console.error('Failed to sync service action', error);
+                        }
+                    }
+
                     message.success(t('cmp.device_detail.update_success'));
                     navigate('/admin/cmp/devices');
                 } catch (error) {
@@ -453,6 +509,33 @@ const DeviceEdit: React.FC = () => {
                         />
                     </Col>
                 </Row>
+                {device?.service_status && (
+                    <Row gutter={[24, 24]} className="device-detail-mb-24">
+                        <Col xs={24} md={12}>
+                            <div className="device-detail-label">Service Start Date</div>
+                            <DatePicker
+                                value={toDayjs(getEditorSpecValue('Service Start Date') || getEditorSpecValue('service_start_date'))}
+                                onChange={(value) => updateEditorSpecValue('Service Start Date', value ? value.format('YYYY-MM-DD') : '')}
+                                disabledDate={(current) => !!current && current.isBefore(dayjs().startOf('day'), 'day')}
+                                style={{ width: '100%' }}
+                            />
+                        </Col>
+                        <Col xs={24} md={12}>
+                            <div className="device-detail-label">Service End Date</div>
+                            <DatePicker
+                                value={toDayjs(getEditorSpecValue('Service End Date') || getEditorSpecValue('service_end_date'))}
+                                onChange={(value) => updateEditorSpecValue('Service End Date', value ? value.format('YYYY-MM-DD') : '')}
+                                disabledDate={(current) => {
+                                    if (!current) return false;
+                                    const startValue = toDayjs(getEditorSpecValue('Service Start Date') || getEditorSpecValue('service_start_date'));
+                                    const minDate = startValue || dayjs().startOf('day');
+                                    return current.isBefore(minDate, 'day');
+                                }}
+                                style={{ width: '100%' }}
+                            />
+                        </Col>
+                    </Row>
+                )}
                 <Row gutter={[24, 24]} className="device-detail-mb-24">
                     <Col xs={24}>
                         <div className="device-detail-label">{t('cmp.device_list.note')}</div>

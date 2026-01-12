@@ -8,12 +8,26 @@ from app.dependencies import get_current_user
 from app.core.auth import require_permissions
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
+from app.schemas.service_action import ServiceActionCreate, ServiceActionUpdate, ServiceActionResponse
 from app.services.notification_service import create_crud_notification, create_notification
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
-from datetime import datetime
+from datetime import datetime, date
 from bson import ObjectId
 
 router = APIRouter()
+
+# Helper to normalize date into datetime (midnight UTC)
+def to_datetime(value: date) -> datetime:
+    return datetime.combine(value, datetime.min.time())
+
+def normalize_action(doc: Dict[str, Any]) -> Dict[str, Any]:
+    if not doc:
+        return doc
+    if "_id" in doc:
+        doc["_id"] = str(doc["_id"])
+    if "device_id" in doc:
+        doc["device_id"] = str(doc["device_id"])
+    return doc
 
 # ... (Upload Endpoint - Keep existing)
 
@@ -559,3 +573,174 @@ async def delete_device(
     )
         
     return success(message="Device deleted successfully")
+
+
+@router.post("/service-actions", response_model=APIResponse[ServiceActionResponse])
+async def create_service_action(
+    payload: ServiceActionCreate,
+    current_user = Depends(require_permissions(["service.calendar.manage"]))
+) -> Any:
+    db = get_database()
+
+    if not ObjectId.is_valid(payload.device_id):
+        raise HTTPException(status_code=400, detail="Invalid device_id")
+
+    device = await db["cmp_devices"].find_one({"_id": ObjectId(payload.device_id)})
+    if not device:
+        raise HTTPException(status_code=404, detail="Device not found")
+
+    today = datetime.utcnow().date()
+    if payload.start_date < today:
+        raise HTTPException(status_code=400, detail="Start date cannot be in the past")
+    if payload.end_date and payload.end_date < payload.start_date:
+        raise HTTPException(status_code=400, detail="End date must be on or after start date")
+
+    doc = {
+        "device_id": ObjectId(payload.device_id),
+        "status": payload.status,
+        "start_date": to_datetime(payload.start_date),
+        "end_date": to_datetime(payload.end_date) if payload.end_date else None,
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow(),
+    }
+
+    result = await db["cmp_service_actions"].insert_one(doc)
+    doc["_id"] = result.inserted_id
+    doc["device_name"] = device.get("name")
+    doc["device_brand"] = device.get("brand")
+    doc["device_category"] = device.get("category")
+
+    return success(data=normalize_action(doc), message="Service action created")
+
+
+@router.get("/service-actions", response_model=APIResponse[List[ServiceActionResponse]])
+async def list_service_actions(
+    device_id: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+    current_user = Depends(require_permissions(["service.calendar.manage"]))
+) -> Any:
+    db = get_database()
+    query: Dict[str, Any] = {}
+
+    if device_id:
+        if not ObjectId.is_valid(device_id):
+            raise HTTPException(status_code=400, detail="Invalid device_id")
+        query["device_id"] = ObjectId(device_id)
+
+    parsed_start: Optional[date] = None
+    parsed_end: Optional[date] = None
+
+    if start_date:
+        try:
+            parsed_start = date.fromisoformat(start_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid start_date")
+
+    if end_date:
+        try:
+            parsed_end = date.fromisoformat(end_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid end_date")
+
+    if parsed_start or parsed_end:
+        if parsed_start and parsed_end:
+            query["$or"] = [
+                {"start_date": {"$gte": to_datetime(parsed_start), "$lte": to_datetime(parsed_end)}},
+                {"end_date": {"$gte": to_datetime(parsed_start), "$lte": to_datetime(parsed_end)}},
+                {"start_date": {"$lte": to_datetime(parsed_start)}, "end_date": {"$gte": to_datetime(parsed_end)}},
+            ]
+        elif parsed_start:
+            query["$or"] = [
+                {"start_date": {"$gte": to_datetime(parsed_start)}},
+                {"end_date": {"$gte": to_datetime(parsed_start)}},
+            ]
+        else:
+            query["$or"] = [
+                {"start_date": {"$lte": to_datetime(parsed_end)}},
+                {"end_date": {"$lte": to_datetime(parsed_end)}},
+            ]
+
+    cursor = db["cmp_service_actions"].find(query).sort("start_date", -1)
+    actions = await cursor.to_list(length=500)
+
+    device_ids = list({str(action.get("device_id")) for action in actions if action.get("device_id")})
+    device_map: Dict[str, Dict[str, Any]] = {}
+    if device_ids:
+        device_cursor = db["cmp_devices"].find({"_id": {"$in": [ObjectId(i) for i in device_ids if ObjectId.is_valid(i)]}})
+        devices = await device_cursor.to_list(length=len(device_ids))
+        device_map = {str(d.get("_id")): d for d in devices}
+
+    normalized = []
+    for action in actions:
+        device = device_map.get(str(action.get("device_id")))
+        if device:
+            action["device_name"] = device.get("name")
+            action["device_brand"] = device.get("brand")
+            action["device_category"] = device.get("category")
+        normalized.append(normalize_action(action))
+
+    return success(data=normalized, message="Service actions loaded")
+
+
+@router.put("/service-actions/{action_id}", response_model=APIResponse[ServiceActionResponse])
+async def update_service_action(
+    action_id: str,
+    payload: ServiceActionUpdate,
+    current_user = Depends(require_permissions(["service.calendar.manage"]))
+) -> Any:
+    db = get_database()
+
+    if not ObjectId.is_valid(action_id):
+        raise HTTPException(status_code=400, detail="Invalid action_id")
+
+    existing = await db["cmp_service_actions"].find_one({"_id": ObjectId(action_id)})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Service action not found")
+
+    today = datetime.utcnow().date()
+    start_date_value = payload.start_date or (existing.get("start_date").date() if existing.get("start_date") else None)
+    end_date_value = payload.end_date or (existing.get("end_date").date() if existing.get("end_date") else None)
+
+    if start_date_value and start_date_value < today:
+        raise HTTPException(status_code=400, detail="Start date cannot be in the past")
+    if start_date_value and end_date_value and end_date_value < start_date_value:
+        raise HTTPException(status_code=400, detail="End date must be on or after start date")
+
+    update_data: Dict[str, Any] = {"updated_at": datetime.utcnow()}
+    if payload.status is not None:
+        update_data["status"] = payload.status
+    if payload.start_date is not None:
+        update_data["start_date"] = to_datetime(payload.start_date)
+    if payload.end_date is not None:
+        update_data["end_date"] = to_datetime(payload.end_date)
+
+    await db["cmp_service_actions"].update_one({"_id": ObjectId(action_id)}, {"$set": update_data})
+    updated = await db["cmp_service_actions"].find_one({"_id": ObjectId(action_id)})
+
+    device = None
+    if updated and updated.get("device_id"):
+        device = await db["cmp_devices"].find_one({"_id": updated["device_id"]})
+    if updated and device:
+        updated["device_name"] = device.get("name")
+        updated["device_brand"] = device.get("brand")
+        updated["device_category"] = device.get("category")
+
+    return success(data=normalize_action(updated), message="Service action updated")
+
+
+@router.delete("/service-actions/{action_id}", response_model=APIResponse[dict])
+async def delete_service_action(
+    action_id: str,
+    current_user = Depends(require_permissions(["service.calendar.manage"]))
+) -> Any:
+    db = get_database()
+
+    if not ObjectId.is_valid(action_id):
+        raise HTTPException(status_code=400, detail="Invalid action_id")
+
+    result = await db["cmp_service_actions"].delete_one({"_id": ObjectId(action_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Service action not found")
+
+    return success(message="Service action deleted")

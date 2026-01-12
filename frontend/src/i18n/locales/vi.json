@@ -1,5 +1,10 @@
-{
+﻿{
     "admin": {
+        "calendar": {
+            "menu": "Lịch dịch vụ",
+            "title": "Lịch dịch vụ",
+            "subtitle": "Lên kế hoạch theo thiết bị và trạng thái dịch vụ"
+        },
         "dashboard": {
             "title": "Bảng điều khiển Admin",
             "subtitle": "Giám sát theo thời gian thực người dùng, thiết bị và phân loại CMP",
@@ -166,6 +171,8 @@
                 "devices_manage_desc": "Quản lý danh sách và sửa thiết bị CMP",
                 "devices_expiring_manage_label": "Thiết bị sắp hết hạn",
                 "devices_expiring_manage_desc": "Xem và quản lý thiết bị sắp hết hạn",
+                "service_calendar_manage_label": "Lịch dịch vụ",
+                "service_calendar_manage_desc": "Tạo và quản lý lịch dịch vụ cho thiết bị",
                 "brands_manage_label": "Quản lý Thương hiệu",
                 "brands_manage_desc": "Thêm, sửa, xóa thương hiệu",
                 "categories_manage_label": "Quản lý Danh mục",
@@ -211,6 +218,7 @@
                 "manual_device": "Thiết bị thủ công",
                 "customers": "Khách hàng",
                 "compare": "So sánh",
+                "calendar": "Lịch dịch vụ",
                 "settings": "Cài đặt",
                 "prompts": "AI Prompts"
             },
@@ -601,6 +609,11 @@
             "fetch_failed": "Không thể tải thông tin thiết bị",
             "no_images": "Chưa có ảnh nào được tải lên.",
             "no_images_default_shown": "Hiển thị logo mặc định do không có ảnh"
+        },
+        "editor": {
+            "delete_field_confirm": "Bạn có chắc chắn muốn xóa trường \"{{name}}\"?",
+            "delete_category_confirm": "Bạn có chắc chắn muốn xóa danh mục \"{{name}}\" và tất cả thuộc tính của nó?",
+            "delete_attribute_confirm": "Bạn có chắc chắn muốn xóa thuộc tính \"{{name}}\"?"
         },
         "smart_import": {
             "title": "Nhập thông minh",
@@ -997,3 +1010,5 @@
         }
     }
 }
+
+

@@ -28,6 +28,7 @@ const adminKeys: PermissionKey[] = [
   'configs.manage',
   'devices.manage',
   'devices.expiring.manage',
+  'service.calendar.manage',
   'brands.manage',
   'categories.manage',
   'customers.manage',

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { ApiResponse, DeviceRecord } from '../../types/device';
 import '../../styles/admin-device-detail.css';
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
 const getImageUrl = (path?: string) => {
@@ -41,6 +41,7 @@ const DeviceDetail: React.FC = () => {
         if (id) fetchDevice();
     }, [id]);
 
+
     const parseDateSafe = (value: string): Date | null => {
         if (!value) return null;
         const iso = new Date(value);
@@ -68,9 +69,6 @@ const DeviceDetail: React.FC = () => {
         const diffMs = parsed.getTime() - todayUTC;
         return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     };
-
-    if (loading) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
-    if (!device) return <Empty description={t('cmp.device_detail.not_found')} />;
 
     const formatDateValue = (value: string): string => {
         if (!value) return '';
@@ -106,6 +104,7 @@ const DeviceDetail: React.FC = () => {
     };
 
     const endDate = getSpec(['End Date', 'end_date']);
+    const startDate = getSpec(['Start Date', 'start_date']);
     const daysRemaining = getDaysRemaining(endDate);
 
     const renderStatusTag = () => {
@@ -116,11 +115,10 @@ const DeviceDetail: React.FC = () => {
         return <Tag color="green">{t('cmp.device_list.active_short')}</Tag>;
     };
 
-    const renderServiceStatusTag = () => {
-        const status = device.service_status || getSpec(['Service Status', 'service_status']);
+    const getServiceStatusMeta = (status?: string) => {
         if (!status) return null;
         let color = 'default';
-        let label: string = status;
+        let label = status;
 
         switch (status) {
             case 'active': color = 'green'; label = t('cmp.device_list.service_status_active'); break;
@@ -129,7 +127,14 @@ const DeviceDetail: React.FC = () => {
             case 'repaired': color = 'gold'; label = t('cmp.device_list.service_status_repaired'); break;
         }
 
-        return <Tag color={color}>{label}</Tag>;
+        return { color, label };
+    };
+
+    const renderServiceStatusTag = () => {
+        const status = device.service_status || getSpec(['Service Status', 'service_status']);
+        const meta = getServiceStatusMeta(status);
+        if (!meta) return null;
+        return <Tag color={meta.color}>{meta.label}</Tag>;
     };
 
     const getStatusLabel = (): string => {
@@ -157,6 +162,7 @@ const DeviceDetail: React.FC = () => {
         }
     };
 
+
     const renderSpecs = () => {
         if (!device) return null;
 
@@ -167,7 +173,7 @@ const DeviceDetail: React.FC = () => {
         if (device.raw_data?.specifications) {
             return device.raw_data.specifications.map((cat: any, idx: number) => (
                 <Card key={idx} title={cat.category} style={{ marginBottom: 24 }} size="small">
-                    <Descriptions column={1} bordered labelStyle={{ width: screens.xs ? '40%' : 200 }}>
+                    <Descriptions column={1} bordered styles={{ label: { width: screens.xs ? '40%' : 200 } }}>
                         {cat.attributes?.map((attr: any, aIdx: number) => {
                             const keyText = String(attr.key || '');
                             const normalizedKey = keyText.trim().toLowerCase();
@@ -208,7 +214,7 @@ const DeviceDetail: React.FC = () => {
 
         return (
             <Card title={t('client.device_detail.specifications')} style={{ marginBottom: 24 }}>
-                <Descriptions column={1} bordered labelStyle={{ width: screens.xs ? '40%' : 200 }}>
+                <Descriptions column={1} bordered styles={{ label: { width: screens.xs ? '40%' : 200 } }}>
                     {Object.entries(specs).map(([key, val]) => {
                         const normalizedKey = key.trim().toLowerCase();
                         if (normalizedKey === 'status') {
@@ -243,6 +249,9 @@ const DeviceDetail: React.FC = () => {
             </Card>
         );
     };
+
+    if (loading) return <Spin size="large" style={{ display: 'block', margin: '100px auto' }} />;
+    if (!device) return <Empty description={t('cmp.device_detail.not_found')} />;
 
     // Prepare images
     const images: string[] = [];
@@ -312,6 +321,7 @@ const DeviceDetail: React.FC = () => {
                             <Descriptions.Item label="Note" span={2}>{getSpec(['Note', 'note']) || '-'}</Descriptions.Item>
                         </Descriptions>
                     </Card>
+
                     {renderSpecs()}
                 </Col>
             </Row>

@@ -31,6 +31,7 @@ const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
+const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
 
 // Lazy load CMP modules
 const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
@@ -134,6 +135,7 @@ const App: React.FC = () => {
               <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
               <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
               <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
+              <Route path="calendar" element={withSuspense(<ServiceCalendar />)} />
 
               {/* Manager+ Modules */}
               <Route element={withSuspense(<ManagerProtectedRoute />)}>

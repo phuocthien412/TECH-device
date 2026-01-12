@@ -30,6 +30,21 @@ export interface DeviceRecord {
 
 export type Device = DeviceRecord;
 
+export type ServiceStatus = 'active' | 'replaced' | 'exchanged' | 'repaired';
+
+export interface ServiceActionRecord {
+    _id: string;
+    device_id: string;
+    device_name?: string;
+    device_brand?: string;
+    device_category?: string;
+    status: ServiceStatus;
+    start_date: string;
+    end_date?: string;
+    created_at?: string;
+    updated_at?: string;
+}
+
 export interface ApiResponse<T> {
     success: boolean;
     data: T;

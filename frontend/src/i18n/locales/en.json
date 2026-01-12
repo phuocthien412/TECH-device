@@ -209,6 +209,11 @@
             "fetch_failed": "Failed to fetch device details",
             "no_images": "No images uploaded yet."
         },
+        "editor": {
+            "delete_field_confirm": "Are you sure you want to delete the field \"{{name}}\"?",
+            "delete_category_confirm": "Are you sure you want to delete the category \"{{name}}\" and all its attributes?",
+            "delete_attribute_confirm": "Are you sure you want to delete the attribute \"{{name}}\"?"
+        },
         "smart_import": {
             "title": "Smart Import",
             "modal_title": "Smart Import Wizard",
@@ -317,6 +322,11 @@
         }
     },
     "admin": {
+        "calendar": {
+            "menu": "Service Calendar",
+            "title": "Service Calendar",
+            "subtitle": "Plan service actions by device and status"
+        },
         "dashboard": {
             "title": "Admin Dashboard",
             "subtitle": "Real-time visibility into users, devices and CMP taxonomy",
@@ -451,6 +461,8 @@
                 "devices_manage_desc": "Manage list and edit CMP devices",
                 "devices_expiring_manage_label": "Expiring Devices",
                 "devices_expiring_manage_desc": "View and manage devices nearing expiration",
+                "service_calendar_manage_label": "Service Calendar",
+                "service_calendar_manage_desc": "Create and manage service schedules for devices",
                 "brands_manage_label": "Brand Management",
                 "brands_manage_desc": "Add, edit, delete brands",
                 "categories_manage_label": "Category Management",
@@ -526,6 +538,7 @@
             "breadcrumb": {
                 "home": "Home",
                 "dashboard": "Dashboard",
+                "calendar": "Service Calendar",
                 "profile": "Profile",
                 "help": "Help",
                 "notifications": "Notifications",
