@@ -4,13 +4,18 @@ import react from '@vitejs/plugin-react';
 // Manual chunking to reduce main bundle size
 const manualChunks = {
   vendor: ['react', 'react-dom', 'react-router-dom'],
-  antd: ['antd', '@ant-design/icons'],
+  antd: ['antd'],
+  'antd-icons': ['@ant-design/icons'],
   recharts: ['recharts'],
+  xlsx: ['xlsx'],
   i18n: ['react-i18next', 'i18next'],
 };
 
 export default defineConfig({
   plugins: [react()],
+  esbuild: {
+    drop: ['console', 'debugger'],
+  },
   resolve: {
     alias: {
       events: 'events',
@@ -26,6 +31,6 @@ export default defineConfig({
         manualChunks,
       },
     },
-    chunkSizeWarningLimit: 1500, // raise limit after chunking to reduce warnings
+    chunkSizeWarningLimit: 1400,
   },
 });

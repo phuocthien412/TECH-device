@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Table, Button, Modal, Form, Input, Space, Card, Tag, Tooltip, Typography, Upload, Image, Switch } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import type { Brand, BrandFormData, ApiResponse, UploadResponse, ApiError } from '../../types/brand';
 import RequiredLabel from '../../components/common/RequiredLabel';
+import AppPagination from '../../components/common/AppPagination';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -24,6 +25,7 @@ const BrandManager: React.FC = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
     const [form] = Form.useForm();
+    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -171,6 +173,11 @@ const BrandManager: React.FC = () => {
         }
     ];
 
+    const pagedBrands = useMemo(() => {
+        const start = (pagination.current - 1) * pagination.pageSize;
+        return brands.slice(start, start + pagination.pageSize);
+    }, [brands, pagination.current, pagination.pageSize]);
+
     return (
         <div style={{ padding: 24 }}>
             {contextHolder}
@@ -183,7 +190,27 @@ const BrandManager: React.FC = () => {
                     </Space>
                 }
             >
-                <Table columns={columns} dataSource={brands} rowKey="_id" loading={loading} scroll={{ x: 800 }} />
+                <Table
+                    columns={columns}
+                    dataSource={pagedBrands}
+                    rowKey="_id"
+                    loading={loading}
+                    scroll={{ x: 800 }}
+                    pagination={false}
+                />
+                <AppPagination
+                    current={pagination.current}
+                    pageSize={pagination.pageSize}
+                    total={brands.length}
+                    onChange={(page, pageSize) => {
+                        setPagination({
+                            current: page,
+                            pageSize: pageSize || pagination.pageSize
+                        });
+                    }}
+                    size="default"
+                    align="right"
+                />
             </Card>
 
             <Modal

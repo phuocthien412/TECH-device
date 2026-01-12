@@ -1,16 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal, Grid } from 'antd';
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal, Grid, Spin } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PieChartOutlined, ReloadOutlined } from '@ant-design/icons';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
+import AppPagination from '../../components/common/AppPagination';
 import '../../styles/admin-customer-insights.css';
 
 const { Title, Text } = Typography;
 
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
+
+const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
 
 const CustomerInsights: React.FC = () => {
     const { t } = useTranslation();
@@ -18,6 +20,11 @@ const CustomerInsights: React.FC = () => {
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
     const [detailVisible, setDetailVisible] = useState(false);
+    const [pagination, setPagination] = useState({
+        current: 1,
+        pageSize: 10,
+        total: 0
+    });
 
     const screens = Grid.useBreakpoint();
     const isMobile = !screens.md;
@@ -124,6 +131,11 @@ const CustomerInsights: React.FC = () => {
             const grouped = aggregateRows(rows);
             setCustomers(grouped);
             setSelectedCustomer(grouped[0]?.customer ?? null);
+            setPagination(prev => ({
+                ...prev,
+                current: 1,
+                total: grouped.length
+            }));
         } catch (error) {
             console.error('Failed to fetch devices for customer insights', error);
             message.error(t('cmp.customers.errors.parse_failed'));
@@ -202,6 +214,13 @@ const CustomerInsights: React.FC = () => {
         return sorted.slice(0, 8);
     }, [selectedData]);
 
+    const pagedCustomers = useMemo(() => {
+        const { current, pageSize } = pagination;
+        const start = (current - 1) * pageSize;
+        const end = start + pageSize;
+        return customers.slice(start, end);
+    }, [customers, pagination]);
+
     return (
         <div className={`customer-insights-container ${isMobile ? 'mobile' : ''}`}>
             <Card
@@ -224,18 +243,12 @@ const CustomerInsights: React.FC = () => {
                     <Table
                         bordered
                         loading={loading}
-                        dataSource={customers}
+                        dataSource={pagedCustomers}
                         columns={columns}
                         rowKey={(record) => record.customer}
                         size={isMobile ? 'small' : 'middle'}
                         scroll={{ x: 'max-content' }}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            pageSizeOptions: ['10', '20', '50', '100'],
-                            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
-                            simple: isMobile
-                        }}
+                        pagination={false}
                         onRow={(record) => ({
                             onClick: () => {
                                 setSelectedCustomer(record.customer);
@@ -243,6 +256,28 @@ const CustomerInsights: React.FC = () => {
                             },
                             style: { cursor: 'pointer' }
                         })}
+                    />
+                    <AppPagination
+                        current={pagination.current}
+                        pageSize={pagination.pageSize}
+                        total={pagination.total}
+                        showSizeChanger={!isMobile}
+                        showQuickJumper={!isMobile}
+                        showTotal={(total, range) =>
+                            isMobile
+                                ? `${total} items`
+                                : `${range[0]}-${range[1]} of ${total} items`
+                        }
+                        onChange={(page, pageSize) => {
+                            setPagination(prev => ({
+                                ...prev,
+                                current: page,
+                                pageSize: pageSize || prev.pageSize
+                            }));
+                        }}
+                        size={isMobile ? 'small' : 'default'}
+                        align={isMobile ? 'center' : 'right'}
+                        pageSizeOptions={[10, 20, 50, 100]}
                     />
                 </div>
             </Card>
@@ -265,17 +300,16 @@ const CustomerInsights: React.FC = () => {
                             <Title level={5}>{t('cmp.customers.charts.brand')}</Title>
                             {brandData.length ? (
                                 <div className="customer-insights-chart-container">
-                                    <ResponsiveContainer>
-                                        <PieChart>
-                                            <Pie data={brandData} dataKey="value" nameKey="name" outerRadius={isMobile ? 80 : 100}>
-                                                {brandData.map((entry, index) => (
-                                                    <Cell key={entry.name} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip />
-                                            <Legend wrapperStyle={{ fontSize: isMobile ? '12px' : '14px' }} />
-                                        </PieChart>
-                                    </ResponsiveContainer>
+                                    <Suspense fallback={<div style={{ width: '100%', height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
+                                        <CustomerPieChart
+                                            data={brandData}
+                                            colors={COLOR_PALETTE}
+                                            height={isMobile ? 220 : 280}
+                                            outerRadius={isMobile ? 80 : 100}
+                                            showTooltip
+                                            legendProps={{ wrapperStyle: { fontSize: isMobile ? '12px' : '14px' } }}
+                                        />
+                                    </Suspense>
                                 </div>
                             ) : (
                                 <Empty description={t('cmp.customers.labels.no_brand_data')} />
@@ -286,17 +320,16 @@ const CustomerInsights: React.FC = () => {
                             <Title level={5}>{t('cmp.customers.charts.category')}</Title>
                             {categoryData.length ? (
                                 <div className="customer-insights-chart-container">
-                                    <ResponsiveContainer>
-                                        <PieChart>
-                                            <Pie data={categoryData} dataKey="value" nameKey="name" outerRadius={isMobile ? 80 : 100}>
-                                                {categoryData.map((entry, index) => (
-                                                    <Cell key={entry.name} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip />
-                                            <Legend wrapperStyle={{ fontSize: isMobile ? '12px' : '14px' }} />
-                                        </PieChart>
-                                    </ResponsiveContainer>
+                                    <Suspense fallback={<div style={{ width: '100%', height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
+                                        <CustomerPieChart
+                                            data={categoryData}
+                                            colors={COLOR_PALETTE}
+                                            height={isMobile ? 220 : 280}
+                                            outerRadius={isMobile ? 80 : 100}
+                                            showTooltip
+                                            legendProps={{ wrapperStyle: { fontSize: isMobile ? '12px' : '14px' } }}
+                                        />
+                                    </Suspense>
                                 </div>
                             ) : (
                                 <Empty description={t('cmp.customers.labels.no_category_data')} />

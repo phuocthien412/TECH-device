@@ -3,7 +3,7 @@ import { Empty } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { ClientDevice } from '../../types/client';
-import ContractOverviewCard from '../../components/ContractOverviewCard';
+import ContractOverviewCard from '../../components/common/ContractOverviewCard';
 import '../../styles/client-contract-overview.css';
 
 const ClientContractOverview: React.FC = () => {

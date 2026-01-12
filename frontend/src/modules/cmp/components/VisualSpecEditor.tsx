@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Input, Button, Card, Typography, Space, Badge, Tooltip, Divider, Grid } from 'antd';
 import { PlusOutlined, DeleteOutlined, HolderOutlined, DragOutlined, DownOutlined, RightOutlined, CompressOutlined, ExpandOutlined, UndoOutlined, ReloadOutlined } from '@ant-design/icons';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay, defaultDropAnimationSideEffects, type DropAnimation, type DragStartEvent } from '@dnd-kit/core';
@@ -106,6 +106,17 @@ interface VisualSpecEditorProps {
     onChange: (data: any) => void;
 }
 
+type SpecAttribute = {
+    _id?: string;
+    key: string;
+    value: string;
+};
+
+type VisibleAttribute = {
+    attr: SpecAttribute;
+    originalIndex: number;
+};
+
 const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) => {
     const [activeId, setActiveId] = useState<string | null>(null);
     const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
@@ -113,11 +124,11 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
 
     // History Management
     const [history, setHistory] = useState<any[]>([]);
-    const [initialData, setInitialData] = useState<any>(null);
+    const initialDataRef = useRef<any | null>(null);
 
     useEffect(() => {
-        if (data && !initialData) {
-            setInitialData(JSON.parse(JSON.stringify(data)));
+        if (data && !initialDataRef.current) {
+            initialDataRef.current = JSON.parse(JSON.stringify(data));
         }
     }, [data]);
 
@@ -134,9 +145,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
     };
 
     const handleReset = () => {
-        if (initialData) {
+        if (initialDataRef.current) {
             addToHistory();
-            onChange(initialData);
+            onChange(initialDataRef.current);
         }
     };
 
@@ -422,8 +433,8 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                     {(data.specifications || []).map((spec: any, index: number) => {
                         const isCollapsed = collapsedCategories.has(spec._id);
                         const visibleAttributes = (spec.attributes || [])
-                            .map((attr: any, originalIndex: number) => ({ attr, originalIndex }))
-                            .filter(({ attr }) => !isHiddenSpecKey(attr.key));
+                            .map((attr: SpecAttribute, originalIndex: number): VisibleAttribute => ({ attr, originalIndex }))
+                            .filter(({ attr }: VisibleAttribute) => !isHiddenSpecKey(attr.key));
                         return (
                             <SortableCategory key={spec._id} id={spec._id} isDragging={activeId === spec._id}>
                                 <Card
@@ -474,11 +485,13 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                     {!isCollapsed && (
                                         <>
                                             <SortableContext
-                                                items={visibleAttributes.map(({ attr }) => attr._id)}
+                                                items={visibleAttributes
+                                                    .map(({ attr }: VisibleAttribute) => attr._id)
+                                                    .filter((id: string | undefined): id is string => Boolean(id))}
                                                 strategy={verticalListSortingStrategy}
                                             >
-                                                {visibleAttributes.map(({ attr, originalIndex }) => (
-                                                    <SortableAttribute key={attr._id} id={attr._id} isDragging={activeId === attr._id}>
+                                                {visibleAttributes.map(({ attr, originalIndex }: VisibleAttribute) => (
+                                                    <SortableAttribute key={attr._id || `${spec._id}-${originalIndex}`} id={attr._id || `${spec._id}-${originalIndex}`} isDragging={activeId === attr._id}>
                                                         <div style={{ flex: 1, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                                             <Input
                                                                 placeholder="Key"

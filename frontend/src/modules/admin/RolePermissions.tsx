@@ -263,7 +263,7 @@ const RolePermissions: React.FC = () => {
                 <div style={{ display: 'grid', gap: 24 }}>
                   {/* Admin Portal Group */}
                   <div>
-                    <Divider orientation="left" style={{ borderColor: '#d9d9d9', color: '#1890ff' }}>
+                    <Divider style={{ borderColor: '#d9d9d9', color: '#1890ff' }}>
                       {t('admin.role_permissions.groups.admin_portal')}
                     </Divider>
                     <div style={{ display: 'grid', gap: 12 }}>
@@ -289,7 +289,7 @@ const RolePermissions: React.FC = () => {
 
                   {/* Client Portal Group */}
                   <div>
-                    <Divider orientation="left" style={{ borderColor: '#d9d9d9', color: '#52c41a' }}>
+                    <Divider style={{ borderColor: '#d9d9d9', color: '#52c41a' }}>
                       {t('admin.role_permissions.groups.client_portal')}
                     </Divider>
                     <div style={{ display: 'grid', gap: 12 }}>

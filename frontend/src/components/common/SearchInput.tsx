@@ -16,7 +16,6 @@ export interface SearchInputProps {
     enterButton?: boolean | React.ReactNode;
     allowClear?: boolean;
     size?: 'large' | 'middle' | 'small';
-    prefix?: React.ReactNode;
     suffix?: React.ReactNode;
 }
 
@@ -31,7 +30,6 @@ const SearchInput: React.FC<SearchInputProps> = ({
     enterButton,
     allowClear = true,
     size,
-    prefix,
     suffix,
 }) => {
     const screens = useBreakpoint();
@@ -41,7 +39,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
         onChange(e.target.value);
     };
 
-    const handleSearch: SearchProps['onSearch'] = (value, _e, _info) => {
+    const handleSearch: SearchProps['onSearch'] = (value) => {
         onSearch?.(value);
     };
 
@@ -57,7 +55,6 @@ const SearchInput: React.FC<SearchInputProps> = ({
             className={className}
             style={style}
             size={size || (isMobile ? 'small' : 'middle')}
-            prefix={prefix}
             suffix={suffix}
         />
     );

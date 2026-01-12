@@ -1,7 +1,18 @@
 // src/modules/cmp/utils/excelParser.ts
 // Excel Parser for Horizontal Format (Column A = keys, Columns B+ = devices)
 
-import * as XLSX from 'xlsx';
+import type { WorkSheet } from 'xlsx';
+
+type XlsxModule = typeof import('xlsx');
+
+let xlsxModule: XlsxModule | null = null;
+
+const loadXlsx = async (): Promise<XlsxModule> => {
+    if (!xlsxModule) {
+        xlsxModule = await import('xlsx');
+    }
+    return xlsxModule;
+};
 
 interface ExcelRow {
     key: string;
@@ -77,16 +88,16 @@ const cleanCellValue = (value: RowValue): string | number | undefined => {
     return value;
 };
 
-const normalizeExcelDate = (value: unknown): string | undefined => {
+const normalizeExcelDate = (xlsx: XlsxModule, value: unknown): string | undefined => {
     if (value === null || value === undefined || value === '') return undefined;
 
-    const convertParsedDate = (parsed: ReturnType<typeof XLSX.SSF.parse_date_code> | null): string | undefined => {
+    const convertParsedDate = (parsed: ReturnType<typeof xlsx.SSF.parse_date_code> | null): string | undefined => {
         if (!parsed || !parsed.y || !parsed.m || !parsed.d) return undefined;
         return `${parsed.y}-${padNumber(parsed.m)}-${padNumber(parsed.d)}`;
     };
 
     if (typeof value === 'number') {
-        return convertParsedDate(XLSX.SSF.parse_date_code(value));
+        return convertParsedDate(xlsx.SSF.parse_date_code(value));
     }
 
     if (typeof value === 'string') {
@@ -94,7 +105,7 @@ const normalizeExcelDate = (value: unknown): string | undefined => {
         if (!trimmed) return undefined;
 
         if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-            return convertParsedDate(XLSX.SSF.parse_date_code(Number(trimmed)));
+            return convertParsedDate(xlsx.SSF.parse_date_code(Number(trimmed)));
         }
 
         const parts = trimmed.split(/[-/]/).map(Number);
@@ -115,9 +126,9 @@ const normalizeExcelDate = (value: unknown): string | undefined => {
     return String(value);
 };
 
-const sheetToRows = (sheet: XLSX.WorkSheet | undefined): RowValue[][] => {
+const sheetToRows = (xlsx: XlsxModule, sheet: WorkSheet | undefined): RowValue[][] => {
     if (!sheet) return [];
-    return XLSX.utils.sheet_to_json(sheet, {
+    return xlsx.utils.sheet_to_json(sheet, {
         header: 1,
         defval: '',
         raw: false
@@ -215,7 +226,7 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const data = e.target?.result;
                 if (!data) {
@@ -223,6 +234,7 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
                     return;
                 }
 
+                const XLSX = await loadXlsx();
                 const workbook = XLSX.read(data, { type: 'binary' });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
@@ -396,7 +408,7 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const data = e.target?.result;
                 if (!data) {
@@ -404,6 +416,7 @@ export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
                     return;
                 }
 
+                const XLSX = await loadXlsx();
                 let workbook;
                 try {
                     workbook = XLSX.read(data, { type: 'binary' });
@@ -515,7 +528,7 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const data = e.target?.result;
                 if (!data) {
@@ -523,6 +536,7 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                     return;
                 }
 
+                const XLSX = await loadXlsx();
                 const workbook = XLSX.read(data, { type: 'binary' });
                 if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
                     reject(new Error('File Excel không có sheet nào'));
@@ -545,8 +559,8 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                     return;
                 }
 
-                const contractRows = buildNormalizedRows(sheetToRows(contractSheet));
-                const deviceRows = buildNormalizedRows(sheetToRows(deviceSheet));
+                const contractRows = buildNormalizedRows(sheetToRows(XLSX, contractSheet));
+                const deviceRows = buildNormalizedRows(sheetToRows(XLSX, deviceSheet));
 
                 if (deviceRows.length === 0) {
                     reject(new Error('KhÃ´ng cÃ³ dÃ²ng thiáº¿t bá»‹ ná»o trong sheet Devices'));
@@ -603,8 +617,8 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
 
                     const contractInfo = mappedRow['Contract ID'] ? contractMap[String(mappedRow['Contract ID'])] || {} : {};
 
-                    const startDate = normalizeExcelDate(mappedRow['Start Date']);
-                    const endDate = normalizeExcelDate(mappedRow['End Date']);
+                    const startDate = normalizeExcelDate(XLSX, mappedRow['Start Date']);
+                    const endDate = normalizeExcelDate(XLSX, mappedRow['End Date']);
 
                     const specs: Record<string, unknown> = {};
                     const pushSpec = (key: string, value: unknown) => {

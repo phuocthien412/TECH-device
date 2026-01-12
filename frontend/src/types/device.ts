@@ -1,10 +1,3 @@
-export interface ApiResponse<T> {
-    success: boolean;
-    message: string;
-    data: T;
-    error_code?: string;
-}
-
 export interface SpecAttribute {
     _id?: string;
     key: string;
@@ -14,7 +7,7 @@ export interface SpecAttribute {
 export interface DeviceRawData {
     image?: string;
     images?: string[];
-    general_info?: Record<string, unknown>;
+    general_info?: Record<string, string>;
     specifications?: Array<{
         _id?: string;
         category: string;
@@ -23,16 +16,22 @@ export interface DeviceRawData {
     [key: string]: unknown;
 }
 
-export interface Device {
+export interface DeviceRecord {
     _id: string;
     name: string;
     brand?: string;
     category?: string;
-    service_status?: string;
-    specs: Record<string, unknown>;
+    service_status?: 'active' | 'replaced' | 'exchanged' | 'repaired';
+    raw_data?: DeviceRawData;
+    specs?: Record<string, string | number | string[] | null | undefined>;
     created_at?: string;
     updated_at?: string;
-    raw_data?: DeviceRawData;
 }
 
-export type DeviceRecord = Device;
+export type Device = DeviceRecord;
+
+export interface ApiResponse<T> {
+    success: boolean;
+    data: T;
+    message?: string;
+}

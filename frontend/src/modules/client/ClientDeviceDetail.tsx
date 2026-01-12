@@ -4,13 +4,18 @@ import { Button, Card, Spin, Typography, Descriptions, Tag, Row, Col, Empty, Ima
 import { ArrowLeftOutlined, DownloadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import * as XLSX from 'xlsx';
 import "../../styles/client-device-detail.css";
 import type { ApiResponse, ClientDevice } from '../../types/client';
 
 const { Title } = Typography;
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+
+type XlsxModule = typeof import('xlsx');
+
+const loadXlsx = async (): Promise<XlsxModule> => {
+    return await import('xlsx');
+};
 
 const getImageUrl = (path?: string) => {
     if (!path) return '';
@@ -134,10 +139,11 @@ const ClientDeviceDetail: React.FC = () => {
         }
     };
 
-    const exportToExcel = () => {
+    const exportToExcel = async () => {
         if (!device) return;
 
         try {
+            const XLSX = await loadXlsx();
             const headers = [
                 'Contract ID',
                 'Deal Name',

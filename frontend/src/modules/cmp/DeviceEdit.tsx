@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag, Select, Typography, Input } from 'antd';
+import { Button, Card, message, Spin, Tabs, Space, Upload, Image, Grid, Row, Col, Modal, Tag, Select, Input } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, EditOutlined, CodeOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import VisualSpecEditor from './components/VisualSpecEditor';
@@ -10,10 +10,8 @@ import BrandSelect from './components/BrandSelect';
 import { useTranslation } from 'react-i18next';
 import type { UploadChangeParam } from 'antd/es/upload';
 import type { UploadFile } from 'antd/es/upload/interface';
-import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/adminDevice';
+import type { DeviceRecord, DeviceRawData, ApiResponse, SpecAttribute } from '../../types/device';
 import '../../styles/admin-device-detail.css';
-
-const { Text } = Typography;
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -277,6 +275,36 @@ const DeviceEdit: React.FC = () => {
         });
     };
 
+    const handleBackToList = () => {
+        if (hasChanges) {
+            Modal.confirm({
+                title: t('common.confirm', 'Confirm'),
+                content: t('cmp.device_detail.unsaved_changes_warning', 'You have unsaved changes. Are you sure you want to leave?'),
+                okText: t('common.leave', 'Leave'),
+                okType: 'danger',
+                cancelText: t('common.cancel', 'Cancel'),
+                onOk: () => navigate('/admin/cmp/devices'),
+            });
+        } else {
+            navigate('/admin/cmp/devices');
+        }
+    };
+
+    const handleReset = () => {
+        if (hasChanges) {
+            Modal.confirm({
+                title: t('common.confirm', 'Confirm'),
+                content: t('cmp.device_detail.reset_confirm', 'Are you sure you want to discard all changes?'),
+                okText: t('common.confirm', 'Confirm'),
+                okType: 'danger',
+                cancelText: t('common.cancel', 'Cancel'),
+                onOk: () => fetchDevice(),
+            });
+        } else {
+            fetchDevice();
+        }
+    };
+
     const hasChanges = useMemo(() => {
         if (!device || !editorData || !originalDevice || !originalData) return false;
 
@@ -342,7 +370,7 @@ const DeviceEdit: React.FC = () => {
                     <Col xs={24} sm={8}>
                         <Button
                             icon={<ArrowLeftOutlined />}
-                            onClick={() => navigate('/admin/cmp/devices')}
+                            onClick={handleBackToList}
                             block={isMobile}
                         >
                             {t('cmp.device_detail.back_to_list')}
@@ -352,7 +380,7 @@ const DeviceEdit: React.FC = () => {
                         <Space orientation={!isMobile ? 'horizontal' : 'vertical'} style={{ width: '100%', justifyContent: !isMobile ? 'flex-end' : 'stretch', gap: 8 }}>
                             <Button
                                 icon={<ReloadOutlined />}
-                                onClick={fetchDevice}
+                                onClick={handleReset}
                                 loading={loading}
                                 block={isMobile}
                             >

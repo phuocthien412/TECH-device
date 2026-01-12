@@ -1,6 +1,6 @@
 // src/modules/hrm/EmployeeList.tsx
 // Version: 1.5 - Modern Responsive Employee List with Mobile Support
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Table, Button, Space, Card, Tag, Tooltip, Avatar, Typography, Grid } from 'antd';
 import { PlusOutlined, EditOutlined, ReloadOutlined, EyeOutlined, UserOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -11,6 +11,7 @@ import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/emplo
 import EmployeeForm from './EmployeeForm';
 import EmployeeDetail from './EmployeeDetail';
 import { useAppStore } from '../../store/useAppStore';
+import AppPagination from '../../components/common/AppPagination';
 import '../../styles/hrm-employee-list.css';
 const { Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -40,6 +41,7 @@ const EmployeeList: React.FC = () => {
     const [detailVisible, setDetailVisible] = useState(false);
     const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
+    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -259,6 +261,11 @@ const EmployeeList: React.FC = () => {
         },
     ];
 
+    const pagedEmployees = useMemo(() => {
+        const start = (pagination.current - 1) * pagination.pageSize;
+        return employees.slice(start, start + pagination.pageSize);
+    }, [employees, pagination.current, pagination.pageSize]);
+
     return (
         <div className={isMobile ? 'hrm-employee-list-container hrm-employee-list-container-mobile' : isTablet ? 'hrm-employee-list-container hrm-employee-list-container-tablet' : 'hrm-employee-list-container'}>
             {contextHolder}
@@ -295,16 +302,26 @@ const EmployeeList: React.FC = () => {
             >
                 <Table
                     columns={columns}
-                    dataSource={employees}
+                    dataSource={pagedEmployees}
                     rowKey={(record) => record._id || record.employee_code}
                     loading={loading}
                     scroll={{ x: isMobile ? 600 : isTablet ? 900 : 1200 }}
-                    pagination={{
-                        pageSize: 10,
-                        showTotal: (total) => `${total} ${t('hrm.employees') || 'nhân viên'}`,
-                        size: isMobile ? 'small' : 'default'
-                    }}
+                    pagination={false}
                     size={isMobile ? 'small' : 'middle'}
+                />
+                <AppPagination
+                    current={pagination.current}
+                    pageSize={pagination.pageSize}
+                    total={employees.length}
+                    onChange={(page, pageSize) => {
+                        setPagination({
+                            current: page,
+                            pageSize: pageSize || pagination.pageSize
+                        });
+                    }}
+                    showTotal={(total) => `${total} ${t('hrm.employees') || 'nhA›n viA¦n'}`}
+                    size={isMobile ? 'small' : 'default'}
+                    align={isMobile ? 'center' : 'right'}
                 />
             </Card>
 
@@ -332,3 +349,5 @@ const EmployeeList: React.FC = () => {
 };
 
 export default EmployeeList;
+
+

@@ -1,7 +1,17 @@
 // src/modules/cmp/utils/excelSampleGenerator.ts
 // Excel Sample Generator based on Device JSON Standard
 import { message } from 'antd';
-import * as XLSX from 'xlsx';
+
+type XlsxModule = typeof import('xlsx');
+
+let xlsxModule: XlsxModule | null = null;
+
+const loadXlsx = async (): Promise<XlsxModule> => {
+  if (!xlsxModule) {
+    xlsxModule = await import('xlsx');
+  }
+  return xlsxModule;
+};
 
 interface SampleDevice {
   name: string;
@@ -276,9 +286,10 @@ function generateSampleData(): string[][] {
 /**
  * Create and download Excel sample file
  */
-export function downloadExcelSample(filename = 'device_import_sample_standard.xlsx'): void {
+export async function downloadExcelSample(filename = 'device_import_sample_standard.xlsx'): Promise<void> {
   try {
     const sampleData = generateSampleData();
+    const XLSX = await loadXlsx();
 
     // Create workbook and worksheet
     const workbook = XLSX.utils.book_new();

@@ -11,10 +11,10 @@ import {
     Dropdown,
     Checkbox
 } from 'antd';
-import SearchInput from './common/SearchInput';
+import SearchInput from './SearchInput';
 import type { TableColumnsType, MenuProps, TableProps } from 'antd';
-import { FileTextOutlined, SettingOutlined, SearchOutlined } from '@ant-design/icons';
-import axiosClient from '../api/axiosClient';
+import { FileTextOutlined, SettingOutlined } from '@ant-design/icons';
+import axiosClient from '../../api/axiosClient';
 
 const { Title, Text } = Typography;
 
@@ -125,13 +125,11 @@ const ContractOverviewCard = <T extends BaseRow>({
                         return String(rendered);
                     }
                     if (React.isValidElement(rendered)) {
-                        // Attempt to extract text from simple elements if needed, 
-                        // but for now we fallback to value if render returns complex UI
                         return value ? String(value) : '';
                     }
                     return String(rendered);
                 } catch (e) {
-                    return '';
+                    console.error('Error in render function for column', col, e);
                 }
             }
 
@@ -299,7 +297,6 @@ const ContractOverviewCard = <T extends BaseRow>({
                                 value={searchText}
                                 onChange={setSearchText}
                                 style={{ width: screens.xs ? 120 : 200 }}
-                                prefix={!screens.xs ? <SearchOutlined /> : undefined}
                             />
                             <Dropdown
                                 menu={columnMenu}

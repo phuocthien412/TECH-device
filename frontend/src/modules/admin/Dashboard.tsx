@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import {
     Card,
     Col,
@@ -27,19 +27,8 @@ import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin-dashboard.css';
-import {
-    LineChart,
-    Line,
-    PieChart,
-    Pie,
-    Cell,
-    Tooltip,
-    Legend,
-    ResponsiveContainer,
-    XAxis,
-    YAxis,
-    CartesianGrid
-} from 'recharts';
+const DeviceGrowthChart = lazy(() => import('../../components/chart/DeviceGrowthChart'));
+const StatusPieChart = lazy(() => import('../../components/chart/StatusPieChart'));
 import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../types/admin';
 
 const { Title, Text } = Typography;
@@ -306,76 +295,38 @@ const Dashboard: React.FC = () => {
             {/* Device Growth Chart - Full Width */}
             <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
                 <Col xs={24}>
-                    <Card title={t('admin.dashboard.charts.device_growth_daily')} variant="borderless" style={{ borderRadius: 16 }}>
-                        <div className="admin-dashboard-chart-container">
-                            <ResponsiveContainer>
-                                <LineChart data={dailyDeviceGrowth}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                    <XAxis dataKey="name" />
-                                    <YAxis allowDecimals={false} />
-                                    <Tooltip />
-                                    <Legend />
-                                    <Line type="monotone" dataKey="value" name={t('admin.dashboard.devices')} stroke="#1890ff" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </Card>
+                    <Suspense fallback={<div className="admin-dashboard-chart-container"><Spin /></div>}>
+                        <DeviceGrowthChart
+                            title={t('admin.dashboard.charts.device_growth_daily')}
+                            data={dailyDeviceGrowth}
+                            lineLabel={t('admin.dashboard.devices')}
+                        />
+                    </Suspense>
                 </Col>
             </Row>
 
             {/* Brand and Category Status Charts */}
             <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
                 <Col xs={24} lg={12}>
-                    <Card title={t('admin.dashboard.charts.brand_status')} variant="borderless" style={{ borderRadius: 16 }}>
-                        <div className="admin-dashboard-chart-container">
-                            <ResponsiveContainer>
-                                <PieChart>
-                                    <Pie
-                                        data={brandStatusData}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={60}
-                                        outerRadius={80}
-                                        paddingAngle={5}
-                                        dataKey="value"
-                                    >
-                                        {brandStatusData.map((_, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend verticalAlign="bottom" height={36} />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </Card>
+                    <Suspense fallback={<div className="admin-dashboard-chart-container"><Spin /></div>}>
+                        <StatusPieChart
+                            title={t('admin.dashboard.charts.brand_status')}
+                            data={brandStatusData}
+                            colors={COLORS}
+                        />
+                    </Suspense>
                 </Col>
                 <Col xs={24} lg={12}>
-                    <Card title={t('admin.dashboard.charts.category_status')} variant="borderless" style={{ borderRadius: 16 }}>
-                        <div className="admin-dashboard-chart-container">
-                            <ResponsiveContainer>
-                                <PieChart>
-                                    <Pie
-                                        data={categoryStatusData}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={60}
-                                        outerRadius={80}
-                                        paddingAngle={5}
-                                        dataKey="value"
-                                    >
-                                        {categoryStatusData.map((_, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend verticalAlign="bottom" height={36} />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </Card>
+                    <Suspense fallback={<div className="admin-dashboard-chart-container"><Spin /></div>}>
+                        <StatusPieChart
+                            title={t('admin.dashboard.charts.category_status')}
+                            data={categoryStatusData}
+                            colors={COLORS}
+                        />
+                    </Suspense>
                 </Col>
-            </Row>            <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
+            </Row>
+            <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
                 <Col xs={24} sm={24} md={8}>
                     <Card title={t('admin.dashboard.cpu_usage')} variant="borderless" className="admin-dashboard-cpu-card" extra={<Tag icon={<ThunderboltOutlined />} color={stats?.system?.cpu && stats.system.cpu > 80 ? 'red' : 'blue'}>{stats?.system?.cpu ?? 0}%</Tag>}>
                         <div ref={cpuContainerRef} className="admin-dashboard-cpu-container">

@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { Empty } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { Device } from '../../types/adminDevice';
-import ContractOverviewCard from '../../components/ContractOverviewCard';
+import type { Device } from '../../types/device';
+import ContractOverviewCard from '../../components/common/ContractOverviewCard';
 import '../../styles/admin-contract-overview.css';
 
 const AdminContractOverview: React.FC = () => {

@@ -4,7 +4,8 @@ import { ClockCircleOutlined, ReloadOutlined, EyeOutlined } from '@ant-design/ic
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
-import type { ApiResponse, Device } from '../../types/adminDevice';
+import type { ApiResponse, Device } from '../../types/device';
+import AppPagination from '../../components/common/AppPagination';
 
 const { Title, Text } = Typography;
 
@@ -40,6 +41,7 @@ const ExpiringDevices: React.FC = () => {
     const screens = Grid.useBreakpoint();
     const [devices, setDevices] = useState<Array<Device & { daysRemaining: number | null; endDateValue?: string }>>([]);
     const [loading, setLoading] = useState(false);
+    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
 
     const fetchDevices = async () => {
         setLoading(true);
@@ -80,6 +82,10 @@ const ExpiringDevices: React.FC = () => {
                 }),
         [devices]
     );
+    const pagedExpiringDevices = useMemo(() => {
+        const start = (pagination.current - 1) * pagination.pageSize;
+        return expiringDevices.slice(start, start + pagination.pageSize);
+    }, [expiringDevices, pagination.current, pagination.pageSize]);
     const expiringSoonCount = useMemo(
         () =>
             devices.filter(
@@ -180,14 +186,10 @@ const ExpiringDevices: React.FC = () => {
                 <Spin spinning={loading}>
                     <Table
                         style={{ marginTop: 16 }}
-                        dataSource={expiringDevices}
+                        dataSource={pagedExpiringDevices}
                         columns={columns}
                         rowKey="_id"
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: !screens.xs,
-                            showTotal: (total) => `${total} ${t('client.product_list.items') || 'items'}`
-                        }}
+                        pagination={false}
                         locale={{
                             emptyText: (
                                 <Empty
@@ -197,6 +199,21 @@ const ExpiringDevices: React.FC = () => {
                             )
                         }}
                         scroll={{ x: 'max-content' }}
+                    />
+                    <AppPagination
+                        current={pagination.current}
+                        pageSize={pagination.pageSize}
+                        total={expiringDevices.length}
+                        showSizeChanger={!screens.xs}
+                        showTotal={(total) => `${total} ${t('client.product_list.items') || 'items'}`}
+                        onChange={(page, pageSize) => {
+                            setPagination({
+                                current: page,
+                                pageSize: pageSize || pagination.pageSize
+                            });
+                        }}
+                        size={screens.xs ? 'small' : 'default'}
+                        align={screens.xs ? 'center' : 'right'}
                     />
                 </Spin>
             </Card>

@@ -1,6 +1,6 @@
 // src/modules/cmp/CategoryManager.tsx
 // Version: 1.3 - Category Management (Tree + Image + Status Toggle)
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Table, Button, Modal, Form, Input, Space, Card, Tag, TreeSelect, Tooltip, Typography, Upload, Image, Switch } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError, TreeSelectOption } from '../../types/category';
 import RequiredLabel from '../../components/common/RequiredLabel';
+import AppPagination from '../../components/common/AppPagination';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -40,6 +41,7 @@ const CategoryManager: React.FC = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const [form] = Form.useForm();
+    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -200,6 +202,11 @@ const CategoryManager: React.FC = () => {
         }));
     };
 
+    const pagedCategories = useMemo(() => {
+        const start = (pagination.current - 1) * pagination.pageSize;
+        return categories.slice(start, start + pagination.pageSize);
+    }, [categories, pagination.current, pagination.pageSize]);
+
     return (
         <div style={{ padding: 24 }}>
             {contextHolder}
@@ -212,7 +219,27 @@ const CategoryManager: React.FC = () => {
                     </Space>
                 }
             >
-                <Table columns={columns} dataSource={categories} rowKey="_id" loading={loading} scroll={{ x: 800 }} />
+                <Table
+                    columns={columns}
+                    dataSource={pagedCategories}
+                    rowKey="_id"
+                    loading={loading}
+                    scroll={{ x: 800 }}
+                    pagination={false}
+                />
+                <AppPagination
+                    current={pagination.current}
+                    pageSize={pagination.pageSize}
+                    total={categories.length}
+                    onChange={(page, pageSize) => {
+                        setPagination({
+                            current: page,
+                            pageSize: pageSize || pagination.pageSize
+                        });
+                    }}
+                    size="default"
+                    align="right"
+                />
             </Card>
 
             <Modal

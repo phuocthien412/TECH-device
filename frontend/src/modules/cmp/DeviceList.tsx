@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Table, Card, Space, Button, Typography, Tooltip, Grid, Tag, Popconfirm, message } from 'antd';
 import type { TableProps } from 'antd';
-import { ReloadOutlined, EditOutlined, PlusOutlined, UpOutlined, DownOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
+import { ReloadOutlined, EditOutlined, PlusOutlined, UpOutlined, DownOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +9,9 @@ import { useNavigate } from 'react-router-dom';
 import SmartImport from './SmartImport';
 import { formatDate, truncateText } from '../../utils/commonHelpers';
 import SearchInput from '../../components/common/SearchInput';
+import AppPagination from '../../components/common/AppPagination';
 import '../../styles/device-list.css';
-import type { Device, ApiResponse } from '../../types/adminDevice';
+import type { Device, ApiResponse } from '../../types/device';
 const { Text } = Typography;
 
 
@@ -20,6 +21,46 @@ const getImageUrl = (path?: string): string => {
     if (!path) return '';
     if (path.startsWith('http')) return path;
     return `${FILE_BASE_URL}${path}`;
+};
+
+const getSpecValue = (record: Device, key: string): string => {
+    const rawValue = record.specs?.[key];
+    if (rawValue === null || rawValue === undefined) return '';
+    if (typeof rawValue === 'string') return rawValue;
+    if (typeof rawValue === 'number') return String(rawValue);
+    if (Array.isArray(rawValue)) return rawValue.join(', ');
+    return String(rawValue);
+};
+
+const parseDateSafe = (value: string): Date | null => {
+    if (!value) return null;
+    // ISO-like
+    const iso = new Date(value);
+    if (!Number.isNaN(iso.getTime())) return iso;
+
+    // dd/MM/yyyy or MM/dd/yyyy
+    const parts = value.split(/[/-]/).map((p) => Number(p));
+    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+        const [a, b, c] = parts;
+        // Heuristic: if first part > 12 -> dd/MM/yyyy, else assume MM/dd/yyyy
+        const day = a > 12 ? a : b;
+        const month = a > 12 ? b : a;
+        const year = c;
+        const parsed = new Date(Date.UTC(year, month - 1, day));
+        if (!Number.isNaN(parsed.getTime())) return parsed;
+    }
+
+    return null;
+};
+
+const getDaysRemaining = (endDateValue: string): number | null => {
+    if (!endDateValue) return null;
+    const end = parseDateSafe(endDateValue);
+    if (!end) return null;
+    const today = new Date();
+    const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const diffMs = end.getTime() - todayUTC;
+    return Math.floor(diffMs / (1000 * 60 * 60 * 24));
 };
 
 const DeviceList: React.FC = () => {
@@ -32,6 +73,7 @@ const DeviceList: React.FC = () => {
         total: 0
     });
     const [useClientPagination, setUseClientPagination] = useState(false);
+    const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
     const screens = Grid.useBreakpoint();
     const isMobile = !screens.md;
     const { t } = useTranslation();
@@ -130,46 +172,6 @@ const DeviceList: React.FC = () => {
         return images.length > 0 ? images[0] : undefined;
     };
 
-    const getSpecValue = (record: Device, key: string): string => {
-        const rawValue = record.specs?.[key];
-        if (rawValue === null || rawValue === undefined) return '';
-        if (typeof rawValue === 'string') return rawValue;
-        if (typeof rawValue === 'number') return String(rawValue);
-        if (Array.isArray(rawValue)) return rawValue.join(', ');
-        return String(rawValue);
-    };
-
-    const parseDateSafe = (value: string): Date | null => {
-        if (!value) return null;
-        // ISO-like
-        const iso = new Date(value);
-        if (!Number.isNaN(iso.getTime())) return iso;
-
-        // dd/MM/yyyy or MM/dd/yyyy
-        const parts = value.split(/[/-]/).map((p) => Number(p));
-        if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-            const [a, b, c] = parts;
-            // Heuristic: if first part > 12 -> dd/MM/yyyy, else assume MM/dd/yyyy
-            const day = a > 12 ? a : b;
-            const month = a > 12 ? b : a;
-            const year = c;
-            const parsed = new Date(Date.UTC(year, month - 1, day));
-            if (!Number.isNaN(parsed.getTime())) return parsed;
-        }
-
-        return null;
-    };
-
-    const getDaysRemaining = (endDateValue: string): number | null => {
-        if (!endDateValue) return null;
-        const end = parseDateSafe(endDateValue);
-        if (!end) return null;
-        const today = new Date();
-        const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-        const diffMs = end.getTime() - todayUTC;
-        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    };
-
     const getServiceStatusMeta = (value?: string): { color?: string; label: string } | null => {
         if (!value) return null;
         switch (value) {
@@ -185,6 +187,28 @@ const DeviceList: React.FC = () => {
                 return { label: value };
         }
     };
+
+    const sortedDevices = useMemo(() => {
+        if (!useClientPagination) return devices;
+        if (sortState.columnKey !== 'days_remaining' || !sortState.order) return devices;
+        const copy = [...devices];
+        copy.sort((a, b) => {
+            const endA = getSpecValue(a, 'End Date') || getSpecValue(a, 'end_date');
+            const endB = getSpecValue(b, 'End Date') || getSpecValue(b, 'end_date');
+            const daysA = getDaysRemaining(endA);
+            const daysB = getDaysRemaining(endB);
+            const normalizedA = daysA === null ? Number.POSITIVE_INFINITY : daysA;
+            const normalizedB = daysB === null ? Number.POSITIVE_INFINITY : daysB;
+            return sortState.order === 'descend' ? normalizedB - normalizedA : normalizedA - normalizedB;
+        });
+        return copy;
+    }, [devices, sortState, useClientPagination]);
+
+    const pagedDevices = useMemo(() => {
+        if (!useClientPagination) return devices;
+        const start = (pagination.current - 1) * pagination.pageSize;
+        return sortedDevices.slice(start, start + pagination.pageSize);
+    }, [devices, pagination.current, pagination.pageSize, sortedDevices, useClientPagination]);
 
     const columns: ColumnsType<Device> = [
         {
@@ -391,21 +415,22 @@ const DeviceList: React.FC = () => {
 
     const handleTableChange: TableProps<Device>['onChange'] = (pager, _filters, sorter) => {
         if (Array.isArray(sorter)) return;
+        setSortState({ columnKey: sorter?.columnKey?.toString(), order: sorter?.order || undefined });
+        const page = pager?.current || pagination.current || 1;
+        const pageSize = pager?.pageSize || pagination.pageSize;
+
         // When using client pagination for days remaining sort, just update page locally
         if (useClientPagination && sorter?.columnKey === 'days_remaining' && sorter.order) {
             setPagination(prev => ({
                 ...prev,
-                current: pager.current || prev.current,
-                pageSize: pager.pageSize || prev.pageSize
+                current: page,
+                pageSize
             }));
             return;
         }
 
-        const page = pager.current || 1;
-        const pageSize = pager.pageSize || pagination.pageSize;
-
         if (sorter?.columnKey === 'days_remaining' && sorter.order) {
-            const totalToFetch = pagination.total || pager.total || pageSize;
+            const totalToFetch = pagination.total || pager?.total || pageSize;
             const fetchLimit = totalToFetch || pageSize;
             fetchDevices(1, fetchLimit, searchValue, true, pageSize);
         } else {
@@ -457,7 +482,6 @@ const DeviceList: React.FC = () => {
                                 }
                             }}
                             onSearch={handleSearch}
-                            prefix={<SearchOutlined style={{ color: '#rgba(0,0,0,.25)' }} />}
                             style={{
                                 minWidth: isMobile ? '100%' : 260,
                                 maxWidth: isMobile ? '100%' : 320
@@ -483,38 +507,40 @@ const DeviceList: React.FC = () => {
             >
                 <Table
                     columns={columns}
-                    dataSource={devices}
+                    dataSource={pagedDevices}
                     rowKey="_id"
                     loading={loading}
                     scroll={{
                         x: 'max-content',
                         y: isMobile ? 'calc(100vh - 200px)' : 'calc(100vh - 250px)'
                     }}
-                    pagination={{
-                        current: pagination.current,
-                        pageSize: pagination.pageSize,
-                        total: useClientPagination ? devices.length : pagination.total,
-                        showSizeChanger: !isMobile,
-                        showQuickJumper: !isMobile,
-                        showTotal: (total, range) =>
-                            isMobile
-                                ? `${total} items`
-                                : `${range[0]}-${range[1]} of ${total} items`,
-                        responsive: true,
-                        onChange: (page, pageSize) => {
-                            if (useClientPagination) {
-                                setPagination(prev => ({
-                                    ...prev,
-                                    current: page,
-                                    pageSize: pageSize || prev.pageSize
-                                }));
-                            } else {
-                                fetchDevices(page, pageSize, searchValue);
-                            }
-                        }
-                    }}
+                    pagination={false}
                     onChange={handleTableChange}
                     size={isMobile ? 'small' : 'middle'}
+                />
+                <AppPagination
+                    current={pagination.current}
+                    pageSize={pagination.pageSize}
+                    total={useClientPagination ? devices.length : pagination.total}
+                    showSizeChanger={!isMobile}
+                    showQuickJumper={!isMobile}
+                    showTotal={(total, range) =>
+                        isMobile
+                            ? `${total} items`
+                            : `${range[0]}-${range[1]} of ${total} items`}
+                    onChange={(page, pageSize) => {
+                        if (useClientPagination) {
+                            setPagination(prev => ({
+                                ...prev,
+                                current: page,
+                                pageSize: pageSize || prev.pageSize
+                            }));
+                        } else {
+                            fetchDevices(page, pageSize || pagination.pageSize, searchValue);
+                        }
+                    }}
+                    size={isMobile ? 'small' : 'default'}
+                    align={isMobile ? 'center' : 'right'}
                 />
             </Card>
         </div>

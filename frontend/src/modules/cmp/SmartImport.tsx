@@ -7,7 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { parseContractTrackingExcel } from '../../utils/excelParser';
 import { getJSONSampleString, getMinimalJSONString } from '../../utils/jsonSampleData';
 import type { UploadFile } from 'antd/es/upload';
-import * as XLSX from 'xlsx';
+
+type XlsxModule = typeof import('xlsx');
+
+const loadXlsx = async (): Promise<XlsxModule> => {
+    return await import('xlsx');
+};
 
 interface Brand {
     _id: string;
@@ -108,8 +113,9 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     };
 
     // Generate and download sample Excel file for contract tracking
-    const handleDownloadSampleExcel = () => {
+    const handleDownloadSampleExcel = async () => {
         try {
+            const XLSX = await loadXlsx();
             const customerSheet = XLSX.utils.aoa_to_sheet([
                 ['Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone', 'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)', 'DISTRIBUTOR', 'Email (Distributor)'],
                 ['CT-0001', 'Sample Deal', 'Sample End User', 'Nguyen Van A', 'a@example.com', '0909123456', 'Sample SI', 'Tran Thi B', 'b@si.com', '0912345678', 'Distributor X', 'distributor@example.com']

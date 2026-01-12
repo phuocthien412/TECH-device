@@ -92,10 +92,7 @@ const showConfirm = ({
     Modal.confirm(modalConfig);
 };
 
-/**
- * Reusable confirmation popup utility
- * Can be used directly without React context
- */
+
 export const ConfirmPopup = {
     show: showConfirm,
     /** Show a warning confirmation */
@@ -115,26 +112,7 @@ export const ConfirmPopup = {
         showConfirm({ ...props, icon: ConfirmIcons.delete, okType: 'danger' }),
 };
 
-/**
- * React hook for using ConfirmPopup with automatic i18n support
- * @returns Object containing confirm function with i18n defaults
- * 
- * @example
- * ```tsx
- * const { confirm } = useConfirmPopup();
- * 
- * const handleDelete = () => {
- *   confirm({
- *     title: 'Delete Item',
- *     content: 'Are you sure?',
- *     okType: 'danger',
- *     onConfirm: async () => {
- *       await deleteItem();
- *     }
- *   });
- * };
- * ```
- */
+
 export const useConfirmPopup = () => {
     const { t } = useTranslation();
 

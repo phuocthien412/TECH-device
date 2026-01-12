@@ -5,7 +5,7 @@ const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import { LaptopOutlined, LogoutOutlined, SearchOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined, ClockCircleOutlined, FileTextOutlined } from '@ant-design/icons';
+import { LaptopOutlined, LogoutOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined, ClockCircleOutlined, FileTextOutlined } from '@ant-design/icons';
 import { TeamOutlined } from '@ant-design/icons';
 import { SearchContext } from '../context/SearchContext';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ import '../../styles/client-responsive.css';
 import Footer from './Footer';
 import SearchInput from '../common/SearchInput';
 import { usePermissions } from '../../hooks/usePermissions';
-import type { Device, ApiResponse } from '../../types/adminDevice';
+import type { Device, ApiResponse } from '../../types/device';
 
 const { Header, Content } = Layout;
 
@@ -250,7 +250,6 @@ const ClientLayout: React.FC = () => {
                     {screens.md && (
                         <SearchInput
                             placeholder={t('client.layout.search_placeholder')}
-                            prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
                             value={searchText}
                             onChange={setSearchText}
                             onSearch={handleSearch}
@@ -333,7 +332,6 @@ const ClientLayout: React.FC = () => {
                     }}>
                         <SearchInput
                             placeholder={t('client.layout.search_placeholder')}
-                            prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
                             value={searchText}
                             onChange={setSearchText}
                             onSearch={handleSearch}

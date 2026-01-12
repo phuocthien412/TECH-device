@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal } from 'antd';
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import { Card, Typography, Table, Space, Button, Row, Col, Empty, message, Modal, Spin } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ReloadOutlined, TeamOutlined, AppstoreOutlined, BarcodeOutlined, ClusterOutlined, PieChartOutlined } from '@ant-design/icons';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Sector } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
@@ -10,42 +9,7 @@ import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromMod
 
 const { Title, Text } = Typography;
 
-const renderActiveShape = (props: any) => {
-    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
-    return (
-        <g>
-            <text x={cx} y={cy} dy={-16} textAnchor="middle" fill="#666" fontSize={14}>
-                {payload.name}
-            </text>
-            <text x={cx} y={cy} dy={16} textAnchor="middle" fill="#333" fontSize={28} fontWeight={700}>
-                {value}
-            </text>
-            <text x={cx} y={cy} dy={40} textAnchor="middle" fill="#999" fontSize={12}>
-                {`(${(percent * 100).toFixed(1)}%)`}
-            </text>
-            <Sector
-                cx={cx}
-                cy={cy}
-                innerRadius={innerRadius}
-                outerRadius={outerRadius + 6}
-                startAngle={startAngle}
-                endAngle={endAngle}
-                fill={fill}
-            />
-            <Sector
-                cx={cx}
-                cy={cy}
-                startAngle={startAngle}
-                endAngle={endAngle}
-                innerRadius={innerRadius - 8}
-                outerRadius={innerRadius - 4}
-                fill={fill}
-            />
-        </g>
-    );
-};
-
-const PieAny: any = Pie;
+const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
 
 const CustomerOverview: React.FC = () => {
     const { t } = useTranslation();
@@ -355,30 +319,21 @@ const CustomerOverview: React.FC = () => {
                         <Col xs={24} md={12}>
                             <Title level={5} style={{ marginBottom: 24, textAlign: 'center' }}>{t('client.customer_insights.charts.brand')}</Title>
                             {brandData.length ? (
-                                <div style={{ width: '100%', height: 340 }}>
-                                    <ResponsiveContainer>
-                                        <PieChart>
-                                            <PieAny
-                                                activeIndex={activeBrandIndex}
-                                                activeShape={renderActiveShape}
-                                                data={brandData}
-                                                dataKey="value"
-                                                nameKey="name"
-                                                cx="50%"
-                                                cy="50%"
-                                                innerRadius={70}
-                                                outerRadius={100}
-                                                paddingAngle={4}
-                                                onMouseEnter={(_: any, index: number) => setActiveBrandIndex(index)}
-                                            >
-                                                {brandData.map((_: any, index: number) => (
-                                                    <Cell key={`cell-${index}`} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} stroke="none" />
-                                                ))}
-                                            </PieAny>
-                                            <Legend verticalAlign="bottom" height={36} iconType="circle" />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
+                                <Suspense fallback={<div style={{ width: '100%', height: 340, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
+                                    <CustomerPieChart
+                                        data={brandData}
+                                        colors={COLOR_PALETTE}
+                                        height={340}
+                                        innerRadius={70}
+                                        outerRadius={100}
+                                        paddingAngle={4}
+                                        activeIndex={activeBrandIndex}
+                                        onSliceHover={setActiveBrandIndex}
+                                        showLegend
+                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                        useActiveShape
+                                    />
+                                </Suspense>
                             ) : (
                                 <Empty description={t('client.customer_insights.labels.no_brand_data')} />
                             )}
@@ -387,30 +342,21 @@ const CustomerOverview: React.FC = () => {
                         <Col xs={24} md={12}>
                             <Title level={5} style={{ marginBottom: 24, textAlign: 'center' }}>{t('client.customer_insights.charts.category')}</Title>
                             {categoryData.length ? (
-                                <div style={{ width: '100%', height: 340 }}>
-                                    <ResponsiveContainer>
-                                        <PieChart>
-                                            <PieAny
-                                                activeIndex={activeCategoryIndex}
-                                                activeShape={renderActiveShape}
-                                                data={categoryData}
-                                                dataKey="value"
-                                                nameKey="name"
-                                                cx="50%"
-                                                cy="50%"
-                                                innerRadius={70}
-                                                outerRadius={100}
-                                                paddingAngle={4}
-                                                onMouseEnter={(_: any, index: number) => setActiveCategoryIndex(index)}
-                                            >
-                                                {categoryData.map((_: any, index: number) => (
-                                                    <Cell key={`cell-${index}`} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} stroke="none" />
-                                                ))}
-                                            </PieAny>
-                                            <Legend verticalAlign="bottom" height={36} iconType="circle" />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
+                                <Suspense fallback={<div style={{ width: '100%', height: 340, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin /></div>}>
+                                    <CustomerPieChart
+                                        data={categoryData}
+                                        colors={COLOR_PALETTE}
+                                        height={340}
+                                        innerRadius={70}
+                                        outerRadius={100}
+                                        paddingAngle={4}
+                                        activeIndex={activeCategoryIndex}
+                                        onSliceHover={setActiveCategoryIndex}
+                                        showLegend
+                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                        useActiveShape
+                                    />
+                                </Suspense>
                             ) : (
                                 <Empty description={t('client.customer_insights.labels.no_category_data')} />
                             )}

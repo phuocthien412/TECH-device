@@ -1,20 +1,38 @@
 // src/App.tsx
-// Version: 1.3 - Admin Profile Route Added
+// Version: 1.4 - Full Lazy Loading Implementation
 import React, { Suspense, lazy } from 'react';
-import { ConfigProvider, theme } from 'antd';
+import { ConfigProvider, theme, Spin } from 'antd';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import AdminLayout from './components/layout/AdminLayout';
-import LoginPage from './modules/auth/LoginPage';
-import RegisterPage from './modules/auth/RegisterPage';
-// Lazy-loaded admin modules to reduce initial bundle size
+import { useAppStore } from './store/useAppStore';
+import './i18n/config';
+
+import { premiumTheme } from './theme/themeConfig';
+import { notificationService } from './services/notificationService';
+
+// Lazy load ALL route components - including auth pages
+const LoginPage = lazy(() => import('./modules/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./modules/auth/RegisterPage'));
+
+// Lazy load layouts
+const AdminLayout = lazy(() => import('./components/layout/AdminLayout'));
+const ClientLayout = lazy(() => import('./components/layout/ClientLayout'));
+
+// Lazy load route guards
+const ProtectedRoute = lazy(() => import('./components/auth/ProtectedRoute'));
+const AdminProtectedRoute = lazy(() => import('./components/auth/AdminProtectedRoute'));
+const ManagerProtectedRoute = lazy(() => import('./components/auth/ManagerProtectedRoute'));
+
+// Lazy load admin modules
 const Dashboard = lazy(() => import('./modules/admin/Dashboard'));
 const AdminProfile = lazy(() => import('./modules/admin/AdminProfile'));
-// const UserList = lazy(() => import('./modules/admin/UserList'));
 const HelpGuide = lazy(() => import('./modules/admin/HelpGuide'));
 const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
 const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
-const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
+const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
+const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
+
+// Lazy load CMP modules
 const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
 const DeviceDetail = lazy(() => import('./modules/cmp/DeviceDetail'));
 const DeviceEdit = lazy(() => import('./modules/cmp/DeviceEdit'));
@@ -22,32 +40,41 @@ const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));
 const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
 const CustomerInsights = lazy(() => import('./modules/cmp/CustomerInsights'));
 const ManualDeviceForm = lazy(() => import('./modules/cmp/ManualDeviceForm'));
-const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
-const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
-import { useAppStore } from './store/useAppStore';
-import './i18n/config';
 
-import ProtectedRoute from './components/auth/ProtectedRoute';
-import AdminProtectedRoute from './components/auth/AdminProtectedRoute';
-import ClientLayout from './components/layout/ClientLayout';
-import ClientProductList from './modules/client/ClientProductList';
-import ClientDeviceDetail from './modules/client/ClientDeviceDetail';
-import ClientDashboard from './modules/client/ClientDashboard';
-import ClientSearchPage from './modules/client/ClientSearchPage';
-import ClientProfile from './modules/client/ClientProfile';
-import ClientCustomerOverview from './modules/client/CustomerOverview';
-import ClientContractOverview from './modules/client/ClientContractOverview';
-import ClientExpiringProducts from './modules/client/ClientExpiringProducts';
+// Lazy load HRM modules
+const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
 
-import { premiumTheme } from './theme/themeConfig';
-import NotFound from './components/common/NotFound';
-import Unauthorized from './components/common/Unauthorized';
+// Lazy load client modules
+const ClientProductList = lazy(() => import('./modules/client/ClientProductList'));
+const ClientDeviceDetail = lazy(() => import('./modules/client/ClientDeviceDetail'));
+const ClientDashboard = lazy(() => import('./modules/client/ClientDashboard'));
+const ClientSearchPage = lazy(() => import('./modules/client/ClientSearchPage'));
+const ClientProfile = lazy(() => import('./modules/client/ClientProfile'));
+const ClientCustomerOverview = lazy(() => import('./modules/client/CustomerOverview'));
+const ClientContractOverview = lazy(() => import('./modules/client/ClientContractOverview'));
+const ClientExpiringProducts = lazy(() => import('./modules/client/ClientExpiringProducts'));
 
-import { notificationService } from './services/notificationService';
-import ManagerProtectedRoute from './components/auth/ManagerProtectedRoute';
+// Lazy load common pages
+const NotFound = lazy(() => import('./components/common/NotFound'));
+const Unauthorized = lazy(() => import('./components/common/Unauthorized'));
+
+// Enhanced loading fallback
+const LoadingFallback = () => (
+  <div style={{ 
+    display: 'flex', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    minHeight: '100vh',
+    width: '100%'
+  }}>
+    <Spin size="large" tip="Loading...">
+      <div style={{ padding: 24 }} />
+    </Spin>
+  </div>
+);
 
 const withSuspense = (element: React.ReactElement) => (
-  <Suspense fallback={<div style={{ padding: 24 }}>Loading...</div>}>
+  <Suspense fallback={<LoadingFallback />}>
     {element}
   </Suspense>
 );
@@ -69,28 +96,28 @@ const App: React.FC = () => {
       <BrowserRouter>
         <Routes>
           {/* Public Routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={withSuspense(<LoginPage />)} />
+          <Route path="/register" element={withSuspense(<RegisterPage />)} />
           <Route path="/" element={<Navigate to="/login" replace />} />
 
           {/* Client Routes (Protected) */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/client" element={<ClientLayout />}>
+          <Route element={withSuspense(<ProtectedRoute />)}>
+            <Route path="/client" element={withSuspense(<ClientLayout />)}>
               <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<ClientDashboard />} />
-              <Route path="overview" element={<ClientContractOverview />} />
-              <Route path="search" element={<ClientSearchPage />} />
-              <Route path="customers" element={<ClientCustomerOverview />} />
-              <Route path="products" element={<ClientProductList />} />
-              <Route path="products/:id" element={<ClientDeviceDetail />} />
-              <Route path="expiring" element={<ClientExpiringProducts />} />
-              <Route path="profile" element={<ClientProfile />} />
+              <Route path="dashboard" element={withSuspense(<ClientDashboard />)} />
+              <Route path="overview" element={withSuspense(<ClientContractOverview />)} />
+              <Route path="search" element={withSuspense(<ClientSearchPage />)} />
+              <Route path="customers" element={withSuspense(<ClientCustomerOverview />)} />
+              <Route path="products" element={withSuspense(<ClientProductList />)} />
+              <Route path="products/:id" element={withSuspense(<ClientDeviceDetail />)} />
+              <Route path="expiring" element={withSuspense(<ClientExpiringProducts />)} />
+              <Route path="profile" element={withSuspense(<ClientProfile />)} />
             </Route>
           </Route>
 
           {/* Admin Routes (Admin Role Protected) */}
-          <Route element={<AdminProtectedRoute />}>
-            <Route path="/admin" element={<AdminLayout />}>
+          <Route element={withSuspense(<AdminProtectedRoute />)}>
+            <Route path="/admin" element={withSuspense(<AdminLayout />)}>
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={withSuspense(<Dashboard />)} />
               <Route path="profile" element={withSuspense(<AdminProfile />)} />
@@ -109,8 +136,7 @@ const App: React.FC = () => {
               <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
 
               {/* Manager+ Modules */}
-              <Route element={<ManagerProtectedRoute />}>
-                {/* <Route path="users" element={withSuspense(<UserList />)} /> */}
+              <Route element={withSuspense(<ManagerProtectedRoute />)}>
                 <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
 
                 {/* Admin Configs */}
@@ -121,10 +147,10 @@ const App: React.FC = () => {
           </Route>
 
           {/* Unauthorized Access Route */}
-          <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="/unauthorized" element={withSuspense(<Unauthorized />)} />
 
           {/* Catch-all Redirect */}
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={withSuspense(<NotFound />)} />
         </Routes>
       </BrowserRouter>
     </ConfigProvider>
