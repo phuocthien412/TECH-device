@@ -1,3 +1,33 @@
+.brand-manager-title-wrapper {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.brand-manager-title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(37, 99, 235, 0.15);
+    color: #2563eb;
+}
+
+.brand-manager-title-wrapper h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.brand-manager-title-wrapper p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
 .brand-manager-page {
     padding: 24px;
 }
@@ -10,17 +40,17 @@
     width: 64px;
     height: 64px;
     object-fit: contain;
-    border: 1px solid #f0f0f0;
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 4px;
-    background: #fafafa;
+    background: var(--bg-surface);
 }
 
 .brand-manager-id {
     font-size: 12px;
-    color: #475569;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    color: var(--text-secondary);
+    background: var(--hover-bg);
+    border: 1px solid var(--border-color);
     padding: 2px 6px;
     border-radius: 6px;
 }
@@ -47,15 +77,16 @@
 
 .brand-manager-label {
     font-weight: 600;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .brand-manager-input {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 12px;
     font-size: 14px;
-    background: #ffffff;
+    background: var(--bg-surface);
+    color: var(--text-primary);
 }
 
 .brand-manager-input:focus {
@@ -82,10 +113,10 @@
 
 .brand-manager-preview {
     margin-top: 12px;
-    border: 1px solid #f0f0f0;
+    border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 8px;
-    background: #fafafa;
+    background: var(--bg-surface);
     display: inline-flex;
 }
 
@@ -98,10 +129,43 @@
 
 @media (max-width: 768px) {
     .brand-manager-page {
-        padding: 12px;
+        padding: 8px;
     }
 
     .brand-manager-upload {
         grid-template-columns: 1fr;
+    }
+
+    .ui-card-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .ui-card-extra {
+        flex-wrap: wrap;
+        width: 100%;
+        display: flex;
+        gap: 8px;
+    }
+
+    .ui-card-extra .ui-button {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .brand-manager-logo {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (max-width: 576px) {
+    .brand-manager-page {
+        padding: 4px;
+    }
+
+    .brand-manager-actions .ui-button {
+        padding: 4px;
     }
 }

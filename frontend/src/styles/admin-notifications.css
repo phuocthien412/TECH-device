@@ -23,16 +23,20 @@
     color: #1890ff;
 }
 
+[data-theme="dark"] .admin-notifications-new {
+    color: #69b1ff;
+}
+
 .admin-notifications-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     font-size: 12px;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .admin-notifications-meta-sep {
-    color: #cbd5f5;
+    color: var(--border-color);
 }
 
 @media (max-width: 576px) {

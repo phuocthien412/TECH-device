@@ -65,6 +65,8 @@ const CustomerInsights: React.FC = () => {
         pageSize: 10,
         total: 0,
     });
+    const [activeBrandIndex, setActiveBrandIndex] = useState(0);
+    const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
 
     const screens = useBreakpoints();
     const isMobile = !screens.md;
@@ -268,13 +270,13 @@ const CustomerInsights: React.FC = () => {
                                                 setDetailVisible(true);
                                             }}
                                         >
-                                            <td>
+                                            <td data-label={t('cmp.customers.table.customer')}>
                                                 <span className="customer-insights-name">{record.customer}</span>
                                             </td>
-                                            <td>{record.total}</td>
-                                            <td>{Object.keys(record.brands).length}</td>
-                                            <td>{Object.keys(record.categories).length}</td>
-                                            <td>
+                                            <td data-label={t('cmp.customers.table.total_devices')}>{record.total}</td>
+                                            <td data-label={t('cmp.customers.table.brand_count')}>{Object.keys(record.brands).length}</td>
+                                            <td data-label={t('cmp.customers.table.category_count')}>{Object.keys(record.categories).length}</td>
+                                            <td data-label={t('cmp.customers.table.actions')}>
                                                 <button
                                                     type="button"
                                                     className="ui-button ui-button-ghost customer-insights-link"
@@ -322,7 +324,7 @@ const CustomerInsights: React.FC = () => {
                 <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
                     <div className="ui-modal customer-insights-modal">
                         <div className="ui-modal-header">
-                            <h3 className="ui-modal-title">
+                            <h3 className="ui-modal-title" style={{ fontSize: '20px', fontWeight: 700, textAlign: 'center', width: '100%' }}>
                                 {selectedData?.customer || t('cmp.customers.title')}
                             </h3>
                             <button type="button" className="ui-modal-close" onClick={() => setDetailVisible(false)}>
@@ -348,12 +350,15 @@ const CustomerInsights: React.FC = () => {
                                                     <CustomerPieChart
                                                         data={brandData}
                                                         colors={COLOR_PALETTE}
-                                                        height={isMobile ? 220 : 280}
-                                                        outerRadius={isMobile ? 80 : 100}
-                                                        showTooltip
-                                                        legendProps={{
-                                                            wrapperStyle: { fontSize: isMobile ? '12px' : '14px' },
-                                                        }}
+                                                        height={340}
+                                                        innerRadius={70}
+                                                        outerRadius={100}
+                                                        paddingAngle={4}
+                                                        activeIndex={activeBrandIndex}
+                                                        onSliceHover={setActiveBrandIndex}
+                                                        showLegend
+                                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                                        useActiveShape
                                                     />
                                                 </Suspense>
                                             </div>
@@ -378,12 +383,15 @@ const CustomerInsights: React.FC = () => {
                                                     <CustomerPieChart
                                                         data={categoryData}
                                                         colors={COLOR_PALETTE}
-                                                        height={isMobile ? 220 : 280}
-                                                        outerRadius={isMobile ? 80 : 100}
-                                                        showTooltip
-                                                        legendProps={{
-                                                            wrapperStyle: { fontSize: isMobile ? '12px' : '14px' },
-                                                        }}
+                                                        height={340}
+                                                        innerRadius={70}
+                                                        outerRadius={100}
+                                                        paddingAngle={4}
+                                                        activeIndex={activeCategoryIndex}
+                                                        onSliceHover={setActiveCategoryIndex}
+                                                        showLegend
+                                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                                        useActiveShape
                                                     />
                                                 </Suspense>
                                             </div>
@@ -396,11 +404,7 @@ const CustomerInsights: React.FC = () => {
                                 <Empty description={t('cmp.customers.empty_state')} />
                             )}
                         </div>
-                        <div className="ui-modal-footer">
-                            <button type="button" className="ui-button ui-button-primary" onClick={() => setDetailVisible(false)}>
-                                {t('common.close') || 'Close'}
-                            </button>
-                        </div>
+
                     </div>
                 </div>
             )}

@@ -265,6 +265,20 @@ const Dashboard: React.FC = () => {
                 <p className="admin-dashboard-subtitle">{t('admin.dashboard.subtitle')}</p>
             </div>
 
+            {/* SVG Gradients Definition */}
+            <svg style={{ width: 0, height: 0, position: 'absolute' }} aria-hidden="true">
+                <defs>
+                    <linearGradient id="cpu-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#38bdf8" />
+                        <stop offset="100%" stopColor="#2563eb" />
+                    </linearGradient>
+                    <linearGradient id="memory-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#f87171" />
+                        <stop offset="100%" stopColor="#dc2626" />
+                    </linearGradient>
+                </defs>
+            </svg>
+
             <div className="admin-dashboard-grid admin-dashboard-grid-stats">
                 <Card tone="borderless" className="admin-dashboard-stat-card admin-dashboard-stat-card-users">
                     <div className="admin-dashboard-stat">
@@ -352,12 +366,16 @@ const Dashboard: React.FC = () => {
                 >
                     <div ref={cpuContainerRef} className="admin-dashboard-cpu-container">
                         <Progress
-                            variant="circle"
+                            variant="dashboard"
                             percent={stats?.system?.cpu ?? 0}
                             size={progressWidth}
-                            strokeWidth={10}
-                            color={stats?.system?.cpu && stats.system.cpu > 80 ? '#ef4444' : '#38bdf8'}
-                        />
+                            strokeWidth={12}
+                            color="url(#cpu-gradient)"
+                        >
+                            <span className="admin-dashboard-progress-label">
+                                {stats?.system?.cpu ?? 0}%
+                            </span>
+                        </Progress>
                         <p className="admin-dashboard-cpu-desc">{t('admin.dashboard.cpu_desc')}</p>
                     </div>
                 </Card>
@@ -373,12 +391,16 @@ const Dashboard: React.FC = () => {
                 >
                     <div className="admin-dashboard-memory-container">
                         <Progress
-                            variant="circle"
+                            variant="dashboard"
                             percent={stats?.system?.ram_percent ?? 0}
                             size={progressWidth}
-                            strokeWidth={10}
-                            color={stats?.system?.ram_percent && stats.system.ram_percent > 80 ? '#ef4444' : '#22c55e'}
-                        />
+                            strokeWidth={12}
+                            color="url(#memory-gradient)"
+                        >
+                            <span className="admin-dashboard-progress-label">
+                                {stats?.system?.ram_percent ?? 0}%
+                            </span>
+                        </Progress>
                         <p className="admin-dashboard-memory-desc">
                             <HardDrive size={14} />
                             {stats?.system?.ram_used} GB / {stats?.system?.ram_total} GB

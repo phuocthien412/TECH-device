@@ -1,20 +1,23 @@
 import React from 'react';
 
 interface ModalProps {
-    open: boolean;
+    open?: boolean;
+    isOpen?: boolean; // Alias for open
     title?: React.ReactNode;
     children: React.ReactNode;
     onClose: () => void;
     onConfirm?: () => void;
     confirmText?: string;
-    cancelText?: string;
+    cancelText?: string | null;
     loading?: boolean;
     className?: string;
     width?: number | string;
+    footer?: React.ReactNode;
 }
 
 const Modal: React.FC<ModalProps> = ({
     open,
+    isOpen,
     title,
     children,
     onClose,
@@ -23,9 +26,11 @@ const Modal: React.FC<ModalProps> = ({
     cancelText = 'Cancel',
     loading = false,
     className = '',
-    width
+    width,
+    footer
 }) => {
-    if (!open) return null;
+    const visible = open || isOpen;
+    if (!visible) return null;
 
     return (
         <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
@@ -37,22 +42,29 @@ const Modal: React.FC<ModalProps> = ({
                     </button>
                 </div>
                 <div className="ui-modal-body">{children}</div>
-                <div className="ui-modal-footer">
-                    <button type="button" className="ui-button" onClick={onClose} disabled={loading}>
-                        {cancelText}
-                    </button>
-                    {onConfirm && (
-                        <button
-                            type="button"
-                            className="ui-button ui-button-primary"
-                            onClick={onConfirm}
-                            disabled={loading}
-                        >
-                            {loading && <span className="auth-loading-spinner" />}
-                            {confirmText}
-                        </button>
-                    )}
-                </div>
+
+                {footer !== undefined ? (
+                    footer !== null && <div className="ui-modal-footer">{footer}</div>
+                ) : (
+                    <div className="ui-modal-footer">
+                        {cancelText && (
+                            <button type="button" className="ui-button" onClick={onClose} disabled={loading}>
+                                {cancelText}
+                            </button>
+                        )}
+                        {onConfirm && (
+                            <button
+                                type="button"
+                                className="ui-button ui-button-primary"
+                                onClick={onConfirm}
+                                disabled={loading}
+                            >
+                                {loading && <span className="auth-loading-spinner" />}
+                                {confirmText}
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

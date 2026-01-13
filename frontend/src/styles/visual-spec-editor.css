@@ -6,16 +6,18 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    padding-top: 16px;
 }
 
 .visual-spec-general-row {
     display: grid;
-    grid-template-columns: minmax(160px, 1fr) minmax(200px, 2fr) auto;
+    grid-template-columns: 240px 1fr auto;
     gap: 12px;
     align-items: start;
 }
 
 .visual-spec-input {
+    box-sizing: border-box;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     padding: 10px 12px;
@@ -31,6 +33,7 @@
 }
 
 .visual-spec-textarea {
+    box-sizing: border-box;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     padding: 10px 12px;
@@ -55,6 +58,7 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 16px;
+    flex-wrap: nowrap;
 }
 
 .visual-spec-toolbar.is-column {
@@ -66,7 +70,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
 
 .visual-spec-title {
@@ -155,11 +159,11 @@
 }
 
 .visual-spec-attr-fields {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 240px auto 1fr;
+    align-items: start;
+    gap: 12px;
     flex: 1;
-    flex-wrap: wrap;
 }
 
 .visual-spec-separator {

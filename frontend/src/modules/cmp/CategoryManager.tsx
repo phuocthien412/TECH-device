@@ -1,14 +1,15 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { Plus, Pencil, Trash2, RefreshCw, UploadCloud } from 'lucide-react';
+import { Plus, Pencil, Trash2, RefreshCw, UploadCloud, Layers } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError } from '../../types/category';
 import RequiredLabel from '../../components/common/RequiredLabel';
-import AppPagination from '../../components/common/AppPagination';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/simple-table.css';
 import '../../styles/category-manager.css';
+import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -48,12 +49,29 @@ const flattenTree = (nodes: Category[], level = 0): FlattenedCategory[] => {
     });
 };
 
+const useBreakpoints = () => {
+    const [state, setState] = useState({ sm: false, md: false });
+    useEffect(() => {
+        const smQuery = window.matchMedia('(min-width: 576px)');
+        const mdQuery = window.matchMedia('(min-width: 768px)');
+        const update = () => setState({ sm: smQuery.matches, md: mdQuery.matches });
+        update();
+        smQuery.addEventListener?.('change', update);
+        mdQuery.addEventListener?.('change', update);
+        return () => {
+            smQuery.removeEventListener?.('change', update);
+            mdQuery.removeEventListener?.('change', update);
+        };
+    }, []);
+    return state;
+};
+
 const CategoryManager: React.FC = () => {
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+    const pagination = { pageSize: 10 };
     const [formValues, setFormValues] = useState<CategoryFormData>({
         name: '',
         slug: '',
@@ -63,6 +81,7 @@ const CategoryManager: React.FC = () => {
     });
     const [slugTouched, setSlugTouched] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const { notify, contextHolder } = useNotify();
@@ -190,22 +209,147 @@ const CategoryManager: React.FC = () => {
         }
     };
 
-    const flattened = useMemo(() => flattenTree(categories), [categories]);
-    const pagedCategories = useMemo(() => {
-        const start = (pagination.current - 1) * pagination.pageSize;
-        return flattened.slice(start, start + pagination.pageSize);
-    }, [flattened, pagination.current, pagination.pageSize]);
+    const screens = useBreakpoints();
+    const isMobile = !screens.md;
 
+    const flattened = useMemo(() => flattenTree(categories), [categories]);
     const parentOptions = useMemo(() => {
         return flattened.filter((cat) => cat._id !== editingCategory?._id);
     }, [editingCategory?._id, flattened]);
+
+    const columns = useMemo<ColumnType<FlattenedCategory>[]>(() => {
+        const baseColumns: ColumnType<FlattenedCategory>[] = [
+            {
+                title: t('common.name'),
+                key: 'name',
+                width: isMobile ? '40%' : undefined,
+                render: (_value, record) => (
+                    <span
+                        className="category-manager-name"
+                        style={{ paddingLeft: `${record.level * 16}px` }}
+                    >
+                        {record.name}
+                    </span>
+                ),
+            },
+            {
+                title: t('cmp.device_list.image'),
+                key: 'image',
+                width: isMobile ? '60px' : undefined,
+                render: (_value, record) => (
+                    record.image ? (
+                        <img
+                            src={getImageUrl(record.image)}
+                            width={isMobile ? 40 : 64}
+                            height={isMobile ? 40 : 64}
+                            className="category-manager-image"
+                            alt="Category"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => setPreviewImage(getImageUrl(record.image))}
+                        />
+                    ) : (
+                        <span className="ui-tag ui-tag-neutral" style={{ fontSize: isMobile ? '10px' : undefined }}>
+                            {t('cmp.device_list.no_image')}
+                        </span>
+                    )
+                ),
+            },
+        ];
+
+        if (!isMobile) {
+            baseColumns.push(
+                {
+                    title: 'ID',
+                    key: '_id',
+                    render: (_value, record) => (
+                        <span className="category-manager-id" title={record._id}>
+                            {record._id.substring(record._id.length - 6)}
+                        </span>
+                    ),
+                },
+                {
+                    title: t('common.slug'),
+                    key: 'slug',
+                    dataIndex: 'slug',
+                }
+            );
+        }
+
+        baseColumns.push({
+            title: t('common.status'),
+            key: 'is_active',
+            render: (_value, record) => (
+                <span className={`ui-tag ${record.is_active ? 'ui-tag-green' : 'ui-tag-red'}`}>
+                    {record.is_active ? t('common.active') : t('common.inactive')}
+                </span>
+            ),
+        });
+
+        if (!isMobile) {
+            baseColumns.push(
+                {
+                    title: t('cmp.device_list.created_at'),
+                    key: 'created_at',
+                    render: (_value, record) =>
+                        record.created_at ? new Date(record.created_at).toLocaleDateString() : '-',
+                },
+                {
+                    title: t('cmp.device_list.updated_at'),
+                    key: 'updated_at',
+                    render: (_value, record) =>
+                        record.updated_at ? new Date(record.updated_at).toLocaleDateString() : '-',
+                }
+            );
+        }
+
+        baseColumns.push({
+            title: t('cmp.device_list.actions'),
+            key: 'actions',
+            render: (_value, record) => (
+                <div className="category-manager-actions">
+                    <button
+                        type="button"
+                        className="ui-button ui-button-ghost"
+                        onClick={() => openModal(record)}
+                        title={t('common.edit', 'Edit')}
+                    >
+                        <Pencil size={16} />
+                    </button>
+                    <button
+                        type="button"
+                        className="ui-button ui-button-ghost ui-button-danger"
+                        onClick={() => {
+                            confirmDelete({
+                                title: t('common.confirm_delete'),
+                                content: `This will delete ${record.name || 'this category'}.`,
+                                onConfirm: () => handleDelete(record._id),
+                            });
+                        }}
+                        title={t('common.delete', 'Delete')}
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                </div>
+            ),
+        });
+
+        return baseColumns;
+    }, [confirmDelete, handleDelete, openModal, t, isMobile]);
 
     return (
         <div className="category-manager-page">
             {contextHolder}
             <div className="ui-card">
                 <div className="ui-card-header">
-                    <div className="ui-card-title">{t('cmp.category_manager.title')}</div>
+                    <div className="category-manager-title-wrapper">
+                        <div className="category-manager-title-icon">
+                            <Layers size={18} />
+                        </div>
+                        <div>
+                            <h2>{t('cmp.category_manager.title')}</h2>
+                            <p>{t('cmp.category_manager.subtitle', 'Manage product categories')}</p>
+                        </div>
+                    </div>
                     <div className="ui-card-extra">
                         <button type="button" className="ui-button ui-button-outline" onClick={fetchCategories}>
                             <RefreshCw size={16} />
@@ -218,123 +362,13 @@ const CategoryManager: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="simple-table-container category-manager-table">
-                    <table className="simple-table">
-                        <thead>
-                            <tr>
-                                <th>{t('common.name')}</th>
-                                <th>{t('cmp.device_list.image')}</th>
-                                <th>ID</th>
-                                <th>{t('common.slug')}</th>
-                                <th>{t('common.status')}</th>
-                                <th>{t('cmp.device_list.created_at')}</th>
-                                <th>{t('cmp.device_list.updated_at')}</th>
-                                <th>{t('cmp.device_list.actions')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={8} className="simple-table-loading">
-                                        Loading...
-                                    </td>
-                                </tr>
-                            ) : pagedCategories.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="simple-table-empty">
-                                        {t('common.no_data', 'No data')}
-                                    </td>
-                                </tr>
-                            ) : (
-                                pagedCategories.map((category) => (
-                                    <tr key={category._id}>
-                                        <td>
-                                            <span
-                                                className="category-manager-name"
-                                                style={{ paddingLeft: `${category.level * 16}px` }}
-                                            >
-                                                {category.name}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            {category.image ? (
-                                                <img
-                                                    src={getImageUrl(category.image)}
-                                                    width={64}
-                                                    height={64}
-                                                    className="category-manager-image"
-                                                    alt="Category"
-                                                />
-                                            ) : (
-                                                <span className="ui-tag ui-tag-neutral">
-                                                    {t('cmp.device_list.no_image')}
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td>
-                                            <span className="category-manager-id" title={category._id}>
-                                                {category._id.substring(category._id.length - 6)}
-                                            </span>
-                                        </td>
-                                        <td>{category.slug}</td>
-                                        <td>
-                                            <span
-                                                className={`ui-tag ${category.is_active ? 'ui-tag-green' : 'ui-tag-red'}`}
-                                            >
-                                                {category.is_active ? t('common.active') : t('common.inactive')}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            {category.created_at ? new Date(category.created_at).toLocaleDateString() : '-'}
-                                        </td>
-                                        <td>
-                                            {category.updated_at ? new Date(category.updated_at).toLocaleDateString() : '-'}
-                                        </td>
-                                        <td>
-                                            <div className="category-manager-actions">
-                                                <button
-                                                    type="button"
-                                                    className="ui-button ui-button-ghost"
-                                                    onClick={() => openModal(category)}
-                                                    title={t('common.edit', 'Edit')}
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="ui-button ui-button-ghost ui-button-danger"
-                                                    onClick={() => {
-                                                        confirmDelete({
-                                                            title: t('common.confirm_delete'),
-                                                            content: `This will delete ${category.name || 'this category'}.`,
-                                                            onConfirm: () => handleDelete(category._id),
-                                                        });
-                                                    }}
-                                                    title={t('common.delete', 'Delete')}
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                <AppPagination
-                    current={pagination.current}
-                    pageSize={pagination.pageSize}
-                    total={flattened.length}
-                    onChange={(page, pageSize) => {
-                        setPagination({
-                            current: page,
-                            pageSize: pageSize || pagination.pageSize,
-                        });
-                    }}
-                    size="default"
-                    align="right"
+                <SimpleTable
+                    columns={columns}
+                    dataSource={flattened}
+                    loading={loading}
+                    rowKey="_id"
+                    pagination={{ pageSize: pagination.pageSize }}
+                    emptyText={t('common.no_data', 'No data')}
                 />
             </div>
 
@@ -476,6 +510,12 @@ const CategoryManager: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage}
+                onClose={() => setPreviewImage(null)}
+            />
         </div>
     );
 };

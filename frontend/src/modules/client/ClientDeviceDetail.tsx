@@ -1,17 +1,58 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Download, X } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, Spin, Typography, Descriptions, Tag, Row, Col, Empty, Image, Space, message, Grid } from 'antd';
-import { ArrowLeftOutlined, DownloadOutlined } from '@ant-design/icons';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import "../../styles/client-device-detail.css";
+import '../../styles/admin-device-detail.css';
 import type { ApiResponse, ClientDevice } from '../../types/client';
-
-const { Title } = Typography;
+import Card from '../../components/ui/Card';
+import Tag from '../../components/ui/Tag';
+import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
+import Empty from '../../components/ui/Empty';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { useNotify } from '../../hooks/useNotify';
+import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
 type XlsxModule = typeof import('xlsx');
+
+type Breakpoints = {
+    sm: boolean;
+    md: boolean;
+};
+
+const useBreakpoints = (): Breakpoints => {
+    const [state, setState] = useState<Breakpoints>({
+        sm: false,
+        md: false,
+    });
+
+    useEffect(() => {
+        const smQuery = window.matchMedia('(min-width: 576px)');
+        const mdQuery = window.matchMedia('(min-width: 768px)');
+
+        const update = () => {
+            setState({
+                sm: smQuery.matches,
+                md: mdQuery.matches,
+            });
+        };
+
+        update();
+
+        smQuery.addEventListener?.('change', update);
+        mdQuery.addEventListener?.('change', update);
+
+        return () => {
+            smQuery.removeEventListener?.('change', update);
+            mdQuery.removeEventListener?.('change', update);
+        };
+    }, []);
+
+    return state;
+};
 
 const loadXlsx = async (): Promise<XlsxModule> => {
     return await import('xlsx');
@@ -29,8 +70,12 @@ const ClientDeviceDetail: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<ClientDevice | null>(null);
     const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
     const { t } = useTranslation();
-    const screens = Grid.useBreakpoint();
+    const screens = useBreakpoints();
+    const isMobile = !screens.md;
+    const { confirm } = useConfirmPopup();
+    const { notify, contextHolder } = useNotify();
 
     useEffect(() => {
         const fetchDevice = async () => {
@@ -38,7 +83,7 @@ const ClientDeviceDetail: React.FC = () => {
                 setLoading(true);
                 const response = await axiosClient.get<ApiResponse<ClientDevice>>(`/cmp/devices/${id}`);
                 setDevice((response as unknown as ApiResponse<ClientDevice>).data);
-                setPrimaryImageIndex(0); // Reset to first image when loading new device
+                setPrimaryImageIndex(0);
             } catch (error) {
                 console.error('Failed to fetch device:', error);
             } finally {
@@ -51,13 +96,11 @@ const ClientDeviceDetail: React.FC = () => {
         }
     }, [id]);
 
-
     const formatDateValue = (value: string): string => {
         if (!value) return '';
-        // If value is Excel serial number (e.g., 45992), convert to yyyy-mm-dd
         if (!Number.isNaN(Number(value))) {
             const serial = Number(value);
-            const excelEpoch = Date.UTC(1899, 11, 30); // Excel day 1 = 1899-12-31, adjust with -1
+            const excelEpoch = Date.UTC(1899, 11, 30);
             const date = new Date(excelEpoch + serial * 24 * 60 * 60 * 1000);
             if (!Number.isNaN(date.getTime())) {
                 return date.toISOString().slice(0, 10);
@@ -122,6 +165,15 @@ const ClientDeviceDetail: React.FC = () => {
         return t('cmp.device_list.active_short');
     };
 
+    const getStatusTone = (): React.ComponentProps<typeof Tag>['tone'] => {
+        const end = getSpec(['End Date', 'end_date']);
+        const days = getDaysRemaining(end);
+        if (days === null) return 'neutral';
+        if (days < 0) return 'red';
+        if (days <= 90) return 'orange';
+        return 'green';
+    };
+
     const getServiceStatusLabel = (): string => {
         const raw = device?.service_status || getSpec(['Service Status', 'service_status']);
         if (!raw) return '';
@@ -139,76 +191,70 @@ const ClientDeviceDetail: React.FC = () => {
         }
     };
 
+    const getServiceStatusTone = (status: string): React.ComponentProps<typeof Tag>['tone'] => {
+        switch (status) {
+            case 'active': return 'green';
+            case 'replaced': return 'blue';
+            case 'exchanged': return 'purple';
+            case 'repaired': return 'orange';
+            default: return 'neutral';
+        }
+    };
+
     const exportToExcel = async () => {
         if (!device) return;
 
-        try {
-            const XLSX = await loadXlsx();
-            const headers = [
-                'Contract ID',
-                'Deal Name',
-                'End User',
-                'SI',
-                'SI PIC',
-                'SI Email',
-                'SI Phone',
-                'Distributor',
-                'Product Model',
-                'Brand',
-                'Category',
-                'Serial Number',
-                'Quantity',
-                'Service Level Agreement',
-                'Maintenance Year',
-                'SLA',
-                'Start Date',
-                'End Date',
-                'Status',
-                'Service Status',
-                'Note'
-            ];
+        confirm({
+            title: t('common.confirm', 'Confirm'),
+            content: t('client.device_detail.export_confirm', 'Export this device to Excel?'),
+            onConfirm: async () => {
+                try {
+                    const XLSX = await loadXlsx();
+                    const headers = [
+                        'Contract ID', 'Deal Name', 'End User', 'SI', 'SI PIC', 'SI Email', 'SI Phone',
+                        'Distributor', 'Product Model', 'Brand', 'Category', 'Serial Number', 'Quantity',
+                        'Service Level Agreement', 'Maintenance Year', 'SLA', 'Start Date', 'End Date',
+                        'Status', 'Service Status', 'Note'
+                    ];
 
-            const row = [
-                getSpec(['Contract ID', 'contract_id']),
-                getSpec(['Deal Name', 'deal_name']),
-                getSpec(['End User', 'end_user', 'ENDUSER']),
-                getSpec(['SI', 'si']),
-                getSpec(['SI PIC', 'si_pic']),
-                getSpec(['SI Email', 'si_email']),
-                getSpec(['SI Phone', 'si_phone']),
-                getSpec(['Distributor', 'distributor']),
-                getSpec(['Product Model', 'product_model']) || device.name,
-                device.brand || getSpec(['Brand', 'brand']),
-                device.category || getSpec(['Category', 'category']),
-                getSpec(['Serial Number', 'serial_number']),
-                getSpec(['Quantity', 'quantity']),
-                getSpec(['Service Level Agreement', 'service_level_agreement']),
-                getSpec(['Maintenance Year', 'maintenance_year', 'Year']),
-                getSpec(['SLA', 'sla']),
-                formatDateValue(getSpec(['Start Date', 'start_date'])),
-                formatDateValue(getSpec(['End Date', 'end_date'])),
-                getStatusLabel(),
-                getServiceStatusLabel() || 'active',
-                getSpec(['Note', 'note'])
-            ];
+                    const row = [
+                        getSpec(['Contract ID', 'contract_id']),
+                        getSpec(['Deal Name', 'deal_name']),
+                        getSpec(['End User', 'end_user', 'ENDUSER']),
+                        getSpec(['SI', 'si']),
+                        getSpec(['SI PIC', 'si_pic']),
+                        getSpec(['SI Email', 'si_email']),
+                        getSpec(['SI Phone', 'si_phone']),
+                        getSpec(['Distributor', 'distributor']),
+                        getSpec(['Product Model', 'product_model']) || device.name,
+                        device.brand || getSpec(['Brand', 'brand']),
+                        device.category || getSpec(['Category', 'category']),
+                        getSpec(['Serial Number', 'serial_number']),
+                        getSpec(['Quantity', 'quantity']),
+                        getSpec(['Service Level Agreement', 'service_level_agreement']),
+                        getSpec(['Maintenance Year', 'maintenance_year', 'Year']),
+                        getSpec(['SLA', 'sla']),
+                        formatDateValue(getSpec(['Start Date', 'start_date'])),
+                        formatDateValue(getSpec(['End Date', 'end_date'])),
+                        getStatusLabel(),
+                        getServiceStatusLabel() || 'active',
+                        getSpec(['Note', 'note'])
+                    ];
 
-            const overviewSheet = XLSX.utils.aoa_to_sheet([headers, row]);
-
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, overviewSheet, 'Overview');
-
-            const fileSafeName = (getSpec('contract_id') || device.name || 'device').replace(/[^a-zA-Z0-9\s]/g, '_');
-            XLSX.writeFile(workbook, `${fileSafeName}_contract.xlsx`);
-            message.success(t('client.device_detail.export_success'));
-        } catch (error) {
-            console.error('Export failed:', error);
-            message.error(t('client.device_detail.export_failed'));
-        }
+                    const overviewSheet = XLSX.utils.aoa_to_sheet([headers, row]);
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, overviewSheet, 'Overview');
+                    const fileSafeName = (getSpec('contract_id') || device.name || 'device').replace(/[^a-zA-Z0-9\s]/g, '_');
+                    XLSX.writeFile(workbook, `${fileSafeName}_contract.xlsx`);
+                    notify('success', t('common.success'), t('client.device_detail.export_success'));
+                } catch (error) {
+                    console.error('Export failed:', error);
+                    notify('error', t('common.error'), t('client.device_detail.export_failed'));
+                }
+            },
+        });
     };
-    if (loading) return <Spin size="large" className="client-device-detail-spinner" />;
-    if (!device) return <Empty description={t('client.shared.device_not_found')} />;
 
-    // Helper to render specs
     const renderSpecs = () => {
         if (!device) return null;
 
@@ -216,269 +262,241 @@ const ClientDeviceDetail: React.FC = () => {
         const statusLabel = getStatusLabel();
         const serviceStatusLabel = getServiceStatusLabel();
 
-        // If we have raw_data with specifications array, use that for better grouping
+        const buildRows = (entries: Array<{ key: string; value: string }>) => (
+            <div className="device-detail-spec-list">
+                {entries.map((item, idx) => (
+                    <div key={`${item.key}-${idx}`} className="device-detail-spec-row">
+                        <div className="device-detail-spec-label">{item.key}</div>
+                        <div className="device-detail-spec-value">{item.value}</div>
+                    </div>
+                ))}
+            </div>
+        );
+
         if (device.raw_data?.specifications) {
-            return device.raw_data.specifications.map((cat, index) => (
-                <Card
-                    key={index}
-                    title={cat.category}
-                    className="client-device-detail-info-card"
-                    size="default"
-                >
-                    <Descriptions
-                        column={1}
-                        bordered
-                        size={screens.xs ? 'small' : 'middle'}
-                        labelStyle={{ width: screens.xs ? '40%' : '250px', backgroundColor: '#fafafa' }}
+            return device.raw_data.specifications.map((cat, index) => {
+                const entries = cat.attributes.map((attr) => {
+                    const keyText = String(attr.key || '');
+                    const normalizedKey = keyText.trim().toLowerCase();
+                    if (normalizedKey === 'status') {
+                        return { key: keyText, value: statusLabel };
+                    }
+                    if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
+                        return { key: keyText, value: serviceStatusLabel || String(attr.value) };
+                    }
+                    return { key: keyText, value: String(attr.value) };
+                });
+
+                if (index === 0 && serviceStatusLabel && !cat.attributes.some((attr) => {
+                    const normalizedKey = String(attr.key || '').trim().toLowerCase();
+                    return normalizedKey === 'service status' || normalizedKey === 'service_status';
+                })) {
+                    entries.push({ key: 'Service Status', value: serviceStatusLabel });
+                }
+
+                return (
+                    <Card
+                        key={index}
+                        title={cat.category}
+                        className="device-detail-card"
                     >
-                        {cat.attributes.map((attr, idx) => {
-                            const keyText = String(attr.key || '');
-                            const normalizedKey = keyText.trim().toLowerCase();
-                            if (normalizedKey === 'status') {
-                                return (
-                                    <Descriptions.Item key={idx} label={keyText}>
-                                        {statusLabel}
-                                    </Descriptions.Item>
-                                );
-                            }
-                            if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                                return (
-                                    <Descriptions.Item key={idx} label={keyText}>
-                                        {serviceStatusLabel || String(attr.value)}
-                                    </Descriptions.Item>
-                                );
-                            }
-                            return (
-                                <Descriptions.Item key={idx} label={keyText}>
-                                    {String(attr.value)}
-                                </Descriptions.Item>
-                            );
-                        })}
-                        {index === 0 && serviceStatusLabel && !cat.attributes.some((attr) => {
-                            const normalizedKey = String(attr.key || '').trim().toLowerCase();
-                            return normalizedKey === 'service status' || normalizedKey === 'service_status';
-                        }) && (
-                            <Descriptions.Item label="Service Status">
-                                {serviceStatusLabel}
-                            </Descriptions.Item>
-                        )}
-                    </Descriptions>
-                </Card>
-            ));
+                        {buildRows(entries)}
+                    </Card>
+                );
+            });
         }
 
-        // Fallback to flat specs
+        const entries = Object.entries(specs).map(([key, value]) => {
+            const normalizedKey = key.trim().toLowerCase();
+            if (normalizedKey === 'status') {
+                return { key, value: statusLabel };
+            }
+            if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
+                return { key, value: serviceStatusLabel || String(value) };
+            }
+            return { key, value: String(value) };
+        });
+
+        if (serviceStatusLabel && !Object.keys(specs).some((key) => {
+            const normalizedKey = key.trim().toLowerCase();
+            return normalizedKey === 'service status' || normalizedKey === 'service_status';
+        })) {
+            entries.push({ key: 'Service Status', value: serviceStatusLabel });
+        }
+
         return (
             <Card
                 title={t('client.device_detail.specifications')}
-                className="client-device-detail-info-card"
-                size="default"
+                className="device-detail-card"
             >
-                <Descriptions
-                    column={1}
-                    bordered
-                    size={screens.xs ? 'small' : 'middle'}
-                    labelStyle={{ width: screens.xs ? '40%' : '250px', backgroundColor: '#fafafa' }}
-                >
-                    {Object.entries(specs).map(([key, value]) => {
-                        const normalizedKey = key.trim().toLowerCase();
-                        if (normalizedKey === 'status') {
-                            return (
-                                <Descriptions.Item key={key} label={key}>
-                                    {statusLabel}
-                                </Descriptions.Item>
-                            );
-                        }
-                        if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                            return (
-                                <Descriptions.Item key={key} label={key}>
-                                    {serviceStatusLabel || String(value)}
-                                </Descriptions.Item>
-                            );
-                        }
-                        return (
-                            <Descriptions.Item key={key} label={key}>
-                                {String(value)}
-                            </Descriptions.Item>
-                        );
-                    })}
-                    {serviceStatusLabel && !Object.keys(specs).some((key) => {
-                        const normalizedKey = key.trim().toLowerCase();
-                        return normalizedKey === 'service status' || normalizedKey === 'service_status';
-                    }) && (
-                        <Descriptions.Item label="Service Status">
-                            {serviceStatusLabel}
-                        </Descriptions.Item>
-                    )}
-                </Descriptions>
+                {buildRows(entries)}
             </Card>
         );
     };
 
-    // Prepare images for gallery
-    const images: string[] = [];
-    if (device?.raw_data?.images && Array.isArray(device.raw_data.images)) {
-        device.raw_data.images.forEach((img: string) => {
-            if (img) images.push(getImageUrl(img));
-        });
-    } else if (device?.raw_data?.image) {
-        images.push(getImageUrl(device.raw_data.image));
-    } else if (device?.image) {
-        images.push(getImageUrl(device.image));
+    const images = useMemo(() => {
+        if (!device) return [];
+        const list: string[] = [];
+        if (device.raw_data?.images && Array.isArray(device.raw_data.images)) {
+            device.raw_data.images.forEach((img: string) => {
+                if (img) list.push(getImageUrl(img));
+            });
+        } else if (device.raw_data?.image) {
+            list.push(getImageUrl(device.raw_data.image));
+        } else if (device.image) {
+            list.push(getImageUrl(device.image));
+        }
+        return Array.from(new Set(list));
+    }, [device]);
+
+    const primaryImage = images.length > 0 ? images[primaryImageIndex] : null;
+    useEffect(() => {
+        setPrimaryImageIndex(0);
+    }, [images]);
+
+    if (loading) {
+        return (
+            <div className="device-detail-loading">
+                {contextHolder}
+                <Spinner size={36} label={t('common.loading', 'Loading')} />
+            </div>
+        );
     }
 
-    // Ensure unique images
-    const uniqueImages = Array.from(new Set(images));
-    const primaryImage = uniqueImages.length > 0 ? uniqueImages[primaryImageIndex] : null;
-
-    // Handle thumbnail click
-    const handleThumbnailClick = (index: number) => {
-        setPrimaryImageIndex(index);
-    };
+    if (!device) {
+        return (
+            <div className="device-detail-container">
+                {contextHolder}
+                <Empty description={t('client.shared.device_not_found')} />
+            </div>
+        );
+    }
 
     return (
-        <div
-            className={`client-device-detail-root ${screens.xs ? 'is-mobile' : ''}`}
-        >
-            {/* Custom Breadcrumb */}
-            <div className={`client-device-detail-breadcrumb ${screens.xs ? 'is-mobile' : ''}`}>
-                <span
-                    className="client-device-detail-breadcrumb-link"
-                    onClick={() => navigate('/client/dashboard')}
-                >
+        <div className={`device-detail-container ${isMobile ? 'mobile' : ''} ${isMobile ? 'is-mobile' : ''}`}>
+            {contextHolder}
+
+            {/* Breadcrumb section reused with minimal styling or inherited */}
+            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#64748b' }}>
+                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/client/dashboard')}>
                     {t('client.layout.home')}
                 </span>
-                <span className="client-device-detail-breadcrumb-separator">/</span>
-                <span
-                    className="client-device-detail-breadcrumb-link"
-                    onClick={() => navigate('/client/products')}
-                >
+                <span>/</span>
+                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/client/products')}>
                     {t('client.layout.menu_products')}
                 </span>
-                <span className="client-device-detail-breadcrumb-separator">/</span>
-                <span className="client-device-detail-breadcrumb-current">
+                <span>/</span>
+                <span style={{ color: '#0f172a', fontWeight: 600 }}>
                     {device?.name || 'Product Details'}
                 </span>
             </div>
 
-            <div
-                className={`client-device-detail-header ${screens.xs ? 'is-mobile' : ''}`}
-            >
-                <Button
-                    icon={<ArrowLeftOutlined />}
-                    onClick={() => navigate('/client/products')}
-                    size={screens.xs ? 'small' : 'middle'}
-                >
-                    {screens.xs ? t('client.shared.back') : t('client.shared.back_to_catalog')}
-                </Button>
+            <div className={`device-detail-header ${isMobile ? 'mobile' : ''}`}>
+                <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>
+                    <div className="device-detail-title-wrapper">
+                        <h2 className="device-detail-title">{device.name}</h2>
+                    </div>
+                    <div className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
 
-                <Space size={screens.xs ? 'small' : 'middle'} wrap>
-                    <Button
-                        icon={<DownloadOutlined />}
-                        onClick={exportToExcel}
-                        size={screens.xs ? 'small' : 'middle'}
-                        type="default"
-                    >
-                        {screens.xs ? t('client.device_detail.export') : t('client.device_detail.export_excel')}
-                    </Button>
-                </Space>
+
+                        <Button
+                            variant="primary"
+                            icon={<Download size={16} />}
+                            onClick={exportToExcel}
+                        >
+                            {screens.sm ? t('client.device_detail.export_excel') : t('client.device_detail.export')}
+                        </Button>
+                    </div>
+                </div>
             </div>
 
-            <div className="client-device-detail-content">
-                <Row gutter={[24, 24]}>
-                    <Col xs={24} lg={8}>
+            <div className="device-detail-grid">
+                <div className="device-detail-left">
+                    <Card className="device-detail-card device-detail-image-card">
                         <div
-                            className={`client-device-detail-media ${screens.xs ? 'is-mobile' : ''}`}
+                            className="device-detail-primary-image"
+                            onClick={() => primaryImage && setPreviewImage(primaryImage)}
+                            style={{ cursor: 'pointer' }}
                         >
-                            {/* Primary Image */}
-                            <div className="client-device-detail-primary">
-                                <Image.PreviewGroup>
-                                    <Image
-                                        src={primaryImage || '/images/customer-logo.png'}
-                                        alt={device?.name || 'Product image'}
-                                        className="client-device-detail-primary-image"
-                                        style={{ objectFit: 'contain' }}
-                                        preview={{
-                                            src: primaryImage || '/images/customer-logo.png',
-                                            mask: t('client.shared.click_to_preview')
-                                        }}
-                                        onError={(e) => {
-                                            const target = e.target as HTMLImageElement;
-                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                target.src = '/images/customer-logo.png';
-                                            }
-                                        }}
-                                    />
-                                </Image.PreviewGroup>
-                            </div>
+                            <img
+                                src={primaryImage || '/images/customer-logo.png'}
+                                alt={device.name}
+                                onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = '/images/customer-logo.png';
+                                }}
+                            />
+                        </div>
 
-                            {/* Thumbnails */}
-                            {uniqueImages.length > 1 && (
-                                <div className="client-device-detail-thumbnails">
-                                    <Space size={8} wrap className="client-device-detail-thumbnail-list">
-                                        {uniqueImages.map((img, idx) => (
-                                            <div
-                                                key={idx}
-                                                className={`client-device-detail-thumbnail ${primaryImageIndex === idx ? 'is-active' : ''
-                                                    }`}
-                                                onClick={() => handleThumbnailClick(idx)}
-                                            >
-                                                <img
-                                                    src={img}
-                                                    alt={`${device?.name} view ${idx + 1}`}
-                                                    className="client-device-detail-thumbnail-image"
-                                                    style={{ objectFit: 'contain' }}
-                                                    onError={(e) => {
-                                                        const target = e.target as HTMLImageElement;
-                                                        if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                            target.src = '/images/customer-logo.png';
-                                                        }
-                                                    }}
-                                                />
-                                            </div>
-                                        ))}
-                                    </Space>
+                        {images.length > 1 && (
+                            <div className={`device-detail-images-grid ${isMobile ? 'mobile' : 'desktop'}`}>
+                                {images.map((img, idx) => (
+                                    <div
+                                        key={idx}
+                                        className={`device-detail-image-item ${primaryImageIndex === idx ? 'is-active' : ''}`}
+                                        onClick={() => setPrimaryImageIndex(idx)}
+                                    >
+                                        <img src={img} alt="Thumbnail" />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="device-detail-tags">
+                            {device.brand && <Tag tone="blue">{device.brand}</Tag>}
+                            {device.category && <Tag tone="green">{device.category}</Tag>}
+                            <Tag tone={getStatusTone()}>{getStatusLabel()}</Tag>
+                        </div>
+                    </Card>
+                </div>
+
+                <div className="device-detail-right">
+                    <Card title={t('client.device_detail.product_overview')} className="device-detail-card">
+                        <div className={`device-detail-info-grid ${isMobile ? 'single' : 'double'}`}>
+                            <div className="device-detail-info-item">
+                                <div className="device-detail-info-label">{t('client.device_detail.name')}</div>
+                                <div className="device-detail-info-value">{device.name}</div>
+                            </div>
+                            {device.brand && (
+                                <div className="device-detail-info-item">
+                                    <div className="device-detail-info-label">{t('client.device_detail.brand')}</div>
+                                    <div className="device-detail-info-value">{device.brand}</div>
                                 </div>
                             )}
-
-                            <Title level={3} className="client-device-detail-title">{device.name}</Title>
-                            {device.brand && <Tag color="blue">{t('client.device_detail.brand_tag', { brand: device.brand })}</Tag>}
-                            {device.category && <Tag color="green">{t('client.device_detail.category_tag', { category: device.category })}</Tag>}
-                        </div>
-                    </Col>
-                    <Col xs={24} lg={16} className="client-device-detail-right-col client-device-detail-container">
-                        <Card className="client-device-detail-info-card" title={t('client.device_detail.product_overview')}>
-                            <Descriptions
-                                column={1}
-                                bordered
-                                size={screens.xs ? 'small' : 'middle'}
-                                className="client-device-detail-overview"
-                                labelStyle={{ width: screens.xs ? '40%' : '250px', backgroundColor: '#fafafa' }}
-                            >
-                                <Descriptions.Item label={t('client.device_detail.name')}>{device.name}</Descriptions.Item>
-                                {device.brand && (
-                                    <Descriptions.Item label={t('client.device_detail.brand')}>{device.brand}</Descriptions.Item>
-                                )}
-                                {device.category && (
-                                    <Descriptions.Item label={t('client.device_detail.category')}>{device.category}</Descriptions.Item>
-                                )}
-                                <Descriptions.Item label={t('client.device_detail.created_at')}>
+                            {device.category && (
+                                <div className="device-detail-info-item">
+                                    <div className="device-detail-info-label">{t('client.device_detail.category')}</div>
+                                    <div className="device-detail-info-value">{device.category}</div>
+                                </div>
+                            )}
+                            <div className="device-detail-info-item">
+                                <div className="device-detail-info-label">{t('client.device_detail.created_at')}</div>
+                                <div className="device-detail-info-value">
                                     {device.created_at
                                         ? new Date(device.created_at).toISOString().slice(0, 10)
                                         : t('common.na')}
-                                </Descriptions.Item>
-                                <Descriptions.Item label={t('client.device_detail.updated_at')}>
+                                </div>
+                            </div>
+                            <div className="device-detail-info-item">
+                                <div className="device-detail-info-label">{t('client.device_detail.updated_at')}</div>
+                                <div className="device-detail-info-value">
                                     {device.updated_at
                                         ? new Date(device.updated_at).toISOString().slice(0, 10)
                                         : t('common.na')}
-                                </Descriptions.Item>
-                            </Descriptions>
-                        </Card>
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
 
-                        {renderSpecs()}
-                    </Col>
-                </Row>
+                    {renderSpecs()}
+                </div>
             </div>
+
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage}
+                onClose={() => setPreviewImage(null)}
+            />
         </div>
     );
 };

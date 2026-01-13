@@ -1,5 +1,7 @@
-import React from 'react';
-import { Pagination } from 'antd';
+import React, { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import '../../styles/app-pagination.css';
 
 export interface AppPaginationProps {
     current: number;
@@ -17,10 +19,43 @@ export interface AppPaginationProps {
     style?: React.CSSProperties;
 }
 
+const DEFAULT_PAGE_SIZES = [8, 10, 12, 20, 24, 50];
+
 const getJustifyContent = (align?: 'left' | 'center' | 'right') => {
     if (align === 'left') return 'flex-start';
     if (align === 'center') return 'center';
     return 'flex-end';
+};
+
+const buildPages = (current: number, totalPages: number) => {
+    if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+
+    const pages = new Set<number>();
+    pages.add(1);
+    pages.add(totalPages);
+    pages.add(current);
+    pages.add(current - 1);
+    pages.add(current + 1);
+    pages.add(2);
+    pages.add(totalPages - 1);
+
+    const filtered = Array.from(pages)
+        .filter((page) => page >= 1 && page <= totalPages)
+        .sort((a, b) => a - b);
+
+    const result: Array<number | 'ellipsis'> = [];
+    let last = 0;
+    filtered.forEach((page) => {
+        if (page - last > 1) {
+            result.push('ellipsis');
+        }
+        result.push(page);
+        last = page;
+    });
+
+    return result;
 };
 
 const AppPagination: React.FC<AppPaginationProps> = ({
@@ -38,9 +73,33 @@ const AppPagination: React.FC<AppPaginationProps> = ({
     className,
     style
 }) => {
+    useConfirmPopup();
+    const [jumpValue, setJumpValue] = useState('');
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safeCurrent = Math.min(Math.max(current, 1), totalPages);
+    const pages = useMemo(() => buildPages(safeCurrent, totalPages), [safeCurrent, totalPages]);
+    const sizes = pageSizeOptions && pageSizeOptions.length > 0 ? pageSizeOptions : DEFAULT_PAGE_SIZES;
+
+    const start = total === 0 ? 0 : (safeCurrent - 1) * pageSize + 1;
+    const end = Math.min(total, safeCurrent * pageSize);
+
+    if (hideOnSinglePage && totalPages <= 1) {
+        return null;
+    }
+
+    const handlePageChange = (page: number) => {
+        const nextPage = Math.min(Math.max(page, 1), totalPages);
+        onChange(nextPage, pageSize);
+    };
+
+    const handleSizeChange = (value: number) => {
+        const nextPage = 1;
+        onChange(nextPage, value);
+    };
+
     return (
         <div
-            className={className}
+            className={`app-pagination app-pagination-${size} ${className || ''}`.trim()}
             style={{
                 display: 'flex',
                 justifyContent: getJustifyContent(align),
@@ -48,18 +107,109 @@ const AppPagination: React.FC<AppPaginationProps> = ({
                 ...style
             }}
         >
-            <Pagination
-                current={current}
-                pageSize={pageSize}
-                total={total}
-                onChange={onChange}
-                showSizeChanger={showSizeChanger}
-                showQuickJumper={showQuickJumper}
-                showTotal={showTotal}
-                size={size}
-                pageSizeOptions={pageSizeOptions}
-                hideOnSinglePage={hideOnSinglePage}
-            />
+            <div className="app-pagination-inner">
+                {showTotal && (
+                    <div className="app-pagination-total">
+                        {showTotal(total, [start, end])}
+                    </div>
+                )}
+
+                <div className="app-pagination-controls">
+                    <button
+                        type="button"
+                        className="app-pagination-button"
+                        onClick={() => handlePageChange(1)}
+                        disabled={safeCurrent === 1}
+                        aria-label="First page"
+                    >
+                        <ChevronsLeft size={16} />
+                    </button>
+                    <button
+                        type="button"
+                        className="app-pagination-button"
+                        onClick={() => handlePageChange(safeCurrent - 1)}
+                        disabled={safeCurrent === 1}
+                        aria-label="Previous page"
+                    >
+                        <ChevronLeft size={16} />
+                    </button>
+
+                    <div className="app-pagination-pages">
+                        {pages.map((page, idx) =>
+                            page === 'ellipsis' ? (
+                                <span key={`ellipsis-${idx}`} className="app-pagination-ellipsis">
+                                    ...
+                                </span>
+                            ) : (
+                                <button
+                                    key={page}
+                                    type="button"
+                                    className={`app-pagination-page ${page === safeCurrent ? 'is-active' : ''}`}
+                                    onClick={() => handlePageChange(page)}
+                                >
+                                    {page}
+                                </button>
+                            )
+                        )}
+                    </div>
+
+                    <button
+                        type="button"
+                        className="app-pagination-button"
+                        onClick={() => handlePageChange(safeCurrent + 1)}
+                        disabled={safeCurrent === totalPages}
+                        aria-label="Next page"
+                    >
+                        <ChevronRight size={16} />
+                    </button>
+                    <button
+                        type="button"
+                        className="app-pagination-button"
+                        onClick={() => handlePageChange(totalPages)}
+                        disabled={safeCurrent === totalPages}
+                        aria-label="Last page"
+                    >
+                        <ChevronsRight size={16} />
+                    </button>
+                </div>
+
+                {showSizeChanger && (
+                    <div className="app-pagination-size">
+                        <span>Rows</span>
+                        <select
+                            value={pageSize}
+                            onChange={(event) => handleSizeChange(Number(event.target.value))}
+                        >
+                            {sizes.map((sizeOption) => (
+                                <option key={sizeOption} value={sizeOption}>
+                                    {sizeOption}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+
+                {showQuickJumper && (
+                    <div className="app-pagination-jumper">
+                        <span>Go</span>
+                        <input
+                            type="number"
+                            min={1}
+                            max={totalPages}
+                            value={jumpValue}
+                            onChange={(event) => setJumpValue(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    const value = Number(jumpValue);
+                                    if (!Number.isNaN(value)) {
+                                        handlePageChange(value);
+                                    }
+                                }
+                            }}
+                        />
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

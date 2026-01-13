@@ -1,7 +1,6 @@
-// src/modules/auth/LoginPage.tsx
-// Version: 1.5 - Custom UI (no antd)
+
 import React, { useState, useEffect } from 'react';
-import { Lock, RefreshCw, User } from 'lucide-react';
+import { Lock, RefreshCw, User, Check } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
@@ -35,6 +34,8 @@ const LoginPage: React.FC = () => {
         remember_me: true,
         captcha: ''
     });
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [successName, setSuccessName] = useState('');
     const [errors, setErrors] = useState<FormErrors>({});
     const navigate = useNavigate();
     const { t } = useTranslation();
@@ -63,15 +64,15 @@ const LoginPage: React.FC = () => {
     const validateForm = (values: LoginFormData): FormErrors => {
         const nextErrors: FormErrors = {};
         if (!values.email.trim()) {
-            nextErrors.email = 'Vui lAýng nh §-p Email!';
+            nextErrors.email = t('login.email_required');
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-            nextErrors.email = 'Email khA\'ng h ¯œp l ¯Ø!';
+            nextErrors.email = t('login.email_invalid');
         }
         if (!values.password.trim()) {
-            nextErrors.password = 'Vui lAýng nh §-p m §-t kh §cu!';
+            nextErrors.password = t('login.password_required');
         }
         if (!values.captcha.trim()) {
-            nextErrors.captcha = 'Vui lAýng nh §-p mAœ CAPTCHA!';
+            nextErrors.captcha = t('login.captcha_required');
         }
         return nextErrors;
     };
@@ -96,7 +97,7 @@ const LoginPage: React.FC = () => {
 
         // Validate CAPTCHA
         if (!validateCaptcha(formValues.captcha)) {
-            notificationService.alert('Error', 'CAPTCHA khA\'ng Ž`A§ng!', 'error');
+            notificationService.alert('Error', t('login.captcha_invalid'), 'error');
             handleCaptchaReload();
             return;
         }
@@ -129,15 +130,18 @@ const LoginPage: React.FC = () => {
                 // Store user role in localStorage for role-based access control
                 setUserRole(role as UserRole);
 
+                let fetchedName = 'User';
+
                 // Fetch full user profile including avatar
                 try {
                     const profileResponse = await axiosClient.get('/users/me');
                     const userData = profileResponse.data;
+                    fetchedName = userData.full_name || 'User';
 
                     login({
                         _id: userData._id || 'temp-id',
                         email: userData.email || formValues.email,
-                        full_name: userData.full_name || 'User',
+                        full_name: fetchedName,
                         role: role,
                         is_active: userData.is_active ?? true,
                         avatar: userData.avatar
@@ -154,14 +158,15 @@ const LoginPage: React.FC = () => {
                     });
                 }
 
-                await notificationService.alert('Success', t('login.success_msg'), 'success');
+                setSuccessName(fetchedName);
+                setShowSuccess(true);
 
                 // Navigate based on role - clients go to client dashboard, others to admin
                 const target = hasAdminAccess(role as UserRole) ? '/admin/dashboard' : '/client/dashboard';
 
                 setTimeout(() => {
                     navigate(target);
-                }, 1500);
+                }, 2000);
             } else {
                 const errorMsg = response?.message || t('common.error') || 'Login failed';
                 await notificationService.alert('Error', errorMsg, 'error');
@@ -287,7 +292,7 @@ const LoginPage: React.FC = () => {
                                 <input
                                     id="auth-captcha"
                                     type="text"
-                                    placeholder="Nh §-p mAœ CAPTCHA"
+                                    placeholder={t('login.captcha_placeholder')}
                                     value={formValues.captcha}
                                     onChange={handleFieldChange('captcha')}
                                     className="auth-input-control"
@@ -320,6 +325,27 @@ const LoginPage: React.FC = () => {
             <footer className="auth-footer">
                 AITC Ac2025
             </footer>
+
+            {/* Success Overlay */}
+            {showSuccess && (
+                <div className="auth-success-overlay">
+                    <div className="auth-success-content">
+                        <div className="auth-success-icon-container">
+                            <Check size={48} color="#ffffff" strokeWidth={3} />
+                        </div>
+                        <h2 className="auth-success-title">
+                            {t('login.welcome_back', 'Welcome back!')}
+                        </h2>
+                        <p className="auth-success-sub">
+                            {successName}
+                        </p>
+                        <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#64748b', fontSize: 13 }}>
+                            <span className="auth-loading-spinner" style={{ borderColor: '#64748b', borderTopColor: 'transparent' }} />
+                            Redirecting...
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

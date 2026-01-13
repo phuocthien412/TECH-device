@@ -16,7 +16,7 @@
     margin: 0;
     font-size: 24px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-profile-role {
@@ -28,12 +28,17 @@
     font-weight: 600;
 }
 
+[data-theme="dark"] .admin-profile-role {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+}
+
 .admin-profile-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 16px;
     padding: 20px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--card-shadow);
 }
 
 .admin-profile-form {
@@ -51,17 +56,17 @@
 .admin-profile-label {
     font-size: 13px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--text-primary);
 }
 
 .admin-input {
     display: flex;
     align-items: center;
     gap: 10px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 12px;
-    background: #f8fafc;
+    background: var(--hover-bg);
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -78,7 +83,7 @@
 .admin-input-icon {
     width: 18px;
     height: 18px;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .admin-input-control {
@@ -87,16 +92,20 @@
     background: transparent;
     outline: none;
     font-size: 14px;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-input-control:disabled {
-    color: #94a3b8;
+    color: var(--text-muted);
 }
 
 .admin-profile-error {
     font-size: 12px;
     color: #dc2626;
+}
+
+[data-theme="dark"] .admin-profile-error {
+    color: #f87171;
 }
 
 .admin-profile-avatar-wrapper {
@@ -119,12 +128,12 @@
 
 .admin-profile-avatar {
     border-radius: 999px;
-    background: #e2e8f0;
+    background: var(--border-color);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border: 2px solid #ffffff;
+    border: 2px solid var(--bg-surface);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
 }
 
@@ -137,7 +146,7 @@
 .admin-profile-avatar-icon {
     width: 36px;
     height: 36px;
-    color: #64748b;
+    color: var(--text-muted);
 }
 
 .admin-profile-avatar-controls {
@@ -161,7 +170,7 @@
 
 .admin-profile-hint {
     margin: 0;
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
@@ -169,7 +178,7 @@
     margin: 0;
     font-size: 16px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-profile-actions {
@@ -207,19 +216,23 @@
 }
 
 .admin-btn-secondary {
-    background: #e2e8f0;
-    color: #0f172a;
+    background: var(--border-color);
+    color: var(--text-primary);
     position: relative;
     overflow: hidden;
 }
 
 .admin-btn-secondary:hover:not(:disabled) {
-    background: #cbd5f5;
+    background: var(--hover-bg);
 }
 
 .admin-btn-ghost {
     background: transparent;
     color: #dc2626;
+}
+
+[data-theme="dark"] .admin-btn-ghost {
+    color: #f87171;
 }
 
 .admin-btn-ghost:hover:not(:disabled) {

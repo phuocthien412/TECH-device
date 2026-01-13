@@ -1,8 +1,8 @@
 import React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'danger' | 'text';
-    size?: 'small' | 'medium' | 'large';
+    variant?: 'primary' | 'secondary' | 'danger' | 'text' | 'outline' | 'ghost';
+    size?: 'small' | 'medium' | 'large' | 'icon';
     loading?: boolean;
     icon?: React.ReactNode;
 }
@@ -25,7 +25,7 @@ const Button: React.FC<ButtonProps> = ({
         >
             {loading && <span className="ui-button-spinner" />}
             {icon && <span className="ui-button-icon">{icon}</span>}
-            {children && <span className="ui-button-text">{children}</span>}
+            {children && <span className="ui-button-content-text">{children}</span>}
         </button>
     );
 };

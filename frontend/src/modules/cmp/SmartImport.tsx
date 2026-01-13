@@ -1,12 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Button, message, Modal, Select, Form, Input, Row, Col, Steps, Alert, Upload, Tabs, Tooltip, Table, Space } from 'antd';
-import { UploadOutlined, FileTextOutlined, SaveOutlined, CheckCircleOutlined, CopyOutlined, RobotOutlined, FileExcelOutlined, DownloadOutlined } from '@ant-design/icons';
+import { Upload, FileText, Save, CheckCircle2, Copy, Bot, FileSpreadsheet, Download } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import CategorySelect from './components/CategorySelect';
 import { useTranslation } from 'react-i18next';
 import { parseContractTrackingExcel } from '../../utils/excelParser';
 import { getJSONSampleString, getMinimalJSONString } from '../../utils/jsonSampleData';
-import type { UploadFile } from 'antd/es/upload';
+import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
+import Select from '../../components/ui/Select';
+import Input from '../../components/ui/Input';
+import Tabs from '../../components/ui/Tabs';
+import Alert from '../../components/ui/Alert';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { useNotify } from '../../hooks/useNotify';
+import '../../styles/smart-import.css';
 
 type XlsxModule = typeof import('xlsx');
 
@@ -18,11 +26,6 @@ interface Brand {
     _id: string;
     name: string;
     is_active?: boolean;
-}
-
-interface FormValues {
-    brand_id: string;
-    category_id: string;
 }
 
 interface SmartImportProps {
@@ -40,6 +43,8 @@ interface AxiosError {
 
 const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const { t } = useTranslation();
+    const { confirm } = useConfirmPopup();
+    const { notify } = useNotify();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [currentStep, setCurrentStep] = useState(0);
     const [loading, setLoading] = useState(false);
@@ -48,12 +53,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const [brands, setBrands] = useState<Brand[]>([]);
 
     // Form Data
-    const [form] = Form.useForm();
     const [textData, setTextData] = useState('');
     const [jsonContent, setJsonContent] = useState('');
     const [importMode, setImportMode] = useState<'json' | 'excel'>('excel');
-    const [excelFileList, setExcelFileList] = useState<UploadFile[]>([]);
     const [excelFile, setExcelFile] = useState<File | null>(null);
+    const [excelFileName, setExcelFileName] = useState<string>('');
     const [previewTab, setPreviewTab] = useState<'json' | 'table'>('table');
 
     // AI Prompt
@@ -65,13 +69,14 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             fetchMetadata();
             setCurrentStep(0);
             setJsonContent('');
-            form.resetFields();
             setTextData('');
             setImportMode('excel');
-            setExcelFileList([]);
             setExcelFile(null);
+            setExcelFileName('');
+            setBrandId('');
+            setCategoryValue('');
         }
-    }, [isModalOpen, form]);
+    }, [isModalOpen]);
 
     const fetchMetadata = async () => {
         try {
@@ -95,7 +100,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             setAiPrompt(promptData);
             setPromptModalOpen(true);
         } catch {
-            message.error(t('cmp.smart_import.fetch_ai_failed'));
+            notify('error', t('common.error'), t('cmp.smart_import.fetch_ai_failed'));
         } finally {
             setLoading(false);
         }
@@ -105,11 +110,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         try {
             const jsonStr = getJSONSampleString();
             navigator.clipboard.writeText(jsonStr);
-            message.success(t('cmp.smart_import.sample_copied'));
+            notify('success', t('common.success'), t('cmp.smart_import.sample_copied'));
             setTextData(jsonStr);
         } catch (error) {
             console.error('Error copying sample JSON:', error);
-            message.error(t('cmp.smart_import.fetch_sample_failed'));
+            notify('error', t('common.error'), t('cmp.smart_import.fetch_sample_failed'));
         }
     };
 
@@ -132,10 +137,10 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             XLSX.utils.book_append_sheet(workbook, customerSheet, 'Customer_Requests');
             XLSX.utils.book_append_sheet(workbook, deviceSheet, 'Devices');
             XLSX.writeFile(workbook, 'aitc-tracking-contract-sample.xlsx');
-            message.success('Đã tạo file mẫu (.xlsx)');
+            notify('success', t('common.success'), 'Đã tạo file mẫu (.xlsx)');
         } catch (error) {
             console.error('Unable to download sample Excel', error);
-            message.error('Không thể tải file mẫu');
+            notify('error', t('common.error'), 'Không thể tải file mẫu');
         }
     };
 
@@ -147,7 +152,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             const devices = await parseContractTrackingExcel(file);
 
             if (devices.length === 0) {
-                message.warning('Không tìm thấy dữ liệu thiết bị trong file Excel');
+                notify('warning', t('common.warning'), 'Không tìm thấy dữ liệu thiết bị trong file Excel');
                 return;
             }
 
@@ -157,11 +162,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
 
             setJsonContent(jsonString);
             setCurrentStep(1);
-            message.success(`Đã đọc ${devices.length} thiết bị từ file Excel`);
+            notify('success', t('common.success'), `Đã đọc ${devices.length} thiết bị từ file Excel`);
         } catch (error) {
             console.error('Error parsing Excel:', error);
             const errorMessage = error instanceof Error ? error.message : 'Lỗi khi đọc file Excel';
-            message.error(errorMessage);
+            notify('error', t('common.error'), errorMessage);
             throw error;
         } finally {
             setLoading(false);
@@ -175,7 +180,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
 
             if (importMode === 'excel') {
                 if (!excelFile) {
-                    message.error('Vui lòng chọn file Excel');
+                    notify('error', t('common.error'), 'Vui lòng chọn file Excel');
                     setLoading(false);
                     return;
                 }
@@ -190,7 +195,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
 
             // JSON mode
             if (!textData.trim()) {
-                message.error(t('cmp.smart_import.enter_content'));
+                notify('error', t('common.error'), t('cmp.smart_import.enter_content'));
                 setLoading(false);
                 return;
             }
@@ -199,7 +204,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             try {
                 JSON.parse(textData);
             } catch {
-                message.error(t('cmp.smart_import.invalid_json'));
+                notify('error', t('common.error'), t('cmp.smart_import.invalid_json'));
                 setLoading(false);
                 return;
             }
@@ -218,60 +223,81 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             const errorMessage = error instanceof Error && 'response' in error
                 ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.preview_failed')
                 : t('cmp.smart_import.preview_failed');
-            message.error(errorMessage);
+            notify('error', t('common.error'), errorMessage);
         } finally {
             setLoading(false);
         }
     };
 
     // Step 2: Save Data
+    // Local form states for brand/category
+    const [brandId, setBrandId] = useState<string>('');
+    const [categoryValue, setCategoryValue] = useState<string>('');
+
     const handleSave = async () => {
         try {
-            const values = (await form.validateFields(['brand_id', 'category_id']).catch(() => form.getFieldsValue())) as FormValues;
             let parsedJson: unknown;
             try {
                 parsedJson = JSON.parse(jsonContent);
             } catch {
-                message.error(t('cmp.smart_import.invalid_json'));
+                notify('error', t('common.error'), t('cmp.smart_import.invalid_json'));
                 return;
             }
-
-            setLoading(true);
 
             const applyBrandCategory = (item: Record<string, unknown>): Record<string, unknown> => {
                 const specs = (item.specs || {}) as Record<string, unknown>;
                 const detectedBrand = (specs['brand'] as string) || (specs['Brand'] as string);
                 const detectedCategory = (specs['category'] as string) || (specs['Category'] as string);
 
-                return {
+                const merged: Record<string, unknown> = {
                     ...item,
-                    brand_id: values.brand_id || item.brand_id,
-                    category_id: values.category_id || item.category_id,
-                    brand: values.brand_id ? undefined : (item.brand || detectedBrand),
-                    category: values.category_id ? undefined : (item.category || detectedCategory)
                 };
+                if (brandId) {
+                    (merged as Record<string, unknown>)['brand_id'] = brandId;
+                    delete (merged as Record<string, unknown>)['brand'];
+                } else {
+                    (merged as Record<string, unknown>)['brand'] = (item as Record<string, unknown>)['brand'] || detectedBrand;
+                }
+
+                if (categoryValue) {
+                    (merged as Record<string, unknown>)['category'] = categoryValue;
+                    delete (merged as Record<string, unknown>)['category_id'];
+                } else {
+                    (merged as Record<string, unknown>)['category'] = (item as Record<string, unknown>)['category'] || detectedCategory;
+                }
+                return merged;
             };
 
-            // Handle both Single Object and Array
-            let payload: unknown;
-            if (Array.isArray(parsedJson)) {
-                payload = parsedJson.map(item => applyBrandCategory(item as Record<string, unknown>));
-            } else {
-                payload = applyBrandCategory(parsedJson as Record<string, unknown>);
-            }
+            // Build payload
+            const payload = Array.isArray(parsedJson)
+                ? parsedJson.map(item => applyBrandCategory(item as Record<string, unknown>))
+                : applyBrandCategory(parsedJson as Record<string, unknown>);
 
-            await axiosClient.post('/cmp/import/save', payload);
-
-            message.success(t('cmp.smart_import.import_success'));
-            setIsModalOpen(false);
-            if (onSuccess) onSuccess();
-        } catch (error: unknown) {
-            const errorMessage = error instanceof Error && 'response' in error
-                ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.save_failed')
-                : t('cmp.smart_import.save_failed');
-            message.error(errorMessage);
-        } finally {
-            setLoading(false);
+            // Confirm before saving
+            confirm({
+                title: t('cmp.smart_import.confirm_save_title') || 'Xác nhận lưu dữ liệu',
+                content: t('cmp.smart_import.confirm_save_desc', { count: parsedPreview.length }) || `Sẽ lưu ${parsedPreview.length} thiết bị. Tiếp tục?`,
+                okText: t('common.confirm') || 'Confirm',
+                cancelText: t('common.cancel') || 'Cancel',
+                onConfirm: async () => {
+                    setLoading(true);
+                    try {
+                        await axiosClient.post('/cmp/import/save', payload);
+                        notify('success', t('common.success'), t('cmp.smart_import.import_success'));
+                        setIsModalOpen(false);
+                        if (onSuccess) onSuccess();
+                    } catch (error: unknown) {
+                        const errorMessage = error instanceof Error && 'response' in error
+                            ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.save_failed')
+                            : t('cmp.smart_import.save_failed');
+                        notify('error', t('common.error'), errorMessage);
+                    } finally {
+                        setLoading(false);
+                    }
+                },
+            });
+        } catch {
+            notify('error', t('common.error'), t('cmp.smart_import.save_failed'));
         }
     };
 
@@ -279,7 +305,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         try {
             const parsed = jsonContent ? JSON.parse(jsonContent) : [];
             return Array.isArray(parsed) ? parsed : [parsed];
-        } catch (err) {
+        } catch {
             return [];
         }
     }, [jsonContent]);
@@ -289,22 +315,25 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             if (!jsonContent) return null;
             JSON.parse(jsonContent);
             return null;
-        } catch (err: any) {
-            return err?.message || t('cmp.smart_import.invalid_json');
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : t('cmp.smart_import.invalid_json');
+            return msg;
         }
     }, [jsonContent, t]);
 
-    const getValue = (item: Record<string, any>, keys: string[]) => {
+    const getValue = (item: Record<string, unknown>, keys: string[]) => {
         for (const k of keys) {
-            if (item[k] !== undefined) return item[k];
-            if (item?.specs && item.specs[k] !== undefined) return item.specs[k];
+            const direct = item[k];
+            if (direct !== undefined) return direct as string;
+            const specs = item['specs'] as Record<string, unknown> | undefined;
+            if (specs && specs[k] !== undefined) return specs[k] as string;
         }
         return '';
     };
 
     const tableData = useMemo(() => {
         return parsedPreview.map((item, idx) => {
-            const record = item as Record<string, any>;
+            const record = item as Record<string, unknown>;
             return {
                 key: idx.toString(),
                 index: idx + 1,
@@ -349,76 +378,136 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         };
     }, [tableData]);
 
-    const tableColumns = [
-        { title: '#', dataIndex: 'index', key: 'index', width: 60 },
-        { title: 'Contract ID', dataIndex: 'contract_id', key: 'contract_id', width: 140 },
-        { title: 'Deal Name', dataIndex: 'deal_name', key: 'deal_name', width: 180 },
-        { title: 'End User', dataIndex: 'end_user', key: 'end_user', width: 160 },
-        { title: 'SI', dataIndex: 'si', key: 'si', width: 140 },
-        { title: 'SI PIC', dataIndex: 'si_pic', key: 'si_pic', width: 180 },
-        { title: 'SI Email', dataIndex: 'si_email', key: 'si_email', width: 200 },
-        { title: 'SI Phone', dataIndex: 'si_phone', key: 'si_phone', width: 140 },
-        { title: 'Distributor', dataIndex: 'distributor', key: 'distributor', width: 200 },
-        { title: 'Product Model', dataIndex: 'product_model', key: 'product_model', width: 200 },
-        { title: 'Brand', dataIndex: 'brand', key: 'brand', width: 140 },
-        { title: 'Category', dataIndex: 'category', key: 'category', width: 160 },
-        { title: 'Serial', dataIndex: 'serial_number', key: 'serial_number', width: 140 },
-        { title: 'Service Level Agreement', dataIndex: 'sla_detail', key: 'sla_detail', width: 260 },
-        { title: 'Maintenance Year', dataIndex: 'maintenance_year', key: 'maintenance_year', width: 140 },
-        { title: 'SLA', dataIndex: 'sla', key: 'sla', width: 140 },
-        { title: 'Start Date', dataIndex: 'start_date', key: 'start_date', width: 140 },
-        { title: 'End Date', dataIndex: 'end_date', key: 'end_date', width: 140 },
-        { title: 'Note', dataIndex: 'note', key: 'note', width: 220 },
+    const tableColumns: ColumnType<Record<string, unknown>>[] = [
+        { title: '#', key: 'index', dataIndex: 'index', width: 60 },
+        { title: 'Contract ID', key: 'contract_id', dataIndex: 'contract_id', width: 140 },
+        { title: 'Deal Name', key: 'deal_name', dataIndex: 'deal_name', width: 180 },
+        { title: 'End User', key: 'end_user', dataIndex: 'end_user', width: 160 },
+        { title: 'SI', key: 'si', dataIndex: 'si', width: 140 },
+        { title: 'SI PIC', key: 'si_pic', dataIndex: 'si_pic', width: 180 },
+        { title: 'SI Email', key: 'si_email', dataIndex: 'si_email', width: 200 },
+        { title: 'SI Phone', key: 'si_phone', dataIndex: 'si_phone', width: 140 },
+        { title: 'Distributor', key: 'distributor', dataIndex: 'distributor', width: 200 },
+        { title: 'Product Model', key: 'product_model', dataIndex: 'product_model', width: 200 },
+        { title: 'Brand', key: 'brand', dataIndex: 'brand', width: 140 },
+        { title: 'Category', key: 'category', dataIndex: 'category', width: 160 },
+        { title: 'Serial', key: 'serial_number', dataIndex: 'serial_number', width: 140 },
+        { title: 'Service Level Agreement', key: 'sla_detail', dataIndex: 'sla_detail', width: 260 },
+        { title: 'Maintenance Year', key: 'maintenance_year', dataIndex: 'maintenance_year', width: 140 },
+        { title: 'SLA', key: 'sla', dataIndex: 'sla', width: 140 },
+        { title: 'Start Date', key: 'start_date', dataIndex: 'start_date', width: 140 },
+        { title: 'End Date', key: 'end_date', dataIndex: 'end_date', width: 140 },
+        { title: 'Note', key: 'note', dataIndex: 'note', width: 220 },
     ];
 
     return (
         <>
-            <Tooltip title={t('cmp.smart_import.title')}>
-                {trigger ? (
-                    <span onClick={() => setIsModalOpen(true)}>{trigger}</span>
-                ) : (
-                    <Button icon={<UploadOutlined />} onClick={() => setIsModalOpen(true)} />
-                )}
-            </Tooltip>
+            {trigger ? (
+                <span onClick={() => setIsModalOpen(true)}>{trigger}</span>
+            ) : (
+                <Button icon={<Upload size={16} />} onClick={() => setIsModalOpen(true)} title={t('cmp.smart_import.title')} />
+            )}
 
             <Modal
                 title={t('cmp.smart_import.modal_title')}
                 open={isModalOpen}
-                onCancel={() => setIsModalOpen(false)}
-                footer={null}
+                onClose={() => setIsModalOpen(false)}
+                footer={
+                    currentStep === 0 ? (
+                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                            <Button onClick={handlePreview} loading={loading}>
+                                {t('cmp.smart_import.next_preview')}
+                            </Button>
+                        </div>
+                    ) : (
+                        <div className="smart-import-footer-actions">
+                            <Button variant="outline" onClick={() => setCurrentStep(0)}>
+                                {t('common.cancel')}
+                            </Button>
+                            <Button
+                                icon={<Save size={16} />}
+                                onClick={handleSave}
+                                loading={loading}
+                                className="btn-gradient-primary"
+                            >
+                                {t('cmp.smart_import.save_import')}
+                            </Button>
+                        </div>
+                    )
+                }
                 width={800}
-                maskClosable={false}
             >
-                <Steps current={currentStep} style={{ marginBottom: 24 }} items={[
-                    { title: t('cmp.smart_import.step_input'), icon: <UploadOutlined /> },
-                    { title: t('cmp.smart_import.step_preview'), icon: <FileTextOutlined /> },
-                    { title: t('cmp.smart_import.step_done'), icon: <CheckCircleOutlined /> }
-                ]} />
 
-                <Form form={form} layout="vertical">
+                <div className="smart-import-modal">
+                    {/* Steps Header */}
+                    <div className="smart-import-steps">
+                        {[
+                            { key: 0, label: t('cmp.smart_import.step_input'), icon: <Upload size={16} /> },
+                            { key: 1, label: t('cmp.smart_import.step_preview'), icon: <FileText size={16} /> },
+                            { key: 2, label: t('cmp.smart_import.step_done'), icon: <CheckCircle2 size={16} /> },
+                        ].map((s, idx, arr) => {
+                            const isActive = currentStep >= s.key;
+                            const isCurrent = currentStep === s.key;
+                            return (
+                                <React.Fragment key={s.key}>
+                                    <div className="smart-import-step-item">
+                                        <div className={`smart-import-step-icon ${isActive ? 'active' : 'inactive'}`}>
+                                            {s.icon}
+                                        </div>
+                                        <span className={`smart-import-step-label ${isCurrent ? 'active' : 'inactive'}`}>
+                                            {s.label}
+                                        </span>
+                                    </div>
+                                    {idx < arr.length - 1 && (
+                                        <div className={`smart-import-step-line ${isActive ? 'completed' : ''}`} />
+                                    )}
+                                </React.Fragment>
+                            );
+                        })}
+                    </div>
+
                     {/* Common Fields */}
-                    <Row gutter={16}>
-                        <Col span={12}>
-                            <Form.Item name="brand_id" label={t('cmp.smart_import.brand')}>
-                                <Select placeholder={t('cmp.smart_import.select_brand')} allowClear>
-                                    {brands.map(b => <Select.Option key={b._id} value={b._id}>{b.name}</Select.Option>)}
-                                </Select>
-                            </Form.Item>
-                        </Col>
-                        <Col span={12}>
-                            <Form.Item name="category_id" label={t('cmp.smart_import.category')}>
-                                <CategorySelect placeholder={t('cmp.smart_import.select_category')} />
-                            </Form.Item>
-                        </Col>
-                    </Row>
+                    <div className="smart-import-form-row">
+                        <div className="smart-import-field">
+                            <label className="smart-import-label">
+                                {t('cmp.smart_import.brand')} <span style={{ color: '#ef4444' }}>*</span>
+                            </label>
+                            <div className="smart-import-input-wrapper">
+                                <Select
+                                    placeholder={t('cmp.smart_import.select_brand')}
+                                    value={brandId}
+                                    allowClear
+                                    showSearch
+                                    onChange={(val) => setBrandId(val)}
+                                    options={brands.map(b => ({ label: b.name, value: b._id }))}
+                                    size="medium" // Changed from small for better touch target
+                                    bordered
+                                />
+                            </div>
+                        </div>
+                        <div className="smart-import-field">
+                            <label className="smart-import-label">
+                                {t('cmp.smart_import.category')} <span style={{ color: '#ef4444' }}>*</span>
+                            </label>
+                            <div className="smart-import-input-wrapper">
+                                <CategorySelect
+                                    placeholder={t('cmp.smart_import.select_category')}
+                                    value={categoryValue}
+                                    onChange={setCategoryValue}
+                                    size="medium"
+                                    bordered
+                                />
+                            </div>
+                        </div>
+                    </div>
 
                     {/* Step 0: Input */}
                     {currentStep === 0 && (
                         <div>
                             <Alert
-                                title={t('cmp.smart_import.guide_title')}
+                                message={t('cmp.smart_import.guide_title')}
                                 description={t('cmp.smart_import.guide_description')}
-                                type="info"
+                                tone="info"
                                 showIcon
                                 style={{ marginBottom: 16 }}
                             />
@@ -429,8 +518,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                 items={[
                                     {
                                         key: 'json',
-                                        label: 'JSON',
-                                        icon: <FileTextOutlined />,
+                                        label: (
+                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                                <FileText size={14} /> JSON
+                                            </span>
+                                        ),
                                         children: (
                                             <div>
                                                 <div style={{ marginBottom: 16 }}>
@@ -456,28 +548,32 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                                 </div>
 
                                                 <div style={{ marginBottom: 8, textAlign: 'right' }}>
-                                                    <Button icon={<RobotOutlined />} size="small" onClick={fetchAiPrompt} style={{ marginRight: 8 }}>
+                                                    <Button icon={<Bot size={14} />} size="small" onClick={fetchAiPrompt} style={{ marginRight: 8 }}>
                                                         {t('cmp.smart_import.get_ai_instructions')}
                                                     </Button>
-                                                    <Button icon={<CopyOutlined />} size="small" onClick={handleCopySample}>
+                                                    <Button icon={<Copy size={14} />} size="small" onClick={handleCopySample}>
                                                         {t('cmp.smart_import.copy_sample_json')}
                                                     </Button>
                                                 </div>
 
-                                                <Input.TextArea
+                                                <Input
+                                                    multiline
                                                     rows={10}
                                                     value={textData}
-                                                    onChange={(e) => setTextData(e.target.value)}
+                                                    onChange={(e) => setTextData((e.target as HTMLTextAreaElement).value)}
                                                     placeholder={t('cmp.smart_import.paste_placeholder')}
-                                                    style={{ fontFamily: 'monospace' }}
+                                                    className="font-mono"
                                                 />
                                             </div>
                                         )
                                     },
                                     {
                                         key: 'excel',
-                                        label: 'Excel',
-                                        icon: <FileExcelOutlined />,
+                                        label: (
+                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                                <FileSpreadsheet size={14} /> Excel
+                                            </span>
+                                        ),
                                         children: (
                                             <div>
                                                 <Alert
@@ -489,65 +585,59 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                                             <p><strong>Quy tắc:</strong> Dòng thiết bị không có Contract_ID sẽ kế thừa giá trị dòng trước, dữ liệu Customer_Requests sẽ tự động ghép theo Contract_ID.</p>
                                                         </div>
                                                     }
-                                                    type="info"
+                                                    tone="info"
                                                     showIcon
                                                     style={{ marginBottom: 16 }}
                                                 />
 
                                                 <div style={{ marginBottom: 16, textAlign: 'right' }}>
                                                     <Button
-                                                        icon={<DownloadOutlined />}
+                                                        icon={<Download size={14} />}
                                                         onClick={handleDownloadSampleExcel}
-                                                        type="dashed"
+                                                        variant="outline"
                                                         style={{ marginBottom: 8 }}
                                                     >
                                                         Tải xuống file Excel mẫu (.xlsx)
                                                     </Button>
                                                 </div>
 
-                                                <Upload
-                                                    fileList={excelFileList}
-                                                    beforeUpload={(file) => {
-                                                        const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-                                                            || file.type === 'application/vnd.ms-excel'
-                                                            || file.name.endsWith('.xlsx')
-                                                            || file.name.endsWith('.xls');
-                                                        if (!isExcel) {
-                                                            message.error('Chỉ chấp nhận file Excel (.xlsx, .xls)');
-                                                            return false;
-                                                        }
-                                                        // Create UploadFile object
-                                                        const uploadFile: UploadFile = {
-                                                            uid: `${Date.now()}`,
-                                                            name: file.name,
-                                                            status: 'done',
-                                                            originFileObj: file
-                                                        };
-                                                        setExcelFileList([uploadFile]);
-                                                        setExcelFile(file);
-                                                        return false; // Prevent auto upload
-                                                    }}
-                                                    onRemove={() => {
-                                                        setExcelFileList([]);
-                                                        setExcelFile(null);
-                                                        return true;
-                                                    }}
-                                                    accept=".xlsx,.xls"
-                                                    maxCount={1}
-                                                >
-                                                    <Button icon={<UploadOutlined />}>Chọn file Excel</Button>
-                                                </Upload>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                                    <label className="ui-button ui-button-outline" style={{ cursor: 'pointer' }}>
+                                                        <input
+                                                            type="file"
+                                                            accept=".xlsx,.xls"
+                                                            style={{ display: 'none' }}
+                                                            onChange={(e) => {
+                                                                const file = e.target.files?.[0] || null;
+                                                                if (!file) return;
+                                                                const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                                                                    || file.type === 'application/vnd.ms-excel'
+                                                                    || file.name.endsWith('.xlsx')
+                                                                    || file.name.endsWith('.xls');
+                                                                if (!isExcel) {
+                                                                    notify('error', t('common.error'), 'Chỉ chấp nhận file Excel (.xlsx, .xls)');
+                                                                    return;
+                                                                }
+                                                                setExcelFile(file);
+                                                                setExcelFileName(file.name);
+                                                            }}
+                                                        />
+                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                                            <Upload size={14} /> Chọn file Excel
+                                                        </span>
+                                                    </label>
+                                                    {excelFileName && (
+                                                        <span style={{ fontSize: 13, color: '#374151' }}>{excelFileName}</span>
+                                                    )}
+                                                    {excelFile && (
+                                                        <Button variant="text" onClick={() => { setExcelFile(null); setExcelFileName(''); }}>Xóa</Button>
+                                                    )}
+                                                </div>
                                             </div>
                                         )
                                     }
                                 ]}
                             />
-
-                            <div style={{ marginTop: 24, textAlign: 'right' }}>
-                                <Button type="primary" onClick={handlePreview} loading={loading}>
-                                    {t('cmp.smart_import.next_preview')}
-                                </Button>
-                            </div>
                         </div>
                     )}
 
@@ -555,36 +645,40 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                     {currentStep === 1 && (
                         <div>
                             <Alert
-                                title={t('cmp.smart_import.preview_title')}
+                                message={t('cmp.smart_import.preview_title')}
                                 description={t('cmp.smart_import.preview_description')}
-                                type="info"
+                                tone="info"
                                 showIcon
                                 style={{ marginBottom: 16 }}
                             />
                             {previewParseError && (
                                 <Alert
-                                    title={t('cmp.smart_import.invalid_json')}
+                                    message={t('cmp.smart_import.invalid_json')}
                                     description={previewParseError}
-                                    type="error"
+                                    tone="error"
                                     showIcon
                                     style={{ marginBottom: 12 }}
                                 />
                             )}
 
-                            <Space size={[12, 12]} wrap style={{ marginBottom: 12 }}>
-                                <Button type="text" icon={<CheckCircleOutlined />} style={{ padding: 0 }}>
-                                    {t('cmp.smart_import.preview_total', { count: summaryInfo.total }) || `Total: ${summaryInfo.total}`}
-                                </Button>
-                                <Button type="text" icon={<FileExcelOutlined />} style={{ padding: 0 }}>
-                                    {t('cmp.smart_import.preview_contracts', { count: summaryInfo.contracts }) || `Contracts: ${summaryInfo.contracts}`}
-                                </Button>
-                                <Button type="text" icon={<FileTextOutlined />} style={{ padding: 0 }}>
-                                    {t('cmp.smart_import.preview_brands', { count: summaryInfo.brands }) || `Brands: ${summaryInfo.brands}`}
-                                </Button>
-                                <Button type="text" icon={<CopyOutlined />} style={{ padding: 0 }}>
-                                    {t('cmp.smart_import.preview_categories', { count: summaryInfo.categories }) || `Categories: ${summaryInfo.categories}`}
-                                </Button>
-                            </Space>
+                            <div className="smart-import-stats-bar">
+                                <span className="smart-import-stat-item">
+                                    <CheckCircle2 size={16} className="smart-import-stat-icon" />
+                                    {t('cmp.smart_import.preview_total', { count: summaryInfo.total }) || `Tổng số: ${summaryInfo.total}`}
+                                </span>
+                                <span className="smart-import-stat-item">
+                                    <FileSpreadsheet size={16} className="smart-import-stat-icon" />
+                                    {t('cmp.smart_import.preview_contracts', { count: summaryInfo.contracts }) || `Số hợp đồng: ${summaryInfo.contracts}`}
+                                </span>
+                                <span className="smart-import-stat-item">
+                                    <FileText size={16} className="smart-import-stat-icon" />
+                                    {t('cmp.smart_import.preview_brands', { count: summaryInfo.brands }) || `Số thương hiệu: ${summaryInfo.brands}`}
+                                </span>
+                                <span className="smart-import-stat-item">
+                                    <Copy size={16} className="smart-import-stat-icon" />
+                                    {t('cmp.smart_import.preview_categories', { count: summaryInfo.categories }) || `Số danh mục: ${summaryInfo.categories}`}
+                                </span>
+                            </div>
 
                             <Tabs
                                 activeKey={previewTab}
@@ -594,77 +688,59 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                         key: 'table',
                                         label: t('cmp.smart_import.table_preview') || 'Table',
                                         children: (
-                                            <Table
-                                                size="small"
-                                                bordered
-                                                scroll={{ x: 'max-content', y: 360 }}
-                                                columns={tableColumns}
-                                                dataSource={tableData}
-                                                pagination={false}
-                                                locale={{
-                                                    emptyText: t('cmp.smart_import.no_preview_data') || 'No data',
-                                                }}
-                                            />
+                                            <div style={{ maxHeight: 380 }}>
+                                                <SimpleTable columns={tableColumns} dataSource={tableData} pagination={false} emptyText={t('cmp.smart_import.no_preview_data') || 'No data'} />
+                                            </div>
                                         ),
                                     },
                                     {
                                         key: 'json',
                                         label: 'JSON',
                                         children: (
-                                            <Input.TextArea
+                                            <Input
+                                                multiline
                                                 rows={15}
                                                 value={jsonContent}
-                                                onChange={(e) => setJsonContent(e.target.value)}
-                                                style={{ fontFamily: 'monospace' }}
+                                                onChange={(e) => setJsonContent((e.target as HTMLTextAreaElement).value)}
+                                                className="font-mono"
                                             />
                                         ),
                                     },
                                 ]}
                             />
-                            <div style={{ marginTop: 24, textAlign: 'right' }}>
-                                <Button onClick={() => setCurrentStep(0)} style={{ marginRight: 8 }}>
-                                    {t('common.cancel')}
-                                </Button>
-                                <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={loading}>
-                                    {t('cmp.smart_import.save_import')}
-                                </Button>
-                            </div>
                         </div>
                     )}
-                </Form>
+                </div>
             </Modal>
 
             {/* AI Instructions Modal */}
             <Modal
                 title={t('cmp.smart_import.ai_modal_title')}
                 open={promptModalOpen}
-                onCancel={() => setPromptModalOpen(false)}
+                onClose={() => setPromptModalOpen(false)}
                 width={800}
-                footer={[
-                    <Button key="copy" icon={<CopyOutlined />} onClick={() => {
-                        navigator.clipboard.writeText(aiPrompt);
-                        message.success(t('cmp.smart_import.instructions_copied'));
-                    }}>
-                        {t('cmp.smart_import.copy_instructions')}
-                    </Button>,
-                    <Button key="close" onClick={() => setPromptModalOpen(false)}>
-                        {t('common.cancel')}
-                    </Button>
-                ]}
+                footer={(
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                        <Button icon={<Copy size={14} />} onClick={() => {
+                            navigator.clipboard.writeText(aiPrompt);
+                            notify('success', t('common.success'), t('cmp.smart_import.instructions_copied'));
+                        }}>
+                            {t('cmp.smart_import.copy_instructions')}
+                        </Button>
+                        <Button variant="outline" onClick={() => setPromptModalOpen(false)}>
+                            {t('common.cancel')}
+                        </Button>
+                    </div>
+                )}
             >
                 <Alert
-                    title={t('cmp.smart_import.source_trust_title')}
+                    message={t('cmp.smart_import.source_trust_title')}
                     description={t('cmp.smart_import.source_trust_description')}
-                    type="info"
+                    tone="info"
                     showIcon
                     style={{ marginBottom: 16 }}
                 />
-                <Input.TextArea
-                    rows={20}
-                    value={aiPrompt}
-                    readOnly
-                    style={{ fontFamily: 'monospace' }}
-                />
+                <Input multiline rows={20} value={aiPrompt} readOnly className="font-mono" />
             </Modal>
         </>
     );

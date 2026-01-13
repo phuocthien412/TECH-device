@@ -1,12 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Table, Tag, Typography, Space, Grid, Button, Spin, Empty, Tooltip } from 'antd';
-import { ReloadOutlined, EyeOutlined, WarningOutlined } from '@ant-design/icons';
+import { AlertTriangle, Eye, RefreshCw } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { ClientDevice, ApiResponse } from '../../types/client';
+import Card from '../../components/ui/Card';
+import Tag from '../../components/ui/Tag';
+import Empty from '../../components/ui/Empty';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
+import '../../styles/simple-table.css';
+import '../../styles/client-expiring-products.css';
 
-const { Title, Text } = Typography;
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
 const getImageUrl = (path?: string) => {
@@ -47,17 +52,18 @@ const ClientExpiringProducts: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const screens = Grid.useBreakpoint();
+    const { confirm } = useConfirmPopup();
 
     const fetchDevices = async () => {
         setLoading(true);
         try {
             const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices', {
-                params: { limit: 1000 }
+                params: { limit: 1000 },
             });
             const apiResponse = response as unknown as ApiResponse<ClientDevice[]>;
             setDevices(apiResponse.data || []);
-        } catch (error) {
+        } catch (err) {
+            console.error('Failed to fetch devices:', err);
             setDevices([]);
         } finally {
             setLoading(false);
@@ -75,15 +81,19 @@ const ClientExpiringProducts: React.FC = () => {
                 const days = getDaysRemaining(end);
                 return { ...d, daysRemaining: days, endDateValue: end };
             })
-            .filter((d) => d.daysRemaining !== null && d.daysRemaining <= 90);
+            .filter((d) => d.daysRemaining !== null && d.daysRemaining <= 90)
+            .sort((a, b) => {
+                const aVal = a.daysRemaining ?? Number.POSITIVE_INFINITY;
+                const bVal = b.daysRemaining ?? Number.POSITIVE_INFINITY;
+                return aVal - bVal;
+            });
     }, [devices]);
 
-    const columns = [
+    const columns: ColumnType<ClientDevice & { daysRemaining: number | null, endDateValue: string }>[] = useMemo(() => [
         {
             title: t('client.expiring.product', 'Sản phẩm'),
             key: 'product',
-            width: screens.xs ? 260 : 320,
-            render: (_: unknown, record: ClientDevice & { daysRemaining: number | null; endDateValue?: string }) => {
+            render: (_: any, record) => {
                 const images: string[] = [];
                 if (record.raw_data?.images && Array.isArray(record.raw_data.images)) {
                     record.raw_data.images.forEach((img: string) => {
@@ -91,18 +101,17 @@ const ClientExpiringProducts: React.FC = () => {
                     });
                 } else if (record.raw_data?.image) {
                     images.push(getImageUrl(record.raw_data.image));
-                } else if ((record as ClientDevice).image) {
-                    images.push(getImageUrl((record as ClientDevice).image));
+                } else if (record.image) {
+                    images.push(getImageUrl(record.image));
                 }
                 const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
 
                 return (
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                        <div style={{ width: 52, height: 52, borderRadius: 10, overflow: 'hidden', background: '#f5f5f5', flexShrink: 0 }}>
+                    <div className="client-expiring-product">
+                        <div className="client-expiring-image">
                             <img
                                 src={primaryImage}
                                 alt={record.name}
-                                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                                 onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     if (target.src !== window.location.origin + '/images/customer-logo.png') {
@@ -111,12 +120,12 @@ const ClientExpiringProducts: React.FC = () => {
                                 }}
                             />
                         </div>
-                        <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, color: '#1f2937' }}>{record.name}</div>
-                            <Space size={6} wrap>
-                                {record.brand && <Tag color="blue">{record.brand}</Tag>}
-                                {record.category && <Tag color="green">{record.category}</Tag>}
-                            </Space>
+                        <div className="client-expiring-info">
+                            <div className="client-expiring-name">{record.name}</div>
+                            <div className="client-expiring-tags">
+                                {record.brand && <Tag tone="blue">{record.brand}</Tag>}
+                                {record.category && <Tag tone="green">{record.category}</Tag>}
+                            </div>
                         </div>
                     </div>
                 );
@@ -124,105 +133,89 @@ const ClientExpiringProducts: React.FC = () => {
         },
         {
             title: t('client.expiring.end_date', 'Ngày hết hạn'),
-            key: 'end_date',
-            width: 150,
             dataIndex: 'endDateValue',
-            render: (value: string) => value || '-'
+            key: 'endDate',
+            render: (val: string) => val || '-'
         },
         {
             title: t('client.expiring.days_left', 'Ngày còn lại'),
-            key: 'days_remaining',
-            width: 150,
-            defaultSortOrder: 'ascend' as const,
-            sorter: (a: { daysRemaining: number | null }, b: { daysRemaining: number | null }) => {
-                const aValue = a.daysRemaining === null ? Number.POSITIVE_INFINITY : a.daysRemaining;
-                const bValue = b.daysRemaining === null ? Number.POSITIVE_INFINITY : b.daysRemaining;
-                return aValue - bValue;
-            },
-            render: (_: unknown, record: { daysRemaining: number | null }) => {
-                if (record.daysRemaining === null) return <Text type="secondary">-</Text>;
-                if (record.daysRemaining < 0) return <Tag color="red">{t('client.expiring.expired', 'Đã hết hạn')}</Tag>;
-                if (record.daysRemaining <= 90) {
-                    return (
-                        <Tag color={record.daysRemaining <= 10 ? 'red' : 'orange'}>
-                            {t('client.expiring.soon_label', { days: record.daysRemaining, defaultValue: `Còn ${record.daysRemaining} ngày` })}
-                        </Tag>
-                    );
+            key: 'daysLeft',
+            render: (_: any, record) => {
+                let statusTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
+                let statusLabel = t('client.expiring.active', 'Còn hạn');
+
+                if (record.daysRemaining === null) {
+                    statusTone = 'neutral';
+                    statusLabel = '-';
+                } else if (record.daysRemaining < 0) {
+                    statusTone = 'red';
+                    statusLabel = t('client.expiring.expired', 'Đã hết hạn');
+                } else if (record.daysRemaining <= 90) {
+                    statusTone = record.daysRemaining <= 10 ? 'red' : 'orange';
+                    statusLabel = t('client.expiring.soon_label', {
+                        days: record.daysRemaining,
+                        defaultValue: `Còn ${record.daysRemaining} ngày`,
+                    });
                 }
-                return <Tag color="green">{t('client.expiring.active', 'Còn hạn')}</Tag>;
+                return <Tag tone={statusTone}>{statusLabel}</Tag>;
             }
         },
         {
             title: t('client.shared.actions'),
             key: 'actions',
-            width: 140,
-            render: (_: unknown, record: ClientDevice) => (
-                <Space>
-                    <Tooltip title={t('client.product_list.view_details_tooltip')}>
-                        <Button
-                            type="default"
-                            size="small"
-                            icon={<EyeOutlined />}
-                            onClick={() => navigate(`/client/products/${record._id}`)}
-                            style={{ borderRadius: 8 }}
-                        >
-                            {t('client.product_list.view_button')}
-                        </Button>
-                    </Tooltip>
-                </Space>
+            render: (_: any, record) => (
+                <button
+                    type="button"
+                    className="ui-button ui-button-ghost"
+                    onClick={() => navigate(`/client/products/${record._id}`)}
+                >
+                    <Eye size={16} />
+                    {t('client.product_list.view_button')}
+                </button>
             )
         }
-    ];
+    ], [t, navigate]);
 
     return (
-        <div style={{ padding: screens.xs ? 12 : 24 }}>
+        <div className="client-expiring-page">
             <Card
-                style={{ borderRadius: 12 }}
+                className="client-expiring-card"
                 title={
-                    <Space align="center" size="middle">
-                        <WarningOutlined style={{ color: '#fa8c16' }} />
-                        <Title level={3} style={{ margin: 0 }}>
-                            {t('client.expiring.title', 'Sản phẩm sắp hết hạn')}
-                        </Title>
-                    </Space>
+                    <div className="client-expiring-title">
+                        <span className="client-expiring-title-icon">
+                            <AlertTriangle size={20} />
+                        </span>
+                        <div>
+                            <h2>{t('client.expiring.title', 'Sản phẩm sắp hết hạn')}</h2>
+                            <p>{t('client.expiring.subtitle', 'Danh sách thiết bị còn 90 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.')}</p>
+                        </div>
+                    </div>
                 }
                 extra={
-                    <Space>
-                        <Button icon={<ReloadOutlined />} onClick={fetchDevices} />
-                    </Space>
+                    <button
+                        type="button"
+                        className="ui-button ui-button-outline"
+                        onClick={() =>
+                            confirm({
+                                title: t('common.confirm', 'Confirm'),
+                                content: t('client.expiring.confirm_refresh', 'Refresh expiring products?'),
+                                onConfirm: fetchDevices,
+                            })
+                        }
+                    >
+                        <RefreshCw size={16} />
+                        {t('common.refresh', 'Refresh')}
+                    </button>
                 }
             >
-                <Text type="secondary">
-                    {t(
-                        'client.expiring.subtitle',
-                        'Danh sách thiết bị còn 90 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.'
-                    )}
-                </Text>
-
-                <Spin spinning={loading}>
-                    <Table
-                        style={{ marginTop: 16 }}
-                        dataSource={expiringDevices}
-                        columns={columns}
-                        rowKey="_id"
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: !screens.xs,
-                            showTotal: (total) => `${total} ${t('client.product_list.items') || 'items'}`
-                        }}
-                        locale={{
-                            emptyText: (
-                                <Empty
-                                    description={t('client.expiring.empty', 'Chưa có thiết bị sắp hết hạn')}
-                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                />
-                            )
-                        }}
-                        scroll={{
-                            x: 'max-content'
-                        }}
-                    />
-                </Spin>
+                <SimpleTable
+                    columns={columns}
+                    dataSource={expiringDevices}
+                    loading={loading}
+                    rowKey="_id"
+                    pagination={{ pageSize: 12 }}
+                    emptyText={<Empty description={t('client.expiring.empty', 'Chưa có thiết bị sắp hết hạn')} />}
+                />
             </Card>
         </div>
     );

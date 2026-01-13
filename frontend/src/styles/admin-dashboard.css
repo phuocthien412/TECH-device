@@ -21,18 +21,18 @@
     gap: 12px;
     font-size: 28px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-dashboard-title-icon {
     width: 28px;
     height: 28px;
-    color: #1890ff;
+    color: var(--accent);
 }
 
 .admin-dashboard-subtitle {
     margin: 6px 0 0;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .admin-dashboard-grid {
@@ -101,7 +101,7 @@
     gap: 8px;
     font-size: 14px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--text-secondary);
 }
 
 .admin-dashboard-stat-icon {
@@ -116,7 +116,7 @@
 
 .admin-dashboard-stat-desc {
     margin: 0;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .text-blue {
@@ -178,12 +178,12 @@
 
 .admin-dashboard-cpu-desc {
     margin: 0;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .admin-dashboard-memory-desc {
     margin: 0;
-    color: #64748b;
+    color: var(--text-secondary);
     display: inline-flex;
     gap: 6px;
     align-items: center;
@@ -228,12 +228,12 @@
 .admin-dashboard-trend-label {
     display: block;
     font-size: 12px;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-dashboard-trend-value {
     font-size: 11px;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .admin-dashboard-recent-devices-card,
@@ -259,12 +259,12 @@
     display: flex;
     align-items: center;
     padding: 8px 0;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--border-color);
     transition: background 0.2s ease;
 }
 
 .admin-dashboard-recent-device-item:hover {
-    background: #fafafa;
+    background: var(--hover-bg);
 }
 
 .admin-dashboard-recent-device-avatar {
@@ -277,20 +277,20 @@
 
 .admin-dashboard-recent-device-name {
     font-weight: 600;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-dashboard-recent-device-meta {
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 12px;
     flex-wrap: wrap;
 }
 
 .admin-dashboard-recent-device-meta-separator {
-    color: #cbd5f5;
+    color: var(--text-muted);
 }
 
 .admin-dashboard-taxonomy-space {
@@ -301,7 +301,7 @@
 
 .admin-dashboard-taxonomy-title {
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-dashboard-taxonomy-content {
@@ -355,7 +355,7 @@
 }
 
 .admin-dashboard-clickable:focus-visible {
-    outline: 2px solid #1890ff;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
@@ -369,7 +369,7 @@
 }
 
 .admin-dashboard-live-text {
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
@@ -498,4 +498,21 @@
     .admin-dashboard-recent-device-meta-separator {
         display: none;
     }
+}
+
+/* Update progress label style for dashboard circles */
+.admin-dashboard-progress-label {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+/* Adjust progress containers for better spacing */
+.admin-dashboard-cpu-container,
+.admin-dashboard-memory-container {
+    padding: 20px 0;
+    gap: 16px;
+    height: auto;
+    min-height: 200px;
 }

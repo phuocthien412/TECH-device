@@ -304,7 +304,14 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
     const isHiddenSpecKey = (key: unknown) => {
         if (typeof key !== 'string') return false;
         const normalized = key.trim().toLowerCase();
-        return normalized === 'note' || normalized === 'status';
+        return (
+            normalized === 'note' ||
+            normalized === 'status' ||
+            normalized === 'service start date' ||
+            normalized === 'service end date' ||
+            normalized === 'service_start_date' ||
+            normalized === 'service_end_date'
+        );
     };
 
     const getActiveItemData = () => {

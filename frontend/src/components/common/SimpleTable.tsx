@@ -1,7 +1,24 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Loader2, Filter } from 'lucide-react';
+import { Loader2, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+    type ColumnDef,
+    type ColumnFiltersState,
+    type SortingState,
+    flexRender,
+    getCoreRowModel,
+    getFilteredRowModel,
+    getPaginationRowModel,
+    getSortedRowModel,
+    useReactTable,
+} from '@tanstack/react-table';
 import AppPagination from './AppPagination';
 import '../../styles/simple-table.css';
+
+declare module '@tanstack/react-table' {
+    interface ColumnMeta<TData, TValue> {
+        width?: number | string;
+    }
+}
 
 export interface ColumnType<T> {
     title: React.ReactNode;
@@ -35,6 +52,14 @@ const FilterDropdown = ({
     selectedKeys: string[],
     onSelect: (keys: string[]) => void
 }) => {
+    const [search, setSearch] = useState('');
+    const visibleFilters = useMemo(() => {
+        if (!search.trim()) return filters;
+        return filters.filter((filter) =>
+            filter.text.toLowerCase().includes(search.trim().toLowerCase())
+        );
+    }, [filters, search]);
+
     return (
         <div
             className="filter-dropdown"
@@ -66,11 +91,13 @@ const FilterDropdown = ({
                         borderRadius: '4px',
                         fontSize: '12px'
                     }}
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
                     onClick={(e) => e.stopPropagation()}
                 />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {filters.map(f => (
+                {visibleFilters.map(f => (
                     <label
                         key={f.value}
                         style={{
@@ -129,15 +156,36 @@ export const SimpleTable = <T extends any>({
     pagination = { pageSize: 10 },
     emptyText
 }: SimpleTableProps<T>) => {
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(pagination ? pagination.pageSize : 10);
+    const enablePagination = Boolean(pagination);
+    const [paginationState, setPaginationState] = useState({
+        pageIndex: 0,
+        pageSize: pagination ? pagination.pageSize : 10,
+    });
+    const [isMobile, setIsMobile] = useState(false);
+    const [sorting, setSorting] = useState<SortingState>([]);
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [activeFilterColumn, setActiveFilterColumn] = useState<string | null>(null);
-    const [filteredInfo, setFilteredInfo] = useState<Record<string, string[]>>({});
     const filterRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        setCurrentPage(1);
-    }, [dataSource.length, filteredInfo]);
+        const mediaQuery = window.matchMedia('(max-width: 768px)');
+        const update = () => setIsMobile(mediaQuery.matches);
+        update();
+        mediaQuery.addEventListener?.('change', update);
+        return () => mediaQuery.removeEventListener?.('change', update);
+    }, []);
+
+    useEffect(() => {
+        setPaginationState((prev) => ({ ...prev, pageIndex: 0 }));
+    }, [dataSource.length, columnFilters]);
+
+    useEffect(() => {
+        if (!pagination) return;
+        setPaginationState((prev) => ({
+            ...prev,
+            pageSize: pagination.pageSize,
+        }));
+    }, [pagination]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -154,56 +202,88 @@ export const SimpleTable = <T extends any>({
         };
     }, [activeFilterColumn]);
 
-    // Apply filtering logic
-    const processedData = useMemo(() => {
-        let data = [...dataSource];
-
-        Object.keys(filteredInfo).forEach(key => {
-            const selectedValues = filteredInfo[key];
-            if (selectedValues && selectedValues.length > 0) {
-                const column = columns.find(c => c.key === key);
-                if (column && column.onFilter) {
-                    data = data.filter(record => selectedValues.some(val => column.onFilter!(val, record)));
-                } else {
-                    // Default precise match fallback if onFilter not provided but filters exist
-                    data = data.filter(record => {
-                        const val = column?.dataIndex ? (record as any)[column.dataIndex as any] : undefined;
-                        return selectedValues.includes(String(val));
-                    });
+    const tableColumns = useMemo<ColumnDef<T>[]>(() => {
+        return columns.map((col) => {
+            const hasFilters = col.filters && col.filters.length > 0;
+            const accessorFn = col.dataIndex
+                ? (row: T) => {
+                    if (Array.isArray(col.dataIndex)) {
+                        return col.dataIndex.reduce((acc: any, curr: any) => acc?.[curr], row);
+                    }
+                    return (row as any)[col.dataIndex as any];
                 }
-            }
+                : (row: T) => (row as any)[col.key];
+
+            return {
+                id: col.key,
+                accessorFn,
+                header: () => col.title,
+                cell: (info) => {
+                    if (col.render) {
+                        return col.render(info.getValue(), info.row.original, info.row.index);
+                    }
+                    const value = info.getValue();
+                    return value !== undefined && value !== null ? String(value) : '';
+                },
+                enableSorting: Boolean(col.sorter),
+                sortingFn: col.sorter
+                    ? (rowA, rowB) => col.sorter!(rowA.original, rowB.original)
+                    : undefined,
+                enableColumnFilter: hasFilters,
+                filterFn: hasFilters
+                    ? (row, _columnId, filterValue) => {
+                        const selectedValues = Array.isArray(filterValue) ? filterValue : [];
+                        if (selectedValues.length === 0) return true;
+                        if (col.onFilter) {
+                            return selectedValues.some((val) => col.onFilter!(val, row.original));
+                        }
+                        const val = row.getValue(col.key);
+                        return selectedValues.includes(String(val));
+                    }
+                    : undefined,
+                meta: {
+                    width: col.width
+                }
+            };
         });
+    }, [columns]);
 
-        return data;
-    }, [dataSource, filteredInfo, columns]);
+    const table = useReactTable({
+        data: dataSource,
+        columns: tableColumns,
+        state: {
+            sorting,
+            columnFilters,
+            pagination: enablePagination
+                ? paginationState
+                : {
+                    pageIndex: 0,
+                    pageSize: dataSource.length || 1,
+                },
+        },
+        onSortingChange: setSorting,
+        onColumnFiltersChange: setColumnFilters,
+        onPaginationChange: setPaginationState,
+        getCoreRowModel: getCoreRowModel(),
+        getSortedRowModel: getSortedRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
+        getPaginationRowModel: getPaginationRowModel(),
+        manualPagination: false,
+    });
 
-    const paginatedData = useMemo(() => {
-        if (!pagination) return processedData;
-        const start = (currentPage - 1) * pageSize;
-        return processedData.slice(start, start + pageSize);
-    }, [processedData, currentPage, pageSize, pagination]);
+    const headerLabelById = useMemo(() => {
+        const map = new Map<string, React.ReactNode>();
+        table.getFlatHeaders().forEach((header) => {
+            const value = flexRender(header.column.columnDef.header, header.getContext());
+            map.set(header.column.id, value);
+        });
+        return map;
+    }, [table]);
 
     const getRowKey = (record: T, index: number): string => {
         if (typeof rowKey === 'function') return rowKey(record);
         if (rowKey && (record as any)[rowKey]) return (record as any)[rowKey];
         return String(index);
-    };
-
-    const renderCell = (col: ColumnType<T>, record: T, index: number) => {
-        let value = undefined;
-        if (col.dataIndex) {
-            if (Array.isArray(col.dataIndex)) {
-                value = col.dataIndex.reduce((acc: any, curr: any) => acc?.[curr], record);
-            } else {
-                value = (record as any)[col.dataIndex];
-            }
-        }
-
-        if (col.render) {
-            return col.render(value, record, index);
-        }
-
-        return value !== undefined && value !== null ? String(value) : '';
     };
 
     if (loading) {
@@ -229,92 +309,149 @@ export const SimpleTable = <T extends any>({
 
     return (
         <div className="simple-table-container">
-            <div style={{ overflowX: 'auto', minHeight: '300px' }}>
-                <table className="simple-table">
-                    <thead>
-                        <tr>
-                            {columns.map(col => {
-                                const hasFilters = col.filters && col.filters.length > 0;
-                                const isFilterActive = filteredInfo[col.key]?.length > 0;
+            {isMobile ? (
+                <div className="simple-table-cards">
+                    {table.getRowModel().rows.length > 0 ? (
+                        table.getRowModel().rows.map((row, index) => (
+                            <div key={getRowKey(row.original, index)} className="simple-table-card">
+                                {row.getVisibleCells().map((cell) => (
+                                    <div key={cell.id} className="simple-table-card-row">
+                                        <div className="simple-table-card-label">
+                                            {headerLabelById.get(cell.column.id) || cell.column.id}
+                                        </div>
+                                        <div className="simple-table-card-value">
+                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ))
+                    ) : (
+                        <div className="simple-table-empty">{emptyText || 'No Data found'}</div>
+                    )}
+                </div>
+            ) : (
+                <div style={{ overflowX: 'auto', minHeight: '300px' }}>
+                    <table className="simple-table">
+                        <thead>
+                            {table.getHeaderGroups().map((headerGroup) => (
+                                <tr key={headerGroup.id}>
+                                    {headerGroup.headers.map((header) => {
+                                        const column = header.column;
+                                        const canSort = column.getCanSort();
+                                        const sortState = column.getIsSorted();
+                                        const canFilter = column.getCanFilter();
+                                        const columnKey = column.id;
+                                        const filterValue = column.getFilterValue() as string[] | undefined;
+                                        const isFilterActive = Boolean(filterValue && filterValue.length > 0);
+                                        const filters = columns.find((c) => c.key === columnKey)?.filters;
 
-                                return (
-                                    <th key={col.key} style={{ minWidth: col.width, position: 'relative' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                            <span>{col.title}</span>
+                                        return (
+                                            <th
+                                                key={header.id}
+                                                style={{
+                                                    minWidth: header.column.columnDef.meta?.width,
+                                                    position: 'relative',
+                                                }}
+                                            >
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                                        <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
+                                                        {canSort && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={column.getToggleSortingHandler()}
+                                                                style={{
+                                                                    border: 'none',
+                                                                    background: 'transparent',
+                                                                    cursor: 'pointer',
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    color: sortState ? '#2563eb' : '#9ca3af',
+                                                                }}
+                                                            >
+                                                                {sortState === 'asc' && <ChevronUp size={14} />}
+                                                                {sortState === 'desc' && <ChevronDown size={14} />}
+                                                                {!sortState && <ChevronDown size={14} />}
+                                                            </button>
+                                                        )}
+                                                    </div>
 
-                                            {hasFilters && (
-                                                <div style={{ position: 'relative' }} ref={activeFilterColumn === col.key ? filterRef : null}>
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setActiveFilterColumn(activeFilterColumn === col.key ? null : col.key);
-                                                        }}
-                                                        style={{
-                                                            background: 'none',
-                                                            border: 'none',
-                                                            cursor: 'pointer',
-                                                            padding: '4px',
-                                                            borderRadius: '4px',
-                                                            color: isFilterActive ? '#1890ff' : '#9ca3af',
-                                                            backgroundColor: activeFilterColumn === col.key ? '#f3f4f6' : 'transparent',
-                                                            display: 'flex',
-                                                            alignItems: 'center'
-                                                        }}
-                                                    >
-                                                        <Filter size={16} fill={isFilterActive ? 'currentColor' : 'none'} />
-                                                    </button>
+                                                    {canFilter && filters && filters.length > 0 && (
+                                                        <div style={{ position: 'relative' }} ref={activeFilterColumn === columnKey ? filterRef : null}>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setActiveFilterColumn(activeFilterColumn === columnKey ? null : columnKey);
+                                                                }}
+                                                                style={{
+                                                                    background: 'none',
+                                                                    border: 'none',
+                                                                    cursor: 'pointer',
+                                                                    padding: '4px',
+                                                                    borderRadius: '4px',
+                                                                    color: isFilterActive ? '#1890ff' : '#9ca3af',
+                                                                    backgroundColor: activeFilterColumn === columnKey ? '#f3f4f6' : 'transparent',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center'
+                                                                }}
+                                                            >
+                                                                <Filter size={16} fill={isFilterActive ? 'currentColor' : 'none'} />
+                                                            </button>
 
-                                                    {activeFilterColumn === col.key && (
-                                                        <FilterDropdown
-                                                            filters={col.filters!}
-                                                            selectedKeys={filteredInfo[col.key] || []}
-                                                            onSelect={(keys) => {
-                                                                setFilteredInfo(prev => ({
-                                                                    ...prev,
-                                                                    [col.key]: keys
-                                                                }));
-                                                            }}
-                                                        />
+                                                            {activeFilterColumn === columnKey && (
+                                                                <FilterDropdown
+                                                                    filters={filters}
+                                                                    selectedKeys={filterValue || []}
+                                                                    onSelect={(keys) => {
+                                                                        column.setFilterValue(keys);
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </div>
                                                     )}
                                                 </div>
-                                            )}
-                                        </div>
-                                    </th>
-                                );
-                            })}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {paginatedData.length > 0 ? (
-                            paginatedData.map((record, index) => (
-                                <tr key={getRowKey(record, index)}>
-                                    {columns.map(col => (
-                                        <td key={col.key}>
-                                            {renderCell(col, record, index)}
-                                        </td>
-                                    ))}
+                                            </th>
+                                        );
+                                    })}
                                 </tr>
-                            ))
-                        ) : (
-                            <tr>
-                                <td colSpan={columns.length} style={{ padding: '32px', textAlign: 'center', color: '#9ca3af' }}>
-                                    {emptyText || 'No Data found'}
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+                            ))}
+                        </thead>
+                        <tbody>
+                            {table.getRowModel().rows.length > 0 ? (
+                                table.getRowModel().rows.map((row, index) => (
+                                    <tr key={getRowKey(row.original, index)}>
+                                        {row.getVisibleCells().map((cell) => (
+                                            <td key={cell.id}>
+                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan={columns.length} style={{ padding: '32px', textAlign: 'center', color: '#9ca3af' }}>
+                                        {emptyText || 'No Data found'}
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
-            {pagination && (
+            {enablePagination && (
                 <div style={{ padding: '12px 16px', borderTop: '1px solid #e5e7eb' }}>
                     <AppPagination
-                        current={currentPage}
-                        pageSize={pageSize}
-                        total={processedData.length}
+                        current={paginationState.pageIndex + 1}
+                        pageSize={paginationState.pageSize}
+                        total={table.getFilteredRowModel().rows.length}
                         onChange={(page, newPageSize) => {
-                            setCurrentPage(page);
-                            if (newPageSize) setPageSize(newPageSize);
+                            setPaginationState((prev) => ({
+                                pageIndex: page - 1,
+                                pageSize: newPageSize || prev.pageSize,
+                            }));
                         }}
                         showSizeChanger
                         align="right"

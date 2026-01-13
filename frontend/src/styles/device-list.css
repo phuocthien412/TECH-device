@@ -6,13 +6,47 @@
     padding: 0;
 }
 
-.device-list-card {
-    border-radius: 12px;
+.device-list-container {
+    padding: 8px;
 }
 
-.device-list-title {
-    font-weight: 700;
-    color: #0f172a;
+.device-list-container.is-mobile {
+    padding: 0;
+}
+
+.device-list-card {
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.device-list-title-wrapper {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.device-list-title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(37, 99, 235, 0.15);
+    color: #2563eb;
+}
+
+.device-list-title-wrapper h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.device-list-title-wrapper p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 13px;
 }
 
 .device-list-toolbar {
@@ -33,10 +67,10 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 6px 8px;
-    background: #ffffff;
+    background: var(--bg-surface);
 }
 
 .device-list-search-input {
@@ -45,25 +79,26 @@
     min-width: 180px;
     font-size: 13px;
     background: transparent;
+    color: var(--text-primary);
 }
 
 .device-list-search-btn,
 .device-list-search-clear {
     border: none;
     background: transparent;
-    color: #64748b;
+    color: var(--text-muted);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
 }
 
 .device-list-toggle {
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
     border-radius: 10px;
     padding: 6px;
     cursor: pointer;
-    color: #475569;
+    color: var(--text-secondary);
 }
 
 .device-list-table {
@@ -72,33 +107,41 @@
 }
 
 .device-list-image-preview {
-    object-fit: cover;
-    border-radius: 8px;
-    border: 1px solid #f0f0f0;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    padding: 6px;
 }
 
 .device-list-image-preview.desktop {
-    width: 64px;
-    height: 64px;
+    width: 72px;
+    height: 72px;
 }
 
 .device-list-image-preview.mobile {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
 }
 
 .device-list-code-text {
-    font-family: monospace;
-    background: #f7f7f7;
-    padding: 2px 6px;
-    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    background: var(--hover-bg);
+    padding: 4px 8px;
+    border-radius: 6px;
     display: inline-block;
+    border: 1px solid var(--border-color);
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
 }
 
 .device-list-spec-container {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
 }
 
 .device-list-timeline-container {
@@ -108,20 +151,34 @@
 }
 
 .device-list-name-link {
-    font-weight: 500;
+    font-weight: 600;
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     background: none;
     border: none;
     padding: 0;
-    color: #2563eb;
+    color: var(--accent);
     cursor: pointer;
     text-align: left;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.device-list-name-link:hover {
+    text-decoration: underline;
 }
 
 .device-list-name-link.desktop {
-    white-space: normal;
+    max-width: 240px;
+}
+
+.device-list-name-link.mobile {
+    max-width: 160px;
+}
+
+.device-list-name-link.desktop {
+    white-space: nowrap;
 }
 
 .device-list-name-link.mobile {
@@ -142,20 +199,58 @@
     margin-top: 6px;
 }
 
+.device-list-table .simple-table td:nth-child(7) .ui-tag {
+    white-space: nowrap;
+}
+
 .device-list-muted {
-    color: #64748b;
-    font-size: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
 }
 
 .device-list-sort {
     border: none;
     background: transparent;
-    color: #0f172a;
+    color: var(--text-primary);
     font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     cursor: pointer;
+}
+
+.device-list-table .simple-table {
+    font-size: 15px;
+}
+
+.device-list-table .simple-table thead { background: var(--bg-app); }
+
+.device-list-table .simple-table th {
+    padding: 16px 20px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+.device-list-table .simple-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+    color: var(--text-secondary);
+}
+
+.device-list-table .simple-table tbody tr:hover { background: var(--hover-bg); }
+
+.device-list-actions .ui-button {
+    padding: 6px 8px;
+}
+
+.device-list-toolbar .ui-button-primary {
+    border-radius: 10px;
 }
 
 .device-list-actions {
@@ -209,6 +304,12 @@
     .device-list-search-input {
         min-width: 0;
         width: 100%;
+    }
+
+    .device-list-table .simple-table th,
+    .device-list-table .simple-table td {
+        padding: 10px 8px;
+        font-size: 12px;
     }
 }
 

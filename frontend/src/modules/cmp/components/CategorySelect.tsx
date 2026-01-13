@@ -8,9 +8,12 @@ interface CategorySelectProps {
     onChange?: (value: string) => void;
     placeholder?: string;
     style?: React.CSSProperties;
+    className?: string;
+    size?: 'small' | 'medium' | 'large';
+    bordered?: boolean;
 }
 
-const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeholder = "Select Category", style }) => {
+const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeholder = "Select Category", style, className = '', size = 'medium', bordered = false }) => {
     const [options, setOptions] = useState<{ label: string; value: string }[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -55,6 +58,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
     return (
         <Select
             style={style}
+            className={className}
             placeholder={placeholder}
             value={value}
             onChange={onChange}
@@ -62,6 +66,8 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
             showSearch
             allowClear
             options={options}
+            size={size}
+            bordered={bordered}
         />
     );
 };

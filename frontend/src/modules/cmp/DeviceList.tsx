@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Edit3, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Edit3, Plus, RefreshCw, Search, Trash2, Upload, X, Monitor } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -10,9 +10,11 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import '../../styles/simple-table.css';
 import '../../styles/device-list.css';
 import type { Device, ApiResponse } from '../../types/device';
+import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -107,6 +109,7 @@ const DeviceList: React.FC = () => {
     const [useClientPagination, setUseClientPagination] = useState(false);
     const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
     const [showActions, setShowActions] = useState(false);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
     const screens = useBreakpoints();
     const isMobile = !screens.md;
     const { t } = useTranslation();
@@ -243,10 +246,7 @@ const DeviceList: React.FC = () => {
         return sortedDevices.slice(start, start + pagination.pageSize);
     }, [devices, pagination.current, pagination.pageSize, sortedDevices, useClientPagination]);
 
-    const columnCount = useMemo(() => {
-        if (isMobile) return showActions ? 3 : 2;
-        return showActions ? 11 : 10;
-    }, [isMobile, showActions]);
+
 
     const handleSortDays = () => {
         const nextOrder = sortState.order === 'ascend' ? 'descend' : sortState.order === 'descend' ? undefined : 'ascend';
@@ -264,11 +264,258 @@ const DeviceList: React.FC = () => {
 
     const totalLabel = t('client.product_list.items') || 'items';
 
+    const columns = useMemo<ColumnType<Device>[]>(() => {
+        const baseColumns: ColumnType<Device>[] = [
+            {
+                title: t('cmp.device_list.image'),
+                key: 'image',
+                width: 80,
+                render: (_value, record) => {
+                    const primaryImage = getPrimaryImage(record);
+                    const imgSrc = primaryImage ? getImageUrl(primaryImage) : '/images/customer-logo.png';
+                    return (
+                        <img
+                            src={imgSrc}
+                            alt={record.name}
+                            className={`device-list-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => setPreviewImage(imgSrc)}
+                            onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                    target.src = '/images/customer-logo.png';
+                                }
+                            }}
+                        />
+                    );
+                },
+            },
+            {
+                title: t('cmp.device_list.device_name'),
+                key: 'name',
+                render: (_value, record) => {
+                    const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                    const days = getDaysRemaining(end);
+                    let daysTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
+                    let daysLabel = t('cmp.device_list.active', { days });
+                    if (days === null) {
+                        daysTone = 'neutral';
+                        daysLabel = '-';
+                    } else if (days < 0) {
+                        daysTone = 'red';
+                        daysLabel = t('cmp.device_list.expired');
+                    } else if (days <= 90) {
+                        daysTone = 'orange';
+                        daysLabel = t('cmp.device_list.expiring_soon', { days });
+                    }
+                    const statusLabel = days === null
+                        ? t('cmp.device_list.status_unknown')
+                        : days < 0
+                            ? t('cmp.device_list.expired')
+                            : days <= 90
+                                ? t('cmp.device_list.expiring_label')
+                                : t('cmp.device_list.active_short');
+                    const statusTone: React.ComponentProps<typeof Tag>['tone'] =
+                        days === null ? 'neutral' : days < 0 ? 'red' : days <= 90 ? 'orange' : 'green';
+
+                    return (
+                        <div>
+                            <button
+                                type="button"
+                                className={`device-list-name-link ${isMobile ? 'mobile' : 'desktop'}`}
+                                onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
+                                title={record.name}
+                            >
+                                {record.name}
+                            </button>
+                            {(record.brand || record.category) && (
+                                <div className="device-list-tags">
+                                    {record.brand && <Tag tone="blue">{record.brand}</Tag>}
+                                    {record.category && <Tag tone="green">{record.category}</Tag>}
+                                </div>
+                            )}
+                            {isMobile && (
+                                <div className="device-list-tags" style={{ marginTop: 8 }}>
+                                    <Tag tone={daysTone}>{daysLabel}</Tag>
+                                    <Tag tone={statusTone}>{statusLabel}</Tag>
+                                </div>
+                            )}
+                        </div>
+                    );
+                },
+            },
+        ];
+
+        if (!isMobile) {
+            baseColumns.push(
+                {
+                    title: t('cmp.device_list.contract'),
+                    key: 'contract',
+                    render: (_value, record) => {
+                        const contractId = getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id');
+                        const dealName = getSpecValue(record, 'Deal Name') || getSpecValue(record, 'deal_name');
+                        return (
+                            <div className="device-list-spec-container">
+                                <span className="device-list-code-text">{contractId || '-'}</span>
+                                <span className="device-list-muted">{dealName || '-'}</span>
+                            </div>
+                        );
+                    },
+                },
+                {
+                    title: t('cmp.device_list.serial'),
+                    key: 'serial',
+                    render: (_value, record) => {
+                        const serial = getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number');
+                        return <span className="device-list-muted">{serial || '-'}</span>;
+                    },
+                },
+                {
+                    title: 'SLA',
+                    key: 'sla',
+                    render: (_value, record) => {
+                        const slaDetail = getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
+                        const year = getSpecValue(record, 'Maintenance Year') || getSpecValue(record, 'year') || getSpecValue(record, 'maintenance_year');
+                        return (
+                            <div className="device-list-spec-container">
+                                <span>{slaDetail || '-'}</span>
+                                {year && <span className="device-list-muted">{year}</span>}
+                            </div>
+                        );
+                    },
+                },
+                {
+                    title: t('cmp.device_list.timeline'),
+                    key: 'timeline',
+                    render: (_value, record) => {
+                        const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
+                        const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                        const startText = start ? formatDate(start) : '-';
+                        const endText = end ? formatDate(end) : '-';
+                        return (
+                            <div className="device-list-timeline-container">
+                                <span className="device-list-muted">Start: {startText}</span>
+                                <span className="device-list-muted">End: {endText}</span>
+                            </div>
+                        );
+                    },
+                },
+                {
+                    title: (
+                        <div onClick={handleSortDays} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                            {t('cmp.device_list.days_remaining')}
+                            {sortState.order === 'ascend' && <ChevronUp size={14} />}
+                            {sortState.order === 'descend' && <ChevronDown size={14} />}
+                        </div>
+                    ),
+                    key: 'days_remaining',
+                    render: (_value, record) => {
+                        const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                        const days = getDaysRemaining(end);
+                        let daysTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
+                        let daysLabel = t('cmp.device_list.active', { days });
+                        if (days === null) {
+                            daysTone = 'neutral';
+                            daysLabel = '-';
+                        } else if (days < 0) {
+                            daysTone = 'red';
+                            daysLabel = t('cmp.device_list.expired');
+                        } else if (days <= 90) {
+                            daysTone = 'orange';
+                            daysLabel = t('cmp.device_list.expiring_soon', { days });
+                        }
+                        return <Tag tone={daysTone} style={{ whiteSpace: 'nowrap' }}>{daysLabel}</Tag>;
+                    },
+                },
+                {
+                    title: t('cmp.device_list.status'),
+                    key: 'status',
+                    render: (_value, record) => {
+                        const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                        const days = getDaysRemaining(end);
+                        const statusLabel = days === null
+                            ? t('cmp.device_list.status_unknown')
+                            : days < 0
+                                ? t('cmp.device_list.expired')
+                                : days <= 90
+                                    ? t('cmp.device_list.expiring_label')
+                                    : t('cmp.device_list.active_short');
+                        const statusTone: React.ComponentProps<typeof Tag>['tone'] =
+                            days === null ? 'neutral' : days < 0 ? 'red' : days <= 90 ? 'orange' : 'green';
+                        return <Tag tone={statusTone}>{statusLabel}</Tag>;
+                    },
+                },
+                {
+                    title: t('cmp.device_list.service_status'),
+                    key: 'service_status',
+                    render: (_value, record) => {
+                        const serviceMeta = getServiceStatusMeta(record.service_status);
+                        return serviceMeta ? <Tag tone={serviceMeta.tone}>{serviceMeta.label}</Tag> : <span className="device-list-muted">-</span>;
+                    },
+                },
+                {
+                    title: t('cmp.device_list.note'),
+                    key: 'note',
+                    render: (_value, record) => {
+                        const note = getSpecValue(record, 'Note') || getSpecValue(record, 'note');
+                        const preview = note ? truncateText(note, 60) : '-';
+                        return <span className="device-list-muted" title={note || '-'}>{preview}</span>;
+                    },
+                }
+            );
+        }
+
+        if (showActions) {
+            baseColumns.push({
+                title: t('cmp.device_list.actions'),
+                key: 'actions',
+                render: (_value, record) => (
+                    <div className="device-list-actions">
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost"
+                            onClick={() => navigate(`/admin/cmp/devices/${record._id}/edit`)}
+                            title={t('common.edit')}
+                        >
+                            <Edit3 size={16} />
+                        </button>
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost ui-button-danger"
+                            onClick={() =>
+                                confirmDelete({
+                                    title: t('common.confirm_delete'),
+                                    content: t('cmp.device_list.delete_confirm', { name: record.name, defaultValue: `Delete ${record.name}?` }),
+                                    onConfirm: () => handleDelete(record._id),
+                                })
+                            }
+                            title={t('common.delete')}
+                        >
+                            <Trash2 size={16} />
+                        </button>
+                    </div>
+                ),
+            });
+        }
+
+        return baseColumns;
+    }, [isMobile, showActions, t, navigate, confirmDelete, sortState.order]);
+
     return (
         <div className={`device-list-container ${isMobile ? 'is-mobile' : ''}`}>
             {contextHolder}
             <Card
-                title={<span className="device-list-title">{t('common.cmp')}</span>}
+                title={
+                    <div className="device-list-title-wrapper">
+                        <div className="device-list-title-icon">
+                            <Monitor size={18} />
+                        </div>
+                        <div>
+                            <h2>{t('common.cmp')}</h2>
+                            <p>{t('cmp.device_list.subtitle', 'Manage your device inventory')}</p>
+                        </div>
+                    </div>
+                }
                 className="device-list-card"
                 extra={
                     <div className="device-list-toolbar">
@@ -358,206 +605,14 @@ const DeviceList: React.FC = () => {
                     </div>
                 }
             >
-                <div className="device-list-table">
-                    <table className="simple-table">
-                        <thead>
-                            <tr>
-                                <th>{t('cmp.device_list.image')}</th>
-                                <th>{t('cmp.device_list.device_name')}</th>
-                                {!isMobile && <th>{t('cmp.device_list.contract')}</th>}
-                                {!isMobile && <th>{t('cmp.device_list.serial')}</th>}
-                                {!isMobile && <th>SLA</th>}
-                                {!isMobile && <th>{t('cmp.device_list.timeline')}</th>}
-                                {!isMobile && (
-                                    <th>
-                                        <button type="button" className="device-list-sort" onClick={handleSortDays}>
-                                            {t('cmp.device_list.days_remaining')}
-                                            {sortState.order === 'ascend' && <ChevronUp size={14} />}
-                                            {sortState.order === 'descend' && <ChevronDown size={14} />}
-                                        </button>
-                                    </th>
-                                )}
-                                {!isMobile && <th>{t('cmp.device_list.status')}</th>}
-                                {!isMobile && <th>{t('cmp.device_list.service_status')}</th>}
-                                {!isMobile && <th>{t('cmp.device_list.note')}</th>}
-                                {showActions && <th>{t('cmp.device_list.actions')}</th>}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={columnCount} className="simple-table-loading">
-                                        {t('common.loading', 'Loading')}
-                                    </td>
-                                </tr>
-                            ) : pagedDevices.length === 0 ? (
-                                <tr>
-                                    <td colSpan={columnCount} className="simple-table-empty">
-                                        {t('common.no_data', 'No data')}
-                                    </td>
-                                </tr>
-                            ) : (
-                                pagedDevices.map((record) => {
-                                    const primaryImage = getPrimaryImage(record);
-                                    const imgSrc = primaryImage ? getImageUrl(primaryImage) : '/images/customer-logo.png';
-                                    const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
-                                    const days = getDaysRemaining(end);
-                                    let daysTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
-                                    let daysLabel = t('cmp.device_list.active', { days });
-                                    if (days === null) {
-                                        daysTone = 'neutral';
-                                        daysLabel = '-';
-                                    } else if (days < 0) {
-                                        daysTone = 'red';
-                                        daysLabel = t('cmp.device_list.expired');
-                                    } else if (days <= 90) {
-                                        daysTone = 'orange';
-                                        daysLabel = t('cmp.device_list.expiring_soon', { days });
-                                    }
-                                    const statusLabel = days === null
-                                        ? t('cmp.device_list.status_unknown')
-                                        : days < 0
-                                            ? t('cmp.device_list.expired')
-                                            : days <= 90
-                                                ? t('cmp.device_list.expiring_label')
-                                                : t('cmp.device_list.active_short');
-                                    const statusTone: React.ComponentProps<typeof Tag>['tone'] =
-                                        days === null ? 'neutral' : days < 0 ? 'red' : days <= 90 ? 'orange' : 'green';
-                                    const serviceMeta = getServiceStatusMeta(record.service_status);
-                                    const contractId = getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id');
-                                    const dealName = getSpecValue(record, 'Deal Name') || getSpecValue(record, 'deal_name');
-                                    const serial = getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number');
-                                    const slaDetail = getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
-                                    const year = getSpecValue(record, 'Maintenance Year') || getSpecValue(record, 'year') || getSpecValue(record, 'maintenance_year');
-                                    const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
-                                    const startText = start ? formatDate(start) : '-';
-                                    const endText = end ? formatDate(end) : '-';
-                                    const note = getSpecValue(record, 'Note') || getSpecValue(record, 'note');
-                                    const preview = note ? truncateText(note, 60) : '-';
-
-                                    return (
-                                        <tr key={record._id}>
-                                            <td>
-                                                <img
-                                                    src={imgSrc}
-                                                    alt={record.name}
-                                                    className={`device-list-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
-                                                    onError={(e) => {
-                                                        const target = e.target as HTMLImageElement;
-                                                        if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                            target.src = '/images/customer-logo.png';
-                                                        }
-                                                    }}
-                                                />
-                                            </td>
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className={`device-list-name-link ${isMobile ? 'mobile' : 'desktop'}`}
-                                                    onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
-                                                    title={record.name}
-                                                >
-                                                    {record.name}
-                                                </button>
-                                                {(record.brand || record.category) && (
-                                                    <div className="device-list-tags">
-                                                        {record.brand && <Tag tone="blue">{record.brand}</Tag>}
-                                                        {record.category && <Tag tone="green">{record.category}</Tag>}
-                                                    </div>
-                                                )}
-                                                {isMobile && (
-                                                    <div className="device-list-tags" style={{ marginTop: 8 }}>
-                                                        <Tag tone={daysTone}>{daysLabel}</Tag>
-                                                        <Tag tone={statusTone}>{statusLabel}</Tag>
-                                                    </div>
-                                                )}
-                                            </td>
-                                            {!isMobile && (
-                                                <td>
-                                                    <div className="device-list-spec-container">
-                                                        <span className="device-list-code-text">{contractId || '-'}</span>
-                                                        <span className="device-list-muted">{dealName || '-'}</span>
-                                                    </div>
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    <span className="device-list-muted">{serial || '-'}</span>
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    <div className="device-list-spec-container">
-                                                        <span>{slaDetail || '-'}</span>
-                                                        {year && <span className="device-list-muted">{year}</span>}
-                                                    </div>
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    <div className="device-list-timeline-container">
-                                                        <span className="device-list-muted">Start: {startText}</span>
-                                                        <span className="device-list-muted">End: {endText}</span>
-                                                    </div>
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    <Tag tone={daysTone}>{daysLabel}</Tag>
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    <Tag tone={statusTone}>{statusLabel}</Tag>
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    {serviceMeta ? <Tag tone={serviceMeta.tone}>{serviceMeta.label}</Tag> : <span className="device-list-muted">-</span>}
-                                                </td>
-                                            )}
-                                            {!isMobile && (
-                                                <td>
-                                                    <span className="device-list-muted" title={note || '-'}>
-                                                        {preview}
-                                                    </span>
-                                                </td>
-                                            )}
-                                            {showActions && (
-                                                <td>
-                                                    <div className="device-list-actions">
-                                                        <button
-                                                            type="button"
-                                                            className="ui-button ui-button-ghost"
-                                                            onClick={() => navigate(`/admin/cmp/devices/${record._id}/edit`)}
-                                                            title={t('common.edit')}
-                                                        >
-                                                            <Edit3 size={16} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="ui-button ui-button-ghost ui-button-danger"
-                                                            onClick={() =>
-                                                                confirmDelete({
-                                                                    title: t('common.confirm_delete'),
-                                                                    content: t('cmp.device_list.delete_confirm', { name: record.name, defaultValue: `Delete ${record.name}?` }),
-                                                                    onConfirm: () => handleDelete(record._id),
-                                                                })
-                                                            }
-                                                            title={t('common.delete')}
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            )}
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <SimpleTable
+                    columns={columns}
+                    dataSource={pagedDevices}
+                    loading={loading}
+                    rowKey="_id"
+                    pagination={false}
+                    emptyText={t('common.no_data', 'No data')}
+                />
                 <AppPagination
                     current={pagination.current}
                     pageSize={pagination.pageSize}
@@ -581,7 +636,13 @@ const DeviceList: React.FC = () => {
                     align={isMobile ? 'center' : 'right'}
                 />
             </Card>
-        </div>
+
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage}
+                onClose={() => setPreviewImage(null)}
+            />
+        </div >
     );
 };
 

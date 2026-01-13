@@ -9,20 +9,23 @@ export type TabItem = {
 interface TabsProps {
     items: TabItem[];
     defaultActiveKey?: string;
+    activeKey?: string;
+    onChange?: (key: string) => void;
     className?: string;
 }
 
-const Tabs: React.FC<TabsProps> = ({ items, defaultActiveKey, className = '' }) => {
+const Tabs: React.FC<TabsProps> = ({ items, defaultActiveKey, activeKey, onChange, className = '' }) => {
     const initialKey = defaultActiveKey ?? items[0]?.key ?? '';
-    const [activeKey, setActiveKey] = React.useState(initialKey);
+    const [internalKey, setInternalKey] = React.useState(initialKey);
 
     React.useEffect(() => {
-        if (defaultActiveKey) {
-            setActiveKey(defaultActiveKey);
+        if (defaultActiveKey && activeKey === undefined) {
+            setInternalKey(defaultActiveKey);
         }
-    }, [defaultActiveKey]);
+    }, [defaultActiveKey, activeKey]);
 
-    const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
+    const currentKey = activeKey ?? internalKey;
+    const activeItem = items.find((item) => item.key === currentKey) ?? items[0];
 
     return (
         <div className={`ui-tabs ${className}`.trim()}>
@@ -31,8 +34,13 @@ const Tabs: React.FC<TabsProps> = ({ items, defaultActiveKey, className = '' }) 
                     <button
                         key={item.key}
                         type="button"
-                        className={`ui-tab-button ${item.key === activeKey ? 'is-active' : ''}`.trim()}
-                        onClick={() => setActiveKey(item.key)}
+                        className={`ui-tab-button ${item.key === currentKey ? 'is-active' : ''}`.trim()}
+                        onClick={() => {
+                            if (activeKey === undefined) {
+                                setInternalKey(item.key);
+                            }
+                            onChange?.(item.key);
+                        }}
                     >
                         {item.label}
                     </button>

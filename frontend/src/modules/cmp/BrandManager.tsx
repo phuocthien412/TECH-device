@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, RefreshCw, UploadCloud } from 'lucide-react';
+import { Plus, Pencil, Trash2, RefreshCw, UploadCloud, Tag } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import type { Brand, BrandFormData, ApiResponse, UploadResponse, ApiError } from '../../types/brand';
 import RequiredLabel from '../../components/common/RequiredLabel';
-import AppPagination from '../../components/common/AppPagination';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/simple-table.css';
 import '../../styles/brand-manager.css';
+import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -24,12 +25,29 @@ const buildSlug = (value: string) =>
         .replace(/\s+/g, '-')
         .replace(/[^a-z0-9-]/g, '');
 
+const useBreakpoints = () => {
+    const [state, setState] = useState({ sm: false, md: false });
+    useEffect(() => {
+        const smQuery = window.matchMedia('(min-width: 576px)');
+        const mdQuery = window.matchMedia('(min-width: 768px)');
+        const update = () => setState({ sm: smQuery.matches, md: mdQuery.matches });
+        update();
+        smQuery.addEventListener?.('change', update);
+        mdQuery.addEventListener?.('change', update);
+        return () => {
+            smQuery.removeEventListener?.('change', update);
+            mdQuery.removeEventListener?.('change', update);
+        };
+    }, []);
+    return state;
+};
+
 const BrandManager: React.FC = () => {
     const [brands, setBrands] = useState<Brand[]>([]);
     const [loading, setLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
     const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
-    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+    const pagination = { pageSize: 10 };
     const [formValues, setFormValues] = useState<BrandFormData>({
         name: '',
         slug: '',
@@ -38,6 +56,7 @@ const BrandManager: React.FC = () => {
     });
     const [slugTouched, setSlugTouched] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const { notify, contextHolder } = useNotify();
@@ -161,17 +180,139 @@ const BrandManager: React.FC = () => {
         }
     };
 
-    const pagedBrands = useMemo(() => {
-        const start = (pagination.current - 1) * pagination.pageSize;
-        return brands.slice(start, start + pagination.pageSize);
-    }, [brands, pagination.current, pagination.pageSize]);
+    const screens = useBreakpoints();
+    const isMobile = !screens.md;
+
+    const columns = useMemo<ColumnType<Brand>[]>(() => {
+        const baseColumns: ColumnType<Brand>[] = [
+            {
+                title: t('cmp.device_list.image'),
+                key: 'logo',
+                width: isMobile ? 60 : undefined,
+                render: (_value, brand) => (
+                    brand.logo ? (
+                        <img
+                            src={getImageUrl(brand.logo)}
+                            alt={brand.name}
+                            className="brand-manager-logo"
+                            style={{
+                                cursor: 'pointer',
+                                width: isMobile ? 40 : 64,
+                                height: isMobile ? 40 : 64
+                            }}
+                            onClick={() => setPreviewImage(getImageUrl(brand.logo))}
+                        />
+                    ) : (
+                        <span className="ui-tag ui-tag-neutral" style={{ fontSize: isMobile ? 10 : undefined }}>
+                            {t('cmp.device_list.no_image')}
+                        </span>
+                    )
+                )
+            },
+            {
+                title: t('common.name'),
+                key: 'name',
+                dataIndex: 'name',
+                width: isMobile ? '40%' : undefined,
+            }
+        ];
+
+        if (!isMobile) {
+            baseColumns.push(
+                {
+                    title: 'ID',
+                    key: '_id',
+                    render: (_value, brand) => (
+                        <span className="brand-manager-id" title={brand._id}>
+                            {brand._id.substring(brand._id.length - 6)}
+                        </span>
+                    )
+                },
+                {
+                    title: t('common.slug'),
+                    key: 'slug',
+                    dataIndex: 'slug'
+                }
+            );
+        }
+
+        baseColumns.push({
+            title: t('common.status'),
+            key: 'is_active',
+            render: (_value, brand) => (
+                <span className={`ui-tag ${brand.is_active ? 'ui-tag-green' : 'ui-tag-red'}`}>
+                    {brand.is_active ? t('common.active') : t('common.inactive')}
+                </span>
+            )
+        });
+
+        if (!isMobile) {
+            baseColumns.push(
+                {
+                    title: t('cmp.device_list.created_at'),
+                    key: 'created_at',
+                    render: (_value, brand) => (
+                        brand.created_at ? new Date(brand.created_at).toLocaleDateString() : '-'
+                    )
+                },
+                {
+                    title: t('cmp.device_list.updated_at'),
+                    key: 'updated_at',
+                    render: (_value, brand) => (
+                        brand.updated_at ? new Date(brand.updated_at).toLocaleDateString() : '-'
+                    )
+                }
+            );
+        }
+
+        baseColumns.push({
+            title: t('cmp.device_list.actions'),
+            key: 'actions',
+            render: (_value, brand) => (
+                <div className="brand-manager-actions">
+                    <button
+                        type="button"
+                        className="ui-button ui-button-ghost"
+                        onClick={() => openModal(brand)}
+                        title={t('common.edit', 'Edit')}
+                    >
+                        <Pencil size={16} />
+                    </button>
+                    <button
+                        type="button"
+                        className="ui-button ui-button-ghost ui-button-danger"
+                        onClick={() => {
+                            confirmDelete({
+                                title: t('common.confirm_delete'),
+                                content: `This will delete ${brand.name || 'this brand'}.`,
+                                onConfirm: () => handleDelete(brand._id),
+                            });
+                        }}
+                        title={t('common.delete', 'Delete')}
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                </div>
+            )
+        });
+
+        return baseColumns;
+    }, [confirmDelete, handleDelete, openModal, t, isMobile]);
 
     return (
         <div className="brand-manager-page">
             {contextHolder}
             <div className="ui-card">
                 <div className="ui-card-header">
-                    <div className="ui-card-title">{t('cmp.brand_manager.title')}</div>
+                    <div className="brand-manager-title-wrapper">
+                        <div className="brand-manager-title-icon">
+                            <Tag size={18} />
+                        </div>
+                        <div>
+                            <h2>{t('cmp.brand_manager.title')}</h2>
+                            <p>{t('cmp.brand_manager.subtitle', 'Manage product brands')}</p>
+                        </div>
+                    </div>
                     <div className="ui-card-extra">
                         <button
                             type="button"
@@ -192,108 +333,13 @@ const BrandManager: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="simple-table-container brand-manager-table">
-                    <table className="simple-table">
-                        <thead>
-                            <tr>
-                                <th>{t('cmp.device_list.image')}</th>
-                                <th>ID</th>
-                                <th>{t('common.name')}</th>
-                                <th>{t('common.slug')}</th>
-                                <th>{t('common.status')}</th>
-                                <th>{t('cmp.device_list.created_at')}</th>
-                                <th>{t('cmp.device_list.updated_at')}</th>
-                                <th>{t('cmp.device_list.actions')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={8} className="simple-table-loading">
-                                        Loading...
-                                    </td>
-                                </tr>
-                            ) : pagedBrands.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="simple-table-empty">
-                                        {t('common.no_data', 'No data')}
-                                    </td>
-                                </tr>
-                            ) : (
-                                pagedBrands.map((brand) => (
-                                    <tr key={brand._id}>
-                                        <td>
-                                            {brand.logo ? (
-                                                <img
-                                                    src={getImageUrl(brand.logo)}
-                                                    alt={brand.name}
-                                                    className="brand-manager-logo"
-                                                />
-                                            ) : (
-                                                <span className="ui-tag ui-tag-neutral">
-                                                    {t('cmp.device_list.no_image')}
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td>
-                                            <span className="brand-manager-id" title={brand._id}>
-                                                {brand._id.substring(brand._id.length - 6)}
-                                            </span>
-                                        </td>
-                                        <td>{brand.name}</td>
-                                        <td>{brand.slug}</td>
-                                        <td>
-                                            <span className={`ui-tag ${brand.is_active ? 'ui-tag-green' : 'ui-tag-red'}`}>
-                                                {brand.is_active ? t('common.active') : t('common.inactive')}
-                                            </span>
-                                        </td>
-                                        <td>{brand.created_at ? new Date(brand.created_at).toLocaleDateString() : '-'}</td>
-                                        <td>{brand.updated_at ? new Date(brand.updated_at).toLocaleDateString() : '-'}</td>
-                                        <td>
-                                            <div className="brand-manager-actions">
-                                                <button
-                                                    type="button"
-                                                    className="ui-button ui-button-ghost"
-                                                    onClick={() => openModal(brand)}
-                                                    title={t('common.edit', 'Edit')}
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="ui-button ui-button-ghost ui-button-danger"
-                                                    onClick={() => {
-                                                        confirmDelete({
-                                                            title: t('common.confirm_delete'),
-                                                            content: `This will delete ${brand.name || 'this brand'}.`,
-                                                            onConfirm: () => handleDelete(brand._id),
-                                                        });
-                                                    }}
-                                                    title={t('common.delete', 'Delete')}
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                <AppPagination
-                    current={pagination.current}
-                    pageSize={pagination.pageSize}
-                    total={brands.length}
-                    onChange={(page, pageSize) => {
-                        setPagination({
-                            current: page,
-                            pageSize: pageSize || pagination.pageSize,
-                        });
-                    }}
-                    size="default"
-                    align="right"
+                <SimpleTable
+                    columns={columns}
+                    dataSource={brands}
+                    loading={loading}
+                    rowKey="_id"
+                    pagination={{ pageSize: pagination.pageSize }}
+                    emptyText={t('common.no_data', 'No data')}
                 />
             </div>
 
@@ -414,6 +460,12 @@ const BrandManager: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage}
+                onClose={() => setPreviewImage(null)}
+            />
         </div>
     );
 };

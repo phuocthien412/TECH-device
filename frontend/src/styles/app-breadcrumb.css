@@ -1,0 +1,35 @@
+.app-breadcrumb {
+    margin-bottom: 16px;
+}
+
+.app-breadcrumb ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.app-breadcrumb li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.app-breadcrumb a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.app-breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.app-breadcrumb-separator {
+    color: #94a3b8;
+    margin-left: 4px;
+}

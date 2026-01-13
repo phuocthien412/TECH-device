@@ -212,13 +212,12 @@ const CustomerOverview: React.FC = () => {
                 <Button
                     variant="text"
                     size="small"
+                    icon={<PieChart size={14} />}
                     onClick={() => {
                         setSelectedCustomer(record.customer);
                         setDetailVisible(true);
                     }}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
-                    <PieChart size={14} />
                     {t('client.customer_insights.table.view_charts')}
                 </Button>
             )
@@ -328,6 +327,7 @@ const CustomerOverview: React.FC = () => {
                 title={selectedData?.customer || t('client.customer_insights.modal.title')}
                 onClose={() => setDetailVisible(false)}
                 confirmText=""
+                cancelText=""
                 width={800}
             >
                 {selectedData ? (

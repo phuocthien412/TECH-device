@@ -216,6 +216,9 @@ const ManualDeviceForm: React.FC = () => {
 
             <Card className="manual-device-card">
                 <div className="manual-device-grid">
+                    {/* General Information */}
+                    <h3 className="manual-device-section-title">{t('cmp.manual_device.sections.general')}</h3>
+
                     <div className="manual-device-field">
                         <label className="manual-device-label">
                             <RequiredLabel label={t('cmp.manual_device.fields.name')} />
@@ -224,6 +227,7 @@ const ManualDeviceForm: React.FC = () => {
                             value={form.name}
                             onChange={(event) => updateField('name', event.target.value)}
                             placeholder={t('cmp.manual_device.placeholders.name')}
+                            className="manual-device-input"
                         />
                         {errors.name && <span className="manual-device-error">{errors.name}</span>}
                     </div>
@@ -236,6 +240,7 @@ const ManualDeviceForm: React.FC = () => {
                             value={form.end_user}
                             onChange={(event) => updateField('end_user', event.target.value)}
                             placeholder={t('cmp.manual_device.placeholders.end_user')}
+                            className="manual-device-input"
                         />
                         {errors.end_user && <span className="manual-device-error">{errors.end_user}</span>}
                     </div>
@@ -248,20 +253,9 @@ const ManualDeviceForm: React.FC = () => {
                             value={form.product_model}
                             onChange={(event) => updateField('product_model', event.target.value)}
                             placeholder="Aruba AP-505"
+                            className="manual-device-input"
                         />
                         {errors.product_model && <span className="manual-device-error">{errors.product_model}</span>}
-                    </div>
-
-                    <div className="manual-device-field">
-                        <label className="manual-device-label">
-                            <RequiredLabel label={t('cmp.manual_device.fields.contract_id')} />
-                        </label>
-                        <Input
-                            value={form.contract_id}
-                            onChange={(event) => updateField('contract_id', event.target.value)}
-                            placeholder={t('cmp.manual_device.placeholders.contract_id')}
-                        />
-                        {errors.contract_id && <span className="manual-device-error">{errors.contract_id}</span>}
                     </div>
 
                     <div className="manual-device-field">
@@ -272,8 +266,22 @@ const ManualDeviceForm: React.FC = () => {
                             value={form.deal_name}
                             onChange={(event) => updateField('deal_name', event.target.value)}
                             placeholder={t('cmp.manual_device.placeholders.deal_name')}
+                            className="manual-device-input"
                         />
                         {errors.deal_name && <span className="manual-device-error">{errors.deal_name}</span>}
+                    </div>
+
+                    <div className="manual-device-field">
+                        <label className="manual-device-label">
+                            <RequiredLabel label={t('cmp.manual_device.fields.contract_id')} />
+                        </label>
+                        <Input
+                            value={form.contract_id}
+                            onChange={(event) => updateField('contract_id', event.target.value)}
+                            placeholder={t('cmp.manual_device.placeholders.contract_id')}
+                            className="manual-device-input"
+                        />
+                        {errors.contract_id && <span className="manual-device-error">{errors.contract_id}</span>}
                     </div>
 
                     <div className="manual-device-field">
@@ -287,6 +295,8 @@ const ManualDeviceForm: React.FC = () => {
                             options={brands.map((b) => ({ label: b.name, value: b._id }))}
                             value={form.brand}
                             onChange={(value) => updateField('brand', value)}
+                            size="medium"
+                            bordered
                         />
                         {errors.brand && <span className="manual-device-error">{errors.brand}</span>}
                     </div>
@@ -302,9 +312,14 @@ const ManualDeviceForm: React.FC = () => {
                             options={categories.map((c) => ({ label: c.name, value: c._id }))}
                             value={form.category}
                             onChange={(value) => updateField('category', value)}
+                            size="medium"
+                            bordered
                         />
                         {errors.category && <span className="manual-device-error">{errors.category}</span>}
                     </div>
+
+                    {/* Product Details */}
+                    <h3 className="manual-device-section-title">{t('cmp.manual_device.sections.details')}</h3>
 
                     <div className="manual-device-field">
                         <label className="manual-device-label">{t('cmp.manual_device.fields.service_status')}</label>
@@ -314,6 +329,8 @@ const ManualDeviceForm: React.FC = () => {
                             options={serviceStatusOptions}
                             value={form.service_status}
                             onChange={(value) => updateField('service_status', value)}
+                            size="medium"
+                            bordered
                         />
                     </div>
 
@@ -325,6 +342,7 @@ const ManualDeviceForm: React.FC = () => {
                             value={form.serial_number}
                             onChange={(event) => updateField('serial_number', event.target.value)}
                             placeholder="SN123456789"
+                            className="manual-device-input"
                         />
                         {errors.serial_number && <span className="manual-device-error">{errors.serial_number}</span>}
                     </div>
@@ -333,7 +351,7 @@ const ManualDeviceForm: React.FC = () => {
                         <label className="manual-device-label">
                             <RequiredLabel label={t('cmp.manual_device.fields.quantity')} />
                         </label>
-                        <input
+                        <Input
                             type="number"
                             min={1}
                             className="manual-device-input"
@@ -351,6 +369,7 @@ const ManualDeviceForm: React.FC = () => {
                             value={form.service_level_agreement}
                             onChange={(event) => updateField('service_level_agreement', event.target.value)}
                             placeholder={t('cmp.manual_device.placeholders.service_level_agreement')}
+                            className="manual-device-input"
                         />
                         {errors.service_level_agreement && <span className="manual-device-error">{errors.service_level_agreement}</span>}
                     </div>
@@ -360,7 +379,7 @@ const ManualDeviceForm: React.FC = () => {
                             <RequiredLabel label={t('cmp.manual_device.fields.maintenance_year')} />
                         </label>
                         <div className="manual-device-unit">
-                            <input
+                            <Input
                                 type="number"
                                 min={0}
                                 className="manual-device-input"
@@ -372,11 +391,14 @@ const ManualDeviceForm: React.FC = () => {
                         {errors.maintenance_year && <span className="manual-device-error">{errors.maintenance_year}</span>}
                     </div>
 
+                    {/* Timeline */}
+                    <h3 className="manual-device-section-title">{t('cmp.manual_device.sections.timeline')}</h3>
+
                     <div className="manual-device-field">
                         <label className="manual-device-label">
                             <RequiredLabel label={t('cmp.manual_device.fields.start_date')} />
                         </label>
-                        <input
+                        <Input
                             type="date"
                             className="manual-device-input"
                             value={form.start_date}
@@ -389,7 +411,7 @@ const ManualDeviceForm: React.FC = () => {
                         <label className="manual-device-label">
                             <RequiredLabel label={t('cmp.manual_device.fields.end_date')} />
                         </label>
-                        <input
+                        <Input
                             type="date"
                             className="manual-device-input"
                             value={form.end_date}
@@ -397,6 +419,9 @@ const ManualDeviceForm: React.FC = () => {
                         />
                         {errors.end_date && <span className="manual-device-error">{errors.end_date}</span>}
                     </div>
+
+                    {/* Additional */}
+                    <h3 className="manual-device-section-title">{t('cmp.manual_device.sections.additional')}</h3>
 
                     <div className="manual-device-field full">
                         <label className="manual-device-label">{t('cmp.manual_device.fields.note')}</label>

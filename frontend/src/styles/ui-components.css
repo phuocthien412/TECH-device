@@ -4,6 +4,7 @@
 .ui-select-container {
     position: relative;
     width: 100%;
+    box-sizing: border-box;
 }
 
 .ui-select-trigger {
@@ -11,12 +12,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 8px 12px;
-    border: 1px solid #d9d9d9;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
-    background: #fff;
+    background: var(--bg-surface);
     cursor: pointer;
     transition: all 0.2s;
     min-height: 40px;
+    color: var(--text-primary);
+    box-sizing: border-box;
 }
 
 .ui-select-trigger:hover:not(.is-disabled) {
@@ -29,7 +32,7 @@
 }
 
 .ui-select-trigger.is-disabled {
-    background: #f5f5f5;
+    background: var(--hover-bg);
     cursor: not-allowed;
     opacity: 0.6;
 }
@@ -42,7 +45,7 @@
 }
 
 .ui-select-value.is-placeholder {
-    color: #bfbfbf;
+    color: var(--text-muted);
 }
 
 .ui-select-search {
@@ -51,6 +54,7 @@
     outline: none;
     font-size: 14px;
     background: transparent;
+    color: var(--text-primary);
 }
 
 .ui-select-suffix {
@@ -61,17 +65,17 @@
 }
 
 .ui-select-clear {
-    color: #00000073;
+    color: var(--text-muted);
     cursor: pointer;
     transition: color 0.2s;
 }
 
 .ui-select-clear:hover {
-    color: #000000d9;
+    color: var(--text-secondary);
 }
 
 .ui-select-arrow {
-    color: #00000073;
+    color: var(--text-muted);
     transition: transform 0.2s;
 }
 
@@ -86,21 +90,26 @@
     right: 0;
     max-height: 256px;
     overflow-y: auto;
-    background: #fff;
-    border: 1px solid #d9d9d9;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
     z-index: 1050;
+}
+
+[data-theme="dark"] .ui-select-dropdown {
+    box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.3), 0 3px 6px -4px rgba(0, 0, 0, 0.4), 0 9px 28px 8px rgba(0, 0, 0, 0.2);
 }
 
 .ui-select-option {
     padding: 8px 12px;
     cursor: pointer;
     transition: background 0.2s;
+    color: var(--text-primary);
 }
 
 .ui-select-option:hover {
-    background: #f5f5f5;
+    background: var(--hover-bg);
 }
 
 .ui-select-option.is-selected {
@@ -108,9 +117,13 @@
     font-weight: 600;
 }
 
+[data-theme="dark"] .ui-select-option.is-selected {
+    background: rgba(230, 247, 255, 0.15);
+}
+
 .ui-select-empty {
     padding: 8px 12px;
-    color: #bfbfbf;
+    color: var(--text-muted);
     text-align: center;
 }
 
@@ -118,11 +131,15 @@
 .ui-input {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid #d9d9d9;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     font-size: 14px;
     transition: all 0.2s;
     outline: none;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-sizing: border-box;
+    min-height: 40px;
 }
 
 .ui-input:hover {
@@ -135,7 +152,7 @@
 }
 
 .ui-input:disabled {
-    background: #f5f5f5;
+    background: var(--hover-bg);
     cursor: not-allowed;
     opacity: 0.6;
 }
@@ -150,9 +167,12 @@
     display: flex;
     align-items: center;
     width: 100%;
-    border: 1px solid #d9d9d9;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     transition: all 0.2s;
+    background: var(--bg-surface);
+    box-sizing: border-box;
+    min-height: 40px;
 }
 
 .ui-input-wrapper:hover {
@@ -167,6 +187,7 @@
 .ui-input-wrapper .ui-input {
     border: none;
     box-shadow: none;
+    background: transparent;
 }
 
 .ui-input-wrapper .ui-input:hover,
@@ -178,7 +199,7 @@
 .ui-input-prefix,
 .ui-input-suffix {
     padding: 0 12px;
-    color: #00000073;
+    color: var(--text-muted);
     display: flex;
     align-items: center;
 }
@@ -221,9 +242,9 @@
 }
 
 .ui-button-secondary {
-    background: #fff;
-    color: #000000d9;
-    border-color: #d9d9d9;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-color);
 }
 
 .ui-button-secondary:hover:not(:disabled) {
@@ -254,7 +275,7 @@
 
 .ui-button-text {
     background: transparent;
-    color: #000000d9;
+    color: var(--text-secondary);
     border-color: transparent;
 }
 
@@ -262,8 +283,16 @@
     background: rgba(0, 0, 0, 0.06);
 }
 
+[data-theme="dark"] .ui-button-text:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.06);
+}
+
 .ui-button-text:active:not(:disabled) {
     background: rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="dark"] .ui-button-text:active:not(:disabled) {
+    background: rgba(255, 255, 255, 0.15);
 }
 
 .ui-button-small {

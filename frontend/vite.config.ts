@@ -4,8 +4,6 @@ import react from '@vitejs/plugin-react';
 // Manual chunking to reduce main bundle size
 const manualChunks = {
   vendor: ['react', 'react-dom', 'react-router-dom'],
-  antd: ['antd'],
-  'antd-icons': ['@ant-design/icons'],
   recharts: ['recharts'],
   xlsx: ['xlsx'],
   i18n: ['react-i18next', 'i18next'],

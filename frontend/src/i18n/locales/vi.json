@@ -454,11 +454,30 @@
         "subtitle": "Cổng thông tin quản trị",
         "email_placeholder": "Email (admin@example.com)",
         "password_placeholder": "Mật khẩu",
+        "email_required": "Vui lòng nhập Email!",
+        "email_invalid": "Email không hợp lệ!",
+        "password_required": "Vui lòng nhập mật khẩu!",
+        "captcha_required": "Vui lòng nhập CAPTCHA!",
+        "captcha_invalid": "CAPTCHA không đúng!",
+        "captcha_placeholder": "Nhập CAPTCHA",
         "submit": "Đăng nhập",
         "default_credential": "Mặc định: admin@example.com / YourStrongPassword123!",
         "success_msg": "Đăng nhập thành công",
         "welcome_back": "Chào mừng bạn quay trở lại!",
         "failed_msg": "Đăng nhập thất bại"
+    },
+    "register": {
+        "title": "Tạo tài khoản",
+        "full_name_required": "Vui lòng nhập họ tên!",
+        "email_required": "Vui lòng nhập Email!",
+        "email_invalid": "Email không hợp lệ!",
+        "password_required": "Vui lòng nhập mật khẩu!",
+        "confirm_password_required": "Vui lòng xác nhận mật khẩu!",
+        "passwords_not_match": "Hai mật khẩu không khớp!",
+        "captcha_required": "Vui lòng nhập CAPTCHA!",
+        "captcha_invalid": "CAPTCHA không đúng!",
+        "captcha_placeholder": "Nhập CAPTCHA",
+        "submit": "Đăng ký"
     },
     "hrm": {
         "title": "Quản lý Nhân sự",
@@ -583,6 +602,12 @@
                 "note": "Ghi chú nội bộ...",
                 "end_user": "Tên khách hàng / End user"
             },
+            "sections": {
+                "general": "Thông tin chung",
+                "details": "Chi tiết sản phẩm",
+                "timeline": "Thời gian",
+                "additional": "Thông tin bổ sung"
+            },
             "required": "Vui lòng nhập tên thiết bị",
             "save": "Lưu thiết bị",
             "back": "Quay lại danh sách",
@@ -639,6 +664,8 @@
             "preview_title": "Xem trước dữ liệu",
             "preview_description": "Vui lòng xem lại JSON đã phân tích bên dưới. Bạn có thể chỉnh sửa trực tiếp trước khi lưu.",
             "save_import": "Lưu & Nhập",
+            "confirm_save_title": "Xác nhận nhập",
+            "confirm_save_desc": "Bạn sắp nhập {{count}} thiết bị. Bạn có muốn tiếp tục không?",
             "ai_modal_title": "Hướng dẫn nhập AI (Chuẩn)",
             "copy_instructions": "Sao chép hướng dẫn",
             "instructions_copied": "Đã sao chép hướng dẫn",
@@ -799,7 +826,7 @@
         "dashboard": {
             "hero": {
                 "ribbon": "Ra mắt mới",
-                "title_prefix": "Chào mừng đến với",
+                "title_prefix": "",
                 "title_highlight": "AITC",
                 "description_line1": "Khám phá giải pháp công nghệ tiên tiến, so sánh thông số và tìm thiết bị doanh nghiệp phù hợp.",
                 "description_line2": "Hành trình chuyển đổi số của bạn bắt đầu từ đây.",
@@ -1010,5 +1037,3 @@
         }
     }
 }
-
-

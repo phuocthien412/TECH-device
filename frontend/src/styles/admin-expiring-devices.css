@@ -25,12 +25,13 @@
     .expiring-table td {
         display: block;
         width: 100%;
+        box-sizing: border-box;
     }
 
     .expiring-table tr {
         margin-bottom: 16px;
-        background: #fff;
-        border: 1px solid #e2e8f0;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
         border-radius: 12px;
         padding: 16px;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
@@ -50,7 +51,7 @@
     }
 
     .expiring-table td:not(:last-child) {
-        border-bottom: 1px dashed #f1f5f9;
+        border-bottom: 1px dashed var(--border-color);
         /* Dashed separator looks cleaner */
     }
 
@@ -61,7 +62,7 @@
         text-align: left;
         padding-top: 0;
         padding-bottom: 12px;
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid var(--border-color);
         margin-bottom: 8px;
     }
 
@@ -80,7 +81,7 @@
 
     .expiring-product-name {
         font-size: 16px;
-        color: #1e293b;
+        color: var(--text-primary);
     }
 
     .expiring-tags {
@@ -92,7 +93,7 @@
     .expiring-table td::before {
         content: attr(data-label);
         font-weight: 500;
-        color: #94a3b8;
+        color: var(--text-muted);
         font-size: 13px;
         margin-right: 16px;
         text-align: left;
@@ -141,11 +142,15 @@
 }
 
 .expiring-card {
-    background: #ffffff;
+    background: var(--bg-surface);
     border-radius: 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border-color);
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
     padding: 20px;
+}
+
+[data-theme="dark"] .expiring-card {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 .expiring-card-header {
@@ -177,12 +182,12 @@
     margin: 0;
     font-size: 18px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .expiring-title p {
     margin: 4px 0 0;
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
@@ -203,9 +208,9 @@
     padding: 4px 10px;
     border-radius: 999px;
     font-size: 12px;
-    background: #f8fafc;
-    color: #475569;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-app);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
 }
 
 .expiring-pill--warning {
@@ -214,23 +219,31 @@
     color: #c2410c;
 }
 
+[data-theme="dark"] .expiring-pill--warning {
+    color: #fb923c;
+}
+
 .expiring-pill--danger {
     background: rgba(248, 113, 113, 0.15);
     border-color: rgba(248, 113, 113, 0.35);
     color: #b91c1c;
 }
 
+[data-theme="dark"] .expiring-pill--danger {
+    color: #f87171;
+}
+
 .expiring-refresh {
     width: 38px;
     height: 38px;
     border-radius: 10px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #0f172a;
+    color: var(--text-primary);
     transition: border 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
@@ -244,7 +257,7 @@
     margin-top: 20px;
     position: relative;
     border-radius: 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     overflow: hidden;
 }
 
@@ -254,7 +267,7 @@
 }
 
 .expiring-table thead {
-    background: #f8fafc;
+    background: var(--bg-app);
 }
 
 .expiring-table th,
@@ -262,17 +275,17 @@
     padding: 14px 16px;
     text-align: left;
     font-size: 13px;
-    color: #0f172a;
-    border-bottom: 1px solid #e2e8f0;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
 }
 
 .expiring-table tbody tr:hover {
-    background: #f8fafc;
+    background: var(--hover-bg);
 }
 
 .expiring-product-name {
     font-weight: 600;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .expiring-tags {
@@ -287,8 +300,8 @@
     padding: 2px 8px;
     border-radius: 999px;
     border: 1px solid transparent;
-    background: #e2e8f0;
-    color: #334155;
+    background: var(--border-color);
+    color: var(--text-secondary);
 }
 
 .expiring-tag--blue {
@@ -296,9 +309,17 @@
     color: #1d4ed8;
 }
 
+[data-theme="dark"] .expiring-tag--blue {
+    color: #60a5fa;
+}
+
 .expiring-tag--green {
     background: rgba(34, 197, 94, 0.15);
     color: #15803d;
+}
+
+[data-theme="dark"] .expiring-tag--green {
+    color: #4ade80;
 }
 
 .expiring-status {
@@ -312,8 +333,8 @@
 }
 
 .expiring-status--muted {
-    background: #f1f5f9;
-    color: #64748b;
+    background: var(--bg-app);
+    color: var(--text-muted);
 }
 
 .expiring-status--danger {
@@ -322,16 +343,28 @@
     color: #b91c1c;
 }
 
+[data-theme="dark"] .expiring-status--danger {
+    color: #f87171;
+}
+
 .expiring-status--warning {
     background: rgba(251, 146, 60, 0.15);
     border-color: rgba(251, 146, 60, 0.35);
     color: #c2410c;
 }
 
+[data-theme="dark"] .expiring-status--warning {
+    color: #fb923c;
+}
+
 .expiring-status--success {
     background: rgba(34, 197, 94, 0.15);
     border-color: rgba(34, 197, 94, 0.35);
     color: #15803d;
+}
+
+[data-theme="dark"] .expiring-status--success {
+    color: #4ade80;
 }
 
 .expiring-link {
@@ -344,6 +377,10 @@
     cursor: pointer;
     font-size: 13px;
     padding: 0;
+}
+
+[data-theme="dark"] .expiring-link {
+    color: #60a5fa;
 }
 
 .expiring-link:hover {
@@ -361,7 +398,7 @@
 
 .expiring-total {
     font-size: 12px;
-    color: #475569;
+    color: var(--text-secondary);
 }
 
 .expiring-pagination {
@@ -377,10 +414,10 @@
     gap: 6px;
     border-radius: 8px;
     padding: 6px 10px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
     cursor: pointer;
-    color: #0f172a;
+    color: var(--text-primary);
     font-size: 12px;
 }
 
@@ -391,16 +428,16 @@
 
 .expiring-page-info {
     font-size: 12px;
-    color: #334155;
+    color: var(--text-secondary);
 }
 
 .expiring-page-size {
     border-radius: 8px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     padding: 6px 8px;
     font-size: 12px;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--bg-surface);
+    color: var(--text-primary);
 }
 
 .expiring-empty {
@@ -410,7 +447,7 @@
     justify-content: center;
     gap: 8px;
     padding: 32px;
-    color: #64748b;
+    color: var(--text-muted);
 }
 
 .expiring-loading {
@@ -423,13 +460,21 @@
     z-index: 2;
 }
 
+[data-theme="dark"] .expiring-loading {
+    background: rgba(0, 0, 0, 0.6);
+}
+
 .expiring-spinner {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    border: 3px solid #e2e8f0;
+    border: 3px solid var(--border-color);
     border-top-color: #2563eb;
     animation: expiring-spin 0.8s linear infinite;
+}
+
+[data-theme="dark"] .expiring-spinner {
+    border-top-color: #60a5fa;
 }
 
 @keyframes expiring-spin {

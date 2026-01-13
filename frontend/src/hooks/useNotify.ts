@@ -1,21 +1,18 @@
 import { useCallback } from 'react';
-// src/hooks/useNotify.ts
-// Version: 1.1 - Ant Design Notification Wrapper (Fix for Antd v6)
-import { notification } from 'antd';
-
-type NotificationType = 'success' | 'info' | 'warning' | 'error';
+import { useToastStore, type NotificationType } from '../components/common/Toast';
 
 export const useNotify = () => {
-    const [api, contextHolder] = notification.useNotification();
+    const addToast = useToastStore((state) => state.addToast);
 
     const notify = useCallback((type: NotificationType, title: string, description?: string) => {
-        api[type]({
+        addToast({
+            type,
             title,
-            description: description,
-            placement: 'topRight',
-            duration: 3,
-        } as any);
-    }, [api]);
+            description,
+            duration: 3000,
+        });
+    }, [addToast]);
 
-    return { notify, contextHolder };
+    // contextHolder is no longer needed with the global toast store
+    return { notify, contextHolder: null };
 };

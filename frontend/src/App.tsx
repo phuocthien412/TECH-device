@@ -1,14 +1,14 @@
 // src/App.tsx
 // Version: 1.4 - Full Lazy Loading Implementation
 import React, { Suspense, lazy } from 'react';
-import { ConfigProvider, theme, Spin } from 'antd';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useAppStore } from './store/useAppStore';
 import './i18n/config';
 import './styles/ui.css';
 
-import { premiumTheme } from './theme/themeConfig';
 import { notificationService } from './services/notificationService';
+import Spinner from './components/ui/Spinner';
+import { GlobalConfirmDialog } from './components/common/ConfirmPopup';
+import { GlobalToast } from './components/common/Toast';
 
 // Lazy load ALL route components - including auth pages
 const LoginPage = lazy(() => import('./modules/auth/LoginPage'));
@@ -62,16 +62,14 @@ const Unauthorized = lazy(() => import('./components/common/Unauthorized'));
 
 // Enhanced loading fallback
 const LoadingFallback = () => (
-  <div style={{ 
-    display: 'flex', 
-    justifyContent: 'center', 
-    alignItems: 'center', 
+  <div style={{
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
     minHeight: '100vh',
     width: '100%'
   }}>
-    <Spin size="large" tip="Loading...">
-      <div style={{ padding: 24 }} />
-    </Spin>
+    <Spinner size={36} label="Loading..." />
   </div>
 );
 
@@ -82,81 +80,75 @@ const withSuspense = (element: React.ReactElement) => (
 );
 
 const App: React.FC = () => {
-  const { theme: appTheme } = useAppStore();
 
   React.useEffect(() => {
     notificationService.checkFlash();
   }, []);
 
   return (
-    <ConfigProvider
-      theme={{
-        ...premiumTheme,
-        algorithm: appTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
-      }}
-    >
-      <BrowserRouter>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/login" element={withSuspense(<LoginPage />)} />
-          <Route path="/register" element={withSuspense(<RegisterPage />)} />
-          <Route path="/" element={<Navigate to="/login" replace />} />
+    <BrowserRouter>
+      <GlobalToast />
+      <GlobalConfirmDialog />
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/login" element={withSuspense(<LoginPage />)} />
+        <Route path="/register" element={withSuspense(<RegisterPage />)} />
+        <Route path="/" element={<Navigate to="/login" replace />} />
 
-          {/* Client Routes (Protected) */}
-          <Route element={withSuspense(<ProtectedRoute />)}>
-            <Route path="/client" element={withSuspense(<ClientLayout />)}>
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={withSuspense(<ClientDashboard />)} />
-              <Route path="overview" element={withSuspense(<ClientContractOverview />)} />
-              <Route path="search" element={withSuspense(<ClientSearchPage />)} />
-              <Route path="customers" element={withSuspense(<ClientCustomerOverview />)} />
-              <Route path="products" element={withSuspense(<ClientProductList />)} />
-              <Route path="products/:id" element={withSuspense(<ClientDeviceDetail />)} />
-              <Route path="expiring" element={withSuspense(<ClientExpiringProducts />)} />
-              <Route path="profile" element={withSuspense(<ClientProfile />)} />
+        {/* Client Routes (Protected) */}
+        <Route element={withSuspense(<ProtectedRoute />)}>
+          <Route path="/client" element={withSuspense(<ClientLayout />)}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={withSuspense(<ClientDashboard />)} />
+            <Route path="overview" element={withSuspense(<ClientContractOverview />)} />
+            <Route path="search" element={withSuspense(<ClientSearchPage />)} />
+            <Route path="customers" element={withSuspense(<ClientCustomerOverview />)} />
+            <Route path="products" element={withSuspense(<ClientProductList />)} />
+            <Route path="products/:id" element={withSuspense(<ClientDeviceDetail />)} />
+            <Route path="expiring" element={withSuspense(<ClientExpiringProducts />)} />
+            <Route path="profile" element={withSuspense(<ClientProfile />)} />
+          </Route>
+        </Route>
+
+        {/* Admin Routes (Admin Role Protected) */}
+        <Route element={withSuspense(<AdminProtectedRoute />)}>
+          <Route path="/admin" element={withSuspense(<AdminLayout />)}>
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={withSuspense(<Dashboard />)} />
+            <Route path="profile" element={withSuspense(<AdminProfile />)} />
+            <Route path="help" element={withSuspense(<HelpGuide />)} />
+            <Route path="notifications" element={withSuspense(<NotificationList />)} />
+
+            {/* Module CMP */}
+            <Route path="cmp/devices" element={withSuspense(<DeviceList />)} />
+            <Route path="cmp/expiring" element={withSuspense(<ExpiringDevices />)} />
+            <Route path="cmp/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
+            <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
+            <Route path="cmp/devices/:id/edit" element={withSuspense(<DeviceEdit />)} />
+            <Route path="cmp/overview" element={withSuspense(<AdminContractOverview />)} />
+            <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
+            <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
+            <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
+            <Route path="calendar" element={withSuspense(<ServiceCalendar />)} />
+
+            {/* Manager+ Modules */}
+            <Route element={withSuspense(<ManagerProtectedRoute />)}>
+              <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
+
+              {/* Admin Configs */}
+              <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
+              <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
             </Route>
           </Route>
+        </Route>
 
-          {/* Admin Routes (Admin Role Protected) */}
-          <Route element={withSuspense(<AdminProtectedRoute />)}>
-            <Route path="/admin" element={withSuspense(<AdminLayout />)}>
-              <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              <Route path="dashboard" element={withSuspense(<Dashboard />)} />
-              <Route path="profile" element={withSuspense(<AdminProfile />)} />
-              <Route path="help" element={withSuspense(<HelpGuide />)} />
-              <Route path="notifications" element={withSuspense(<NotificationList />)} />
+        {/* Unauthorized Access Route */}
+        <Route path="/unauthorized" element={withSuspense(<Unauthorized />)} />
 
-              {/* Module CMP */}
-              <Route path="cmp/devices" element={withSuspense(<DeviceList />)} />
-              <Route path="cmp/expiring" element={withSuspense(<ExpiringDevices />)} />
-              <Route path="cmp/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
-              <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
-              <Route path="cmp/devices/:id/edit" element={withSuspense(<DeviceEdit />)} />
-              <Route path="cmp/overview" element={withSuspense(<AdminContractOverview />)} />
-              <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
-              <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
-              <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
-              <Route path="calendar" element={withSuspense(<ServiceCalendar />)} />
-
-              {/* Manager+ Modules */}
-              <Route element={withSuspense(<ManagerProtectedRoute />)}>
-                <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
-
-                {/* Admin Configs */}
-                <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
-                <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
-              </Route>
-            </Route>
-          </Route>
-
-          {/* Unauthorized Access Route */}
-          <Route path="/unauthorized" element={withSuspense(<Unauthorized />)} />
-
-          {/* Catch-all Redirect */}
-          <Route path="*" element={withSuspense(<NotFound />)} />
-        </Routes>
-      </BrowserRouter>
-    </ConfigProvider>
+        {/* Catch-all Redirect */}
+        <Route path="*" element={withSuspense(<NotFound />)} />
+      </Routes>
+    </BrowserRouter>
   );
 };
 

@@ -1,6 +1,5 @@
-// src/modules/auth/RegisterPage.tsx
-// Version: 1.3 - Custom UI (no antd)
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Lock, Mail, RefreshCw, User } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
@@ -29,6 +28,7 @@ const RegisterPage: React.FC = () => {
     });
     const [errors, setErrors] = useState<FormErrors>({});
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     useEffect(() => {
         loadCaptchaEnginge(6);
@@ -52,24 +52,24 @@ const RegisterPage: React.FC = () => {
     const validateForm = (values: RegisterFormData): FormErrors => {
         const nextErrors: FormErrors = {};
         if (!values.full_name.trim()) {
-            nextErrors.full_name = 'Please input your full name!';
+            nextErrors.full_name = t('register.full_name_required');
         }
         if (!values.email.trim()) {
-            nextErrors.email = 'Please input your email!';
+            nextErrors.email = t('register.email_required');
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-            nextErrors.email = 'Invalid email!';
+            nextErrors.email = t('register.email_invalid');
         }
         if (!values.password.trim()) {
-            nextErrors.password = 'Please input your password!';
+            nextErrors.password = t('register.password_required');
         }
         if (!values.confirm_password.trim()) {
-            nextErrors.confirm_password = 'Please confirm your password!';
+            nextErrors.confirm_password = t('register.confirm_password_required');
         }
         if (!values.captcha.trim()) {
-            nextErrors.captcha = 'Vui lAýng nh §-p mAœ CAPTCHA!';
+            nextErrors.captcha = t('register.captcha_required');
         }
         if (values.password && values.confirm_password && values.password !== values.confirm_password) {
-            nextErrors.confirm_password = 'Passwords do not match!';
+            nextErrors.confirm_password = t('register.passwords_not_match');
         }
         return nextErrors;
     };
@@ -93,7 +93,7 @@ const RegisterPage: React.FC = () => {
 
         // Validate CAPTCHA
         if (!validateCaptcha(formValues.captcha)) {
-            notificationService.alert('Error', 'CAPTCHA khA\'ng Ž`A§ng!', 'error');
+            notificationService.alert('Error', t('register.captcha_invalid'), 'error');
             handleCaptchaReload();
             return;
         }
@@ -242,7 +242,7 @@ const RegisterPage: React.FC = () => {
                                 <input
                                     id="auth-captcha"
                                     type="text"
-                                    placeholder="Nh §-p mAœ CAPTCHA"
+                                    placeholder={t('register.captcha_placeholder')}
                                     value={formValues.captcha}
                                     onChange={handleFieldChange('captcha')}
                                     className="auth-input-control"
@@ -257,7 +257,7 @@ const RegisterPage: React.FC = () => {
                             disabled={loading}
                         >
                             {loading && <span className="auth-loading-spinner" />}
-                            Register
+                            {t('register.submit')}
                         </button>
 
                         <div className="auth-footer-text">

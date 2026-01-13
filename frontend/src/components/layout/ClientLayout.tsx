@@ -1,85 +1,68 @@
 import React, { useState, useEffect } from 'react';
-import { Layout, Menu, theme, Button, Space, Breadcrumb, Dropdown, Grid, Drawer, Typography, Tooltip, Badge } from 'antd';
-
-const { Text } = Typography;
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+    LayoutDashboard,
+    FileText,
+    Laptop,
+    Users,
+    Clock,
+    Rocket,
+    Globe,
+    User,
+    LogOut,
+    Menu,
+    X,
+    ChevronRight
+} from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import { LaptopOutlined, LogoutOutlined, GlobalOutlined, MenuOutlined, AppstoreOutlined, RocketOutlined, UserOutlined, ClockCircleOutlined, FileTextOutlined } from '@ant-design/icons';
-import { TeamOutlined } from '@ant-design/icons';
-import { SearchContext } from '../context/SearchContext';
-import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../store/useAppStore';
-import { Switch } from 'antd';
 import { getUserRole, clearUserRole } from '../../utils/auth';
-import '../../styles/client-responsive.css';
-import Footer from './Footer';
+import { usePermissions } from '../../hooks/usePermissions';
+import { SearchContext } from '../context/SearchContext';
 import SearchInput from '../common/SearchInput';
 import ScrollToTop from '../common/ScrollToTop';
-import { usePermissions } from '../../hooks/usePermissions';
+import Button from '../ui/Button';
+import Footer from './Footer';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import type { Device, ApiResponse } from '../../types/device';
 
-const { Header, Content } = Layout;
+import '../../styles/client-responsive.css';
+import '../../styles/client-layout.css';
 
 const ClientLayout: React.FC = () => {
-    const {
-        token: { colorBgContainer, borderRadiusLG },
-    } = theme.useToken();
     const navigate = useNavigate();
     const location = useLocation();
     const { notify } = useNotify();
-    const [searchText, setSearchText] = useState('');
-    const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
-    const [userRole] = useState(getUserRole());
-    const { permissionsLoading, hasPermission } = usePermissions(userRole);
     const { t, i18n } = useTranslation();
     const { language, setLanguage } = useAppStore();
-    const screens = Grid.useBreakpoint();
+    const { confirm } = useConfirmPopup();
+
+    const [userRole] = useState(getUserRole());
+    const { permissionsLoading, hasPermission } = usePermissions(userRole);
+
+    const [searchText, setSearchText] = useState('');
+    const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
+    const [languageDropdownVisible, setLanguageDropdownVisible] = useState(false);
     const [expiringCount, setExpiringCount] = useState(0);
     const [expiringBadgeHidden, setExpiringBadgeHidden] = useState(false);
 
+    // Permissions
     const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
     const canSeeExpiring = !permissionsLoading && hasPermission('client.expiring.view');
     const canSeeOverview = !permissionsLoading && hasPermission('client.overview.view');
     const canSeeProducts = !permissionsLoading && hasPermission('client.products.view');
     const canSeeCustomers = !permissionsLoading && hasPermission('client.customers.view');
 
-    if (location.pathname === '/client/expiring' && !expiringBadgeHidden) {
-        setExpiringBadgeHidden(true);
-    }
-
-    const handleLogout = async () => {
-        try {
-            await axiosClient.post('/auth/logout');
-            localStorage.removeItem('isLoggedIn');
-            clearUserRole(); // Clear user role on logout
-            notify('success', t('client.layout.logout') + ' ' + t('common.success'));
-            navigate('/login');
-        } catch {
-            notify('error', t('client.layout.logout') + ' ' + t('common.error'));
+    // Hide expiring badge if visiting the page
+    useEffect(() => {
+        if (location.pathname === '/client/expiring' && !expiringBadgeHidden) {
+            setExpiringBadgeHidden(true);
         }
-    };
+    }, [location.pathname, expiringBadgeHidden]);
 
-    const handleSearch = (value: string) => {
-        const query = value.trim();
-        if (query) {
-            navigate(`/client/search?q=${encodeURIComponent(query)}`);
-        } else {
-            navigate('/client/search');
-        }
-    };
-
-    const handleMenuClick = ({ key }: { key: string }) => {
-        navigate(key);
-        setMobileMenuVisible(false);
-    };
-
-    const changeLanguage = (lang: 'vi' | 'en') => {
-        i18n.changeLanguage(lang);
-        setLanguage(lang);
-    };
-
-    // Helper to calculate days remaining
+    // Helpers
     const getDaysRemaining = (endDateValue: string): number | null => {
         if (!endDateValue) return null;
         const parseDateSafe = (value: string): Date | null => {
@@ -116,7 +99,6 @@ const ClientLayout: React.FC = () => {
 
     const fetchExpiringCount = async () => {
         try {
-            // Fetch a sufficient number of devices to check for expiring ones
             const response = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
                 params: { skip: 0, limit: 1000 }
             });
@@ -125,8 +107,6 @@ const ClientLayout: React.FC = () => {
                 const count = apiResponse.data.filter(device => {
                     const end = getSpecValue(device, 'End Date') || getSpecValue(device, 'end_date');
                     const days = getDaysRemaining(end);
-                    // Check if expiring (e.g. <= 90 days) or expired (< 0)
-                    // Assuming we want to notify for anything that would be in the "Expiring" list
                     return days !== null && days <= 90;
                 }).length;
                 setExpiringCount(count);
@@ -138,275 +118,365 @@ const ClientLayout: React.FC = () => {
 
     useEffect(() => {
         if (!canSeeExpiring) return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchExpiringCount();
-        const interval = setInterval(fetchExpiringCount, 60000 * 5); // Refresh every 5 mins
+        const interval = setInterval(fetchExpiringCount, 60000 * 5);
         return () => clearInterval(interval);
     }, [canSeeExpiring]);
 
-    const languageMenu = {
-        items: [
-            {
-                key: 'lang',
-                label: (
-                    <Space>
-                        <GlobalOutlined />
-                        <span>{t('common.language')}</span>
-                        <Switch
-                            checkedChildren="EN"
-                            unCheckedChildren="VI"
-                            checked={language === 'en'}
-                            onChange={(checked) => changeLanguage(checked ? 'en' : 'vi')}
-                            onClick={(_, e) => e.stopPropagation()}
-                        />
-                    </Space>
-                ),
-            },
-        ],
+    // Handlers
+    const handleLogout = () => {
+        confirm({
+            title: t('client.layout.logout', 'Logout'),
+            content: t('client.layout.logout_confirm', 'Are you sure you want to log out?'),
+            okText: t('common.yes', 'Yes'),
+            cancelText: t('common.no', 'No'),
+            okType: 'danger',
+            onConfirm: async () => {
+                try {
+                    await axiosClient.post('/auth/logout');
+                    localStorage.removeItem('isLoggedIn');
+                    clearUserRole();
+                    notify('success', t('client.layout.logout') + ' ' + t('common.success'));
+                    navigate('/login');
+                } catch {
+                    notify('error', t('client.layout.logout') + ' ' + t('common.error'));
+                }
+            }
+        });
     };
 
+    const handleSearch = (value: string) => {
+        const query = value.trim();
+        if (query) {
+            navigate(`/client/search?q=${encodeURIComponent(query)}`);
+        } else {
+            navigate('/client/search');
+        }
+    };
+
+    const changeLanguage = (lang?: 'en' | 'vi') => {
+        const newLang = lang ? lang : (language === 'en' ? 'vi' : 'en');
+        i18n.changeLanguage(newLang);
+        setLanguage(newLang);
+    };
+
+    const handleMobileLinkClick = (path: string) => {
+        navigate(path);
+        setMobileMenuVisible(false);
+    };
+
+    // Menu Definitions
     const menuItems = [
         {
             key: '/client/dashboard',
             label: t('client.layout.menu_dashboard'),
-            icon: <AppstoreOutlined />,
+            icon: <LayoutDashboard size={18} />,
         },
         ...(canSeeOverview ? [{
             key: '/client/overview',
             label: t('client.layout.menu_overview', 'Tổng quan'),
-            icon: <FileTextOutlined />,
+            icon: <FileText size={18} />,
         }] : []),
         ...(canSeeProducts ? [{
             key: '/client/products',
             label: t('client.layout.menu_products'),
-            icon: <LaptopOutlined />,
+            icon: <Laptop size={18} />,
         }] : []),
         ...(canSeeCustomers ? [{
             key: '/client/customers',
             label: t('client.layout.menu_customers'),
-            icon: <TeamOutlined />,
+            icon: <Users size={18} />,
         }] : []),
         ...(canSeeExpiring ? [{
             key: '/client/expiring',
-            label: (
-                <Space>
-                    {t('client.layout.menu_expiring', 'Sắp hết hạn')}
-                    {expiringCount > 0 && !expiringBadgeHidden && <Badge dot color="red" />}
-                </Space>
-            ),
-            icon: <ClockCircleOutlined />,
+            label: t('client.layout.menu_expiring', 'Sắp hết hạn'),
+            icon: <Clock size={18} />,
+            badge: expiringCount > 0 && !expiringBadgeHidden
         }] : []),
-        // {
-        //     key: '/client/search',
-        //     label: t('client.layout.menu_search'),
-        //     icon: <SearchOutlined />,
-        // },
-        // // Profile link giữ ở header, không cần trong menu bên trái
     ];
+
+    // Breadcrumb Logic
+    const breadcrumbItems = location.pathname.split('/').filter(i => i && i !== 'client').map((item, index, arr) => {
+        const url = `/client/${arr.slice(0, index + 1).join('/')}`;
+        const breadcrumbKey = `client.layout.breadcrumb.${item}`;
+        const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey ? t(breadcrumbKey) : item.charAt(0).toUpperCase() + item.slice(1);
+        return {
+            label: breadcrumbLabel,
+            path: url,
+            isLast: index === arr.length - 1
+        };
+    });
 
     return (
         <SearchContext.Provider value={{ searchText, setSearchText }}>
-            <Layout style={{ minHeight: '100vh' }}>
-                <Header style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    background: colorBgContainer,
-                    padding: screens.xs ? '0 16px' : '0 24px',
-                    boxShadow: '0 2px 8px #f0f1f2',
-                    height: 64,
-                    position: 'sticky',
-                    top: 0,
-                    zIndex: 1000
-                }}>
-                    <div className="demo-logo" style={{
-                        marginRight: screens.md ? 48 : 16,
-                        whiteSpace: 'nowrap',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px'
-                    }}>
-                        <img
-                            src="/images/customer-logo.png"
-                            alt="Customer Logo"
-                            style={{
-                                height: screens.xs ? 32 : 40,
-                                objectFit: 'contain'
-                            }}
-                        />
+            <div className="client-layout">
+                {/* Header */}
+                <header className="client-header">
+                    <div className="client-logo">
+                        <img src="/images/customer-logo.png" alt="Customer Logo" />
                     </div>
 
-                    {/* Desktop Menu */}
-                    {screens.lg && (
-                        <Menu
-                            theme="light"
-                            mode="horizontal"
-                            selectedKeys={[location.pathname]}
-                            items={menuItems}
-                            onClick={handleMenuClick}
-                            style={{ flex: 1, borderBottom: 'none' }}
-                        />
-                    )}
+                    {/* Desktop Nav */}
+                    <nav className="client-nav">
+                        {menuItems.map(item => (
+                            <Link
+                                key={item.key}
+                                to={item.key}
+                                className={`client-nav-link ${location.pathname === item.key ? 'active' : ''}`}
+                            >
+                                {item.icon}
+                                <span>{item.label}</span>
+                                {item.badge && <span className="nav-badge-dot" />}
+                            </Link>
+                        ))}
+                    </nav>
 
-                    {/* Search Input */}
-                    {screens.md && (
+                    {/* Desktop Search */}
+                    <div className="desktop-search" style={{ marginRight: 16 }}>
                         <SearchInput
                             placeholder={t('client.layout.search_placeholder')}
                             value={searchText}
                             onChange={setSearchText}
                             onSearch={handleSearch}
-                            style={{
-                                width: screens.lg ? 300 : 200,
-                                marginRight: 16,
-                                borderRadius: '6px'
-                            }}
+                            style={{ width: 250 }}
                             allowClear
-                            suffix={
-                                searchText && (
-                                    <Text type="secondary" style={{ fontSize: '10px' }}>
-                                        {t('client.layout.search_hint')}
-                                    </Text>
-                                )
-                            }
                         />
-                    )}
+                    </div>
 
-                    <Space size={screens.xs ? 'small' : 'middle'}>
-                        {/* Language Dropdown */}
-                        <Dropdown menu={languageMenu} placement="bottomRight" trigger={['click']}>
-                            <Button icon={<GlobalOutlined />} size={screens.xs ? 'small' : 'middle'} />
-                        </Dropdown>
-
-                        {/* Profile Button */}
-                        <Button
-                            icon={<UserOutlined />}
-                            size={screens.xs ? 'small' : 'middle'}
-                            onClick={() => navigate('/client/profile')}
-                        >
-                        </Button>
-
-                        {/* Admin Portal Button - chỉ hiện khi role có quyền */}
-                        {screens.sm && canSeeAdmin && (
-                            <Tooltip title={t('client.layout.admin_portal')}>
+                    {/* Actions */}
+                    <div className="client-actions">
+                        {/* Desktop Actions - Hidden on Mobile */}
+                        <div className="client-actions-desktop mobile-hide" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                            <div style={{ position: 'relative' }}>
                                 <Button
-                                    type="primary"
-                                    ghost
-                                    onClick={() => navigate('/admin/dashboard')}
-                                    size={screens.xs ? 'small' : 'middle'}
-                                    icon={<RocketOutlined />}
+                                    variant="text"
+                                    icon={<Globe size={20} />}
+                                    onClick={() => setLanguageDropdownVisible(!languageDropdownVisible)}
+                                    title={t('common.language')}
+                                >
+                                    <span className="text-xs font-bold" style={{ marginLeft: 4 }}>
+                                        {language.toUpperCase()}
+                                    </span>
+                                </Button>
+                                {languageDropdownVisible && (
+                                    <div className="language-dropdown">
+                                        <button
+                                            className={`language-dropdown-item ${language === 'vi' ? 'active' : ''}`}
+                                            onClick={() => {
+                                                changeLanguage('vi');
+                                                setLanguageDropdownVisible(false);
+                                            }}
+                                        >
+                                            <span>🇻🇳</span>
+                                            <span>Tiếng Việt</span>
+                                            {language === 'vi' && <span style={{ marginLeft: 'auto' }}>✓</span>}
+                                        </button>
+                                        <button
+                                            className={`language-dropdown-item ${language === 'en' ? 'active' : ''}`}
+                                            onClick={() => {
+                                                changeLanguage('en');
+                                                setLanguageDropdownVisible(false);
+                                            }}
+                                        >
+                                            <span>🇺🇸</span>
+                                            <span>English</span>
+                                            {language === 'en' && <span style={{ marginLeft: 'auto' }}>✓</span>}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Dropdown Overlay to close on click outside */}
+                            {languageDropdownVisible && (
+                                <div
+                                    style={{
+                                        position: 'fixed',
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        zIndex: 999,
+                                    }}
+                                    onClick={() => setLanguageDropdownVisible(false)}
                                 />
-                            </Tooltip>
-                        )}
+                            )}
 
-                        {/* Logout Button */}
-                        <Button
-                            type="text"
-                            danger
-                            icon={<LogoutOutlined />}
-                            onClick={handleLogout}
-                            size={screens.xs ? 'small' : 'middle'}
-                        >
-                            {screens.md && t('client.layout.logout')}
-                        </Button>
-
-                        {/* Mobile Menu Toggle */}
-                        {!screens.lg && (
                             <Button
-                                type="text"
-                                icon={<MenuOutlined />}
+                                variant="text"
+                                icon={<User size={20} />}
+                                onClick={() => navigate('/client/profile')}
+                            />
+
+                            {canSeeAdmin && (
+                                <Button
+                                    variant="primary"
+                                    size="small"
+                                    icon={<Rocket size={16} />}
+                                    onClick={() => navigate('/admin/dashboard')}
+                                    title={t('client.layout.admin_portal')}
+                                />
+                            )}
+
+                            <Button
+                                variant="text"
+                                className="text-red-500"
+                                icon={<LogOut size={20} style={{ color: '#ef4444' }} />}
+                                onClick={handleLogout}
+                                title={t('client.layout.logout')}
+                            />
+                        </div>
+
+                        {/* Mobile Toggle */}
+                        <div className="client-mobile-toggle">
+                            <Button
+                                variant="text"
+                                icon={<Menu size={24} />}
                                 onClick={() => setMobileMenuVisible(true)}
-                                size={screens.xs ? 'small' : 'middle'}
                             />
-                        )}
-                    </Space>
-                </Header>
-
-                {/* Mobile Search - Sticky below header */}
-                {!screens.md && (
-                    <div style={{
-                        padding: '8px 16px',
-                        background: colorBgContainer,
-                        borderBottom: '1px solid #f0f0f0',
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                        position: 'sticky',
-                        top: 64,
-                        zIndex: 999
-                    }}>
-                        <SearchInput
-                            placeholder={t('client.layout.search_placeholder')}
-                            value={searchText}
-                            onChange={setSearchText}
-                            onSearch={handleSearch}
-                            size="middle"
-                            style={{
-                                borderRadius: '20px'
-                            }}
-                            allowClear
-                        />
+                        </div>
                     </div>
-                )}
+                </header>
 
-                <Content style={{ padding: screens.xs ? '16px' : screens.md ? '24px 32px' : '24px 48px' }}>
-                    <div
-                        style={{
-                            background: colorBgContainer,
-                            minHeight: 280,
-                            padding: screens.xs ? 16 : 24,
-                            borderRadius: borderRadiusLG,
-                        }}
-                    >
-                        {/* Hide default breadcrumb for pages with custom breadcrumb */}
+                {/* Mobile Search */}
+                <div className="client-mobile-search">
+                    <SearchInput
+                        placeholder={t('client.layout.search_placeholder')}
+                        value={searchText}
+                        onChange={setSearchText}
+                        onSearch={handleSearch}
+                        style={{ width: '100%' }}
+                        allowClear
+                    />
+                </div>
+
+                {/* Main Content */}
+                <main className="client-content">
+                    <div className="client-content-inner">
+                        {/* Breadcrumbs */}
                         {!location.pathname.includes('/products/') && (
-                            <Breadcrumb
-                                style={{ marginBottom: 16 }}
-                                items={[
-                                    {
-                                        title: <Link to="/client/dashboard">{t('client.layout.home')}</Link>
-                                    },
-                                    ...location.pathname.split('/').filter(i => i && i !== 'client').map((item, index, arr) => {
-                                        const url = `/client/${arr.slice(0, index + 1).join('/')}`;
-                                        // Map path segments to translation keys
-                                        const breadcrumbKey = `client.layout.breadcrumb.${item}`;
-                                        const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey ? t(breadcrumbKey) : item.charAt(0).toUpperCase() + item.slice(1);
-                                        return {
-                                            title: index === arr.length - 1 ? breadcrumbLabel : <Link to={url}>{breadcrumbLabel}</Link>
-                                        };
-                                    })
-                                ]}
-                            />
+                            <div className="client-breadcrumb">
+                                <Link to="/client/dashboard">{t('client.layout.home')}</Link>
+                                {breadcrumbItems.map((item) => (
+                                    <React.Fragment key={item.path}>
+                                        <ChevronRight size={14} className="client-breadcrumb-separator" />
+                                        {item.isLast ? (
+                                            <span className="client-breadcrumb-current">{item.label}</span>
+                                        ) : (
+                                            <Link to={item.path}>{item.label}</Link>
+                                        )}
+                                    </React.Fragment>
+                                ))}
+                            </div>
                         )}
                         <Outlet />
                     </div>
-                </Content>
+                </main>
 
                 <Footer />
-
-                {/* Mobile Menu Drawer */}
-                <Drawer
-                    title="Menu"
-                    placement="right"
-                    onClose={() => setMobileMenuVisible(false)}
-                    open={mobileMenuVisible}
-                    size="default"
-                    styles={{ body: { width: 280 } }}
-                >
-                    <Menu
-                        mode="vertical"
-                        selectedKeys={[location.pathname]}
-                        items={[
-                            ...menuItems,
-                            // Show admin portal menu item only for users with admin access
-                            ...(canSeeAdmin ? [{
-                                key: '/admin/dashboard',
-                                label: t('client.layout.admin_portal'),
-                                icon: <RocketOutlined />
-                            }] : [])
-                        ]}
-                        onClick={handleMenuClick}
-                        style={{ border: 'none' }}
-                    />
-                </Drawer>
                 <ScrollToTop />
-            </Layout>
+
+                {/* Mobile Drawer */}
+                <div
+                    className={`client-drawer-overlay ${mobileMenuVisible ? 'open' : ''}`}
+                    onClick={() => setMobileMenuVisible(false)}
+                />
+                <div className={`client-drawer ${mobileMenuVisible ? 'open' : ''}`}>
+                    <div className="client-drawer-header">
+                        <span>Menu</span>
+                        <Button
+                            variant="text"
+                            icon={<X size={24} />}
+                            onClick={() => setMobileMenuVisible(false)}
+                        />
+                    </div>
+                    <div className="client-drawer-body">
+                        <div className="client-drawer-menu">
+                            {menuItems.map(item => (
+                                <Link
+                                    key={item.key}
+                                    to={item.key}
+                                    className={`client-drawer-link ${location.pathname === item.key ? 'active' : ''}`}
+                                    onClick={() => setMobileMenuVisible(false)}
+                                >
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                    {item.badge && <span className="nav-badge-dot" />}
+                                </Link>
+                            ))}
+                        </div>
+
+                        {/* Mobile Actions in Drawer */}
+                        <div className="mobile-show" style={{ marginTop: 16, borderTop: '1px solid #f3f4f6', paddingTop: 16 }}>
+                            <div
+                                className="client-drawer-link"
+                                onClick={() => handleMobileLinkClick('/client/profile')}
+                            >
+                                <User size={18} />
+                                <span>{t('client.profile.title', 'Hồ sơ cá nhân')}</span>
+                            </div>
+
+                            {canSeeAdmin && (
+                                <div
+                                    className="client-drawer-link"
+                                    onClick={() => handleMobileLinkClick('/admin/dashboard')}
+                                >
+                                    <Rocket size={18} />
+                                    <span>{t('client.layout.admin_portal')}</span>
+                                </div>
+                            )}
+
+                            <div style={{ padding: '12px 16px' }}>
+                                <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                                    {t('common.language')}
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                    <button
+                                        type="button"
+                                        style={{
+                                            padding: '8px',
+                                            borderRadius: '6px',
+                                            border: `1px solid ${language === 'vi' ? '#3b82f6' : '#e5e7eb'}`,
+                                            background: language === 'vi' ? '#eff6ff' : '#fff',
+                                            color: language === 'vi' ? '#3b82f6' : '#4b5563',
+                                            cursor: 'pointer',
+                                            fontSize: 13,
+                                            fontWeight: 500
+                                        }}
+                                        onClick={() => changeLanguage('vi')}
+                                    >
+                                        🇻🇳 Tiếng Việt
+                                    </button>
+                                    <button
+                                        type="button"
+                                        style={{
+                                            padding: '8px',
+                                            borderRadius: '6px',
+                                            border: `1px solid ${language === 'en' ? '#3b82f6' : '#e5e7eb'}`,
+                                            background: language === 'en' ? '#eff6ff' : '#fff',
+                                            color: language === 'en' ? '#3b82f6' : '#4b5563',
+                                            cursor: 'pointer',
+                                            fontSize: 13,
+                                            fontWeight: 500
+                                        }}
+                                        onClick={() => changeLanguage('en')}
+                                    >
+                                        🇺🇸 English
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div
+                                className="client-drawer-link"
+                                onClick={handleLogout}
+                                style={{ color: '#ef4444' }}
+                            >
+                                <LogOut size={18} />
+                                <span>{t('client.layout.logout')}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </SearchContext.Provider>
     );
 };

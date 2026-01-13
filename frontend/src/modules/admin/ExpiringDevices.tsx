@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, RefreshCw, Eye, SearchX } from 'lucide-react';
+import { Clock, RefreshCw, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
@@ -120,7 +120,7 @@ const ExpiringDevices: React.FC = () => {
         if (daysRemaining <= 90) {
             return { tone: 'warning', label: t('admin.expiring.soon_label', { days: daysRemaining }) };
         }
-        return { tone: 'success', label: t('admin.expiring.active') };
+        return { tone: 'success', label: t('admin.expiring.soon_label', { days: daysRemaining }) };
     };
 
     const totalItemsLabel = t('client.product_list.items') || 'items';
@@ -182,16 +182,18 @@ const ExpiringDevices: React.FC = () => {
                             <thead>
                                 <tr>
                                     <th>{t('admin.expiring.product')}</th>
-                                    <th>{t('admin.expiring.end_date')}</th>
                                     <th>{t('admin.expiring.days_left')}</th>
-                                    <th>{t('client.shared.actions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {pagedExpiringDevices.map((device) => {
                                     const statusMeta = getStatusMeta(device.daysRemaining);
                                     return (
-                                        <tr key={device._id}>
+                                        <tr
+                                            key={device._id}
+                                            onClick={() => navigate(`/admin/cmp/devices/${device._id}`)}
+                                            style={{ cursor: 'pointer' }}
+                                        >
                                             <td data-label={t('admin.expiring.product')}>
                                                 <div className="expiring-product">
                                                     <span className="expiring-product-name">{device.name}</span>
@@ -209,21 +211,10 @@ const ExpiringDevices: React.FC = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td data-label={t('admin.expiring.end_date')}>{device.endDateValue || '-'}</td>
                                             <td data-label={t('admin.expiring.days_left')}>
                                                 <span className={`expiring-status expiring-status--${statusMeta.tone}`}>
                                                     {statusMeta.label}
                                                 </span>
-                                            </td>
-                                            <td data-label={t('client.shared.actions')}>
-                                                <button
-                                                    type="button"
-                                                    className="expiring-link"
-                                                    onClick={() => navigate(`/admin/cmp/devices/${device._id}`)}
-                                                >
-                                                    <Eye size={16} />
-                                                    {t('client.product_list.view_button')}
-                                                </button>
                                             </td>
                                         </tr>
                                     );

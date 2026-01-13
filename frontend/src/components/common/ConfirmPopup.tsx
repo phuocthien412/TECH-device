@@ -1,120 +1,220 @@
-import React from 'react';
-import { Modal } from 'antd';
-import type { ModalFuncProps } from 'antd';
-import { ExclamationCircleFilled, CheckCircleFilled, InfoCircleFilled, WarningFilled } from '@ant-design/icons';
+import React, { useEffect } from 'react';
+import { create } from 'zustand';
 import { useTranslation } from 'react-i18next';
+import { AlertTriangle, CheckCircle, Info, Trash2, AlertOctagon, HelpCircle } from 'lucide-react';
+import Button from '../ui/Button';
 
-/**
- * Props for the confirmation popup
- */
-export interface ConfirmPopupProps {
-    /** Title of the confirmation dialog */
-    title: string;
-    /** Content/description of the confirmation dialog */
-    content: string | React.ReactNode;
-    /** Callback function when user confirms */
-    onConfirm: () => void | Promise<void>;
-    /** Optional callback function when user cancels */
-    onCancel?: () => void;
-    /** Text for the OK button */
-    okText?: string;
-    /** Text for the Cancel button */
-    cancelText?: string;
-    /** Button type for the OK button */
-    okType?: 'primary' | 'danger' | 'default';
-    /** Custom icon for the dialog */
-    icon?: React.ReactNode;
-    /** Width of the modal */
-    width?: number;
-    /** Whether the modal is centered */
-    centered?: boolean;
+// Internal state interface
+interface ConfirmState {
+    isOpen: boolean;
+    props: ConfirmPopupProps | null;
+    open: (props: ConfirmPopupProps) => void;
+    close: () => void;
 }
 
-/**
- * Predefined icon types for quick access
- */
-export const ConfirmIcons = {
-    warning: <ExclamationCircleFilled style={{ color: '#faad14' }} />,
-    danger: <ExclamationCircleFilled style={{ color: '#ff4d4f' }} />,
-    success: <CheckCircleFilled style={{ color: '#52c41a' }} />,
-    info: <InfoCircleFilled style={{ color: '#1890ff' }} />,
-    delete: <WarningFilled style={{ color: '#ff4d4f' }} />,
-} as const;
+// Props interface
+export interface ConfirmPopupProps {
+    title: string;
+    content: string | React.ReactNode;
+    onConfirm: () => void | Promise<void>;
+    onCancel?: () => void;
+    okText?: string;
+    cancelText?: string;
+    okType?: 'primary' | 'danger' | 'default' | 'success';
+    icon?: React.ReactNode;
+    width?: number;
+    centered?: boolean;
+    hideCancel?: boolean;
+}
 
-/**
- * Show a confirmation popup with custom styling and behavior
- * @param props - Configuration for the confirmation dialog
- */
-const showConfirm = ({
-    title,
-    content,
-    onConfirm,
-    onCancel,
-    okText,
-    cancelText,
-    okType = 'primary',
-    icon,
-    width = 416,
-    centered = true,
-}: ConfirmPopupProps): void => {
-    const modalConfig: ModalFuncProps = {
-        title: <div style={{ fontSize: 16, fontWeight: 600 }}>{title}</div>,
-        content: <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6 }}>{content}</div>,
-        icon: icon ?? <ExclamationCircleFilled style={{ color: okType === 'danger' ? '#ff4d4f' : '#faad14' }} />,
-        okText,
-        cancelText,
-        okType,
-        width,
-        centered,
-        okButtonProps: {
-            style: {
-                borderRadius: '6px',
-                fontWeight: 500,
-                height: 36,
-                minWidth: 80,
-            },
-        },
-        cancelButtonProps: {
-            style: {
-                borderRadius: '6px',
-                height: 36,
-                minWidth: 80,
-            },
-        },
-        onOk: async () => {
-            await onConfirm();
-        },
-        onCancel: () => {
-            onCancel?.();
-        },
+// Create Zustand store
+export const useConfirmStore = create<ConfirmState>((set) => ({
+    isOpen: false,
+    props: null,
+    open: (props) => set({ isOpen: true, props }),
+    close: () => set({ isOpen: false, props: null }),
+}));
+
+// Icons map
+const Icons = {
+    warning: <AlertTriangle size={32} color="#f59e0b" />,
+    danger: <AlertOctagon size={32} color="#ef4444" />,
+    success: <CheckCircle size={32} color="#22c55e" />,
+    info: <Info size={32} color="#3b82f6" />,
+    delete: <Trash2 size={32} color="#ef4444" />,
+    question: <HelpCircle size={32} color="#8b5cf6" />
+};
+
+export const GlobalConfirmDialog: React.FC = () => {
+    const { isOpen, props, close } = useConfirmStore();
+    const [isAnimating, setIsAnimating] = React.useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            setIsAnimating(true);
+        } else {
+            const timer = setTimeout(() => setIsAnimating(false), 200);
+            return () => clearTimeout(timer);
+        }
+    }, [isOpen]);
+
+    if (!isOpen && !isAnimating) return null;
+
+    if (!props) return null;
+
+    const handleConfirm = async () => {
+        try {
+            await props.onConfirm();
+            close();
+        } catch (error) {
+            console.error("Confirmation error:", error);
+            // Optionally keep open or show error
+        }
     };
 
-    Modal.confirm(modalConfig);
+    return (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: isOpen ? 1 : 0,
+            transition: 'opacity 0.2s ease-in-out',
+            pointerEvents: isOpen ? 'auto' : 'none',
+        }}>
+            {/* Backdrop */}
+            <div
+                onClick={() => props.onCancel ? props.onCancel() : close()}
+                style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    background: 'rgba(0, 0, 0, 0.4)',
+                    backdropFilter: 'blur(4px)',
+                }}
+            />
+
+            {/* Modal Card */}
+            <div style={{
+                position: 'relative',
+                background: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(20px)',
+                width: props.width || 420,
+                maxWidth: '90vw',
+                borderRadius: '20px',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                border: '1px solid rgba(255, 255, 255, 0.5)',
+                padding: '0',
+                overflow: 'hidden',
+                transform: isOpen ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
+                transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                {/* Header Pattern */}
+                <div style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: '6px',
+                    background: props.okType === 'danger'
+                        ? 'linear-gradient(90deg, #ef4444, #f87171)'
+                        : props.okType === 'success'
+                            ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+                            : 'linear-gradient(90deg, #3b82f6, #60a5fa)',
+                }} />
+
+                <div style={{ padding: '32px 24px 24px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px' }}>
+                        {/* Icon Circle */}
+                        <div style={{
+                            width: '64px',
+                            height: '64px',
+                            borderRadius: '50%',
+                            background: props.okType === 'danger' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginBottom: '4px'
+                        }}>
+                            {props.icon || (props.okType === 'danger' ? Icons.danger : Icons.info)}
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <h3 style={{
+                                margin: 0,
+                                fontSize: '20px',
+                                fontWeight: 600,
+                                color: '#1f2937',
+                                letterSpacing: '-0.01em'
+                            }}>
+                                {props.title}
+                            </h3>
+                            <div style={{ fontSize: '15px', color: '#6b7280', lineHeight: '1.5' }}>
+                                {props.content}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Footer Buttons */}
+                <div style={{
+                    padding: '16px 24px 24px',
+                    display: 'flex',
+                    gap: '12px',
+                    justifyContent: 'center',
+                    background: 'rgba(249, 250, 251, 0.5)',
+                    borderTop: '1px solid rgba(0,0,0,0.05)'
+                }}>
+                    {!props.hideCancel && (
+                        <Button
+                            variant="text"
+                            onClick={() => {
+                                if (props.onCancel) props.onCancel();
+                                close();
+                            }}
+                            style={{
+                                minWidth: '100px',
+                                color: '#4b5563',
+                                fontWeight: 500,
+                                fontSize: '14px'
+                            }}
+                        >
+                            {props.cancelText || 'Cancel'}
+                        </Button>
+                    )}
+
+                    <Button
+                        variant={props.okType === 'danger' ? 'danger' : 'primary'}
+                        onClick={handleConfirm}
+                        style={{
+                            minWidth: '100px',
+                            fontWeight: 500,
+                            borderRadius: '8px',
+                            boxShadow: props.okType === 'danger'
+                                ? '0 4px 6px -1px rgba(239, 68, 68, 0.3)'
+                                : '0 4px 6px -1px rgba(59, 130, 246, 0.3)'
+                        }}
+                    >
+                        {props.okText || 'Confirm'}
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
 };
-
-
-export const ConfirmPopup = {
-    show: showConfirm,
-    /** Show a warning confirmation */
-    warning: (props: Omit<ConfirmPopupProps, 'icon' | 'okType'>) =>
-        showConfirm({ ...props, icon: ConfirmIcons.warning, okType: 'default' }),
-    /** Show a danger confirmation */
-    danger: (props: Omit<ConfirmPopupProps, 'icon' | 'okType'>) =>
-        showConfirm({ ...props, icon: ConfirmIcons.danger, okType: 'danger' }),
-    /** Show a success confirmation */
-    success: (props: Omit<ConfirmPopupProps, 'icon' | 'okType'>) =>
-        showConfirm({ ...props, icon: ConfirmIcons.success, okType: 'primary' }),
-    /** Show an info confirmation */
-    info: (props: Omit<ConfirmPopupProps, 'icon' | 'okType'>) =>
-        showConfirm({ ...props, icon: ConfirmIcons.info, okType: 'primary' }),
-    /** Show a delete confirmation */
-    delete: (props: Omit<ConfirmPopupProps, 'icon' | 'okType'>) =>
-        showConfirm({ ...props, icon: ConfirmIcons.delete, okType: 'danger' }),
-};
-
 
 export const useConfirmPopup = () => {
     const { t } = useTranslation();
+    const open = useConfirmStore((state) => state.open);
 
     const confirm = React.useCallback(
         ({
@@ -128,13 +228,8 @@ export const useConfirmPopup = () => {
             icon,
             width,
             centered,
-        }: Omit<ConfirmPopupProps, 'okText' | 'cancelText'> & {
-            okText?: string;
-            cancelText?: string;
-            width?: number;
-            centered?: boolean;
-        }) => {
-            showConfirm({
+        }: ConfirmPopupProps) => {
+            open({
                 title,
                 content,
                 onConfirm,
@@ -147,16 +242,17 @@ export const useConfirmPopup = () => {
                 centered,
             });
         },
-        [t]
+        [open, t]
     );
 
     const confirmDelete = React.useCallback(
         (props: Omit<ConfirmPopupProps, 'icon' | 'okType' | 'okText' | 'cancelText'>) => {
             confirm({
                 ...props,
-                icon: ConfirmIcons.delete,
+                icon: Icons.delete,
                 okType: 'danger',
                 okText: t('common.delete', 'Delete'),
+                title: props.title || t('common.confirm_delete_title', 'Delete Confirmation'),
             });
         },
         [confirm, t]
@@ -166,21 +262,44 @@ export const useConfirmPopup = () => {
         (props: Omit<ConfirmPopupProps, 'icon' | 'okType' | 'okText' | 'cancelText'>) => {
             confirm({
                 ...props,
-                icon: ConfirmIcons.warning,
-                okType: 'default',
+                icon: Icons.warning,
+                okType: 'default', // Using default which maps to primary-ish in UI effectively unless customized
+                okText: t('common.ok', 'OK'),
             });
         },
-        [confirm]
+        [confirm, t]
     );
 
-    return { 
-        confirm, 
-        confirmDelete, 
+    const confirmSuccess = React.useCallback(
+        (props: Omit<ConfirmPopupProps, 'icon' | 'okType' | 'okText' | 'cancelText'>) => {
+            confirm({
+                ...props,
+                icon: Icons.success,
+                okType: 'success',
+                okText: t('common.ok', 'OK'),
+            });
+        },
+        [confirm, t]
+    );
+
+    return {
+        confirm,
+        confirmDelete,
         confirmWarning,
-        // Direct access to typed variants
+        confirmSuccess,
         warning: confirmWarning,
         danger: confirmDelete,
+        success: confirmSuccess,
     };
+};
+
+// Legacy compatibility object
+export const ConfirmPopup = {
+    show: (props: ConfirmPopupProps) => {
+        // This is a direct store access, works outside components if needed
+        useConfirmStore.getState().open(props);
+    },
+    // Add other static methods if essential, but preferring hooks
 };
 
 export default ConfirmPopup;

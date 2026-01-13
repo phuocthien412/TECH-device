@@ -1,10 +1,7 @@
 import React from 'react';
-import { Typography } from 'antd';
-import { MailOutlined, PhoneOutlined } from '@ant-design/icons';
+import { Mail, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import '../../styles/footer.css';
-
-const { Text } = Typography;
 
 const Footer: React.FC = () => {
     const { t } = useTranslation();
@@ -17,44 +14,44 @@ const Footer: React.FC = () => {
                     <div className="aitc-footer-logo">
                         <img src="/images/customer-logo.png" alt="AITC Logo" />
                     </div>
-                    <Text className="aitc-footer-text">
+                    <p className="aitc-footer-text">
                         {t('client.footer.tagline')}
-                    </Text>
+                    </p>
                 </div>
 
                 {/* Main Office Section */}
                 <div className="aitc-footer-section">
-                    <Text className="aitc-footer-title">{t('client.footer.main_office')}</Text>
-                    <Text className="aitc-footer-text">
+                    <h3 className="aitc-footer-title">{t('client.footer.main_office')}</h3>
+                    <p className="aitc-footer-text">
                         {t('client.footer.main_office_address')}
-                    </Text>
+                    </p>
                     <div style={{ marginTop: 8 }}>
-                        <Text className="aitc-footer-text" strong>
+                        <p className="aitc-footer-text" style={{ fontWeight: 600 }}>
                             {t('client.footer.working_hours')}
-                        </Text>
-                        <Text className="aitc-footer-text">
+                        </p>
+                        <p className="aitc-footer-text">
                             {t('client.footer.working_hours_time')}
-                        </Text>
+                        </p>
                     </div>
                 </div>
 
                 {/* Representative Office Section */}
                 <div className="aitc-footer-section">
-                    <Text className="aitc-footer-title">{t('client.footer.representative_office')}</Text>
-                    <Text className="aitc-footer-text">
+                    <h3 className="aitc-footer-title">{t('client.footer.representative_office')}</h3>
+                    <p className="aitc-footer-text">
                         {t('client.footer.representative_office_address')}
-                    </Text>
+                    </p>
                 </div>
 
                 {/* Contact Section */}
                 <div className="aitc-footer-section">
-                    <Text className="aitc-footer-title">{t('client.footer.contact')}</Text>
+                    <h3 className="aitc-footer-title">{t('client.footer.contact')}</h3>
                     <a href="mailto:Support@aitc-jsc.com" className="aitc-footer-link">
-                        <MailOutlined className="aitc-footer-icon" />
+                        <Mail size={16} />
                         <span>Support@aitc-jsc.com</span>
                     </a>
                     <a href="tel:02871221929" className="aitc-footer-link">
-                        <PhoneOutlined className="aitc-footer-icon" />
+                        <Phone size={16} />
                         <span>0287.122.1929</span>
                     </a>
                 </div>
@@ -62,13 +59,12 @@ const Footer: React.FC = () => {
 
             {/* Footer Bottom */}
             <div className="aitc-footer-bottom">
-                <Text className="aitc-footer-copyright">
+                <p className="aitc-footer-copyright">
                     {t('client.footer.copyright', { year: new Date().getFullYear() })}
-                </Text>
+                </p>
             </div>
         </footer>
     );
 };
 
 export default Footer;
-

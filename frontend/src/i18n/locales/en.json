@@ -54,11 +54,30 @@
         "subtitle": "Admin Portal",
         "email_placeholder": "Email (admin@example.com)",
         "password_placeholder": "Password",
+        "email_required": "Please enter your email!",
+        "email_invalid": "Email is invalid!",
+        "password_required": "Please enter your password!",
+        "captcha_required": "Please enter CAPTCHA!",
+        "captcha_invalid": "CAPTCHA is incorrect!",
+        "captcha_placeholder": "Enter CAPTCHA",
         "submit": "Login",
         "default_credential": "Default: admin@example.com / YourStrongPassword123!",
         "success_msg": "Login Successful",
         "welcome_back": "Welcome back!",
         "failed_msg": "Login Failed"
+    },
+    "register": {
+        "title": "Create Account",
+        "full_name_required": "Please enter your full name!",
+        "email_required": "Please enter your email!",
+        "email_invalid": "Email is invalid!",
+        "password_required": "Please enter your password!",
+        "confirm_password_required": "Please confirm your password!",
+        "passwords_not_match": "Passwords do not match!",
+        "captcha_required": "Please enter CAPTCHA!",
+        "captcha_invalid": "CAPTCHA is incorrect!",
+        "captcha_placeholder": "Enter CAPTCHA",
+        "submit": "Register"
     },
     "hrm": {
         "title": "Employee Management",
@@ -183,6 +202,12 @@
                 "note": "Internal note...",
                 "end_user": "Customer / End user name"
             },
+            "sections": {
+                "general": "General Information",
+                "details": "Product Details",
+                "timeline": "Timeline",
+                "additional": "Additional Information"
+            },
             "required": "Please enter device name",
             "save": "Save device",
             "back": "Back to list",
@@ -238,6 +263,8 @@
             "preview_title": "Preview Data",
             "preview_description": "Please review the parsed JSON below. You can edit it directly before saving.",
             "save_import": "Save & Import",
+            "confirm_save_title": "Confirm Import",
+            "confirm_save_desc": "You are about to import {{count}} devices. Do you want to continue?",
             "ai_modal_title": "AI Import Instructions (Standard)",
             "copy_instructions": "Copy Instructions",
             "instructions_copied": "Instructions copied",

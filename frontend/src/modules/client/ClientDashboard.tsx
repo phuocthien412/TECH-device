@@ -20,7 +20,6 @@ import Card from "../../components/ui/Card";
 import Tag from "../../components/ui/Tag";
 import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
-import Empty from "../../components/ui/Empty";
 import { useConfirmPopup } from "../../components/common/ConfirmPopup";
 
 type Breakpoints = {

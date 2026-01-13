@@ -1,19 +1,21 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Layout, Button, theme, Avatar, Dropdown, Switch, Space, Drawer, Grid, Badge, Typography } from 'antd';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-    MenuFoldOutlined,
-    MenuUnfoldOutlined,
-    UserOutlined,
-    LogoutOutlined,
-    GlobalOutlined,
-    SettingOutlined,
-    BellOutlined,
-    QuestionCircleOutlined,
-    CheckCircleOutlined,
-    InfoCircleOutlined,
-    ExclamationCircleOutlined,
-    LaptopOutlined,
-} from '@ant-design/icons';
+    Bell,
+    CheckCircle2,
+    AlertTriangle,
+    Info,
+    HelpCircle,
+    LogOut,
+    Globe,
+    Laptop,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Settings,
+    User,
+    Menu,
+    Moon,
+    Sun,
+} from 'lucide-react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/useNotify';
@@ -26,30 +28,58 @@ import { usePermissions } from '../../hooks/usePermissions';
 import AppSidebar from './AppSidebar';
 import AppBreadcrumb from './AppBreadcrumb';
 import ScrollToTop from '../common/ScrollToTop';
-const { Header, Content } = Layout;
-const { Text } = Typography;
+import Button from '../ui/Button';
+import Avatar from '../ui/Avatar';
+import Switch from '../ui/Switch';
+import Badge from '../ui/Badge';
+import { useConfirmPopup } from '../common/ConfirmPopup';
+import '../../styles/admin-layout.css';
 
 const AdminLayout: React.FC = () => {
     const [collapsed, setCollapsed] = useState(false);
-    const [drawerOpen, setDrawerOpen] = useState(false); // mobile left menu drawer
+    const [drawerOpen, setDrawerOpen] = useState(false);
     const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
     const [notifications, setNotifications] = useState<Array<{ id: string; type: 'success' | 'error' | 'warning' | 'info'; title: string; message: string; time: string }>>([]);
     const [unreadCount, setUnreadCount] = useState(0);
-    const {
-        token: { colorBgContainer, borderRadiusLG },
-    } = theme.useToken();
-    const screens = Grid.useBreakpoint();
-    const isMobile = !screens.md;
+    const [activeMenu, setActiveMenu] = useState<'notifications' | 'settings' | 'user' | null>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
 
     const navigate = useNavigate();
     const location = useLocation();
     const { notify, contextHolder } = useNotify();
+    const { confirm } = useConfirmPopup();
     const { t, i18n } = useTranslation();
     const { user, theme: appTheme, setTheme, language, setLanguage } = useAppStore();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const userRole = user?.role || getUserRole();
-    
-    // Sử dụng hook usePermissions từ AppSidebar
+
+    const useBreakpoints = () => {
+        const [state, setState] = useState({ md: false });
+
+        useEffect(() => {
+            const mdQuery = window.matchMedia('(min-width: 768px)');
+            const update = () => setState({ md: mdQuery.matches });
+            update();
+            mdQuery.addEventListener?.('change', update);
+            return () => mdQuery.removeEventListener?.('change', update);
+        }, []);
+
+        return state;
+    };
+
+    // Apply theme to DOM
+    useEffect(() => {
+        document.documentElement.setAttribute('data-theme', appTheme);
+        if (appTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    }, [appTheme]);
+
+    const screens = useBreakpoints();
+    const isMobile = !screens.md;
+
     const { permissions, permissionsLoading, hasPermission, routePermissionRules } = usePermissions(userRole);
 
     const getImageUrl = (path?: string) => {
@@ -58,7 +88,6 @@ const AdminLayout: React.FC = () => {
         return `${FILE_BASE_URL}${path}`;
     };
 
-    // Xử lý Logout
     const handleLogout = async () => {
         try {
             await axiosClient.post('/auth/logout');
@@ -70,12 +99,12 @@ const AdminLayout: React.FC = () => {
         }
     };
 
-    const userMenu = {
-        items: [
-            { key: 'profile', label: t('common.profile'), icon: <UserOutlined />, onClick: () => navigate('/admin/profile') },
-            { key: 'client', label: t('common.client_view'), icon: <LaptopOutlined />, onClick: () => navigate('/client/dashboard') },
-            { key: 'logout', label: t('common.logout'), icon: <LogoutOutlined />, onClick: handleLogout, danger: true },
-        ],
+    const handleLogoutConfirm = () => {
+        confirm({
+            title: t('common.confirm', 'Confirm'),
+            content: t('common.logout_confirm', 'Sign out now?'),
+            onConfirm: handleLogout,
+        });
     };
 
     const changeLanguage = (lang: 'vi' | 'en') => {
@@ -83,12 +112,10 @@ const AdminLayout: React.FC = () => {
         setLanguage(lang);
     };
 
-    // Check flash messages on mount
     useEffect(() => {
         notificationService.checkFlash();
     }, []);
 
-    // Fetch notifications
     const fetchNotifications = useCallback(async () => {
         try {
             const data = await notificationApi.getNotifications({ limit: 10, is_read: false });
@@ -111,7 +138,6 @@ const AdminLayout: React.FC = () => {
         }
     }, []);
 
-    // Fetch unread count
     const fetchUnreadCount = useCallback(async () => {
         try {
             const count = await notificationApi.getUnreadCount();
@@ -122,7 +148,6 @@ const AdminLayout: React.FC = () => {
         }
     }, []);
 
-    // Fetch notifications on mount and set up polling
     useEffect(() => {
         let mounted = true;
         const initialTimer = setTimeout(() => {
@@ -146,7 +171,6 @@ const AdminLayout: React.FC = () => {
         };
     }, [fetchNotifications, fetchUnreadCount]);
 
-    // Keep-alive ping
     useEffect(() => {
         let mounted = true;
         const ping = async () => {
@@ -182,137 +206,87 @@ const AdminLayout: React.FC = () => {
         }
     }, [hasPermission, location.pathname, navigate, permissions, permissionsLoading, routePermissionRules, userRole]);
 
-    // Notification menu handlers
     const handleNotificationClick = async (notificationId: string) => {
         try {
             await notificationApi.markAsRead(notificationId);
-            fetchNotifications(); // Refresh list
-            fetchUnreadCount(); // Refresh count
+            fetchNotifications();
+            fetchUnreadCount();
         } catch (error) {
             console.error('Failed to mark notification as read:', error);
         }
     };
 
-    const handleMarkAllRead = async () => {
-        try {
-            await notificationApi.markAllAsRead();
-            fetchNotifications();
-            fetchUnreadCount();
-        } catch (error) {
-            console.error('Failed to mark all as read:', error);
-        }
-    };
-
-    // Notification menu
-    const notificationMenu = {
-        items: notifications.length > 0 ? [
-            ...notifications.map((notif) => ({
-                key: notif.id,
-                label: (
-                    <div
-                        style={{ padding: '8px 0', cursor: 'pointer' }}
-                        onClick={() => handleNotificationClick(notif.id)}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                            {notif.type === 'success' && <CheckCircleOutlined style={{ color: '#52c41a' }} />}
-                            {notif.type === 'error' && <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />}
-                            {notif.type === 'warning' && <ExclamationCircleOutlined style={{ color: '#faad14' }} />}
-                            {notif.type === 'info' && <InfoCircleOutlined style={{ color: '#1890ff' }} />}
-                            <Text strong>{notif.title}</Text>
-                        </div>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{notif.message}</Text>
-                        <div style={{ fontSize: 11, color: '#999', marginTop: 4 }}>{notif.time}</div>
-                    </div>
-                ),
-            })),
-            {
-                key: 'mark-all-read',
-                label: (
-                    <div
-                        style={{ padding: '8px 0', cursor: 'pointer', textAlign: 'center', borderTop: '1px solid #f0f0f0', marginTop: 8, paddingTop: 8 }}
-                        onClick={handleMarkAllRead}
-                    >
-                        <Text type="secondary" style={{ fontSize: 12 }}>Mark all as read</Text>
-                    </div>
-                ),
-            }
-        ] : [{
-            key: 'no-notifications',
-            label: <Text type="secondary">{t('admin.layout.no_notifications')}</Text>,
-            disabled: true,
-        }],
-    };
+    // const handleMarkAllRead = async () => {
+    //     try {
+    //         await notificationApi.markAllAsRead();
+    //         fetchNotifications();
+    //         fetchUnreadCount();
+    //     } catch (error) {
+    //         console.error('Failed to mark all as read:', error);
+    //     }
+    // };
 
     const renderNotificationItems = () => {
         if (!notifications.length) {
-            return <Text type="secondary">{t('admin.layout.no_notifications')}</Text>;
+            return <div className="admin-layout-empty">{t('admin.layout.no_notifications')}</div>;
         }
         return (
-            <Space orientation="vertical" style={{ width: '100%' }}>
+            <div className="admin-layout-notification-list">
                 {notifications.map((notif) => (
-                    <div
+                    <button
                         key={notif.id}
-                        style={{ padding: '8px 0', cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
+                        type="button"
+                        className="admin-layout-notification-item"
                         onClick={() => handleNotificationClick(notif.id)}
                     >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                            {notif.type === 'success' && <CheckCircleOutlined style={{ color: '#52c41a' }} />}
-                            {notif.type === 'error' && <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />}
-                            {notif.type === 'warning' && <ExclamationCircleOutlined style={{ color: '#faad14' }} />}
-                            {notif.type === 'info' && <InfoCircleOutlined style={{ color: '#1890ff' }} />}
-                            <Text strong>{notif.title}</Text>
+                        <span className={`admin-layout-notification-icon ${notif.type}`}>
+                            {notif.type === 'success' && <CheckCircle2 size={16} />}
+                            {notif.type === 'error' && <AlertTriangle size={16} />}
+                            {notif.type === 'warning' && <AlertTriangle size={16} />}
+                            {notif.type === 'info' && <Info size={16} />}
+                        </span>
+                        <div>
+                            <div className="admin-layout-notification-title">{notif.title}</div>
+                            <div className="admin-layout-notification-message">{notif.message}</div>
+                            <div className="admin-layout-notification-time">{notif.time}</div>
                         </div>
-                        <Text type="secondary" style={{ fontSize: 12, display: 'block' }}>{notif.message}</Text>
-                        <div style={{ fontSize: 11, color: '#999', marginTop: 4 }}>{notif.time}</div>
-                    </div>
+                    </button>
                 ))}
-                <Button type="link" onClick={handleMarkAllRead} block style={{ padding: 0 }}>
-                    {t('admin.notifications.mark_all_read') || 'Mark all as read'}
-                </Button>
-            </Space>
+                <button
+                    type="button"
+                    className="admin-layout-notification-mark"
+                    onClick={() => navigate('/admin/notifications')}
+                >
+                    {t('admin.notifications.view_all', 'Xem tất cả thông báo')}
+                </button>
+            </div>
         );
     };
 
+    const userMenuItems = useMemo(
+        () => [
+            { key: 'profile', label: t('common.profile'), icon: <User size={16} />, onClick: () => navigate('/admin/profile') },
+            { key: 'client', label: t('common.client_view'), icon: <Laptop size={16} />, onClick: () => navigate('/client/dashboard') },
+            { key: 'logout', label: t('common.logout'), icon: <LogOut size={16} />, onClick: handleLogoutConfirm, danger: true },
+        ],
+        [navigate, t]
+    );
 
-    const settingsMenu = {
-        items: [
-            {
-                key: 'lang',
-                label: (
-                    <Space>
-                        <GlobalOutlined />
-                        <span>{t('common.language')}</span>
-                        <Switch
-                            checkedChildren="EN"
-                            unCheckedChildren="VI"
-                            checked={language === 'en'}
-                            onChange={(checked) => changeLanguage(checked ? 'en' : 'vi')}
-                            onClick={(_, e) => e.stopPropagation()} // Prevent dropdown close
-                        />
-                    </Space>
-                ),
-            },
-            {
-                key: 'theme',
-                label: (
-                    <Space>
-                        <SettingOutlined />
-                        <span>{t('common.theme')}</span>
-                        <Switch
-                            checkedChildren={t('common.dark')}
-                            unCheckedChildren={t('common.light')}
-                            checked={appTheme === 'dark'}
-                            onChange={(checked) => setTheme(checked ? 'dark' : 'light')}
-                            onClick={(_, e) => e.stopPropagation()} // Prevent dropdown close
-                        />
-                    </Space>
-                ),
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setActiveMenu(null);
             }
-        ]
-    };
+        };
+
+        if (activeMenu) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [activeMenu]);
 
     return (
-        <Layout style={{ minHeight: '100vh' }}>
+        <div className={`admin-layout ${isMobile ? 'is-mobile' : ''}`}>
             {contextHolder}
             <AppSidebar
                 isMobile={isMobile}
@@ -333,11 +307,11 @@ const AdminLayout: React.FC = () => {
                     if (isMobile) setDrawerOpen(false);
                 }}
             />
-            <Layout>
-                <Header style={{ padding: 0, background: colorBgContainer, display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: isMobile ? 12 : 24, paddingLeft: isMobile ? 8 : 0 }}>
+            <div className="admin-layout-main">
+                <header className="admin-layout-header">
                     <Button
-                        type="text"
-                        icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                        variant="text"
+                        className="admin-layout-toggle"
                         onClick={() => {
                             if (isMobile) {
                                 setDrawerOpen(!drawerOpen);
@@ -345,65 +319,156 @@ const AdminLayout: React.FC = () => {
                                 setCollapsed(!collapsed);
                             }
                         }}
-                        style={{ fontSize: '16px', width: isMobile ? 48 : 64, height: isMobile ? 48 : 64 }}
-                    />
+                    >
+                        {isMobile ? <Menu size={18} /> : collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+                    </Button>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 16 }}>
+                    <div className="admin-layout-actions" ref={menuRef}>
                         <Button
-                            icon={<QuestionCircleOutlined />}
-                            type="text"
+                            variant="text"
                             onClick={() => navigate('/admin/help')}
+                            className="admin-layout-icon-button"
                             title={t('admin.layout.help.title')}
-                        />
+                        >
+                            <HelpCircle size={18} />
+                        </Button>
+
                         {isMobile ? (
-                            <Badge count={unreadCount} size="small">
-                                <Button icon={<BellOutlined />} type="text" onClick={() => setNotificationDrawerOpen(true)} />
+                            <Badge count={unreadCount} className="admin-layout-badge">
+                                <Button
+                                    variant="text"
+                                    className="admin-layout-icon-button"
+                                    onClick={() => setNotificationDrawerOpen(true)}
+                                >
+                                    <Bell size={18} />
+                                </Button>
                             </Badge>
                         ) : (
-                            <Dropdown menu={notificationMenu} trigger={['click']} placement="bottomRight">
-                                <Badge count={unreadCount} size="small">
-                                    <Button icon={<BellOutlined />} type="text" />
+                            <div className="admin-layout-menu">
+                                <Badge count={unreadCount} className="admin-layout-badge">
+                                    <Button
+                                        variant="text"
+                                        className="admin-layout-icon-button"
+                                        onClick={() => setActiveMenu(activeMenu === 'notifications' ? null : 'notifications')}
+                                    >
+                                        <Bell size={18} />
+                                    </Button>
                                 </Badge>
-                            </Dropdown>
+                                {activeMenu === 'notifications' && (
+                                    <div className="admin-layout-dropdown">
+                                        <div className="admin-layout-dropdown-title">{t('admin.notifications.title')}</div>
+                                        {renderNotificationItems()}
+                                    </div>
+                                )}
+                            </div>
                         )}
-                        <Dropdown menu={settingsMenu} trigger={['click']} placement="bottomRight">
-                            <Button icon={<SettingOutlined />} type="text" />
-                        </Dropdown>
-                        <Dropdown menu={userMenu}>
-                            <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+
+                        <div className="admin-layout-menu">
+                            <Button
+                                variant="text"
+                                className="admin-layout-icon-button"
+                                onClick={() => setActiveMenu(activeMenu === 'settings' ? null : 'settings')}
+                            >
+                                <Settings size={18} />
+                            </Button>
+                            {activeMenu === 'settings' && (
+                                <div className="admin-layout-dropdown">
+                                    <div className="admin-layout-setting-row">
+                                        <Globe size={16} />
+                                        <span>{t('common.language')}</span>
+                                        <div className="admin-layout-segment">
+                                            <button
+                                                type="button"
+                                                className={`seg-item ${language === 'vi' ? 'is-active' : ''}`}
+                                                onClick={() => changeLanguage('vi')}
+                                                aria-label="Vietnamese"
+                                            >
+                                                VI
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={`seg-item ${language === 'en' ? 'is-active' : ''}`}
+                                                onClick={() => changeLanguage('en')}
+                                                aria-label="English"
+                                            >
+                                                EN
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="admin-layout-setting-row">
+                                        {appTheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+                                        <span>{t('common.theme')}</span>
+                                        <Switch
+                                            checked={appTheme === 'dark'}
+                                            onChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="admin-layout-menu">
+                            <button
+                                type="button"
+                                className="admin-layout-avatar"
+                                onClick={() => setActiveMenu(activeMenu === 'user' ? null : 'user')}
+                            >
                                 <Avatar
                                     src={user?.avatar && user.avatar.trim() ? getImageUrl(user.avatar) : undefined}
-                                    icon={<UserOutlined />}
+                                    fallback={(user?.full_name || user?.email || 'U').slice(0, 2).toUpperCase()}
+                                    size={34}
                                 />
-                            </div>
-                        </Dropdown>
+                            </button>
+                            {activeMenu === 'user' && (
+                                <div className="admin-layout-dropdown">
+                                    {userMenuItems.map((item) => (
+                                        <button
+                                            key={item.key}
+                                            type="button"
+                                            className={`admin-layout-menu-item ${item.danger ? 'is-danger' : ''}`}
+                                            onClick={() => {
+                                                item.onClick();
+                                                setActiveMenu(null);
+                                            }}
+                                        >
+                                            {item.icon}
+                                            <span>{item.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </Header>
-                <Drawer
-                    placement="right"
-                    size="default"
-                    title={t('admin.notifications.title')}
-                    open={notificationDrawerOpen}
-                    onClose={() => setNotificationDrawerOpen(false)}
-                    styles={{ body: { padding: 16 } }}
-                >
-                    {renderNotificationItems()}
-                </Drawer>
-                <Content
-                    style={{
-                        margin: '24px 16px',
-                        padding: 24,
-                        minHeight: 280,
-                        background: colorBgContainer,
-                        borderRadius: borderRadiusLG,
-                    }}
-                >
+                </header>
+
+                {isMobile && (
+                    <div className={`admin-layout-drawer ${notificationDrawerOpen ? 'is-open' : ''}`}>
+                        <div
+                            className="admin-layout-drawer-overlay"
+                            onClick={() => setNotificationDrawerOpen(false)}
+                        />
+                        <div className="admin-layout-drawer-panel">
+                            <div className="admin-layout-drawer-header">
+                                <h3>{t('admin.notifications.title')}</h3>
+                                <Button
+                                    variant="text"
+                                    onClick={() => setNotificationDrawerOpen(false)}
+                                >
+                                    {t('common.close', 'Close')}
+                                </Button>
+                            </div>
+                            {renderNotificationItems()}
+                        </div>
+                    </div>
+                )}
+
+                <main className="admin-layout-content">
                     <AppBreadcrumb />
                     <Outlet />
-                </Content>
-            </Layout>
+                </main>
+            </div>
             <ScrollToTop />
-        </Layout>
+        </div>
     );
 };
 

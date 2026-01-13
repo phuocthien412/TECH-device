@@ -1,21 +1,20 @@
-import React, { useMemo } from 'react';
-import { Layout, Menu, Drawer } from 'antd';
+import React, { useMemo, useState } from 'react';
 import {
-    DashboardOutlined,
-    AppstoreOutlined,
-    BellOutlined,
-    UserOutlined,
-    LaptopOutlined,
-    TeamOutlined,
-    SafetyCertificateOutlined,
-    SettingOutlined,
-    CalendarOutlined,
-} from '@ant-design/icons';
-import type { MenuProps } from 'antd';
+    LayoutDashboard,
+    Boxes,
+    Bell,
+    User,
+    Laptop,
+    Users,
+    ShieldCheck,
+    Settings,
+    CalendarDays,
+    ChevronDown,
+    ChevronRight,
+} from 'lucide-react';
 import type { PermissionKey } from '../../types/admin';
 import { USER_ROLES } from '../../utils/auth';
-
-const { Sider } = Layout;
+import '../../styles/app-sidebar.css';
 
 type NavItem = {
     key: string;
@@ -40,78 +39,81 @@ type AppSidebarProps = {
     hasPermission: (permission?: PermissionKey) => boolean;
 };
 
-const buildMenuItems = (
-    t: AppSidebarProps['t']
-): NavItem[] => [
-        {
-            key: '/admin/dashboard',
-            icon: <DashboardOutlined />,
-            label: t('common.dashboard'),
-        },
-        {
-            key: '/admin/calendar',
-            icon: <CalendarOutlined />,
-            label: t('admin.calendar.menu', 'Service Calendar'),
-            requiredPermission: 'service.calendar.manage',
-        },
-        {
-            key: '/admin/cmp/overview',
-            icon: <AppstoreOutlined />,
-            label: t('admin.overview.menu', 'Overview'),
-            requiredPermission: 'devices.manage',
-        },
-        {
-            key: '/admin/notifications',
-            icon: <BellOutlined />,
-            label: t('admin.notifications.title'),
-        },
-        {
-            key: '/admin/cmp/customers',
-            icon: <UserOutlined />,
-            label: t('common.customers'),
-            requiredPermission: 'customers.manage',
-        },
-        {
-            key: 'cmp',
-            icon: <LaptopOutlined />,
-            label: t('common.cmp'),
-            requiredPermission: 'devices.manage',
-            children: [
-                { key: '/admin/cmp/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
-                { key: '/admin/cmp/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
-                { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
-                { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
-            ]
-        },
-        {
-            key: '/admin/hrm/employees',
-            icon: <TeamOutlined />,
-            label: t('common.hrm'),
-            requiredPermission: 'employees.manage',
-            forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
-        },
-        {
-            key: '/admin/settings/roles',
-            icon: <SafetyCertificateOutlined />,
-            label: t('admin.role_permissions.title'),
-            requiredPermission: 'roles.manage',
-            forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
-        },
-        {
-            key: 'settings',
-            icon: <SettingOutlined />,
-            label: t('common.settings'),
-            children: [
-                { key: '/admin/settings/prompts', label: t('common.ai_prompts'), requiredPermission: 'configs.manage', forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
-            ]
-        },
-    ];
+const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
+    {
+        key: '/admin/dashboard',
+        icon: <LayoutDashboard size={18} />,
+        label: t('common.dashboard'),
+    },
+    {
+        key: '/admin/calendar',
+        icon: <CalendarDays size={18} />,
+        label: t('admin.calendar.menu', 'Service Calendar'),
+        requiredPermission: 'service.calendar.manage',
+    },
+    {
+        key: '/admin/cmp/overview',
+        icon: <Boxes size={18} />,
+        label: t('admin.overview.menu', 'Overview'),
+        requiredPermission: 'devices.manage',
+    },
+    {
+        key: '/admin/notifications',
+        icon: <Bell size={18} />,
+        label: t('admin.notifications.title'),
+    },
+    {
+        key: '/admin/cmp/customers',
+        icon: <User size={18} />,
+        label: t('common.customers'),
+        requiredPermission: 'customers.manage',
+    },
+    {
+        key: 'cmp',
+        icon: <Laptop size={18} />,
+        label: t('common.cmp'),
+        requiredPermission: 'devices.manage',
+        children: [
+            { key: '/admin/cmp/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
+            { key: '/admin/cmp/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
+            { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
+            { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
+        ],
+    },
+    {
+        key: '/admin/hrm/employees',
+        icon: <Users size={18} />,
+        label: t('common.hrm'),
+        requiredPermission: 'employees.manage',
+        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+    },
+    {
+        key: '/admin/settings/roles',
+        icon: <ShieldCheck size={18} />,
+        label: t('admin.role_permissions.title'),
+        requiredPermission: 'roles.manage',
+        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+    },
+    {
+        key: 'settings',
+        icon: <Settings size={18} />,
+        label: t('common.settings'),
+        children: [
+            {
+                key: '/admin/settings/prompts',
+                label: t('common.ai_prompts'),
+                requiredPermission: 'configs.manage',
+                forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+            },
+        ],
+    },
+];
 
 const filterMenuItems = (
     items: NavItem[],
     userRole: string | null,
     hasPermission: AppSidebarProps['hasPermission']
-): MenuProps['items'] =>
+): NavItem[] =>
     items
         .map((item) => {
             if (item.forceRoles && (!userRole || !item.forceRoles.includes(userRole))) {
@@ -135,14 +137,14 @@ const filterMenuItems = (
                         const { requiredPermission: _, forceRoles: __, ...childRest } = child;
                         return childRest;
                     })
-                    .filter((child) => child !== null);
+                    .filter((child): child is NavItem => child !== null);
 
                 if (!filteredChildren.length) return null;
-                return { ...rest, children: filteredChildren } as any;
+                return { ...rest, children: filteredChildren } as NavItem;
             }
-            return rest as any;
+            return rest as NavItem;
         })
-        .filter((item) => item !== null);
+        .filter((item): item is NavItem => item !== null);
 
 const AppSidebar: React.FC<AppSidebarProps> = ({
     isMobile,
@@ -159,45 +161,92 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
         () => filterMenuItems(buildMenuItems(t), userRole, hasPermission),
         [hasPermission, t, userRole]
     );
+    const [openGroups, setOpenGroups] = useState<string[]>(['cmp', 'settings']);
+
+    const toggleGroup = (key: string) => {
+        setOpenGroups((prev) =>
+            prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+        );
+    };
+
+    const renderItems = (items: NavItem[]) => (
+        <ul className="app-sidebar-nav">
+            {items.map((item) => {
+                const isActive = selectedKey === item.key;
+                const hasChildren = Boolean(item.children?.length);
+                const isOpen = hasChildren && openGroups.includes(item.key);
+
+                return (
+                    <li key={item.key} className={isActive ? 'is-active' : ''}>
+                        <button
+                            type="button"
+                            className={`app-sidebar-item ${hasChildren ? 'has-children' : ''}`}
+                            onClick={() => {
+                                if (hasChildren) {
+                                    toggleGroup(item.key);
+                                    return;
+                                }
+                                onNavigate(item.key);
+                            }}
+                        >
+                            {item.icon && <span className="app-sidebar-icon">{item.icon}</span>}
+                            {!collapsed && <span className="app-sidebar-label">{item.label}</span>}
+                            {hasChildren && !collapsed && (
+                                <span className="app-sidebar-caret">
+                                    {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </span>
+                            )}
+                        </button>
+
+                        {hasChildren && !collapsed && isOpen && (
+                            <ul className="app-sidebar-subnav">
+                                {item.children!.map((child) => {
+                                    const childActive = selectedKey === child.key;
+                                    return (
+                                        <li key={child.key} className={childActive ? 'is-active' : ''}>
+                                            <button
+                                                type="button"
+                                                className="app-sidebar-subitem"
+                                                onClick={() => onNavigate(child.key)}
+                                            >
+                                                {child.label}
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
 
     if (isMobile) {
         return (
-            <Drawer
-                placement="left"
-                onClose={onCloseDrawer}
-                open={drawerOpen}
-                styles={{ body: { padding: 0 } }}
-            >
-                <Menu
-                    theme="light"
-                    mode="inline"
-                    selectedKeys={[selectedKey]}
-                    defaultOpenKeys={['cmp']}
-                    items={menuItems}
-                    onClick={({ key }) => onNavigate(key)}
-                />
-            </Drawer>
+            <div className={`app-sidebar-drawer ${drawerOpen ? 'is-open' : ''}`}>
+                <div className="app-sidebar-drawer-overlay" onClick={onCloseDrawer} />
+                <div className="app-sidebar-panel">
+                    <div className="app-sidebar-logo">
+                        <img src="/images/customer-logo.png" alt="AITC" />
+                    </div>
+                    {renderItems(menuItems)}
+                </div>
+            </div>
         );
     }
 
     return (
-        <Sider trigger={null} collapsible collapsed={collapsed}>
-            <div style={{ height: 48, margin: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <aside className={`app-sidebar ${collapsed ? 'is-collapsed' : ''}`}>
+            <div className="app-sidebar-logo">
                 {collapsed ? (
-                    <img src="/images/customer-logo.png" alt="NC" style={{ height: 28, objectFit: 'contain' }} />
+                    <img src="/images/customer-logo.png" alt="NC" />
                 ) : (
-                    <img src="/images/customer-logo.png" alt="AITC" style={{ height: 36, objectFit: 'contain' }} />
+                    <img src="/images/customer-logo.png" alt="AITC" />
                 )}
             </div>
-            <Menu
-                theme="dark"
-                mode="inline"
-                selectedKeys={[selectedKey]}
-                defaultOpenKeys={['cmp']}
-                items={menuItems}
-                onClick={({ key }) => onNavigate(key)}
-            />
-        </Sider>
+            {renderItems(menuItems)}
+        </aside>
     );
 };
 

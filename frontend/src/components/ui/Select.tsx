@@ -17,6 +17,8 @@ interface SelectProps {
     showSearch?: boolean;
     allowClear?: boolean;
     disabled?: boolean;
+    size?: 'small' | 'medium' | 'large';
+    bordered?: boolean;
 }
 
 const Select: React.FC<SelectProps> = ({
@@ -29,7 +31,9 @@ const Select: React.FC<SelectProps> = ({
     loading = false,
     showSearch = false,
     allowClear = false,
-    disabled = false
+    disabled = false,
+    size = 'medium',
+    bordered = false
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchText, setSearchText] = useState('');
@@ -55,9 +59,9 @@ const Select: React.FC<SelectProps> = ({
     }, [isOpen]);
 
     const filteredOptions = showSearch && searchText
-        ? options.filter(opt => 
+        ? options.filter(opt =>
             opt.label.toLowerCase().includes(searchText.toLowerCase())
-          )
+        )
         : options;
 
     const handleSelect = (optionValue: string) => {
@@ -72,8 +76,19 @@ const Select: React.FC<SelectProps> = ({
         setSearchText('');
     };
 
+    const heightMap: Record<'small' | 'medium' | 'large', number> = {
+        small: 32,
+        medium: 40,
+        large: 48,
+    };
+    const paddingMap: Record<'small' | 'medium' | 'large', string> = {
+        small: '4px 10px',
+        medium: '6px 12px',
+        large: '10px 14px',
+    };
+
     return (
-        <div 
+        <div
             ref={containerRef}
             className={`ui-select-container ${className}`}
             style={style}
@@ -81,6 +96,17 @@ const Select: React.FC<SelectProps> = ({
             <div
                 className={`ui-select-trigger ${isOpen ? 'is-open' : ''} ${disabled ? 'is-disabled' : ''}`}
                 onClick={() => !disabled && setIsOpen(!isOpen)}
+                style={{
+                    border: bordered ? '1px solid var(--border-color)' : '1px solid transparent',
+                    borderRadius: 8,
+                    height: heightMap[size], // Use height instead of minHeight for strict sizing
+                    padding: paddingMap[size],
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    alignItems: 'center',
+                    color: 'var(--text-primary)',
+                    background: 'var(--bg-surface)'
+                }}
             >
                 {showSearch && isOpen ? (
                     <input
@@ -99,21 +125,21 @@ const Select: React.FC<SelectProps> = ({
                 )}
                 <div className="ui-select-suffix">
                     {allowClear && value && !disabled && (
-                        <X 
-                            size={14} 
+                        <X
+                            size={14}
                             className="ui-select-clear"
                             onClick={handleClear}
                         />
                     )}
-                    <ChevronDown 
-                        size={16} 
+                    <ChevronDown
+                        size={16}
                         className={`ui-select-arrow ${isOpen ? 'is-open' : ''}`}
                     />
                 </div>
             </div>
 
             {isOpen && !disabled && (
-                <div className="ui-select-dropdown">
+                <div className="ui-select-dropdown" style={{ border: '1px solid #e5e7eb', borderRadius: 8 }}>
                     {filteredOptions.length === 0 ? (
                         <div className="ui-select-empty">No options</div>
                     ) : (

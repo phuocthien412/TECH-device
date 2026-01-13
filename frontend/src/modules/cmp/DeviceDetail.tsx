@@ -10,6 +10,7 @@ import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/admin-device-detail.css';
+import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -63,6 +64,7 @@ const DeviceDetail: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<DeviceRecord | null>(null);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
@@ -345,7 +347,11 @@ const DeviceDetail: React.FC = () => {
             <div className="device-detail-grid">
                 <div className="device-detail-left">
                     <Card className="device-detail-card device-detail-image-card">
-                        <div className="device-detail-primary-image">
+                        <div
+                            className="device-detail-primary-image"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => setPreviewImage(selectedImage || '/images/customer-logo.png')}
+                        >
                             <img
                                 src={selectedImage || '/images/customer-logo.png'}
                                 alt={device.name}
@@ -421,8 +427,15 @@ const DeviceDetail: React.FC = () => {
                     {renderSpecs()}
                 </div>
             </div>
+
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage}
+                onClose={() => setPreviewImage(null)}
+            />
         </div>
     );
 };
+
 
 export default DeviceDetail;

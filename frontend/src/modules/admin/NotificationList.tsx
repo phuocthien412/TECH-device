@@ -141,7 +141,7 @@ const NotificationList: React.FC = () => {
         } catch (err) {
             console.error('Failed to mark all as read:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.mark_all_error'), 'error');
-        }
+        }   
     };
 
     const handleDelete = async (id: string) => {
@@ -390,7 +390,7 @@ const NotificationList: React.FC = () => {
                                             <span
                                                 style={styles.titleText(item.is_read) as React.CSSProperties}
                                             >
-                                                {item.title}
+                                                <strong style={{ fontWeight: 600 }}>{item.title}</strong>
                                             </span>
                                             {!item.is_read && (
                                                 <span className="admin-notifications-new">

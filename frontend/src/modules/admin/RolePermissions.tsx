@@ -1,7 +1,7 @@
 // src/modules/admin/RolePermissions.tsx
 // UI: danh sA­ch role bA¦n trA­i, ch Ż?n role Ž` Żź ch Ż%nh quy Ż?n bA¦n ph §śi
 import React, { useEffect, useMemo, useState } from 'react';
-import { Edit, Plus, Trash2 } from 'lucide-react';
+import { Edit, Plus, Trash2, Shield, Lock } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { PermissionKey, RoleItem } from '../../types/admin';
@@ -249,7 +249,17 @@ const RolePermissions: React.FC = () => {
     <div className="role-permissions-container">
       <div className="role-permissions-grid">
         <Card
-          title={t('admin.role_permissions.role_list')}
+          title={
+            <div className="role-permission-title-wrapper">
+              <div className="role-permission-title-icon">
+                <Shield size={18} />
+              </div>
+              <div>
+                <h3>{t('admin.role_permissions.role_list')}</h3>
+                <p>{t('admin.role_permissions.role_list_subtitle', 'Manage system roles')}</p>
+              </div>
+            </div>
+          }
           className="role-card"
           extra={
             <button
@@ -317,11 +327,17 @@ const RolePermissions: React.FC = () => {
 
         <Card
           title={
-            <div className="role-permissions-header">
-              <h3>{t('admin.role_permissions.permissions_for')}</h3>
-              {selectedRole && (
-                <Tag tone="blue">{selectedRole.name || selectedRole.key}</Tag>
-              )}
+            <div className="role-permission-title-wrapper">
+              <div className="role-permission-title-icon">
+                <Lock size={18} />
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <h3>{t('admin.role_permissions.permissions_for', 'Permissions')}</h3>
+                  {selectedRole && <Tag tone="blue">{selectedRole.name || selectedRole.key}</Tag>}
+                </div>
+                <p>{t('admin.role_permissions.permissions_subtitle', 'Configure access rights')}</p>
+              </div>
             </div>
           }
           className="permissions-card"

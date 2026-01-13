@@ -1,9 +1,7 @@
 // src/modules/hrm/EmployeeList.tsx
-// Version: 1.5 - Modern Responsive Employee List with Mobile Support
+// Version: 2.0 - Custom UI with responsive cards
 import React, { useEffect, useMemo, useState } from 'react';
-import { Table, Button, Space, Card, Tag, Tooltip, Avatar, Typography, Grid } from 'antd';
-import { PlusOutlined, EditOutlined, ReloadOutlined, EyeOutlined, UserOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
+import { Eye, Edit2, Plus, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -11,10 +9,15 @@ import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/emplo
 import EmployeeForm from './EmployeeForm';
 import EmployeeDetail from './EmployeeDetail';
 import { useAppStore } from '../../store/useAppStore';
-import AppPagination from '../../components/common/AppPagination';
+import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
+import Card from '../../components/ui/Card';
+import Button from '../../components/ui/Button';
+import Tag from '../../components/ui/Tag';
+import Avatar from '../../components/ui/Avatar';
+import Empty from '../../components/ui/Empty';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/hrm-employee-list.css';
-const { Text } = Typography;
-const { useBreakpoint } = Grid;
+import '../../styles/simple-table.css';
 
 interface ApiResponse<T> {
     data: T;
@@ -30,7 +33,57 @@ interface ApiError {
     };
 }
 
-type EmployeeFormValues = EmployeeCreate & Partial<EmployeeUpdate> & { confirm_password?: string };
+type EmployeeFormValues =
+    | (EmployeeCreate & { confirm_password?: string })
+    | (EmployeeUpdate & { employee_code?: string; email?: string; confirm_password?: string });
+
+type Breakpoints = {
+    sm: boolean;
+    md: boolean;
+    lg: boolean;
+    xl: boolean;
+};
+
+const useBreakpoints = (): Breakpoints => {
+    const [state, setState] = useState<Breakpoints>({
+        sm: false,
+        md: false,
+        lg: false,
+        xl: false,
+    });
+
+    useEffect(() => {
+        const smQuery = window.matchMedia('(min-width: 576px)');
+        const mdQuery = window.matchMedia('(min-width: 768px)');
+        const lgQuery = window.matchMedia('(min-width: 1024px)');
+        const xlQuery = window.matchMedia('(min-width: 1280px)');
+
+        const update = () => {
+            setState({
+                sm: smQuery.matches,
+                md: mdQuery.matches,
+                lg: lgQuery.matches,
+                xl: xlQuery.matches,
+            });
+        };
+
+        update();
+
+        smQuery.addEventListener?.('change', update);
+        mdQuery.addEventListener?.('change', update);
+        lgQuery.addEventListener?.('change', update);
+        xlQuery.addEventListener?.('change', update);
+
+        return () => {
+            smQuery.removeEventListener?.('change', update);
+            mdQuery.removeEventListener?.('change', update);
+            lgQuery.removeEventListener?.('change', update);
+            xlQuery.removeEventListener?.('change', update);
+        };
+    }, []);
+
+    return state;
+};
 
 const EmployeeList: React.FC = () => {
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -41,11 +94,12 @@ const EmployeeList: React.FC = () => {
     const [detailVisible, setDetailVisible] = useState(false);
     const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
-    const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+
 
     const { notify, contextHolder } = useNotify();
+    const { confirm } = useConfirmPopup();
     const { t } = useTranslation();
-    const screens = useBreakpoint();
+    const screens = useBreakpoints();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const { user: currentUser } = useAppStore();
     const isManagerUser = currentUser?.role === 'manager';
@@ -57,6 +111,16 @@ const EmployeeList: React.FC = () => {
         if (!path || path.trim() === '') return '';
         if (path.startsWith('http')) return path;
         return `${FILE_BASE_URL}${path}`;
+    };
+
+    const initialsFor = (fullName?: string, email?: string) => {
+        const source = (fullName || email || '').trim();
+        if (!source) return '?';
+        const parts = source.split(' ').filter(Boolean);
+        if (parts.length >= 2) {
+            return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+        }
+        return source.slice(0, 2).toUpperCase();
     };
 
     const fetchEmployees = async () => {
@@ -71,7 +135,7 @@ const EmployeeList: React.FC = () => {
             });
             setEmployees(filtered);
         } catch {
-            notify('error', t('common.error'), 'Không thể lấy danh sách nhân viên');
+            notify('error', t('common.error'), t('hrm.fetch_error', 'Unable to fetch employees'));
         } finally {
             setLoading(false);
         }
@@ -104,7 +168,6 @@ const EmployeeList: React.FC = () => {
             const { confirm_password, ...restValues } = values as EmployeeFormValues & {
                 confirm_password?: string;
             };
-            // Remove confirm_password from values
             void confirm_password;
 
             if (editingEmployee) {
@@ -112,7 +175,6 @@ const EmployeeList: React.FC = () => {
                     employee_code?: string;
                     email?: string;
                 };
-                // Remove employee_code and email from payload (immutable fields)
                 void employee_code;
                 void email;
                 const payload: EmployeeUpdate = { ...rest };
@@ -125,27 +187,25 @@ const EmployeeList: React.FC = () => {
                 }
 
                 await axiosClient.put(`/employees/${editingEmployee.employee_code}`, payload);
-                notify('success', t('common.success'), 'Cập nhật nhân viên thành công');
+                notify('success', t('common.success'), t('hrm.update_success', 'Employee updated'));
             } else {
                 const payload = restValues as EmployeeCreate;
                 if (!payload.role) {
                     payload.role = 'staff';
                 }
                 await axiosClient.post('/employees', payload);
-                notify('success', t('common.success'), 'Thêm nhân viên thành công');
+                notify('success', t('common.success'), t('hrm.create_success', 'Employee created'));
             }
             setModalVisible(false);
             setEditingEmployee(null);
             fetchEmployees();
         } catch (error: unknown) {
             const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || 'Có lỗi xảy ra');
+            notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.submit_error', 'Something went wrong'));
         } finally {
             setSubmitting(false);
         }
     };
-
-
 
     const openCreateModal = () => {
         setEditingEmployee(null);
@@ -162,166 +222,180 @@ const EmployeeList: React.FC = () => {
         setDetailVisible(true);
     };
 
-    const columns: ColumnsType<Employee> = [
-        {
-            title: t('hrm.code'),
-            dataIndex: 'employee_code',
-            key: 'employee_code',
-            width: isMobile ? 80 : 100,
-            fixed: isMobile ? undefined : 'left',
-            render: (text: string) => <Tag color="blue" className="hrm-employee-list-code-cell">{text}</Tag>,
-        },
-        {
-            title: t('hrm.name'),
-            dataIndex: 'full_name',
-            key: 'full_name',
-            width: isMobile ? 200 : isTablet ? 220 : 260,
-            render: (_: string, record) => (
-                <Space size={isMobile ? 8 : 12} className={isMobile ? 'hrm-employee-list-name-cell hrm-employee-list-name-cell-mobile' : 'hrm-employee-list-name-cell'}>
+    const columns: ColumnType<Employee>[] = useMemo(() => {
+        const cols: ColumnType<Employee>[] = [
+            {
+                title: t('hrm.code'),
+                key: 'employee_code',
+                width: 100,
+                render: (_, record) => (
+                    <Tag tone="blue" className="hrm-employee-list-code-cell">
+                        {record.employee_code}
+                    </Tag>
+                ),
+            },
+            {
+                title: t('hrm.avatar'),
+                key: 'avatar',
+                width: 60,
+                render: (_, record) => (
                     <Avatar
-                        size={isMobile ? 36 : 46}
+                        size={42}
                         src={record.avatar ? getImageUrl(record.avatar) : undefined}
-                        icon={<UserOutlined />}
-                        className="hrm-employee-list-name-avatar"
+                        fallback={initialsFor(record.full_name, record.email)}
                     />
+                ),
+            },
+            {
+                title: t('hrm.name'),
+                key: 'full_name',
+                render: (_, record) => (
                     <div className="hrm-employee-list-name-content">
-                        <Text strong className={isMobile ? 'hrm-employee-list-name-text hrm-employee-list-name-text-mobile' : 'hrm-employee-list-name-text'}>{record.full_name}</Text>
+                        <div className="hrm-employee-list-name-text">
+                            {record.full_name}
+                        </div>
                     </div>
-                </Space>
-            ),
-        },
-        {
-            title: t('hrm.email'),
-            dataIndex: 'email',
-            key: 'email',
-            width: isMobile ? 180 : isTablet ? 200 : 250,
-            responsive: ['md'],
-            ellipsis: true,
-        },
-        {
-            title: t('hrm.role'),
-            dataIndex: 'role',
-            key: 'role',
-            width: isMobile ? 90 : 120,
-            responsive: ['lg'],
-            render: (role: string | undefined) => (
-                <Tag color="purple" className="hrm-employee-list-role-tag">
-                    {roleNames[role || ''] || role || 'staff'}
-                </Tag>
-            ),
-        },
-        {
-            title: t('hrm.department'),
-            dataIndex: 'department',
-            key: 'department',
-            width: 150,
-            responsive: ['xl'],
-        },
-        // Position column removed per request
-        {
+                ),
+            },
+        ];
+
+        if (screens.md) {
+            cols.push({
+                title: t('hrm.email'),
+                key: 'email',
+                dataIndex: 'email',
+            });
+        }
+
+        if (screens.lg) {
+            cols.push({
+                title: t('hrm.role'),
+                key: 'role',
+                render: (_, record) => (
+                    <Tag tone="purple" className="hrm-employee-list-role-tag">
+                        {roleNames[record.role || ''] || record.role || 'staff'}
+                    </Tag>
+                ),
+            });
+        }
+
+        if (screens.xl) {
+            cols.push({
+                title: t('hrm.department'),
+                key: 'department',
+                render: (_, record) => record.department || '-',
+            });
+        }
+
+        cols.push({
             title: t('hrm.status'),
-            dataIndex: 'is_active',
             key: 'is_active',
-            width: isMobile ? 90 : 120,
-            render: (_: boolean, record) => (
-                <Tag color={record.is_active ? 'success' : 'error'} className="hrm-employee-list-status-tag">
+            render: (_, record) => (
+                <Tag tone={record.is_active ? 'green' : 'red'} className="hrm-employee-list-status-tag">
                     {record.is_active ? t('hrm.active') : t('hrm.inactive')}
                 </Tag>
             ),
-        },
-        {
-            title: t('hrm.actions'),
-            key: 'action',
-            width: isMobile ? 100 : 150,
-            fixed: isMobile ? undefined : 'right',
-            render: (_, record) => (
-                <Space size={isMobile ? 4 : 'middle'} className={isMobile ? 'hrm-employee-list-action-cell hrm-employee-list-action-cell-mobile' : 'hrm-employee-list-action-cell'}>
-                    <Tooltip title="Xem chi tiết">
-                        <Button
-                            type="text"
-                            size={isMobile ? 'small' : 'middle'}
-                            icon={<EyeOutlined />}
-                            onClick={() => openDetailModal(record.employee_code)}
-                            className="hrm-employee-list-view-button"
-                        />
-                    </Tooltip>
-                    {!(isManagerUser && record.role === 'admin') && (
-                        <Tooltip title={t('common.edit')}>
-                            <Button
-                                type="text"
-                                size={isMobile ? 'small' : 'middle'}
-                                icon={<EditOutlined />}
-                                onClick={() => openEditModal(record)}
-                                className="hrm-employee-list-edit-button"
-                            />
-                        </Tooltip>
-                    )}
-                </Space>
-            ),
-        },
-    ];
+        });
 
-    const pagedEmployees = useMemo(() => {
-        const start = (pagination.current - 1) * pagination.pageSize;
-        return employees.slice(start, start + pagination.pageSize);
-    }, [employees, pagination.current, pagination.pageSize]);
+        cols.push({
+            title: t('hrm.actions'),
+            key: 'actions',
+            width: 100,
+            render: (_, record) => (
+                <div className="hrm-employee-list-action-cell">
+                    <Button
+                        variant="text"
+                        icon={<Eye size={16} />}
+                        onClick={() => openDetailModal(record.employee_code)}
+                        className="hrm-employee-list-view-button"
+                    />
+                    {!(isManagerUser && record.role === 'admin') && (
+                        <Button
+                            variant="text"
+                            icon={<Edit2 size={16} />}
+                            onClick={() => openEditModal(record)}
+                            className="hrm-employee-list-edit-button"
+                        />
+                    )}
+                </div>
+            ),
+        });
+
+        return cols;
+    }, [t, screens, roleNames, isManagerUser, FILE_BASE_URL]);
 
     return (
-        <div className={isMobile ? 'hrm-employee-list-container hrm-employee-list-container-mobile' : isTablet ? 'hrm-employee-list-container hrm-employee-list-container-tablet' : 'hrm-employee-list-container'}>
+        <div
+            className={
+                isMobile
+                    ? 'hrm-employee-list-container hrm-employee-list-container-mobile'
+                    : isTablet
+                        ? 'hrm-employee-list-container hrm-employee-list-container-tablet'
+                        : 'hrm-employee-list-container'
+            }
+        >
             {contextHolder}
-            <Card
-                title={<span className={isMobile ? 'hrm-employee-list-card-title hrm-employee-list-card-title-mobile' : 'hrm-employee-list-card-title'}>{t('hrm.title')}</span>}
-                extra={
-                    <Space size={isMobile ? 4 : 8} wrap className={isMobile ? 'hrm-employee-list-card-extra hrm-employee-list-card-extra-mobile' : 'hrm-employee-list-card-extra'}>
+            <Card className="hrm-employee-list-card">
+                <div
+                    className={
+                        isMobile
+                            ? 'hrm-employee-list-card-header hrm-employee-list-card-header-mobile'
+                            : 'hrm-employee-list-card-header'
+                    }
+                >
+                    <div>
+                        <h2
+                            className={
+                                isMobile
+                                    ? 'hrm-employee-list-card-title hrm-employee-list-card-title-mobile'
+                                    : 'hrm-employee-list-card-title'
+                            }
+                        >
+                            {t('hrm.title')}
+                        </h2>
+                        <p className="hrm-employee-list-card-subtitle">
+                            {t('hrm.subtitle', 'Manage employee accounts and roles')}
+                        </p>
+                    </div>
+                    <div
+                        className={
+                            isMobile
+                                ? 'hrm-employee-list-card-extra hrm-employee-list-card-extra-mobile'
+                                : 'hrm-employee-list-card-extra'
+                        }
+                    >
                         <Button
-                            icon={<ReloadOutlined />}
-                            onClick={fetchEmployees}
-                            size={isMobile ? 'small' : 'middle'}
+                            variant="secondary"
+                            icon={<RefreshCw size={16} />}
+                            onClick={() =>
+                                confirm({
+                                    title: t('common.confirm', 'Confirm'),
+                                    content: t('hrm.confirm_refresh', 'Reload employee list?'),
+                                    onConfirm: fetchEmployees,
+                                })
+                            }
+                            size={isMobile ? 'small' : 'medium'}
                         >
                             {!isMobile && t('common.refresh')}
                         </Button>
                         <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
+                            variant="primary"
+                            icon={<Plus size={16} />}
                             onClick={openCreateModal}
-                            size={isMobile ? 'small' : 'middle'}
+                            size={isMobile ? 'small' : 'medium'}
                         >
                             {isMobile ? t('common.add') : t('hrm.add_employee')}
                         </Button>
-                    </Space>
-                }
-                className="hrm-employee-list-card"
-                styles={{
-                    header: {
-                        padding: isMobile ? '12px 16px' : '16px 24px'
-                    },
-                    body: {
-                        padding: isMobile ? 8 : isTablet ? 12 : 16
-                    }
-                }}
-            >
-                <Table
+                    </div>
+                </div>
+
+                <SimpleTable
                     columns={columns}
-                    dataSource={pagedEmployees}
-                    rowKey={(record) => record._id || record.employee_code}
+                    dataSource={employees}
                     loading={loading}
-                    scroll={{ x: isMobile ? 600 : isTablet ? 900 : 1200 }}
-                    pagination={false}
-                    size={isMobile ? 'small' : 'middle'}
-                />
-                <AppPagination
-                    current={pagination.current}
-                    pageSize={pagination.pageSize}
-                    total={employees.length}
-                    onChange={(page, pageSize) => {
-                        setPagination({
-                            current: page,
-                            pageSize: pageSize || pagination.pageSize
-                        });
-                    }}
-                    showTotal={(total) => `${total} ${t('hrm.employees') || 'nhA›n viA¦n'}`}
-                    size={isMobile ? 'small' : 'default'}
-                    align={isMobile ? 'center' : 'right'}
+                    rowKey="employee_code"
+                    pagination={{ pageSize: 10 }}
+                    emptyText={<Empty description={t('hrm.empty_state', 'No employees found')} />}
                 />
             </Card>
 
@@ -349,5 +423,3 @@ const EmployeeList: React.FC = () => {
 };
 
 export default EmployeeList;
-
-

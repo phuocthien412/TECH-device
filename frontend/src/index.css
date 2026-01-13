@@ -1,4 +1,79 @@
 /* src/index.css */
+/* Theme variables */
+:root {
+  /* Surfaces and backgrounds */
+  --bg-app: #f1f5f9;
+  /* slate-100 */
+  --bg-surface: #ffffff;
+  /* white */
+
+  /* Text colors */
+  --text-primary: #0f172a;
+  /* slate-900 */
+  --text-secondary: #334155;
+  /* slate-700 */
+  --text-muted: #94a3b8;
+  /* slate-400 */
+
+  /* Borders and effects */
+  --border-color: #e2e8f0;
+  /* slate-200 */
+  --hover-bg: #f8fafc;
+  /* slate-50 */
+  --overlay-bg: rgba(15, 23, 42, 0.4);
+  --card-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  --menu-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+
+  /* Brand / accent */
+  --accent: #2563eb;
+  /* blue-600 */
+
+  /* Notification colors */
+  --notif-success-fg: #16a34a;
+  --notif-success-bg: rgba(34, 197, 94, 0.15);
+  --notif-error-fg: #dc2626;
+  --notif-error-bg: rgba(239, 68, 68, 0.15);
+  --notif-warning-fg: #ca8a04;
+  --notif-warning-bg: rgba(234, 179, 8, 0.15);
+  --notif-info-fg: #2563eb;
+  --notif-info-bg: rgba(59, 130, 246, 0.15);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #0f1720;
+  /* slate-900/950 mix */
+  --bg-surface: #111827;
+  /* gray-900 */
+
+  --text-primary: #e6eef8;
+  /* near-white */
+  --text-secondary: #d1d5db;
+  /* gray-300 */
+  --text-muted: #9ca3af;
+  /* gray-400 */
+
+  --border-color: #1f2937;
+  /* gray-800 */
+  --hover-bg: #0b1220;
+  /* deep blue slate */
+  --overlay-bg: rgba(0, 0, 0, 0.6);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.02);
+  --menu-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  --accent: #8ab4ff;
+  /* soft blue for dark */
+
+  --notif-success-fg: #22c55e;
+  --notif-success-bg: rgba(34, 197, 94, 0.18);
+  --notif-error-fg: #f87171;
+  --notif-error-bg: rgba(239, 68, 68, 0.18);
+  --notif-warning-fg: #fbbf24;
+  --notif-warning-bg: rgba(234, 179, 8, 0.18);
+  --notif-info-fg: #8ab4ff;
+  --notif-info-bg: rgba(59, 130, 246, 0.18);
+}
+
 /* Reset default styles to avoid conflicts with Ant Design */
 body {
   margin: 0;
@@ -6,8 +81,8 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
     'Noto Color Emoji';
-  background-color: #f0f2f5;
-  /* Ant Design default background */
+  background-color: var(--bg-app);
+  color: var(--text-primary);
 }
 
 /* Ensure full height for the app */

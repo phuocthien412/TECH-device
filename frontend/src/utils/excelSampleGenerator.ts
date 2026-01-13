@@ -1,6 +1,5 @@
-// src/modules/cmp/utils/excelSampleGenerator.ts
-// Excel Sample Generator based on Device JSON Standard
-import { message } from 'antd';
+
+import { notificationService } from '../services/notificationService';
 
 type XlsxModule = typeof import('xlsx');
 
@@ -345,10 +344,10 @@ export async function downloadExcelSample(filename = 'device_import_sample_stand
     // Write and download the file
     XLSX.writeFile(workbook, filename);
 
-    message.success('Đã tải xuống file Excel (.xlsx) mẫu theo chuẩn JSON');
+    notificationService.toast('success', 'Đã tải xuống file Excel (.xlsx) mẫu theo chuẩn JSON');
   } catch (error) {
     console.error('Error generating Excel sample:', error);
-    message.error('Lỗi khi tạo file Excel mẫu');
+    notificationService.toast('error', 'Lỗi khi tạo file Excel mẫu');
   }
 }
 

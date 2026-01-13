@@ -1,0 +1,182 @@
+.app-sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: #001529;
+    color: rgba(255, 255, 255, 0.65);
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease;
+    flex-shrink: 0;
+    box-shadow: 2px 0 8px 0 rgba(29, 35, 41, 0.05);
+}
+
+.app-sidebar.is-collapsed {
+    width: 80px;
+}
+
+.app-sidebar-logo {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: #002140;
+    /* Slightly lighter for logo area if needed, or keep transparent */
+    background: transparent;
+    margin-bottom: 8px;
+}
+
+.app-sidebar-logo img {
+    height: 40px;
+    object-fit: contain;
+}
+
+.app-sidebar-nav,
+.app-sidebar-subnav {
+    list-style: none;
+    margin: 0;
+    padding: 0 4px;
+}
+
+.app-sidebar-item,
+.app-sidebar-subitem {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    /* Increased padding */
+    border-radius: 8px;
+    /* Slightly less rounded than 10 */
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s ease;
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+
+.app-sidebar-item.has-children {
+    justify-content: space-between;
+}
+
+.app-sidebar-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    min-width: 20px;
+}
+
+.app-sidebar-label {
+    flex: 1;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-sidebar.is-collapsed .app-sidebar-label {
+    display: none;
+}
+
+.app-sidebar-caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.45);
+    margin-left: auto;
+}
+
+.app-sidebar-subnav {
+    margin: 4px 0 8px 0;
+    padding-left: 0;
+    background: #000c17;
+    /* Darker background for submenu */
+}
+
+/* For nested items, indent them or just use the dark background */
+.app-sidebar-subitem {
+    font-size: 14px;
+    padding: 12px 16px 12px 48px;
+    /* Indent for submenu items */
+    margin-bottom: 0;
+    border-radius: 0;
+    /* Subitems usually full width or distinct */
+}
+
+/* Active State */
+.app-sidebar li.is-active>.app-sidebar-item {
+    background: #1890ff;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.app-sidebar-subnav li.is-active>.app-sidebar-subitem {
+    color: #1890ff;
+    background: transparent;
+    /* Ant design usually highlights text for subitems, or bg. Let's stick to text highlight or bg */
+    background: #1890ff;
+    color: #fff;
+}
+
+/* Hover State */
+.app-sidebar-item:hover,
+.app-sidebar-subitem:hover {
+    color: #ffffff;
+}
+
+.app-sidebar-item:not(.is-active):hover {
+    background: transparent;
+}
+
+/* Active item override for hover */
+.app-sidebar li.is-active>.app-sidebar-item:hover {
+    background: #40a9ff;
+}
+
+/* Submenu active specific (if we want the block style like the image for main items)
+   The image shows 'Bảng điều khiển' active which is a top level item.
+   'Quản lý Thiết bị' is expanded.
+*/
+
+.app-sidebar-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    pointer-events: none;
+}
+
+.app-sidebar-drawer.is-open {
+    pointer-events: auto;
+}
+
+.app-sidebar-drawer-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.app-sidebar-drawer.is-open .app-sidebar-drawer-overlay {
+    opacity: 1;
+}
+
+.app-sidebar-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 240px;
+    height: 100%;
+    background: #001529;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    padding-top: 0;
+}
+
+.app-sidebar-drawer.is-open .app-sidebar-panel {
+    transform: translateX(0);
+}

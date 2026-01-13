@@ -1,7 +1,7 @@
 import React from 'react';
-import { Breadcrumb } from 'antd';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import '../../styles/app-breadcrumb.css';
 
 const AppBreadcrumb: React.FC = () => {
     const location = useLocation();
@@ -61,7 +61,18 @@ const AppBreadcrumb: React.FC = () => {
         }),
     ];
 
-    return <Breadcrumb style={{ marginBottom: 16 }} items={breadcrumbItems} />;
+    return (
+        <nav className="app-breadcrumb" aria-label="Breadcrumb">
+            <ol>
+                {breadcrumbItems.map((item, index) => (
+                    <li key={index}>
+                        {item.title}
+                        {index < breadcrumbItems.length - 1 && <span className="app-breadcrumb-separator">/</span>}
+                    </li>
+                ))}
+            </ol>
+        </nav>
+    );
 };
 
 export default AppBreadcrumb;

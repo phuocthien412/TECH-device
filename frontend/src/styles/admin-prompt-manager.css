@@ -11,18 +11,16 @@
     flex-wrap: wrap;
 }
 
-
-
 .admin-prompt-manager-title {
     margin: 0;
     font-size: 24px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .admin-prompt-manager-subtitle {
     margin: 0;
-    color: #64748b;
+    color: var(--text-secondary);
 }
 
 .admin-prompt-manager-save-button {
@@ -58,10 +56,10 @@
     font-size: 14px;
     width: 100%;
     border-radius: 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     padding: 12px;
-    background: #f8fafc;
-    color: #0f172a;
+    background: var(--bg-surface);
+    color: var(--text-primary);
     resize: vertical;
 }
 

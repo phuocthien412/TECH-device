@@ -1,4 +1,34 @@
-/* frontend/src/styles/admin-role-permissions.css */
+/* Title Styling */
+.role-permission-title-wrapper {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.role-permission-title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(37, 99, 235, 0.15);
+    color: #2563eb;
+}
+
+.role-permission-title-wrapper h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.role-permission-title-wrapper p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: normal;
+}
 
 /* General Container Padding */
 .role-permissions-container {
@@ -26,6 +56,8 @@
 .role-card,
 .permissions-card {
     border-radius: 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
 }
 
 .role-add-button {
@@ -39,26 +71,14 @@
     padding: 16px 0;
 }
 
-.role-permissions-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.role-permissions-header h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
 .role-permissions-hint {
     margin: 0 0 12px;
-    color: #64748b;
+    color: var(--text-muted);
 }
 
 .role-divider {
     margin: 12px 0;
+    border-color: var(--border-color);
 }
 
 .role-permissions-groups {
@@ -71,7 +91,7 @@
     font-size: 13px;
     text-transform: uppercase;
     margin-bottom: 12px;
-    color: #0f172a;
+    color: var(--text-primary);
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -81,8 +101,16 @@
     color: #1890ff;
 }
 
+[data-theme="dark"] .permission-group-title.admin {
+    color: #69b1ff;
+}
+
 .permission-group-title.client {
     color: #52c41a;
+}
+
+[data-theme="dark"] .permission-group-title.client {
+    color: #95de64;
 }
 
 .permission-list {
@@ -105,7 +133,7 @@
 }
 
 .role-list-item:hover {
-    background-color: #fafafa;
+    background-color: var(--hover-bg);
 }
 
 .role-list-item.selected {
@@ -113,6 +141,10 @@
     border-color: #adc6ff;
 }
 
+[data-theme="dark"] .role-list-item.selected {
+    background-color: rgba(24, 144, 255, 0.2);
+    border-color: #177ddc;
+}
 
 .role-list-item-meta {
     flex: 1;
@@ -131,11 +163,11 @@
 
 .role-list-item-name {
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .role-list-item-desc {
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 12px;
 }
 
@@ -155,39 +187,16 @@
     padding: 4px 6px;
 }
 
+[data-theme="dark"] .role-link-button {
+    color: #69b1ff;
+}
+
 .role-link-button.danger {
     color: #dc2626;
 }
 
-/* Mobile optimizations */
-@media (max-width: 576px) {
-    .permission-row {
-        align-items: flex-start;
-        /* Align switch to top if text wraps */
-    }
-
-    .permission-label {
-        font-size: 14px;
-    }
-
-    .permission-desc {
-        font-size: 11px;
-    }
-
-    .role-list-item {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .role-list-item-meta {
-        margin-right: 0;
-        margin-bottom: 8px;
-    }
-
-    .role-list-item-actions {
-        justify-content: flex-end;
-        width: 100%;
-    }
+[data-theme="dark"] .role-link-button.danger {
+    color: #ff7875;
 }
 
 /* Permission Row */
@@ -196,15 +205,15 @@
     justify-content: space-between;
     align-items: center;
     padding: 12px;
-    border: 1px solid #f0f0f0;
+    border: 1px solid var(--border-color);
     border-radius: 8px;
-    background-color: #fff;
+    background-color: var(--bg-surface);
     transition: all 0.2s;
 }
 
 .permission-row:hover {
-    border-color: #d9d9d9;
-    background-color: #fafafa;
+    border-color: var(--border-color);
+    background-color: var(--hover-bg);
 }
 
 .permission-info {
@@ -216,10 +225,11 @@
     font-weight: 600;
     display: block;
     margin-bottom: 4px;
+    color: var(--text-primary);
 }
 
 .permission-desc {
-    color: #888;
+    color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.4;
 }
@@ -233,15 +243,17 @@
 .role-form-label {
     font-size: 13px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--text-primary);
 }
 
 .role-form-input,
 .role-form-textarea {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 12px;
     font-size: 14px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
 }
 
 .role-form-input:focus,
@@ -275,5 +287,18 @@
         font-size: 11px;
     }
 
-    /* Make the switch slightly easier to tap if needed, though AntD switch is usually fine */
+    .role-list-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .role-list-item-meta {
+        margin-right: 0;
+        margin-bottom: 8px;
+    }
+
+    .role-list-item-actions {
+        justify-content: flex-end;
+        width: 100%;
+    }
 }
