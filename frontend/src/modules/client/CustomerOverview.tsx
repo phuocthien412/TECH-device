@@ -175,7 +175,7 @@ const CustomerOverview: React.FC = () => {
             dataIndex: 'customer',
             render: (text, record) => (
                 <span
-                    style={{ fontWeight: 600, color: '#2563eb', cursor: 'pointer' }}
+                    style={{ fontWeight: 600, color: 'var(--accent)', cursor: 'pointer' }}
                     onClick={() => {
                         setSelectedCustomer(record.customer);
                         setDetailVisible(true);
@@ -250,8 +250,8 @@ const CustomerOverview: React.FC = () => {
             <Space>
                 <div style={{ color }}>{icon}</div>
                 <div>
-                    <div style={{ fontSize: 13, color: '#64748b' }}>{label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{value}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{label}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, color: 'var(--text-primary)' }}>{value}</div>
                 </div>
             </Space>
         </Card>
@@ -261,13 +261,13 @@ const CustomerOverview: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
             {/* Hero Card */}
             <Card
-                style={{ background: 'linear-gradient(120deg, #f0f5ff 0%, #f6ffed 100%)' }}
+                style={{ background: 'linear-gradient(120deg, var(--hover-bg) 0%, var(--border-color) 100%)' }}
             >
                 <div style={{ padding: '8px 0' }}>
-                    <h3 style={{ margin: '0 0 8px', fontSize: 24, fontWeight: 700 }}>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 24, fontWeight: 700, color: 'var(--text-primary)' }}>
                         {t('client.customer_insights.hero.title')}
                     </h3>
-                    <p style={{ margin: '0 0 16px', color: '#64748b' }}>
+                    <p style={{ margin: '0 0 16px', color: 'var(--text-secondary)' }}>
                         {t('client.customer_insights.hero.subtitle')}
                     </p>
                     <Button
@@ -333,7 +333,7 @@ const CustomerOverview: React.FC = () => {
                 {selectedData ? (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24, padding: '16px 0' }}>
                         <div>
-                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600 }}>
+                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
                                 {t('client.customer_insights.charts.brand')}
                             </h5>
                             {brandData.length ? (
@@ -358,7 +358,7 @@ const CustomerOverview: React.FC = () => {
                         </div>
 
                         <div>
-                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600 }}>
+                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
                                 {t('client.customer_insights.charts.category')}
                             </h5>
                             {categoryData.length ? (

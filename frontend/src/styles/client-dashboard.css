@@ -1,6 +1,6 @@
 .client-dashboard-root {
   min-height: 100vh;
-  background: #f8fafc;
+  background: var(--bg-app);
   padding-bottom: 64px;
 }
 
@@ -124,8 +124,9 @@
   overflow: hidden;
   border-radius: 20px;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--bg-surface);
   backdrop-filter: blur(8px);
+  border-color: var(--border-color);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -148,7 +149,7 @@
 
 .client-dashboard-stat-title {
   font-size: 15px;
-  color: #64748b;
+  color: var(--text-secondary);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -168,7 +169,7 @@
   margin-top: 20px;
   width: 100%;
   height: 8px;
-  background: #e2e8f0;
+  background: var(--border-color);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -182,14 +183,14 @@
 
 .client-dashboard-section-title {
   margin-bottom: 16px;
-  color: #1e293b;
+  color: var(--text-primary);
   font-weight: 700;
   font-size: 28px;
 }
 
 .client-dashboard-section-subtitle {
   font-size: 18px;
-  color: #64748b;
+  color: var(--text-secondary);
   max-width: 600px;
   margin: 0 auto;
   padding: 0;
@@ -213,12 +214,12 @@
 .client-dashboard-feature-card {
   text-align: center;
   height: 100%;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--bg-surface);
   position: relative;
   overflow: hidden;
   border-radius: 20px;
@@ -275,14 +276,14 @@
 
 .client-dashboard-feature-title {
   margin-bottom: 12px;
-  color: #1e293b;
+  color: var(--text-primary);
   font-size: 20px;
   font-weight: 700;
   text-align: center;
 }
 
 .client-dashboard-feature-description {
-  color: #64748b;
+  color: var(--text-secondary);
   margin: 0;
   line-height: 1.6;
   font-size: 16px;
@@ -301,11 +302,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #1e293b;
+  color: var(--text-primary);
 }
 
 .client-dashboard-featured-subtitle {
-  color: #64748b;
+  color: var(--text-secondary);
   margin: 0;
   font-size: 16px;
 }
@@ -330,17 +331,17 @@
 
 .client-dashboard-empty-icon {
   margin-bottom: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .client-dashboard-empty-title {
   margin: 0 0 8px;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .client-dashboard-empty-text {
   margin: 0 0 16px;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .client-dashboard-device-grid {
@@ -369,13 +370,13 @@
 
 .client-dashboard-device-card {
   height: 100%;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  background: #fff;
+  background: var(--bg-surface);
   border-radius: 16px;
 }
 
@@ -391,7 +392,7 @@
 }
 
 .client-dashboard-device-cover {
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: linear-gradient(135deg, var(--hover-bg) 0%, var(--border-color) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -402,7 +403,7 @@
 .client-dashboard-device-cover-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.8) 0%, transparent 70%);
+  background: radial-gradient(circle at 50% 50%, var(--bg-surface) 0%, transparent 70%);
   opacity: 0.5;
 }
 
@@ -426,7 +427,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--bg-surface);
 }
 
 .client-dashboard-device-header {
@@ -444,7 +445,7 @@
   font-size: 18px;
   font-weight: 600;
   line-height: 1.4;
-  color: #1e293b;
+  color: var(--text-primary);
 }
 
 .client-dashboard-device-brand {
@@ -470,23 +471,23 @@
   justify-content: space-between;
   font-size: 13px;
   padding: 6px 10px;
-  background: #f8fafc;
+  background: var(--hover-bg);
   border-radius: 6px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color);
   transition: background 0.2s;
 }
 
 .client-dashboard-device-card:hover .client-dashboard-device-spec {
-  background: #f1f5f9;
+  background: var(--hover-bg);
 }
 
 .client-dashboard-device-spec-key {
   font-weight: 600;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .client-dashboard-device-spec-value {
-  color: #334155;
+  color: var(--text-primary);
   font-weight: 500;
 }
 

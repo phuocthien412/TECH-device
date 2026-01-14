@@ -48,17 +48,20 @@ const Icons = {
 export const GlobalConfirmDialog: React.FC = () => {
     const { isOpen, props, close } = useConfirmStore();
     const [isAnimating, setIsAnimating] = React.useState(false);
+    const [render, setRender] = React.useState(false);
 
     useEffect(() => {
         if (isOpen) {
-            setIsAnimating(true);
+            setRender(true);
+            requestAnimationFrame(() => setIsAnimating(true));
         } else {
-            const timer = setTimeout(() => setIsAnimating(false), 200);
+            setIsAnimating(false);
+            const timer = setTimeout(() => setRender(false), 300); // Wait for transition
             return () => clearTimeout(timer);
         }
     }, [isOpen]);
 
-    if (!isOpen && !isAnimating) return null;
+    if (!render) return null;
 
     if (!props) return null;
 
@@ -68,111 +71,123 @@ export const GlobalConfirmDialog: React.FC = () => {
             close();
         } catch (error) {
             console.error("Confirmation error:", error);
-            // Optionally keep open or show error
         }
     };
+
+    const getThemeColor = () => {
+        switch (props.okType) {
+            case 'danger': return '#ef4444';
+            case 'success': return '#22c55e';
+            case 'primary': return '#3b82f6';
+            default: return '#3b82f6';
+        }
+    };
+
+    const themeColor = getThemeColor();
 
     return (
         <div style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
+            inset: 0,
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: isOpen ? 1 : 0,
-            transition: 'opacity 0.2s ease-in-out',
-            pointerEvents: isOpen ? 'auto' : 'none',
+            pointerEvents: render ? 'auto' : 'none',
         }}>
             {/* Backdrop */}
             <div
                 onClick={() => props.onCancel ? props.onCancel() : close()}
                 style={{
                     position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: '100%',
+                    inset: 0,
                     background: 'rgba(0, 0, 0, 0.4)',
                     backdropFilter: 'blur(4px)',
+                    opacity: isAnimating ? 1 : 0,
+                    transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 }}
             />
 
             {/* Modal Card */}
             <div style={{
                 position: 'relative',
-                background: 'rgba(255, 255, 255, 0.95)',
+                background: 'rgba(255, 255, 255, 0.9)',
                 backdropFilter: 'blur(20px)',
                 width: props.width || 420,
-                maxWidth: '90vw',
-                borderRadius: '20px',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                border: '1px solid rgba(255, 255, 255, 0.5)',
+                maxWidth: '92vw',
+                borderRadius: '24px',
+                boxShadow: isAnimating
+                    ? '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
+                    : 'none',
                 padding: '0',
-                overflow: 'hidden',
-                transform: isOpen ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
-                transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                opacity: isAnimating ? 1 : 0,
+                transform: isAnimating ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(20px)',
+                transition: 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                border: '1px solid rgba(255, 255, 255, 0.6)',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                overflow: 'hidden'
             }}>
-                {/* Header Pattern */}
-                <div style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: '6px',
-                    background: props.okType === 'danger'
-                        ? 'linear-gradient(90deg, #ef4444, #f87171)'
-                        : props.okType === 'success'
-                            ? 'linear-gradient(90deg, #22c55e, #4ade80)'
-                            : 'linear-gradient(90deg, #3b82f6, #60a5fa)',
-                }} />
-
                 <div style={{ padding: '32px 24px 24px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px' }}>
-                        {/* Icon Circle */}
+                        {/* Animated Icon Circle */}
                         <div style={{
-                            width: '64px',
-                            height: '64px',
+                            width: '72px',
+                            height: '72px',
                             borderRadius: '50%',
-                            background: props.okType === 'danger' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+                            background: `${themeColor}15`, // 10% opacity
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            marginBottom: '4px'
+                            marginBottom: '4px',
+                            position: 'relative'
                         }}>
-                            {props.icon || (props.okType === 'danger' ? Icons.danger : Icons.info)}
+                            {/* Pulse Effect */}
+                            <div style={{
+                                position: 'absolute',
+                                inset: 0,
+                                borderRadius: '50%',
+                                border: `1px solid ${themeColor}40`,
+                                animation: isAnimating ? 'pulse 2s infinite' : 'none',
+                            }} />
+
+                            <style>
+                                {`@keyframes pulse {
+                                    0% { transform: scale(1); opacity: 0.5; }
+                                    70% { transform: scale(1.3); opacity: 0; }
+                                    100% { transform: scale(1.3); opacity: 0; }
+                                }`}
+                            </style>
+
+                            <div style={{ color: themeColor }}>
+                                {props.icon || (props.okType === 'danger' ? Icons.danger : Icons.info)}
+                            </div>
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                             <h3 style={{
                                 margin: 0,
                                 fontSize: '20px',
-                                fontWeight: 600,
-                                color: '#1f2937',
+                                fontWeight: 700,
+                                color: '#111827',
                                 letterSpacing: '-0.01em'
                             }}>
                                 {props.title}
                             </h3>
-                            <div style={{ fontSize: '15px', color: '#6b7280', lineHeight: '1.5' }}>
+                            <div style={{ fontSize: '15px', color: '#6b7280', lineHeight: '1.6' }}>
                                 {props.content}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Footer Buttons */}
+                {/* Footer */}
                 <div style={{
                     padding: '16px 24px 24px',
                     display: 'flex',
                     gap: '12px',
                     justifyContent: 'center',
                     background: 'rgba(249, 250, 251, 0.5)',
-                    borderTop: '1px solid rgba(0,0,0,0.05)'
                 }}>
                     {!props.hideCancel && (
                         <Button
@@ -183,9 +198,11 @@ export const GlobalConfirmDialog: React.FC = () => {
                             }}
                             style={{
                                 minWidth: '100px',
-                                color: '#4b5563',
-                                fontWeight: 500,
-                                fontSize: '14px'
+                                color: '#6b7280',
+                                fontWeight: 600,
+                                fontSize: '14px',
+                                height: '44px',
+                                borderRadius: '12px'
                             }}
                         >
                             {props.cancelText || 'Cancel'}
@@ -196,12 +213,13 @@ export const GlobalConfirmDialog: React.FC = () => {
                         variant={props.okType === 'danger' ? 'danger' : 'primary'}
                         onClick={handleConfirm}
                         style={{
-                            minWidth: '100px',
-                            fontWeight: 500,
-                            borderRadius: '8px',
-                            boxShadow: props.okType === 'danger'
-                                ? '0 4px 6px -1px rgba(239, 68, 68, 0.3)'
-                                : '0 4px 6px -1px rgba(59, 130, 246, 0.3)'
+                            minWidth: '120px',
+                            fontWeight: 600,
+                            borderRadius: '12px',
+                            height: '44px',
+                            fontSize: '14px',
+                            boxShadow: `0 4px 12px ${themeColor}40`,
+                            ...(props.okType === 'success' ? { background: themeColor, borderColor: themeColor } : {})
                         }}
                     >
                         {props.okText || 'Confirm'}

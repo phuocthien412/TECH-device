@@ -58,16 +58,26 @@ export const notificationService = {
     },
 
     // Custom UI Confirm
-    confirm: (title: string, text: string) => {
+    confirm: (
+        title: string,
+        text: string,
+        options?: {
+            okText?: string;
+            cancelText?: string;
+            okType?: 'primary' | 'danger' | 'success' | 'default';
+            icon?: React.ReactNode;
+        }
+    ) => {
         return new Promise<{ isConfirmed: boolean }>((resolve) => {
             useConfirmStore.getState().open({
                 title,
                 content: text,
-                okType: 'danger', // Default to danger for legacy 'confirm' usually implying deletions
-                okText: 'Yes, do it!',
-                cancelText: 'Cancel',
+                okType: options?.okType || 'danger', // Default to danger if not specified
+                okText: options?.okText || 'Yes, do it!',
+                cancelText: options?.cancelText || 'Cancel',
+                icon: options?.icon,
                 onConfirm: () => resolve({ isConfirmed: true }),
-                onCancel: () => resolve({ isConfirmed: false }), // Mimic Swal structure partially
+                onCancel: () => resolve({ isConfirmed: false }),
             });
         });
     },

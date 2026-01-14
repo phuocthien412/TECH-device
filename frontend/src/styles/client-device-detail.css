@@ -2,7 +2,7 @@
   padding: 32px 24px;
   max-width: 1400px;
   margin: 0 auto;
-  background-color: #f7f8fa;
+  background-color: var(--bg-app);
   min-height: 100vh;
 }
 
@@ -18,7 +18,7 @@
 .client-device-detail-breadcrumb {
   margin-bottom: 24px;
   font-size: 14px;
-  color: #595959;
+  color: var(--text-secondary);
 }
 
 .client-device-detail-breadcrumb.is-mobile {
@@ -38,11 +38,11 @@
 
 .client-device-detail-breadcrumb-separator {
   margin: 0 8px;
-  color: #d9d9d9;
+  color: var(--text-muted);
 }
 
 .client-device-detail-breadcrumb-current {
-  color: #262626;
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -75,7 +75,7 @@
   flex-direction: column;
   align-items: center;
   padding: 24px;
-  background: #ffffff;
+  background: var(--bg-surface);
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -87,10 +87,10 @@
 .client-device-detail-primary {
   width: 100%;
   margin-bottom: 20px;
-  background: #ffffff;
+  background: var(--bg-surface);
   padding: 20px;
   border-radius: 8px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--border-color);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -117,10 +117,10 @@
 }
 
 .client-device-detail-thumbnail {
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 6px;
-  background: #ffffff;
+  background: var(--bg-surface);
   cursor: pointer;
   width: 72px;
   height: 72px;
@@ -149,7 +149,7 @@
 .client-device-detail-title {
   margin-top: 16px;
   text-align: center;
-  color: #262626;
+  color: var(--text-primary);
 }
 
 .client-device-detail-tags {
@@ -185,12 +185,12 @@
   grid-template-columns: minmax(160px, 1fr) 2fr;
   gap: 16px;
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
-  background: #ffffff;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface);
 }
 
 .client-device-detail-spec-row:nth-child(even) {
-  background: #fafafa;
+  background: var(--hover-bg);
 }
 
 .client-device-detail-spec-row:last-child {
@@ -198,7 +198,7 @@
 }
 
 .client-device-detail-spec-label {
-  color: #64748b;
+  color: var(--text-secondary);
   font-weight: 600;
   font-size: 13px;
   text-transform: uppercase;
@@ -206,14 +206,14 @@
 }
 
 .client-device-detail-spec-value {
-  color: #262626;
+  color: var(--text-primary);
   font-weight: 500;
 }
 
 .client-device-detail-preview-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--overlay-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -222,7 +222,7 @@
 }
 
 .client-device-detail-preview {
-  background: #ffffff;
+  background: var(--bg-surface);
   border-radius: 16px;
   padding: 16px;
   max-width: 900px;
@@ -242,7 +242,7 @@
   top: 12px;
   right: 12px;
   border: none;
-  background: #ffffff;
+  background: var(--bg-surface);
   border-radius: 999px;
   width: 32px;
   height: 32px;

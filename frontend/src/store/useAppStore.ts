@@ -9,9 +9,11 @@ type LanguageType = 'vi' | 'en';
 
 interface AppState {
     theme: ThemeType;
+    clientTheme: ThemeType;
     language: LanguageType;
     user: User | null;
     setTheme: (theme: ThemeType) => void;
+    setClientTheme: (theme: ThemeType) => void;
     setLanguage: (lang: LanguageType) => void;
     login: (user: User) => void;
     logout: () => void;
@@ -21,9 +23,11 @@ export const useAppStore = create<AppState>()(
     persist(
         (set) => ({
             theme: 'light',
+            clientTheme: 'light',
             language: 'vi',
             user: null,
             setTheme: (theme) => set({ theme }),
+            setClientTheme: (clientTheme) => set({ clientTheme }),
             setLanguage: (language) => set({ language }),
             login: (user) => set({ user }),
             logout: () => set({ user: null }),

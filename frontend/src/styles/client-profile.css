@@ -18,13 +18,13 @@
     margin: 0 0 8px;
     font-size: 28px;
     font-weight: 700;
-    color: #1e293b;
+    color: var(--text-primary);
     letter-spacing: -0.025em;
 }
 
 .client-profile-header p {
     margin: 0;
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 15px;
 }
 
@@ -38,9 +38,9 @@
 
 /* Cards */
 .client-profile-card {
-    background: #ffffff;
+    background: var(--bg-surface);
     border-radius: 16px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-color);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
     overflow: hidden;
 }
@@ -67,13 +67,13 @@
 .avatar-ring {
     padding: 6px;
     border-radius: 50%;
-    border: 2px dashed #cbd5e1;
+    border: 2px dashed var(--border-color);
     transition: all 0.3s ease;
 }
 
 .avatar-ring:hover {
-    border-color: #3b82f6;
-    background-color: #f8fafc;
+    border-color: var(--accent);
+    background-color: var(--hover-bg);
 }
 
 .avatar-actions {
@@ -99,7 +99,7 @@
 .form-group-title {
     font-size: 16px;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--text-primary);
     margin-bottom: 8px;
     display: flex;
     align-items: center;
@@ -108,7 +108,7 @@
 
 .form-divider {
     height: 1px;
-    background-color: #f1f5f9;
+    background-color: var(--border-color);
     margin: 8px 0;
 }
 
@@ -127,32 +127,32 @@
 .client-profile-field label {
     font-weight: 500;
     font-size: 14px;
-    color: #475569;
+    color: var(--text-secondary);
 }
 
 /* Input Styling Override */
 .client-profile-field .profile-input .ui-input-wrapper {
     border-radius: 10px !important;
-    border-color: #e2e8f0;
-    background-color: #f8fafc;
+    border-color: var(--border-color);
+    background-color: var(--hover-bg);
     transition: all 0.2s ease;
     padding: 10px 12px;
 }
 
 .client-profile-field .profile-input .ui-input-wrapper:focus-within {
-    background-color: #ffffff;
-    border-color: #3b82f6;
+    background-color: var(--bg-surface);
+    border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
 .client-profile-field .profile-input .ui-input {
     font-size: 14px;
     font-weight: 500;
-    color: #1e293b;
+    color: var(--text-primary);
 }
 
 .client-profile-field .profile-input .ui-input-prefix {
-    color: #94a3b8;
+    color: var(--text-muted);
     margin-right: 10px;
 }
 
@@ -168,7 +168,7 @@
     display: flex;
     justify-content: flex-end;
     padding-top: 16px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--border-color);
 }
 
 .save-btn {

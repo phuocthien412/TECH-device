@@ -8,12 +8,14 @@ import {
     Users,
     Clock,
     Rocket,
-    Globe,
     User,
     LogOut,
     Menu,
     X,
-    ChevronRight
+    ChevronRight,
+    Moon,
+    Sun,
+    Settings
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -36,15 +38,25 @@ const ClientLayout: React.FC = () => {
     const location = useLocation();
     const { notify } = useNotify();
     const { t, i18n } = useTranslation();
-    const { language, setLanguage } = useAppStore();
+    const { language, setLanguage, clientTheme, setClientTheme } = useAppStore();
     const { confirm } = useConfirmPopup();
+
+    // Apply theme to DOM
+    useEffect(() => {
+        document.documentElement.setAttribute('data-theme', clientTheme);
+        if (clientTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    }, [clientTheme]);
 
     const [userRole] = useState(getUserRole());
     const { permissionsLoading, hasPermission } = usePermissions(userRole);
 
     const [searchText, setSearchText] = useState('');
     const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
-    const [languageDropdownVisible, setLanguageDropdownVisible] = useState(false);
+    const [settingsDropdownVisible, setSettingsDropdownVisible] = useState(false);
     const [expiringCount, setExpiringCount] = useState(0);
     const [expiringBadgeHidden, setExpiringBadgeHidden] = useState(false);
 
@@ -250,44 +262,99 @@ const ClientLayout: React.FC = () => {
                             <div style={{ position: 'relative' }}>
                                 <Button
                                     variant="text"
-                                    icon={<Globe size={20} />}
-                                    onClick={() => setLanguageDropdownVisible(!languageDropdownVisible)}
-                                    title={t('common.language')}
-                                >
-                                    <span className="text-xs font-bold" style={{ marginLeft: 4 }}>
-                                        {language.toUpperCase()}
-                                    </span>
-                                </Button>
-                                {languageDropdownVisible && (
-                                    <div className="language-dropdown">
-                                        <button
-                                            className={`language-dropdown-item ${language === 'vi' ? 'active' : ''}`}
-                                            onClick={() => {
-                                                changeLanguage('vi');
-                                                setLanguageDropdownVisible(false);
-                                            }}
-                                        >
-                                            <span>🇻🇳</span>
-                                            <span>Tiếng Việt</span>
-                                            {language === 'vi' && <span style={{ marginLeft: 'auto' }}>✓</span>}
-                                        </button>
-                                        <button
-                                            className={`language-dropdown-item ${language === 'en' ? 'active' : ''}`}
-                                            onClick={() => {
-                                                changeLanguage('en');
-                                                setLanguageDropdownVisible(false);
-                                            }}
-                                        >
-                                            <span>🇺🇸</span>
-                                            <span>English</span>
-                                            {language === 'en' && <span style={{ marginLeft: 'auto' }}>✓</span>}
-                                        </button>
+                                    icon={<Settings size={20} />}
+                                    onClick={() => setSettingsDropdownVisible(!settingsDropdownVisible)}
+                                    title={t('common.settings', 'Settings')}
+                                />
+
+                                {settingsDropdownVisible && (
+                                    <div className="language-dropdown" style={{ width: 200, padding: 12 }}>
+                                        {/* Language Section */}
+                                        <div style={{ marginBottom: 12 }}>
+                                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                                                {t('common.language')}
+                                            </div>
+                                            <div style={{ display: 'grid', gap: 4 }}>
+                                                <button
+                                                    className={`language-dropdown-item ${language === 'vi' ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        changeLanguage('vi');
+                                                        // Keep open or close? Usually users might want to change multiple things, but let's keep it simple.
+                                                    }}
+                                                    style={{ justifyContent: 'flex-start' }}
+                                                >
+                                                    <span>🇻🇳</span>
+                                                    <span>Tiếng Việt</span>
+                                                    {language === 'vi' && <span style={{ marginLeft: 'auto' }}>✓</span>}
+                                                </button>
+                                                <button
+                                                    className={`language-dropdown-item ${language === 'en' ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        changeLanguage('en');
+                                                    }}
+                                                    style={{ justifyContent: 'flex-start' }}
+                                                >
+                                                    <span>🇺🇸</span>
+                                                    <span>English</span>
+                                                    {language === 'en' && <span style={{ marginLeft: 'auto' }}>✓</span>}
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Theme Section */}
+                                        <div>
+                                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                                                {t('common.theme')}
+                                            </div>
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                                <button
+                                                    type="button"
+                                                    style={{
+                                                        padding: '6px',
+                                                        borderRadius: '6px',
+                                                        border: `1px solid ${clientTheme === 'light' ? '#3b82f6' : '#e5e7eb'}`,
+                                                        background: clientTheme === 'light' ? '#eff6ff' : '#fff',
+                                                        color: clientTheme === 'light' ? '#3b82f6' : '#4b5563',
+                                                        cursor: 'pointer',
+                                                        fontSize: 12,
+                                                        fontWeight: 500,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 4
+                                                    }}
+                                                    onClick={() => setClientTheme('light')}
+                                                >
+                                                    <Sun size={14} /> Light
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    style={{
+                                                        padding: '6px',
+                                                        borderRadius: '6px',
+                                                        border: `1px solid ${clientTheme === 'dark' ? '#3b82f6' : '#e5e7eb'}`,
+                                                        background: clientTheme === 'dark' ? '#eff6ff' : '#fff',
+                                                        color: clientTheme === 'dark' ? '#3b82f6' : '#4b5563',
+                                                        cursor: 'pointer',
+                                                        fontSize: 12,
+                                                        fontWeight: 500,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 4
+                                                    }}
+                                                    onClick={() => setClientTheme('dark')}
+                                                >
+                                                    <Moon size={14} /> Dark
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 )}
                             </div>
 
                             {/* Dropdown Overlay to close on click outside */}
-                            {languageDropdownVisible && (
+                            {settingsDropdownVisible && (
                                 <div
                                     style={{
                                         position: 'fixed',
@@ -297,10 +364,9 @@ const ClientLayout: React.FC = () => {
                                         bottom: 0,
                                         zIndex: 999,
                                     }}
-                                    onClick={() => setLanguageDropdownVisible(false)}
+                                    onClick={() => setSettingsDropdownVisible(false)}
                                 />
                             )}
-
                             <Button
                                 variant="text"
                                 icon={<User size={20} />}
@@ -464,15 +530,63 @@ const ClientLayout: React.FC = () => {
                                     </button>
                                 </div>
                             </div>
+                        </div>
 
-                            <div
-                                className="client-drawer-link"
-                                onClick={handleLogout}
-                                style={{ color: '#ef4444' }}
-                            >
-                                <LogOut size={18} />
-                                <span>{t('client.layout.logout')}</span>
+                        <div style={{ padding: '0 16px 12px' }}>
+                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                                {t('common.theme')}
                             </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                <button
+                                    type="button"
+                                    style={{
+                                        padding: '8px',
+                                        borderRadius: '6px',
+                                        border: `1px solid ${clientTheme === 'light' ? '#3b82f6' : '#e5e7eb'}`,
+                                        background: clientTheme === 'light' ? '#eff6ff' : '#fff',
+                                        color: clientTheme === 'light' ? '#3b82f6' : '#4b5563',
+                                        cursor: 'pointer',
+                                        fontSize: 13,
+                                        fontWeight: 500,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: 6
+                                    }}
+                                    onClick={() => setClientTheme('light')}
+                                >
+                                    <Sun size={14} /> Light
+                                </button>
+                                <button
+                                    type="button"
+                                    style={{
+                                        padding: '8px',
+                                        borderRadius: '6px',
+                                        border: `1px solid ${clientTheme === 'dark' ? '#3b82f6' : '#e5e7eb'}`,
+                                        background: clientTheme === 'dark' ? '#eff6ff' : '#fff',
+                                        color: clientTheme === 'dark' ? '#3b82f6' : '#4b5563',
+                                        cursor: 'pointer',
+                                        fontSize: 13,
+                                        fontWeight: 500,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: 6
+                                    }}
+                                    onClick={() => setClientTheme('dark')}
+                                >
+                                    <Moon size={14} /> Dark
+                                </button>
+                            </div>
+                        </div>
+
+                        <div
+                            className="client-drawer-link"
+                            onClick={handleLogout}
+                            style={{ color: '#ef4444' }}
+                        >
+                            <LogOut size={18} />
+                            <span>{t('client.layout.logout')}</span>
                         </div>
                     </div>
                 </div>

@@ -121,12 +121,16 @@ const AdminLayout: React.FC = () => {
             const data = await notificationApi.getNotifications({ limit: 10, is_read: false });
             if (data && Array.isArray(data) && data.length > 0) {
                 setNotifications(
-                    data.map((notif) => ({
+                    data.map((notif: any) => ({
                         id: notif.id,
                         type: notif.type,
                         title: notif.title,
                         message: notif.message,
                         time: new Date(notif.created_at).toLocaleString(),
+                        module: notif.module,
+                        action: notif.action,
+                        target_id: notif.target_id,
+                        target_name: notif.target_name
                     }))
                 );
             } else {
@@ -206,25 +210,41 @@ const AdminLayout: React.FC = () => {
         }
     }, [hasPermission, location.pathname, navigate, permissions, permissionsLoading, routePermissionRules, userRole]);
 
-    const handleNotificationClick = async (notificationId: string) => {
+    const resolveNotificationRoute = (notif: any): string => {
+        if (!notif.module) return '/admin/notifications';
+        if (notif.module === 'devices') {
+            if (notif.action !== 'delete' && notif.target_id) {
+                return `/admin/cmp/devices/${notif.target_id}`;
+            }
+            return '/admin/cmp/devices';
+        }
+        if (notif.module === 'brands') return '/admin/cmp/brands';
+        if (notif.module === 'categories') return '/admin/cmp/categories';
+        if (notif.module === 'employees') return '/admin/hrm/employees';
+        if (notif.module === 'prompts') return '/admin/settings/prompts';
+        return '/admin/notifications';
+    };
+
+    const handleNotificationClick = async (notif: any) => {
         try {
-            await notificationApi.markAsRead(notificationId);
-            fetchNotifications();
+            // Mark as read in background
+            await notificationApi.markAsRead(notif.id);
+            // Optimistically remove from list
+            setNotifications(prev => prev.filter(n => n.id !== notif.id));
+            // Update count
             fetchUnreadCount();
         } catch (error) {
             console.error('Failed to mark notification as read:', error);
         }
-    };
 
-    // const handleMarkAllRead = async () => {
-    //     try {
-    //         await notificationApi.markAllAsRead();
-    //         fetchNotifications();
-    //         fetchUnreadCount();
-    //     } catch (error) {
-    //         console.error('Failed to mark all as read:', error);
-    //     }
-    // };
+        // Navigation logic
+        const route = resolveNotificationRoute(notif);
+        if (route !== location.pathname) {
+            setActiveMenu(null);
+            setNotificationDrawerOpen(false);
+            navigate(route);
+        }
+    };
 
     const renderNotificationItems = () => {
         if (!notifications.length) {
@@ -232,12 +252,12 @@ const AdminLayout: React.FC = () => {
         }
         return (
             <div className="admin-layout-notification-list">
-                {notifications.map((notif) => (
+                {notifications.map((notif: any) => (
                     <button
                         key={notif.id}
                         type="button"
                         className="admin-layout-notification-item"
-                        onClick={() => handleNotificationClick(notif.id)}
+                        onClick={() => handleNotificationClick(notif)}
                     >
                         <span className={`admin-layout-notification-icon ${notif.type}`}>
                             {notif.type === 'success' && <CheckCircle2 size={16} />}
@@ -255,7 +275,11 @@ const AdminLayout: React.FC = () => {
                 <button
                     type="button"
                     className="admin-layout-notification-mark"
-                    onClick={() => navigate('/admin/notifications')}
+                    onClick={() => {
+                        navigate('/admin/notifications');
+                        setActiveMenu(null);
+                        setNotificationDrawerOpen(false);
+                    }}
                 >
                     {t('admin.notifications.view_all', 'Xem tất cả thông báo')}
                 </button>

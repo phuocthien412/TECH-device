@@ -129,7 +129,13 @@ const NotificationList: React.FC = () => {
     const handleMarkAllAsRead = async () => {
         const result = await notificationService.confirm(
             t('admin.notifications.confirm_mark_all_title', 'Confirm Mark All as Read'),
-            t('admin.notifications.confirm_mark_all_content', 'Are you sure you want to mark all notifications as read?')
+            t('admin.notifications.confirm_mark_all_content', 'Are you sure you want to mark all notifications as read?'),
+            {
+                okText: t('admin.notifications.mark_all_read', 'Mark All Read'),
+                cancelText: t('common.cancel', 'Cancel'),
+                okType: 'primary',
+                icon: <CheckCircle size={32} color="#3b82f6" />
+            }
         );
         if (!result.isConfirmed) return;
 
@@ -141,13 +147,18 @@ const NotificationList: React.FC = () => {
         } catch (err) {
             console.error('Failed to mark all as read:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.mark_all_error'), 'error');
-        }   
+        }
     };
 
     const handleDelete = async (id: string) => {
         const result = await notificationService.confirm(
             t('common.confirm_delete'),
-            t('admin.notifications.confirm_delete_content', 'This notification will be permanently deleted. This action cannot be undone.')
+            t('admin.notifications.confirm_delete_content', 'This notification will be permanently deleted. This action cannot be undone.'),
+            {
+                okText: t('common.delete', 'Delete'),
+                cancelText: t('common.cancel', 'Cancel'),
+                okType: 'danger'
+            }
         );
         if (!result.isConfirmed) return;
 

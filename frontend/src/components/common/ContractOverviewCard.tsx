@@ -237,7 +237,7 @@ const ContractOverviewCard = <T extends BaseRow>({
                             <button
                                 className={`${classPrefix}-contract-overview-settings-btn`}
                                 onClick={() => setShowSearch(!showSearch)}
-                                style={searchText ? { borderColor: '#3b82f6', color: '#3b82f6' } : undefined}
+                                style={searchText ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}
                             >
                                 <Search size={16} />
                                 {typeof (window as any).t === 'function' ? (window as any).t('common.search', 'Search') : 'Search'}
@@ -256,7 +256,11 @@ const ContractOverviewCard = <T extends BaseRow>({
                                             top: 'calc(100% + 4px)',
                                             padding: '8px',
                                             zIndex: 1050,
-                                            width: '260px'
+                                            width: '260px',
+                                            backgroundColor: 'var(--bg-surface)',
+                                            border: '1px solid var(--border-color)',
+                                            borderRadius: '12px',
+                                            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
                                         }}
                                     >
                                         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -265,7 +269,7 @@ const ContractOverviewCard = <T extends BaseRow>({
                                                 style={{
                                                     position: 'absolute',
                                                     left: 10,
-                                                    color: '#94a3b8',
+                                                    color: 'var(--text-muted)',
                                                     pointerEvents: 'none'
                                                 }}
                                             />
@@ -278,19 +282,20 @@ const ContractOverviewCard = <T extends BaseRow>({
                                                     width: '100%',
                                                     height: '36px',
                                                     padding: '6px 12px 6px 34px',
-                                                    border: '1px solid #e2e8f0',
+                                                    border: '1px solid var(--border-color)',
                                                     borderRadius: '8px',
                                                     fontSize: '14px',
                                                     outline: 'none',
-                                                    color: '#1e293b',
+                                                    color: 'var(--text-primary)',
+                                                    background: 'var(--bg-surface)',
                                                     transition: 'all 0.2s'
                                                 }}
                                                 onFocus={(e) => {
-                                                    e.target.style.borderColor = '#3b82f6';
+                                                    e.target.style.borderColor = 'var(--accent)';
                                                     e.target.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.1)';
                                                 }}
                                                 onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
+                                                    e.target.style.borderColor = 'var(--border-color)';
                                                     e.target.style.boxShadow = 'none';
                                                 }}
                                             />
@@ -323,21 +328,25 @@ const ContractOverviewCard = <T extends BaseRow>({
                                         overflowY: 'auto',
                                         display: 'flex',
                                         flexDirection: 'column',
-                                        zIndex: 1050
+                                        zIndex: 1050,
+                                        backgroundColor: 'var(--bg-surface)',
+                                        border: '1px solid var(--border-color)',
+                                        borderRadius: '12px',
+                                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
                                     }}
                                 >
-                                    <div style={{ padding: '12px 16px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', position: 'sticky', top: 0 }}>
-                                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#334155' }}>{columnsLabel}</span>
+                                    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--hover-bg)', position: 'sticky', top: 0 }}>
+                                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-secondary)' }}>{columnsLabel}</span>
                                         <div style={{ display: 'flex', gap: '8px' }}>
                                             <button
                                                 onClick={handleSelectAll}
-                                                style={{ border: 'none', background: 'none', color: '#3b82f6', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 500 }}
+                                                style={{ border: 'none', background: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 500 }}
                                             >
                                                 {selectAllLabel}
                                             </button>
                                             <button
                                                 onClick={handleDeselectAll}
-                                                style={{ border: 'none', background: 'none', color: '#64748b', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 500 }}
+                                                style={{ border: 'none', background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 500 }}
                                             >
                                                 {deselectAllLabel}
                                             </button>
@@ -354,17 +363,18 @@ const ContractOverviewCard = <T extends BaseRow>({
                                                     cursor: 'pointer',
                                                     fontSize: '13px',
                                                     gap: '10px',
-                                                    color: '#475569',
-                                                    transition: 'background-color 0.2s'
+                                                    color: 'var(--text-secondary)',
+                                                    transition: 'background-color 0.2s',
+                                                    backgroundColor: 'var(--bg-surface)'
                                                 }}
-                                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
-                                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--hover-bg)')}
+                                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface)')}
                                             >
                                                 <input
                                                     type="checkbox"
                                                     checked={visibleColumns.has(col.key)}
                                                     onChange={(e) => handleColumnVisibilityChange(col.key, e.target.checked)}
-                                                    style={{ cursor: 'pointer', accentColor: '#3b82f6' }}
+                                                    style={{ cursor: 'pointer', accentColor: 'var(--accent)' }}
                                                 />
                                                 {col.title}
                                             </label>
