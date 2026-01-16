@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
-import { RefreshCw, PieChart } from 'lucide-react';
+import { RefreshCw, PieChart, TrendingUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
@@ -221,7 +221,16 @@ const CustomerInsights: React.FC = () => {
         <div className={`customer-insights-container ${isMobile ? 'mobile' : ''}`}>
             {contextHolder}
             <Card
-                title={t('cmp.customers.title')}
+                title={
+                    <div className="customer-insights-header">
+                        <div className="customer-insights-icon-wrapper">
+                            <TrendingUp size={24} strokeWidth={2.5} />
+                        </div>
+                        <span className="customer-insights-title-text">
+                            {t('cmp.customers.title')}
+                        </span>
+                    </div>
+                }
                 className={`customer-insights-card ${isMobile ? 'mobile' : ''}`}
                 extra={
                     <button

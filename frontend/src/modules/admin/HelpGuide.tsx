@@ -16,7 +16,6 @@ import List from '../../components/ui/List';
 import Collapse from '../../components/ui/Collapse';
 import Alert from '../../components/ui/Alert';
 import Divider from '../../components/ui/Divider';
-import Card from '../../components/ui/Card';
 import Space from '../../components/ui/Space';
 
 const HelpGuide: React.FC = () => {
@@ -32,59 +31,74 @@ const HelpGuide: React.FC = () => {
                 </Space>
             ),
             children: (
-                <div>
+                <div className="admin-help-guide-fade-in">
                     <h3 className="admin-help-guide-section-title">{t('admin.layout.help.overview.title')}</h3>
                     <p className="admin-help-guide-paragraph">{t('admin.layout.help.overview.description')}</p>
 
-                    <Divider />
-                    <h4 className="admin-help-guide-subsection-title">{t('admin.layout.help.quick_start')}</h4>
-                    <List
-                        dataSource={[
+                    <div className="admin-help-guide-divider-glow" />
+
+                    <h4 className="admin-help-guide-subsection-title">
+                        <Space>
+                            <Lightbulb size={20} className="text-yellow" />
+                            {t('admin.layout.help.quick_start')}
+                        </Space>
+                    </h4>
+
+                    <div className="admin-help-guide-grid">
+                        {[
                             {
                                 icon: <LayoutDashboard className="admin-help-guide-list-icon text-blue" />,
                                 title: t('admin.layout.help.dashboard_title'),
-                                desc: t('admin.layout.help.dashboard_desc')
+                                desc: t('admin.layout.help.dashboard_desc'),
+                                color: 'blue'
                             },
                             {
                                 icon: <User className="admin-help-guide-list-icon text-green" />,
                                 title: t('admin.layout.help.users_title'),
-                                desc: t('admin.layout.help.users_desc')
+                                desc: t('admin.layout.help.users_desc'),
+                                color: 'green'
                             },
                             {
                                 icon: <Users className="admin-help-guide-list-icon text-yellow" />,
                                 title: t('admin.layout.help.hrm_title'),
-                                desc: t('admin.layout.help.hrm_desc')
+                                desc: t('admin.layout.help.hrm_desc'),
+                                color: 'yellow'
                             },
                             {
                                 icon: <Laptop className="admin-help-guide-list-icon text-purple" />,
                                 title: t('admin.layout.help.devices_title'),
-                                desc: t('admin.layout.help.devices_desc')
+                                desc: t('admin.layout.help.devices_desc'),
+                                color: 'purple'
                             }
-                        ]}
-                        renderItem={(item) => (
-                            <div className="admin-help-guide-list-item">
-                                <div className="admin-help-guide-list-icon-wrap">{item.icon}</div>
-                                <div>
-                                    <div className="admin-help-guide-list-title">{item.title}</div>
-                                    <div className="admin-help-guide-list-desc">{item.desc}</div>
+                        ].map((item, index) => (
+                            <div key={index} className={`admin-help-guide-card-modern border-${item.color}`}>
+                                <div className={`admin-help-guide-icon-box bg-${item.color}-light`}>
+                                    {item.icon}
+                                </div>
+                                <div className="admin-help-guide-card-content-modern">
+                                    <div className="admin-help-guide-card-title">{item.title}</div>
+                                    <div className="admin-help-guide-card-desc">{item.desc}</div>
                                 </div>
                             </div>
-                        )}
-                    />
+                        ))}
+                    </div>
 
-                    <Divider />
+                    <div className="admin-help-guide-divider-glow" />
+
                     <h4 className="admin-help-guide-subsection-title">{t('admin.layout.help.features')}</h4>
-                    <List
-                        dataSource={[
+                    <div className="admin-help-guide-features-grid">
+                        {[
                             t('admin.layout.help.feature_1'),
                             t('admin.layout.help.feature_2'),
                             t('admin.layout.help.feature_3'),
                             t('admin.layout.help.feature_4')
-                        ]}
-                        renderItem={(item) => (
-                            <span className="admin-help-guide-feature-item">- {item}</span>
-                        )}
-                    />
+                        ].map((item, index) => (
+                            <div key={index} className="admin-help-guide-feature-pill">
+                                <div className="admin-help-guide-feature-dot" />
+                                {item}
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )
         },
@@ -97,29 +111,31 @@ const HelpGuide: React.FC = () => {
                 </Space>
             ),
             children: (
-                <div>
+                <div className="admin-help-guide-fade-in">
                     <h3 className="admin-help-guide-section-title">{t('admin.layout.help.dashboard_guide.title')}</h3>
                     <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.description')}</p>
 
-                    <Collapse
-                        items={[
-                            {
-                                key: '1',
-                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.dashboard_guide.stats_title')}</span>,
-                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.stats_desc')}</p>
-                            },
-                            {
-                                key: '2',
-                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.dashboard_guide.taxonomy_title')}</span>,
-                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.taxonomy_desc')}</p>
-                            },
-                            {
-                                key: '3',
-                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.dashboard_guide.charts_title')}</span>,
-                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.charts_desc')}</p>
-                            }
-                        ]}
-                    />
+                    <div className="admin-help-guide-collapse-modern">
+                        <Collapse
+                            items={[
+                                {
+                                    key: '1',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.dashboard_guide.stats_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.stats_desc')}</p>
+                                },
+                                {
+                                    key: '2',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.dashboard_guide.taxonomy_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.taxonomy_desc')}</p>
+                                },
+                                {
+                                    key: '3',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.dashboard_guide.charts_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.dashboard_guide.charts_desc')}</p>
+                                }
+                            ]}
+                        />
+                    </div>
                 </div>
             )
         },
@@ -132,34 +148,33 @@ const HelpGuide: React.FC = () => {
                 </Space>
             ),
             children: (
-                <div>
+                <div className="admin-help-guide-fade-in">
                     <h3 className="admin-help-guide-section-title">{t('admin.layout.help.users_guide.title')}</h3>
                     <p className="admin-help-guide-paragraph">{t('admin.layout.help.users_guide.description')}</p>
 
-                    <List
-                        dataSource={[
+                    <div className="admin-help-guide-steps-container">
+                        {[
                             t('admin.layout.help.users_guide.step_1'),
                             t('admin.layout.help.users_guide.step_2'),
                             t('admin.layout.help.users_guide.step_3'),
                             t('admin.layout.help.users_guide.step_4')
-                        ]}
-                        renderItem={(item, index) => (
-                            <Card className="admin-help-guide-card">
-                                <Space className="admin-help-guide-card-content">
-                                    <span className="admin-help-guide-card-number">{index + 1}.</span>
-                                    <span className="admin-help-guide-card-text">{item}</span>
-                                </Space>
-                            </Card>
-                        )}
-                    />
+                        ].map((item, index) => (
+                            <div key={index} className="admin-help-guide-step-card">
+                                <div className="admin-help-guide-step-number">{index + 1}</div>
+                                <div className="admin-help-guide-step-text">{item}</div>
+                            </div>
+                        ))}
+                    </div>
 
-                    <Alert
-                        message={t('admin.layout.help.users_guide.note_title')}
-                        description={t('admin.layout.help.users_guide.note_desc')}
-                        tone="warning"
-                        showIcon
-                        className="admin-help-guide-alert"
-                    />
+                    <div className="admin-help-guide-alert-wrapper" style={{ marginTop: '24px' }}>
+                        <Alert
+                            message={t('admin.layout.help.users_guide.note_title')}
+                            description={t('admin.layout.help.users_guide.note_desc')}
+                            tone="warning"
+                            showIcon
+                            className="admin-help-guide-alert"
+                        />
+                    </div>
                 </div>
             )
         },
@@ -172,29 +187,31 @@ const HelpGuide: React.FC = () => {
                 </Space>
             ),
             children: (
-                <div>
+                <div className="admin-help-guide-fade-in">
                     <h3 className="admin-help-guide-section-title">{t('admin.layout.help.roles_permissions_guide.title')}</h3>
                     <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.description')}</p>
 
-                    <Collapse
-                        items={[
-                            {
-                                key: '1',
-                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.roles_permissions_guide.create_role_title')}</span>,
-                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.create_role_desc')}</p>
-                            },
-                            {
-                                key: '2',
-                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.roles_permissions_guide.permissions_title')}</span>,
-                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.permissions_desc')}</p>
-                            },
-                            {
-                                key: '3',
-                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.roles_permissions_guide.mobile_title')}</span>,
-                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.mobile_desc')}</p>
-                            }
-                        ]}
-                    />
+                    <div className="admin-help-guide-collapse-modern">
+                        <Collapse
+                            items={[
+                                {
+                                    key: '1',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.roles_permissions_guide.create_role_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.create_role_desc')}</p>
+                                },
+                                {
+                                    key: '2',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.roles_permissions_guide.permissions_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.permissions_desc')}</p>
+                                },
+                                {
+                                    key: '3',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.roles_permissions_guide.mobile_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.roles_permissions_guide.mobile_desc')}</p>
+                                }
+                            ]}
+                        />
+                    </div>
                 </div>
             )
         },

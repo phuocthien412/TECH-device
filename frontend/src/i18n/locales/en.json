@@ -27,6 +27,7 @@
         "edit": "Edit",
         "delete": "Delete",
         "confirm_delete": "Are you sure you want to delete?",
+        "delete_all": "Delete All",
         "refresh": "Refresh",
         "na": "N/A",
         "brand": "Brand",
@@ -52,7 +53,7 @@
     "login": {
         "title": "System Login",
         "subtitle": "Admin Portal",
-        "email_placeholder": "Email (admin@example.com)",
+        "email_placeholder": "Email",
         "password_placeholder": "Password",
         "email_required": "Please enter your email!",
         "email_invalid": "Email is invalid!",
@@ -557,7 +558,11 @@
             "delete_error": "Failed to delete notification",
             "confirm_mark_all_title": "Confirm Mark All as Read",
             "confirm_mark_all_content": "Are you sure you want to mark all notifications as read?",
-            "confirm_delete_content": "This notification will be permanently deleted. This action cannot be undone."
+            "confirm_delete_content": "This notification will be permanently deleted. This action cannot be undone.",
+            "confirm_delete_all_title": "Confirm Delete All",
+            "confirm_delete_all_content": "Are you sure you want to delete all notifications? This action cannot be undone.",
+            "delete_all_success": "All notifications deleted successfully",
+            "delete_all_error": "Failed to delete all notifications"
         },
         "layout": {
             "notifications": "Notifications",

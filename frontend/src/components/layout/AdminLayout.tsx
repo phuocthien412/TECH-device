@@ -154,24 +154,48 @@ const AdminLayout: React.FC = () => {
 
     useEffect(() => {
         let mounted = true;
-        const initialTimer = setTimeout(() => {
-            if (mounted) {
-                fetchNotifications();
-                fetchUnreadCount();
-            }
-        }, 0);
+        let eventSource: EventSource | null = null;
+        let fallbackInterval: number | null = null;
 
-        const interval = setInterval(() => {
-            if (mounted) {
-                fetchNotifications();
-                fetchUnreadCount();
-            }
-        }, 30000);
+        const refresh = () => {
+            if (!mounted) return;
+            fetchNotifications();
+            fetchUnreadCount();
+        };
+
+        const startFallback = () => {
+            if (fallbackInterval !== null) return;
+            fallbackInterval = window.setInterval(refresh, 30000);
+        };
+
+        refresh();
+
+        const baseUrl = import.meta.env.VITE_FILE_BASE_URL || '';
+        const streamUrl = `${baseUrl}/api/v1/notifications/stream`;
+
+        try {
+            eventSource = new EventSource(streamUrl, { withCredentials: true });
+            eventSource.addEventListener('notification', refresh);
+            eventSource.onerror = () => {
+                if (eventSource) {
+                    eventSource.close();
+                    eventSource = null;
+                }
+                startFallback();
+            };
+        } catch (err) {
+            console.warn('Failed to start notification stream', err);
+            startFallback();
+        }
 
         return () => {
             mounted = false;
-            clearTimeout(initialTimer);
-            clearInterval(interval);
+            if (eventSource) {
+                eventSource.close();
+            }
+            if (fallbackInterval !== null) {
+                clearInterval(fallbackInterval);
+            }
         };
     }, [fetchNotifications, fetchUnreadCount]);
 

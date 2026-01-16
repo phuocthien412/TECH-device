@@ -11,18 +11,47 @@
 }
 
 /* Enhanced Main Card Title */
-.customer-insights-card-title-text {
-    font-size: 20px;
+/* Enhanced Main Card Title & Icon */
+.customer-insights-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.customer-insights-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2563eb;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+    transition: transform 0.3s ease;
+}
+
+.customer-insights-icon-wrapper:hover {
+    transform: scale(1.05) rotate(5deg);
+}
+
+[data-theme="dark"] .customer-insights-icon-wrapper {
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.15) 0%, rgba(34, 211, 238, 0.15) 100%);
+    color: #60a5fa;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+.customer-insights-title-text {
+    font-size: 24px;
     font-weight: 800;
-    background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+    background: linear-gradient(135deg, #000000 0%, #0e7490 100%);
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     letter-spacing: -0.5px;
-    display: inline-block;
 }
 
-[data-theme="dark"] .customer-insights-card-title-text {
+[data-theme="dark"] .customer-insights-title-text {
     background: linear-gradient(135deg, #60a5fa 0%, #22d3ee 100%);
     background-clip: text;
     -webkit-background-clip: text;

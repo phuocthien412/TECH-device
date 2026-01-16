@@ -6,7 +6,8 @@ import {
     AlertTriangle,
     Info,
     RefreshCw,
-    Trash2
+    Trash2,
+    BellOff
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { notificationApi, type Notification } from '../../api/notificationApi';
@@ -18,7 +19,6 @@ import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
 import Divider from '../../components/ui/Divider';
 import Spinner from '../../components/ui/Spinner';
-import Empty from '../../components/ui/Empty';
 import Badge from '../../components/ui/Badge';
 import Space from '../../components/ui/Space';
 import AppPagination from '../../components/common/AppPagination';
@@ -147,6 +147,30 @@ const NotificationList: React.FC = () => {
         } catch (err) {
             console.error('Failed to mark all as read:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.mark_all_error'), 'error');
+        }
+    };
+
+    const handleDeleteAll = async () => {
+        const result = await notificationService.confirm(
+            t('admin.notifications.confirm_delete_all_title', 'Confirm Delete All'),
+            t('admin.notifications.confirm_delete_all_content', 'Are you sure you want to delete all notifications? This action cannot be undone.'),
+            {
+                okText: t('common.delete_all', 'Delete All'),
+                cancelText: t('common.cancel', 'Cancel'),
+                okType: 'danger',
+                icon: <Trash2 size={32} color="#ef4444" />
+            }
+        );
+        if (!result.isConfirmed) return;
+
+        try {
+            await notificationApi.deleteAllNotifications();
+            notificationService.alert(t('common.success'), t('admin.notifications.delete_all_success', 'All notifications deleted successfully'), 'success');
+            fetchNotifications();
+            fetchUnreadCount();
+        } catch (err) {
+            console.error('Failed to delete all notifications:', err);
+            notificationService.alert(t('common.error'), t('admin.notifications.delete_all_error', 'Failed to delete all notifications'), 'error');
         }
     };
 
@@ -294,6 +318,22 @@ const NotificationList: React.FC = () => {
                                         {t('admin.notifications.mark_all_read')}
                                     </button>
                                 )}
+                                {notifications.length > 0 && (
+                                    <button
+                                        type="button"
+                                        className="ui-button"
+                                        onClick={handleDeleteAll}
+                                        style={{
+                                            ...styles.button as React.CSSProperties,
+                                            backgroundColor: '#FEE2E2',
+                                            color: '#DC2626',
+                                            borderColor: '#FEE2E2'
+                                        }}
+                                    >
+                                        <Trash2 size={16} color="#DC2626" />
+                                        {t('common.delete_all', 'Delete All')}
+                                    </button>
+                                )}
                             </Space>
                         </div>
                     </div>
@@ -347,18 +387,28 @@ const NotificationList: React.FC = () => {
                         <Spinner size={36} />
                     </div>
                 ) : notifications.length === 0 ? (
-                    <Empty
-                        description={
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                <span style={{ fontSize: 16, color: colors.textColor }}>
-                                    {t('admin.notifications.no_notifications')}
-                                </span>
-                                <span style={{ fontSize: 14, color: colors.textColor }}>
-                                    {t('admin.notifications.caught_up')}
-                                </span>
-                            </div>
-                        }
-                    />
+                    <div style={{ padding: '60px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+                        <div style={{
+                            width: 80,
+                            height: 80,
+                            borderRadius: '50%',
+                            backgroundColor: isDark ? '#1f2937' : '#f3f4f6',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginBottom: 8
+                        }}>
+                            <BellOff size={40} color={colors.textColor} style={{ opacity: 0.5 }} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <span style={{ fontSize: 16, color: colors.textColor, fontWeight: 500 }}>
+                                {t('admin.notifications.no_notifications')}
+                            </span>
+                            <span style={{ fontSize: 14, color: colors.textColor, opacity: 0.7 }}>
+                                {t('admin.notifications.caught_up')}
+                            </span>
+                        </div>
+                    </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {paginatedNotifications.map((item) => (

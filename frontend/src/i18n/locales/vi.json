@@ -128,7 +128,11 @@
             "delete_error": "Không thể xóa thông báo",
             "confirm_mark_all_title": "Xác nhận đánh dấu tất cả đã đọc",
             "confirm_mark_all_content": "Bạn có chắc chắn muốn đánh dấu tất cả thông báo là đã đọc?",
-            "confirm_delete_content": "Thông báo này sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác."
+            "confirm_delete_content": "Thông báo này sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.",
+            "confirm_delete_all_title": "Xác nhận xóa tất cả",
+            "confirm_delete_all_content": "Bạn có chắc chắn muốn xóa tất cả thông báo? Hành động này không thể hoàn tác.",
+            "delete_all_success": "Đã xóa tất cả thông báo thành công",
+            "delete_all_error": "Không thể xóa tất cả thông báo"
         },
         "role_permissions": {
             "title": "Phân quyền vai trò",
@@ -424,6 +428,7 @@
         "edit": "Chỉnh sửa",
         "delete": "Xóa",
         "confirm_delete": "Bạn có chắc chắn muốn xóa?",
+        "delete_all": "Xóa tất cả",
         "refresh": "Làm mới",
         "na": "Không có",
         "brand": "Thương hiệu",
@@ -452,7 +457,7 @@
     "login": {
         "title": "Đăng nhập hệ thống",
         "subtitle": "Cổng thông tin quản trị",
-        "email_placeholder": "Email (admin@example.com)",
+        "email_placeholder": "Email",
         "password_placeholder": "Mật khẩu",
         "email_required": "Vui lòng nhập Email!",
         "email_invalid": "Email không hợp lệ!",

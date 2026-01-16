@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Download, X } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
@@ -188,16 +188,6 @@ const ClientDeviceDetail: React.FC = () => {
                 return t('cmp.device_list.service_status_repaired');
             default:
                 return raw;
-        }
-    };
-
-    const getServiceStatusTone = (status: string): React.ComponentProps<typeof Tag>['tone'] => {
-        switch (status) {
-            case 'active': return 'green';
-            case 'replaced': return 'blue';
-            case 'exchanged': return 'purple';
-            case 'repaired': return 'orange';
-            default: return 'neutral';
         }
     };
 

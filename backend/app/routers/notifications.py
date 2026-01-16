@@ -2,17 +2,69 @@
 # Version: 1.0 - Notification Router
 
 from typing import List, Any, Optional
+import asyncio
+import json
 from fastapi import APIRouter, Depends, HTTPException, Query
 from datetime import datetime
 from bson import ObjectId
+from fastapi import Request
+from fastapi.responses import StreamingResponse
 
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
 from app.schemas.notification import NotificationResponse, NotificationUpdate
 from app.models.notification import NotificationModule
+from app.services.notification_broker import notification_broker
 
 router = APIRouter()
+
+@router.get("/stream")
+async def stream_notifications(
+    request: Request,
+    current_user: Any = Depends(get_current_user)
+):
+    """
+    Stream notifications in real time using Server-Sent Events (SSE).
+    """
+    user_id = None
+    user_role = None
+    if hasattr(current_user, "id"):
+        user_id = current_user.id
+        user_role = getattr(current_user, "role", None)
+    elif isinstance(current_user, dict):
+        user_id = current_user.get("_id") or current_user.get("id")
+        user_role = current_user.get("role")
+
+    queue = await notification_broker.subscribe()
+
+    async def event_generator():
+        try:
+            yield "event: connected\ndata: {}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    payload = await asyncio.wait_for(queue.get(), timeout=15)
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+                    continue
+
+                if user_role not in ["admin", "manager"]:
+                    if not payload.get("user_id") or str(payload.get("user_id")) != str(user_id):
+                        continue
+
+                data = json.dumps(payload)
+                yield f"event: notification\ndata: {data}\n\n"
+        finally:
+            await notification_broker.unsubscribe(queue)
+
+    headers = {
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive"
+    }
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)
 
 @router.get("", response_model=APIResponse[List[NotificationResponse]])
 async def get_notifications(
@@ -150,6 +202,36 @@ async def mark_all_notifications_read(
     return success(
         data={"updated_count": result.modified_count},
         message=f"Marked {result.modified_count} notifications as read"
+    )
+
+@router.delete("/delete-all", response_model=APIResponse[dict])
+async def delete_all_notifications(
+    current_user: Any = Depends(get_current_user)
+) -> Any:
+    """Delete all notifications for the current user."""
+    db = get_database()
+    
+    user_id = None
+    user_role = None
+    if hasattr(current_user, "id"):
+        user_id = current_user.id
+        user_role = getattr(current_user, "role", None)
+    elif isinstance(current_user, dict):
+        user_id = current_user.get("_id") or current_user.get("id")
+        user_role = current_user.get("role")
+    
+    query = {}
+    
+    # Only admins and managers can delete ALL notifications
+    if user_role not in ["admin", "manager"]:
+        if user_id:
+            query["user_id"] = str(user_id)
+    
+    result = await db["notifications"].delete_many(query)
+    
+    return success(
+        data={"deleted_count": result.deleted_count},
+        message=f"Deleted {result.deleted_count} notifications"
     )
 
 @router.delete("/{notification_id}", response_model=APIResponse[dict])

@@ -1,7 +1,7 @@
 // src/modules/hrm/EmployeeList.tsx
 // Version: 2.0 - Custom UI with responsive cards
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Edit2, Plus, RefreshCw } from 'lucide-react';
+import { Eye, Edit2, Plus, RefreshCw, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -343,19 +343,24 @@ const EmployeeList: React.FC = () => {
                             : 'hrm-employee-list-card-header'
                     }
                 >
-                    <div>
-                        <h2
-                            className={
-                                isMobile
-                                    ? 'hrm-employee-list-card-title hrm-employee-list-card-title-mobile'
-                                    : 'hrm-employee-list-card-title'
-                            }
-                        >
-                            {t('hrm.title')}
-                        </h2>
-                        <p className="hrm-employee-list-card-subtitle">
-                            {t('hrm.subtitle', 'Manage employee accounts and roles')}
-                        </p>
+                    <div className="hrm-employee-list-header-content">
+                        <div className="hrm-employee-list-title-icon-wrapper">
+                            <Users size={24} className="hrm-employee-list-title-icon" />
+                        </div>
+                        <div>
+                            <h2
+                                className={
+                                    isMobile
+                                        ? 'hrm-employee-list-card-title hrm-employee-list-card-title-mobile'
+                                        : 'hrm-employee-list-card-title'
+                                }
+                            >
+                                {t('hrm.title')}
+                            </h2>
+                            <p className="hrm-employee-list-card-subtitle">
+                                {t('hrm.subtitle', 'Manage employee accounts and roles')}
+                            </p>
+                        </div>
                     </div>
                     <div
                         className={

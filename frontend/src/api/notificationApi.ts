@@ -62,6 +62,7 @@ export const notificationApi = {
 
     markAsRead: async (notificationId: string): Promise<void> => {
         await axiosClient.patch(`/notifications/${notificationId}/read`);
+
     },
 
     markAllAsRead: async (): Promise<void> => {
@@ -72,8 +73,11 @@ export const notificationApi = {
         await axiosClient.delete(`/notifications/${notificationId}`);
     },
 
+    deleteAllNotifications: async (): Promise<void> => {
+        await axiosClient.delete('/notifications/delete-all');
+    },
+
     createTestNotification: async (): Promise<void> => {
         await axiosClient.post('/notifications/test');
     },
 };
-
