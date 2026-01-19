@@ -128,11 +128,11 @@ const NotificationList: React.FC = () => {
 
     const handleMarkAllAsRead = async () => {
         const result = await notificationService.confirm(
-            t('admin.notifications.confirm_mark_all_title', 'Confirm Mark All as Read'),
-            t('admin.notifications.confirm_mark_all_content', 'Are you sure you want to mark all notifications as read?'),
+            t('admin.notifications.confirm_mark_all_title'),
+            t('admin.notifications.confirm_mark_all_content'),
             {
-                okText: t('admin.notifications.mark_all_read', 'Mark All Read'),
-                cancelText: t('common.cancel', 'Cancel'),
+                okText: t('admin.notifications.mark_all_read'),
+                cancelText: t('common.cancel'),
                 okType: 'primary',
                 icon: <CheckCircle size={32} color="#3b82f6" />
             }
@@ -152,11 +152,11 @@ const NotificationList: React.FC = () => {
 
     const handleDeleteAll = async () => {
         const result = await notificationService.confirm(
-            t('admin.notifications.confirm_delete_all_title', 'Confirm Delete All'),
-            t('admin.notifications.confirm_delete_all_content', 'Are you sure you want to delete all notifications? This action cannot be undone.'),
+            t('admin.notifications.confirm_delete_all_title'),
+            t('admin.notifications.confirm_delete_all_content'),
             {
-                okText: t('common.delete_all', 'Delete All'),
-                cancelText: t('common.cancel', 'Cancel'),
+                okText: t('common.delete_all'),
+                cancelText: t('common.cancel'),
                 okType: 'danger',
                 icon: <Trash2 size={32} color="#ef4444" />
             }
@@ -165,22 +165,22 @@ const NotificationList: React.FC = () => {
 
         try {
             await notificationApi.deleteAllNotifications();
-            notificationService.alert(t('common.success'), t('admin.notifications.delete_all_success', 'All notifications deleted successfully'), 'success');
+            notificationService.alert(t('common.success'), t('admin.notifications.delete_all_success'), 'success');
             fetchNotifications();
             fetchUnreadCount();
         } catch (err) {
             console.error('Failed to delete all notifications:', err);
-            notificationService.alert(t('common.error'), t('admin.notifications.delete_all_error', 'Failed to delete all notifications'), 'error');
+            notificationService.alert(t('common.error'), t('admin.notifications.delete_all_error'), 'error');
         }
     };
 
     const handleDelete = async (id: string) => {
         const result = await notificationService.confirm(
             t('common.confirm_delete'),
-            t('admin.notifications.confirm_delete_content', 'This notification will be permanently deleted. This action cannot be undone.'),
+            t('admin.notifications.confirm_delete_content'),
             {
-                okText: t('common.delete', 'Delete'),
-                cancelText: t('common.cancel', 'Cancel'),
+                okText: t('common.delete'),
+                cancelText: t('common.cancel'),
                 okType: 'danger'
             }
         );
@@ -331,7 +331,7 @@ const NotificationList: React.FC = () => {
                                         }}
                                     >
                                         <Trash2 size={16} color="#DC2626" />
-                                        {t('common.delete_all', 'Delete All')}
+                                        {t('common.delete_all')}
                                     </button>
                                 )}
                             </Space>
