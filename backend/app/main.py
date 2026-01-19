@@ -1,5 +1,5 @@
 # app/main.py
-# Version: 4.2 - Native Motor (No ODM)
+# Version: 4.3 - Fix Upload Directory Path
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
@@ -56,7 +56,8 @@ if not os.path.exists(static_dir):
     os.makedirs(static_dir)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
-upload_dir = os.path.join(static_dir, "uploads")
+# Uploads - Separate from static
+upload_dir = "uploads"
 if not os.path.exists(upload_dir):
     os.makedirs(upload_dir)
 app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")

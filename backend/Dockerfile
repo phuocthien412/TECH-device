@@ -1,8 +1,8 @@
 # backend/Dockerfile
 # Version: 1.0 - Init Backend Docker Environment
 
-# Sử dụng Python 3.12 chính thức
-FROM python:3.12-slim
+# Sử dụng Python 3.11 chính thức
+FROM python:3.11-slim
 
 # Thiết lập thư mục làm việc
 WORKDIR /app

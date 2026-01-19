@@ -41,6 +41,16 @@ async def create_role(
     doc["updated_at"] = datetime.utcnow()
     result = await db["roles"].insert_one(doc)
     doc["_id"] = str(result.inserted_id)
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="CREATE_ROLE",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=payload.key,
+        details={"name": payload.name, "description": payload.description}
+    )
+
     return success(data=doc, message="Tạo role thành công")
 
 @router.put("/{role_key}", response_model=APIResponse[dict])
@@ -63,6 +73,16 @@ async def update_role(
     role = await db["roles"].find_one({"key": role_key})
     if role and "_id" in role:
         role["_id"] = str(role["_id"])
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_ROLE",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=role_key,
+        details={"changes": update_data}
+    )
+
     return success(data=role, message="Cập nhật role thành công")
 
 @router.delete("/{role_key}", response_model=APIResponse[dict])
@@ -74,4 +94,14 @@ async def delete_role(
     result = await db["roles"].delete_one({"key": role_key})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Role không tồn tại")
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="DELETE_ROLE",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=role_key,
+        details={}
+    )
+
     return success(message="Xóa role thành công")

@@ -47,6 +47,15 @@ async def create_category(
         resource_id=category_id,
         user_id=user_id
     )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="CREATE_CATEGORY",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=category_id,
+        details={"name": payload.name, "slug": payload.slug}
+    )
     
     return success(
         data={"id": category_id, "name": payload.name},
@@ -108,6 +117,15 @@ async def update_category(
         resource_id=category_id,
         user_id=user_id
     )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_CATEGORY",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=category_id,
+        details={"name": category_name, "changes": update_data}
+    )
         
     return success(message="Category updated successfully")
 
@@ -150,6 +168,15 @@ async def delete_category(
         resource_name=category_name,
         resource_id=category_id,
         user_id=user_id
+    )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="DELETE_CATEGORY",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=category_id,
+        details={"name": category_name}
     )
         
     return success(message="Category deleted successfully")

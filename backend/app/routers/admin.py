@@ -31,6 +31,9 @@ async def update_system_config(
     db = get_database()
     value = payload.get("value")
     
+    db = get_database()
+    value = payload.get("value")
+    
     if value is None:
         raise HTTPException(status_code=400, detail="Value is required")
         
@@ -38,6 +41,15 @@ async def update_system_config(
         {"key": key},
         {"$set": {"key": key, "value": value, "updated_at": datetime.now()}},
         upsert=True
+    )
+    
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_CONFIG",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=key,
+        details={"value": value}
     )
     
     return success(data={"key": key, "value": value}, message="Update config success")

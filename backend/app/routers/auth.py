@@ -3,7 +3,7 @@
 
 from datetime import timedelta
 from typing import Any
-from fastapi import APIRouter, HTTPException, status, Response
+from fastapi import APIRouter, HTTPException, status, Response, Request
 from app.core.config import settings
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.response import success, APIResponse
@@ -40,7 +40,7 @@ async def register(user_in: UserCreate) -> Any:
     )
 
 @router.post("/login", response_model=APIResponse[dict])
-async def login(form_data: UserLogin, response: Response) -> Any:
+async def login(form_data: UserLogin, response: Response, request: Request) -> Any:
     """
     Đăng nhập và Set HttpOnly Cookie
     """
@@ -78,6 +78,21 @@ async def login(form_data: UserLogin, response: Response) -> Any:
         expires=expire_minutes * 60,
         samesite="lax", 
         secure=False # Đặt True nếu chạy HTTPS (Production)
+    )
+
+    # 6. Ghi log hoạt động
+    from app.services.logger import activity_logger
+    user["id"] = str(user["_id"]) # Cast ID
+    
+    # Lấy IP thật
+    ip = request.client.host if request.client else "unknown"
+
+    await activity_logger.log_activity(
+        action="LOGIN",
+        user=user,
+        target=str(user["_id"]),
+        details={"ip": ip}, 
+        request=request
     )
     
     return success(data={"logged_in": True, "role": user["role"]}, message="Đăng nhập thành công")

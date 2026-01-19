@@ -47,6 +47,15 @@ async def create_brand(
         resource_id=brand_id,
         user_id=user_id
     )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="CREATE_BRAND",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=brand_id,
+        details={"name": payload.name, "slug": payload.slug}
+    )
     
     return success(
         data={"id": brand_id, "name": payload.name},
@@ -108,6 +117,15 @@ async def update_brand(
         resource_id=brand_id,
         user_id=user_id
     )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_BRAND",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=brand_id,
+        details={"name": brand_name, "changes": update_data}
+    )
         
     return success(message="Brand updated successfully")
 
@@ -145,6 +163,15 @@ async def delete_brand(
         resource_name=brand_name,
         resource_id=brand_id,
         user_id=user_id
+    )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="DELETE_BRAND",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=brand_id,
+        details={"name": brand_name}
     )
         
     return success(message="Brand deleted successfully")

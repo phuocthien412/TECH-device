@@ -111,6 +111,51 @@ async def save_import(
         results.append({"name": device_name, "action": action})
     
     # Create notification for bulk import
+        
+        # Handle brand - could be ID or name
+        brand_value = item.get("brand_id") or item.get("brand")
+        if brand_value:
+            if is_valid_objectid(brand_value):
+                brand_obj_id = ObjectId(brand_value)
+                device_doc["brand_id"] = brand_obj_id
+                if brand_value not in brand_cache:
+                    brand_doc = await db["cmp_brands"].find_one({"_id": brand_obj_id}, {"name": 1})
+                    brand_cache[brand_value] = brand_doc.get("name") if brand_doc else None
+                if brand_cache.get(brand_value):
+                    device_doc["brand"] = brand_cache[brand_value]
+            else:
+                device_doc["brand"] = brand_value
+            
+        # Handle category - could be ID or name
+        category_value = item.get("category_id") or item.get("category")
+        if category_value:
+            if is_valid_objectid(category_value):
+                category_obj_id = ObjectId(category_value)
+                device_doc["category_id"] = category_obj_id
+                if category_value not in category_cache:
+                    category_doc = await db["cmp_categories"].find_one({"_id": category_obj_id}, {"name": 1})
+                    category_cache[category_value] = category_doc.get("name") if category_doc else None
+                if category_cache.get(category_value):
+                    device_doc["category"] = category_cache[category_value]
+            else:
+                device_doc["category"] = category_value
+        
+        existing = await db["cmp_devices"].find_one({"name": device_name})
+        
+        if existing:
+            await db["cmp_devices"].update_one(
+                {"_id": existing["_id"]},
+                {"$set": device_doc}
+            )
+            action = "Updated"
+        else:
+            device_doc["created_at"] = datetime.now()
+            await db["cmp_devices"].insert_one(device_doc)
+            action = "Created"
+            
+        results.append({"name": device_name, "action": action})
+    
+    # Create notification for bulk import
     user_id = None
     if hasattr(current_user, "id"):
         user_id = str(current_user.id)
@@ -124,6 +169,15 @@ async def save_import(
         title=f"Devices Imported",
         message=f"Successfully imported {len(results)} device(s)",
         user_id=user_id
+    )
+    
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="IMPORT_DEVICES",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target="BATCH_IMPORT",
+        details={"count": len(results), "items": [r["name"] for r in results[:10]]} # Log first 10 names
     )
         
     return success(
@@ -537,6 +591,15 @@ async def update_device(
         resource_id=device_id,
         user_id=user_id,
         metadata={"changes": changes} if changes else None
+    )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_DEVICE",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=device_id,
+        details={"device_name": device_name, "changes": changes}
     )
         
     return success(message="Device updated successfully")

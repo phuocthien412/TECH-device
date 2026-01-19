@@ -81,6 +81,15 @@ async def create_employee(
         user_id=user_id
     )
 
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="CREATE_EMPLOYEE",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=str(result.inserted_id),
+        details={"employee_code": new_emp.employee_code, "full_name": new_emp.full_name, "role": new_emp.role}
+    )
+
     return success(
         data={"id": str(result.inserted_id), "code": new_emp.employee_code},
         message="Tạo nhân viên thành công"
@@ -190,6 +199,15 @@ async def update_employee(
         resource_name=employee_name,
         resource_id=employee_code,
         user_id=user_id
+    )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_EMPLOYEE",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=employee_code,
+        details={"changes": update_data}
     )
 
     return success(data={"employee_code": employee_code}, message="Cập nhật thành công")

@@ -83,4 +83,13 @@ async def update_prompt(
         upsert=True
     )
     
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_PROMPT",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+        target=key,
+        details={"content_len": len(content)}
+    )
+    
     return success(data={"key": key}, message="Update prompt success")
