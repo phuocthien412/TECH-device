@@ -55,7 +55,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 12px;
+    padding: 0;
 }
 
 .simple-table-card {
@@ -65,15 +65,17 @@
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .simple-table-card-row {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 6px;
+    padding-bottom: 8px;
     border-bottom: 1px dashed var(--border-color);
+    flex-wrap: wrap;
+    /* Allow wrapping */
 }
 
 .simple-table-card-row:last-child {
@@ -88,13 +90,16 @@
     color: var(--text-muted);
     font-weight: 600;
     min-width: 100px;
+    flex: 0 0 auto;
+    /* Don't grow/shrink unexpectedly */
 }
 
 .simple-table-card-value {
     color: var(--text-primary);
     font-weight: 500;
     text-align: left;
-    flex: 1;
+    flex: 1 1 180px;
+    /* Base 180px, allow grow/shrink. Forces wrap if space < 180px */
     word-break: break-word;
 }
 

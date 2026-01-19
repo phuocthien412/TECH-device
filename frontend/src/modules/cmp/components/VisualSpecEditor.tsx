@@ -63,12 +63,11 @@ const SortableCategory = ({ id, children, isDragging }: { id: string; children: 
     const style = {
         transform: CSS.Transform.toString(transform),
         transition,
-        marginBottom: 16,
         opacity: isDragging ? 0.3 : 1,
     };
 
     return (
-        <div ref={setNodeRef} style={style}>
+        <div ref={setNodeRef} style={style} className="visual-spec-category-wrapper">
             <div className="visual-spec-category-row">
                 <button type="button" {...attributes} {...listeners} className="visual-spec-drag-handle" title="Drag">
                     <GripVertical size={18} />
@@ -85,8 +84,6 @@ const SortableAttribute = ({ id, children, isDragging }: { id: string; children:
     const style = {
         transform: CSS.Transform.toString(transform),
         transition,
-        display: 'flex',
-        alignItems: 'center',
         opacity: isDragging ? 0.3 : 1,
     };
 

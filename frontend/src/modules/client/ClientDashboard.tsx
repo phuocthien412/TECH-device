@@ -5,8 +5,6 @@ import {
   Laptop,
   LayoutGrid,
   Rocket,
-  ShieldCheck,
-  Trophy,
   Users,
   CheckCircle,
   Clock,
@@ -15,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import { useTranslation } from "react-i18next";
 import "../../styles/client-dashboard.css";
+import "../../styles/client-dashboard-animations.css";
 import type { ApiResponse, ClientDevice, BrandOption, CategoryOption } from "../../types/client";
 import Card from "../../components/ui/Card";
 import Tag from "../../components/ui/Tag";
@@ -56,6 +55,45 @@ const useBreakpoints = (): Breakpoints => {
   }, []);
 
   return state;
+};
+
+
+
+const useCountUp = (end: number, duration: number = 2000) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let startTime: number | null = null;
+    let animationFrame: number;
+
+    const animate = (timestamp: number) => {
+      if (!startTime) startTime = timestamp;
+      const progress = timestamp - startTime;
+      const percentage = Math.min(progress / duration, 1);
+
+      // Easing function (easeOutExpo)
+      const ease = (t: number) => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+
+      setCount(Math.floor(end * ease(percentage)));
+
+      if (progress < duration) {
+        animationFrame = requestAnimationFrame(animate);
+      } else {
+        setCount(end);
+      }
+    };
+
+    animationFrame = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(animationFrame);
+  }, [end, duration]);
+
+  return count;
+};
+
+const AnimatedNumber: React.FC<{ value: number }> = ({ value }) => {
+  const count = useCountUp(value);
+  return <>{count}</>;
 };
 
 const ClientDashboard: React.FC = () => {
@@ -105,29 +143,7 @@ const ClientDashboard: React.FC = () => {
 
   const screens = useBreakpoints();
 
-  const features = useMemo(
-    () => [
-      {
-        icon: <ShieldCheck size={28} />,
-        iconColor: "#1890ff",
-        title: t("client.dashboard.features.secure.title"),
-        description: t("client.dashboard.features.secure.description"),
-      },
-      {
-        icon: <Rocket size={28} />,
-        iconColor: "#22c55e",
-        title: t("client.dashboard.features.performance.title"),
-        description: t("client.dashboard.features.performance.description"),
-      },
-      {
-        icon: <Trophy size={28} />,
-        iconColor: "#f59e0b",
-        title: t("client.dashboard.features.awards.title"),
-        description: t("client.dashboard.features.awards.description"),
-      },
-    ],
-    [t]
-  );
+
 
   const statCards = useMemo(
     () => [
@@ -171,20 +187,20 @@ const ClientDashboard: React.FC = () => {
         <div className="client-dashboard-hero-bgpattern" />
 
         <div className="client-dashboard-hero-inner">
-          <h1 className="client-dashboard-hero-title">
+          <h1 className="client-dashboard-hero-title animate-enter">
             {t("client.dashboard.hero.title_prefix")}{" "}
             <span className="client-dashboard-hero-title-highlight">
               {t("client.dashboard.hero.title_highlight")}
             </span>
           </h1>
 
-          <p className="client-dashboard-hero-description">
+          <p className="client-dashboard-hero-description animate-enter delay-100">
             {t("client.dashboard.hero.description_line1")}
             <br />
             {t("client.dashboard.hero.description_line2")}
           </p>
 
-          <div className="client-dashboard-hero-actions">
+          <div className="client-dashboard-hero-actions animate-enter delay-200">
             <Button
               variant="secondary"
               size="large"
@@ -206,8 +222,12 @@ const ClientDashboard: React.FC = () => {
 
       <div className="client-dashboard-container">
         <div className="client-dashboard-stats-grid">
-          {statCards.map((card) => (
-            <Card key={card.key} className="client-dashboard-stat-card">
+          {statCards.map((card, index) => (
+            <Card
+              key={card.key}
+              className={`client-dashboard-stat-card animate-enter`}
+              style={{ animationDelay: `${300 + (index * 100)}ms` }}
+            >
               <div
                 className="client-dashboard-stat-bar"
                 style={{
@@ -219,7 +239,7 @@ const ClientDashboard: React.FC = () => {
               </div>
               <div className="client-dashboard-stat-title">{card.title}</div>
               <div className="client-dashboard-stat-value" style={{ color: card.color }}>
-                {card.value}
+                <AnimatedNumber value={card.value} />
               </div>
               <div className="client-dashboard-progress">
                 <span
@@ -227,6 +247,7 @@ const ClientDashboard: React.FC = () => {
                     width: `${Math.min((card.value / card.max) * 100, 100)}%`,
                     background: card.color,
                     boxShadow: `0 8px 18px ${card.shadow}`,
+                    transition: 'width 1.5s ease-out'
                   }}
                 />
               </div>
@@ -234,48 +255,13 @@ const ClientDashboard: React.FC = () => {
           ))}
         </div>
 
-        <div className="client-dashboard-section">
-          <div className="client-dashboard-section-head">
-            <h2 className="client-dashboard-section-title">
-              {t("client.dashboard.features.title")}
-            </h2>
-            <p className="client-dashboard-section-subtitle">
-              {t("client.dashboard.features.subtitle")}
-            </p>
-          </div>
 
-          <div className="client-dashboard-feature-grid">
-            {features.map((feature, index) => (
-              <Card key={index} className="client-dashboard-feature-card">
-                <div className="client-dashboard-feature-overlay" />
-                <div
-                  className="client-dashboard-feature-icon"
-                  style={{
-                    color: feature.iconColor,
-                    background:
-                      index === 0
-                        ? "rgba(24, 144, 255, 0.1)"
-                        : index === 1
-                          ? "rgba(34, 197, 94, 0.1)"
-                          : "rgba(245, 158, 11, 0.1)",
-                  }}
-                >
-                  {feature.icon}
-                </div>
-                <div className="client-dashboard-feature-content">
-                  <h3 className="client-dashboard-feature-title">{feature.title}</h3>
-                  <p className="client-dashboard-feature-description">{feature.description}</p>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
 
-        <div className="client-dashboard-section">
+        <div className="client-dashboard-section animate-enter delay-500">
           <div className="client-dashboard-featured-header">
             <div>
               <h2 className="client-dashboard-featured-title">
-                <Flame size={22} />
+                <Flame size={22} className="animate-pulse text-orange-500" />
                 {t("client.dashboard.featured.title")}
               </h2>
               <p className="client-dashboard-featured-subtitle">
@@ -322,7 +308,7 @@ const ClientDashboard: React.FC = () => {
             </Card>
           ) : (
             <div className="client-dashboard-device-grid">
-              {featuredDevices.map((device) => {
+              {featuredDevices.map((device, index) => {
                 const imgPath = device.raw_data?.image || device.image;
                 const imgUrl = imgPath
                   ? imgPath.startsWith("http")
@@ -331,7 +317,11 @@ const ClientDashboard: React.FC = () => {
                   : "/images/customer-logo.png";
 
                 return (
-                  <div key={device._id} className="client-dashboard-device-wrap">
+                  <div
+                    key={device._id}
+                    className="client-dashboard-device-wrap animate-enter"
+                    style={{ animationDelay: `${600 + (index * 100)}ms` }}
+                  >
                     <div className="client-dashboard-ribbon">
                       {t("client.dashboard.featured.ribbon")}
                     </div>

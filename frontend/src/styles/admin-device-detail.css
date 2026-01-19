@@ -526,18 +526,36 @@
     }
 }
 
-@media (max-width: 576px) {
-    .device-detail-header-actions .ui-button {
+@media (max-width: 768px) {
+    .device-detail-header-actions {
+        width: 100%;
+        margin-top: 16px;
+    }
+
+    .device-edit-header-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
         width: 100%;
     }
 
+    .device-detail-header-actions .ui-button {
+        width: 100%;
+        justify-content: center;
+    }
+
     .device-detail-title {
-        font-size: 22px;
+        font-size: 20px;
     }
 
     .device-detail-spec-row {
         grid-template-columns: 1fr;
-        gap: 8px;
+        gap: 4px;
+    }
+
+    .device-detail-spec-label {
+        font-size: 12px;
+        color: var(--text-muted);
     }
 
     .device-edit-grid {
@@ -546,10 +564,32 @@
 
     .device-edit-tabs {
         width: 100%;
+        display: flex;
     }
 
     .device-edit-tab {
         flex: 1;
         justify-content: center;
+        padding: 12px 8px;
+        font-size: 13px;
+    }
+
+    .device-detail-title-wrapper {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .device-detail-title-product {
+        margin: 4px 6px;
+    }
+
+    .device-detail-status-tag {
+        margin-left: 0;
+    }
+
+    .device-detail-header-content.mobile>.ui-button {
+        width: 100%;
+        justify-content: center;
+        margin-bottom: 8px;
     }
 }

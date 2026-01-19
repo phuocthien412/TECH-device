@@ -267,19 +267,22 @@
 
 @media (max-width: 640px) {
     .admin-profile-container {
-        padding: 16px;
+        padding: 12px;
         max-width: 100%;
     }
 
     .admin-profile-card {
-        padding: 20px;
+        padding: 16px;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
     }
 
     .admin-profile-header {
-        flex-direction: column;
-        align-items: flex-start;
+        /* Let it wrap naturally instead of forcing column */
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
         gap: 8px;
+        margin-bottom: 16px;
     }
 
     .admin-profile-title {
@@ -303,13 +306,15 @@
         justify-content: center;
         flex-direction: column;
         width: 100%;
-        max-width: 280px;
+        max-width: 100%;
     }
 
     .admin-btn {
         width: 100%;
         justify-content: center;
         padding: 12px;
+        font-size: 15px;
+        /* Slightly larger for touch */
     }
 
     .admin-input {

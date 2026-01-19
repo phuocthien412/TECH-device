@@ -5,6 +5,7 @@ import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../store/useAppStore';
 import { notificationService } from '../../services/notificationService';
 import { useTranslation } from 'react-i18next';
+import Button from '../../components/ui/Button';
 import '../../styles/admin-profile.css';
 
 import type { ProfileFormValues, ApiResponse, UserData } from '../../types/adminProfile';
@@ -29,6 +30,7 @@ const AdminProfile: React.FC = () => {
     const { t } = useTranslation();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const avatarWrapRef = useRef<HTMLDivElement | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [avatarSize, setAvatarSize] = useState<number>(96);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
 
@@ -81,7 +83,7 @@ const AdminProfile: React.FC = () => {
 
         const fetchRoles = async () => {
             try {
-                const res = await axiosClient.get('/roles');
+                const res = await axiosClient.get('/roles/');
                 const list = (res as any).data as { key: string; name?: string }[];
                 const map: Record<string, string> = {};
                 list?.forEach((r) => {
@@ -334,31 +336,38 @@ const AdminProfile: React.FC = () => {
                                 </div>
                                 <div className="admin-profile-avatar-col">
                                     <div className="admin-profile-avatar-controls">
-                                        <label className="admin-btn admin-btn-secondary">
-                                            {uploadingAvatar ? (
-                                                <Loader2 className="admin-btn-icon admin-btn-spinner" />
-                                            ) : (
-                                                <Upload className="admin-btn-icon" />
-                                            )}
+                                        <input
+                                            type="file"
+                                            ref={fileInputRef}
+                                            accept="image/*"
+                                            className="admin-file-input" // Keeping class to hide it or we can use inline style
+                                            style={{ display: 'none' }}
+                                            onChange={handleAvatarChange}
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            loading={uploadingAvatar}
+                                            icon={<Upload size={16} />}
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="admin-profile-upload-btn"
+                                            style={{ width: '100%', justifyContent: 'center' }}
+                                        >
                                             {t('admin.profile.upload_avatar')}
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                className="admin-file-input"
-                                                onChange={handleAvatarChange}
-                                                disabled={uploadingAvatar}
-                                            />
-                                        </label>
+                                        </Button>
+
                                         {(avatarPreview || user?.avatar) ? (
-                                            <button
+                                            <Button
                                                 type="button"
-                                                className="admin-btn admin-btn-ghost"
+                                                variant="ghost"
+                                                className="admin-profile-remove-btn" // specific class if needed, or inline style
+                                                style={{ color: '#ef4444', width: '100%', justifyContent: 'center' }}
                                                 onClick={handleRemoveAvatar}
                                                 disabled={uploadingAvatar}
+                                                icon={<Trash2 size={16} />}
                                             >
-                                                <Trash2 className="admin-btn-icon" />
                                                 {t('admin.profile.remove_avatar')}
-                                            </button>
+                                            </Button>
                                         ) : (
                                             <p className="admin-profile-hint">
                                                 {t('admin.profile.avatar_hint')}
@@ -479,18 +488,16 @@ const AdminProfile: React.FC = () => {
                     </div>
 
                     <div className="admin-profile-actions">
-                        <button
+                        <Button
                             type="submit"
-                            className="admin-btn admin-btn-primary"
-                            disabled={submitting}
+                            variant="primary"
+                            loading={submitting}
+                            icon={<Save size={16} />}
+                            className="admin-profile-submit-btn"
+                            style={{ width: '100%', justifyContent: 'center' }}
                         >
-                            {submitting ? (
-                                <Loader2 className="admin-btn-icon admin-btn-spinner" />
-                            ) : (
-                                <Save className="admin-btn-icon" />
-                            )}
                             {t('admin.profile.submit')}
-                        </button>
+                        </Button>
                     </div>
                 </form>
             </div>

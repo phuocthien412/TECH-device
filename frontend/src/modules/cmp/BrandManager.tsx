@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, RefreshCw, UploadCloud, Tag } from 'lucide-react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { Plus, Pencil, Trash2, RefreshCw, Tag } from 'lucide-react';
+import ImageUploader from '../../components/common/ImageUploader';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
-import type { Brand, BrandFormData, ApiResponse, UploadResponse, ApiError } from '../../types/brand';
+import type { Brand, BrandFormData, ApiResponse, ApiError } from '../../types/brand';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
@@ -55,9 +56,9 @@ const BrandManager: React.FC = () => {
         is_active: true,
     });
     const [slugTouched, setSlugTouched] = useState(false);
-    const [uploading, setUploading] = useState(false);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [selectedLogoFile, setSelectedLogoFile] = useState<File | null>(null);
+
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -82,16 +83,31 @@ const BrandManager: React.FC = () => {
 
     const handleSave = async (values: BrandFormData) => {
         try {
+            let logoUrl = values.logo;
+            if (selectedLogoFile) {
+                const formData = new FormData();
+                formData.append('file', selectedLogoFile);
+                const response = await axiosClient.post('/uploads/images', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                const data = response as { data?: { url?: string } };
+                if (data?.data?.url) {
+                    logoUrl = data.data.url;
+                }
+            }
+            const payload = { ...values, logo: logoUrl };
+
             if (editingBrand) {
-                await axiosClient.put(`/brands/${editingBrand._id}`, values);
+                await axiosClient.put(`/brands/${editingBrand._id}`, payload);
                 notify('success', t('common.success'), t('cmp.brand_manager.update_success'));
             } else {
-                await axiosClient.post('/brands', values);
+                await axiosClient.post('/brands', payload);
                 notify('success', t('common.success'), t('cmp.brand_manager.create_success'));
             }
             setModalVisible(false);
             setEditingBrand(null);
             setFormValues({ name: '', slug: '', logo: '', is_active: true });
+            setSelectedLogoFile(null);
             setSlugTouched(false);
             fetchBrands();
         } catch (error: unknown) {
@@ -123,6 +139,7 @@ const BrandManager: React.FC = () => {
             setSlugTouched(true);
         } else {
             setFormValues({ name: '', slug: '', logo: '', is_active: true });
+            setSelectedLogoFile(null);
             setSlugTouched(false);
         }
         setModalVisible(true);
@@ -137,6 +154,7 @@ const BrandManager: React.FC = () => {
                 setModalVisible(false);
                 setEditingBrand(null);
                 setFormValues({ name: '', slug: '', logo: '', is_active: true });
+                setSelectedLogoFile(null);
                 setSlugTouched(false);
             },
         });
@@ -157,28 +175,7 @@ const BrandManager: React.FC = () => {
         });
     };
 
-    const handleLogoUpload = async (file: File) => {
-        setUploading(true);
-        try {
-            const formData = new FormData();
-            formData.append('file', file);
-            const response = await axiosClient.post<UploadResponse>('/uploads/images', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            const data = response as unknown as UploadResponse;
-            const url = data.data?.url;
-            if (url) {
-                setFormValues((prev) => ({ ...prev, logo: url }));
-                notify('success', t('common.success'), t('cmp.device_detail.upload_success'));
-            } else {
-                notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
-            }
-        } catch {
-            notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
-        } finally {
-            setUploading(false);
-        }
-    };
+
 
     const screens = useBreakpoints();
     const isMobile = !screens.md;
@@ -406,45 +403,21 @@ const BrandManager: React.FC = () => {
                                     </label>
 
                                     <div className="brand-manager-field">
-                                        <span className="brand-manager-label">{t('cmp.device_list.image')}</span>
-                                        <div className="brand-manager-upload">
-                                            <input
-                                                className="brand-manager-input"
-                                                placeholder="/static/uploads/xxx.jpg"
-                                                value={formValues.logo ?? ''}
-                                                onChange={(event) =>
-                                                    setFormValues((prev) => ({ ...prev, logo: event.target.value }))
+                                        <ImageUploader
+                                            title={t('cmp.device_list.image')}
+                                            value={selectedLogoFile ? [selectedLogoFile] : (formValues.logo ? [formValues.logo] : [])}
+                                            onChange={(imgs) => {
+                                                const img = imgs[0];
+                                                if (img instanceof File) {
+                                                    setSelectedLogoFile(img);
+                                                } else {
+                                                    setSelectedLogoFile(null);
+                                                    setFormValues((prev) => ({ ...prev, logo: (img as string) || '' }));
                                                 }
-                                            />
-                                            <input
-                                                ref={fileInputRef}
-                                                type="file"
-                                                accept="image/*"
-                                                className="brand-manager-file"
-                                                onChange={(event) => {
-                                                    const file = event.target.files?.[0];
-                                                    if (file) handleLogoUpload(file);
-                                                    event.currentTarget.value = '';
-                                                }}
-                                            />
-                                            <button
-                                                type="button"
-                                                className="ui-button ui-button-outline"
-                                                onClick={() => fileInputRef.current?.click()}
-                                                disabled={uploading}
-                                            >
-                                                <UploadCloud size={16} />
-                                                {uploading ? t('common.loading', 'Uploading') : t('cmp.device_detail.upload')}
-                                            </button>
-                                        </div>
-                                        {formValues.logo ? (
-                                            <div className="brand-manager-preview">
-                                                <img
-                                                    src={getImageUrl(formValues.logo)}
-                                                    alt="Brand preview"
-                                                />
-                                            </div>
-                                        ) : null}
+                                            }}
+                                            maxCount={1}
+                                            variant="avatar"
+                                        />
                                     </div>
                                 </div>
                             </div>

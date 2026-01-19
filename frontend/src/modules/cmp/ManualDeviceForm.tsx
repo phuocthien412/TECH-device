@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ImageUploader from '../../components/common/ImageUploader';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -14,6 +15,8 @@ import Button from '../../components/ui/Button';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import '../../styles/manual-device-form.css';
+
+
 
 type FormState = {
     name: string;
@@ -31,6 +34,7 @@ type FormState = {
     start_date: string;
     end_date: string;
     note: string;
+    images: (string | File)[];
 };
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
@@ -44,6 +48,7 @@ const ManualDeviceForm: React.FC = () => {
     const [brands, setBrands] = useState<BrandSummary[]>([]);
     const [categories, setCategories] = useState<CategorySummary[]>([]);
     const [errors, setErrors] = useState<FormErrors>({});
+
 
     const initialState: FormState = useMemo(() => ({
         name: '',
@@ -61,6 +66,7 @@ const ManualDeviceForm: React.FC = () => {
         start_date: dayjs().format('YYYY-MM-DD'),
         end_date: '',
         note: '',
+        images: [],
     }), []);
 
     const [form, setForm] = useState<FormState>(initialState);
@@ -138,6 +144,10 @@ const ManualDeviceForm: React.FC = () => {
         return nextErrors;
     };
 
+
+
+
+
     const handleSubmit = async () => {
         const validationErrors = validate();
         if (Object.keys(validationErrors).length > 0) {
@@ -152,6 +162,32 @@ const ManualDeviceForm: React.FC = () => {
             onConfirm: async () => {
                 try {
                     setSubmitting(true);
+
+                    // Upload images
+                    const finalImages: string[] = [];
+                    for (const img of form.images) {
+                        if (img instanceof File) {
+                            const formData = new FormData();
+                            formData.append('file', img);
+                            try {
+                                const response = await axiosClient.post('/uploads/images', formData, {
+                                    headers: { 'Content-Type': 'multipart/form-data' },
+                                });
+                                const data = response as { data?: { url?: string } };
+                                if (data?.data?.url) {
+                                    finalImages.push(data.data.url);
+                                }
+                            } catch (uploadErr) {
+                                console.error('Image upload failed', uploadErr);
+                                notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
+                                setSubmitting(false);
+                                return;
+                            }
+                        } else {
+                            finalImages.push(img);
+                        }
+                    }
+
                     const selectedBrand = brands.find((b) => b._id === form.brand);
                     const selectedCategory = categories.find((c) => c._id === form.category);
 
@@ -175,7 +211,10 @@ const ManualDeviceForm: React.FC = () => {
                             maintenance_year: form.maintenance_year,
                             note: form.note,
                         },
-                        raw_data: {},
+                        raw_data: {
+                            images: finalImages,
+                            image: finalImages.length > 0 ? finalImages[0] : undefined,
+                        },
                     };
 
                     await axiosClient.post<ApiResponse<Device[]>>('/cmp/import/save', [payload]);
@@ -422,6 +461,15 @@ const ManualDeviceForm: React.FC = () => {
 
                     {/* Additional */}
                     <h3 className="manual-device-section-title">{t('cmp.manual_device.sections.additional')}</h3>
+
+                    {/* Images */}
+                    <div className="manual-device-field full">
+                        <ImageUploader
+                            title={t('cmp.device_detail.images')}
+                            value={form.images}
+                            onChange={(imgs) => updateField('images', imgs)}
+                        />
+                    </div>
 
                     <div className="manual-device-field full">
                         <label className="manual-device-label">{t('cmp.manual_device.fields.note')}</label>

@@ -68,9 +68,9 @@
 
 .client-product-list-table .simple-table th {
     padding: 14px 16px;
-    font-size: 12px;
-    color: var(--text-muted);
-    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-primary);
+    font-weight: 800;
     text-transform: none;
     border-bottom: 1px solid var(--border-color);
 }
@@ -176,8 +176,21 @@
 
     .client-product-list-table .simple-table th,
     .client-product-list-table .simple-table td {
-        padding: 10px 8px;
-        font-size: 12px;
+        padding: 12px 10px;
+        font-size: 13px;
+    }
+
+    .client-product-list-actions {
+        justify-content: flex-start;
+    }
+
+    .client-product-list-actions button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .client-product-list-title-row {
+        gap: 12px;
     }
 }
 
@@ -185,4 +198,21 @@
     .client-product-list-container {
         padding: 8px;
     }
+
+    .client-product-list-title {
+        font-size: 20px;
+    }
+
+    .client-product-list-product-cell {
+        gap: 8px;
+    }
+}
+
+/* Utility for non-wrapping text */
+.whitespace-nowrap {
+    white-space: nowrap;
+}
+
+.font-medium {
+    font-weight: 500;
 }

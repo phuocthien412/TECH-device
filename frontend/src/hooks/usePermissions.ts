@@ -15,7 +15,7 @@ export const usePermissions = (userRole: string | null) => {
         }
         setPermissionsLoading(true);
         try {
-            const res = await axiosClient.get('/roles');
+            const res = await axiosClient.get('/roles/');
             const list = ((res as any)?.data || []) as RoleItem[];
             const currentRole = list.find((role) => role.key === userRole);
             const perms = currentRole?.permissions || [];
@@ -31,15 +31,15 @@ export const usePermissions = (userRole: string | null) => {
 
     useEffect(() => {
         loadPermissions();
-        
+
         // Listen for role permission updates
         const handlePermissionUpdate = (event: any) => {
             console.log('Received permission update event:', event.detail);
             loadPermissions();
         };
-        
+
         window.addEventListener('rolePermissionsUpdated', handlePermissionUpdate);
-        
+
         return () => {
             window.removeEventListener('rolePermissionsUpdated', handlePermissionUpdate);
         };
@@ -49,7 +49,7 @@ export const usePermissions = (userRole: string | null) => {
         (permission?: PermissionKey) => {
             // ADMIN always has all permissions
             if (userRole === USER_ROLES.ADMIN) return true;
-            
+
             if (!permission) return true;
             if (permissions === null) return true; // allow while loading
             const result = permissions.includes(permission);

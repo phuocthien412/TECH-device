@@ -169,7 +169,7 @@ const DeviceList: React.FC = () => {
         setLoading(true);
         try {
             await axiosClient.delete(`/cmp/devices/${id}`);
-            notify('success', t('common.success'), t('common.success'));
+            notify('success', t('common.delete', 'Delete'), t('cmp.device_list.delete_success', 'Deleted successfully'));
             const page = useClientPagination ? 1 : pagination.current;
             fetchDevices(page, pagination.pageSize, searchValue);
         } catch (error) {

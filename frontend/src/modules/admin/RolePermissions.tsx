@@ -69,7 +69,7 @@ const RolePermissions: React.FC = () => {
   const loadRoles = async () => {
     setLoading(true);
     try {
-      const res = await axiosClient.get('/roles');
+      const res = await axiosClient.get('/roles/');
       const list = (res as any).data as RoleItem[];
       setRoles(list || []);
       if (!selectedRoleKey && list?.length) {
@@ -114,7 +114,7 @@ const RolePermissions: React.FC = () => {
     }
     try {
       setSaving(true);
-      await axiosClient.post('/roles', {
+      await axiosClient.post('/roles/', {
         key: createForm.key,
         name: createForm.name,
         description: createForm.description,

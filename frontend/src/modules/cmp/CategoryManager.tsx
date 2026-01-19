@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { Plus, Pencil, Trash2, RefreshCw, UploadCloud, Layers } from 'lucide-react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { Plus, Pencil, Trash2, RefreshCw, Layers } from 'lucide-react';
+import ImageUploader from '../../components/common/ImageUploader';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
-import type { Category, CategoryFormData, ApiResponse, UploadResponse, ApiError } from '../../types/category';
+import type { Category, CategoryFormData, ApiResponse, ApiError } from '../../types/category';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
@@ -80,9 +81,9 @@ const CategoryManager: React.FC = () => {
         is_active: true,
     });
     const [slugTouched, setSlugTouched] = useState(false);
-    const [uploading, setUploading] = useState(false);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+
 
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
@@ -110,16 +111,31 @@ const CategoryManager: React.FC = () => {
 
     const handleSave = async (values: CategoryFormData) => {
         try {
+            let imageUrl = values.image;
+            if (selectedImageFile) {
+                const formData = new FormData();
+                formData.append('file', selectedImageFile);
+                const response = await axiosClient.post('/uploads/images', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                const data = response as { data?: { url?: string } };
+                if (data?.data?.url) {
+                    imageUrl = data.data.url;
+                }
+            }
+            const payload = { ...values, image: imageUrl };
+
             if (editingCategory) {
-                await axiosClient.put(`/categories/${editingCategory._id}`, values);
+                await axiosClient.put(`/categories/${editingCategory._id}`, payload);
                 notify('success', t('common.success'), t('cmp.category_manager.update_success'));
             } else {
-                await axiosClient.post('/categories', values);
+                await axiosClient.post('/categories', payload);
                 notify('success', t('common.success'), t('cmp.category_manager.create_success'));
             }
             setModalVisible(false);
             setEditingCategory(null);
             setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
+            setSelectedImageFile(null);
             setSlugTouched(false);
             fetchCategories();
         } catch (error: unknown) {
@@ -152,6 +168,7 @@ const CategoryManager: React.FC = () => {
             setSlugTouched(true);
         } else {
             setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
+            setSelectedImageFile(null);
             setSlugTouched(false);
         }
         setModalVisible(true);
@@ -166,6 +183,7 @@ const CategoryManager: React.FC = () => {
                 setModalVisible(false);
                 setEditingCategory(null);
                 setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
+                setSelectedImageFile(null);
                 setSlugTouched(false);
             },
         });
@@ -186,28 +204,7 @@ const CategoryManager: React.FC = () => {
         });
     };
 
-    const handleImageUpload = async (file: File) => {
-        setUploading(true);
-        try {
-            const formData = new FormData();
-            formData.append('file', file);
-            const response = await axiosClient.post<UploadResponse>('/uploads/images', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            const data = response as unknown as UploadResponse;
-            const url = data.data?.url;
-            if (url) {
-                setFormValues((prev) => ({ ...prev, image: url }));
-                notify('success', t('common.success'), t('cmp.device_detail.upload_success'));
-            } else {
-                notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
-            }
-        } catch {
-            notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
-        } finally {
-            setUploading(false);
-        }
-    };
+
 
     const screens = useBreakpoints();
     const isMobile = !screens.md;
@@ -442,42 +439,21 @@ const CategoryManager: React.FC = () => {
                                     </label>
 
                                     <div className="category-manager-field">
-                                        <span className="category-manager-label">{t('cmp.device_list.image')}</span>
-                                        <div className="category-manager-upload">
-                                            <input
-                                                className="category-manager-input"
-                                                placeholder="/static/uploads/category.jpg"
-                                                value={formValues.image ?? ''}
-                                                onChange={(event) =>
-                                                    setFormValues((prev) => ({ ...prev, image: event.target.value }))
+                                        <ImageUploader
+                                            title={t('cmp.device_list.image')}
+                                            value={selectedImageFile ? [selectedImageFile] : (formValues.image ? [formValues.image] : [])}
+                                            onChange={(imgs) => {
+                                                const img = imgs[0];
+                                                if (img instanceof File) {
+                                                    setSelectedImageFile(img);
+                                                } else {
+                                                    setSelectedImageFile(null);
+                                                    setFormValues((prev) => ({ ...prev, image: (img as string) || '' }));
                                                 }
-                                            />
-                                            <input
-                                                ref={fileInputRef}
-                                                type="file"
-                                                accept="image/*"
-                                                className="category-manager-file"
-                                                onChange={(event) => {
-                                                    const file = event.target.files?.[0];
-                                                    if (file) handleImageUpload(file);
-                                                    event.currentTarget.value = '';
-                                                }}
-                                            />
-                                            <button
-                                                type="button"
-                                                className="ui-button ui-button-outline"
-                                                onClick={() => fileInputRef.current?.click()}
-                                                disabled={uploading}
-                                            >
-                                                <UploadCloud size={16} />
-                                                {uploading ? t('common.loading', 'Uploading') : t('cmp.device_detail.upload')}
-                                            </button>
-                                        </div>
-                                        {formValues.image ? (
-                                            <div className="category-manager-preview">
-                                                <img src={getImageUrl(formValues.image)} alt="Category preview" />
-                                            </div>
-                                        ) : null}
+                                            }}
+                                            maxCount={1}
+                                            variant="avatar"
+                                        />
                                     </div>
 
                                     <label className="category-manager-field category-manager-switch">

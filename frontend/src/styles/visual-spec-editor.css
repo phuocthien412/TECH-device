@@ -221,4 +221,13 @@
         width: 100%;
         justify-content: space-between;
     }
+
+    .visual-spec-attr-fields {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .visual-spec-separator {
+        display: none;
+    }
 }

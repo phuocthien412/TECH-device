@@ -1,7 +1,8 @@
 // src/modules/hrm/EmployeeForm.tsx
 // Version: 2.0 - Custom UI employee form with responsive sections
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Trash2, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import ImageUploader from '../../components/common/ImageUploader';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/employee';
@@ -12,13 +13,11 @@ import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import Switch from '../../components/ui/Switch';
-import Avatar from '../../components/ui/Avatar';
-import Button from '../../components/ui/Button';
 import '../../styles/hrm-employee-form.css';
 
 type EmployeeFormValues =
     | (EmployeeCreate & { confirm_password?: string })
-    | (EmployeeUpdate & { employee_code?: string; email?: string; confirm_password?: string });
+    | (EmployeeUpdate & { employee_code?: string; email?: string; confirm_password?: string; current_password?: string });
 
 interface EmployeeFormProps {
     visible: boolean;
@@ -37,6 +36,7 @@ type FormState = {
     role: string;
     password: string;
     confirm_password: string;
+    current_password?: string;
     is_active: boolean;
     avatar?: string;
 };
@@ -54,14 +54,17 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
-    const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+
     const { user: currentUser } = useAppStore();
     const currentRole = currentUser?.role;
     const [roles, setRoles] = useState<{ key: string; name: string }[]>([]);
     const [rolesLoading, setRolesLoading] = useState(false);
-    const [uploadingAvatar, setUploadingAvatar] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
     const [errors, setErrors] = useState<FormErrors>({});
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const [formValues, setFormValues] = useState<FormState>({
         employee_code: '',
         full_name: '',
@@ -71,15 +74,12 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         role: 'staff',
         password: '',
         confirm_password: '',
+        current_password: '',
         is_active: true,
         avatar: '',
     });
 
-    const getImageUrl = (path?: string) => {
-        if (!path || path.trim() === '') return '';
-        if (path.startsWith('http')) return path;
-        return `${FILE_BASE_URL}${path}`;
-    };
+
 
     const useBreakpoints = () => {
         const [state, setState] = useState({ md: false });
@@ -102,7 +102,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         const fetchRoles = async () => {
             setRolesLoading(true);
             try {
-                const res = await axiosClient.get('/roles');
+                const res = await axiosClient.get('/roles/');
                 const list = (res as any).data as { key: string; name: string }[];
                 setRoles(list || []);
             } catch (error) {
@@ -131,6 +131,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     role: initialValues.role || 'staff',
                     password: '',
                     confirm_password: '',
+                    current_password: '',
                     is_active: initialValues.is_active ?? true,
                     avatar: initialValues.avatar || '',
                 });
@@ -144,11 +145,17 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     role: 'staff',
                     password: '',
                     confirm_password: '',
+                    current_password: '',
                     is_active: true,
                     avatar: '',
                 });
             }
             setErrors({});
+            setAvatarFile(null);
+            // Reset password visibility
+            setShowPassword(false);
+            setShowConfirmPassword(false);
+            setShowCurrentPassword(false);
         }
     }, [visible, initialValues, t]);
 
@@ -223,65 +230,52 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                 ? t('hrm.confirm_edit_employee_message', { name: formValues.full_name })
                 : t('hrm.confirm_add_employee_message', { name: formValues.full_name }),
             okType: 'primary',
-            onConfirm: () => {
-                if (isEdit) {
-                    const { confirm_password, password, ...rest } = formValues;
-                    const payload: EmployeeUpdate & { employee_code?: string; email?: string; confirm_password?: string } = {
-                        ...rest,
-                        ...(password ? { password } : {}),
-                    };
-                    onSubmit(payload);
-                    return;
-                }
+            onConfirm: async () => {
+                try {
+                    // Upload avatar if changed
+                    let avatarUrl = formValues.avatar;
+                    if (avatarFile) {
+                        const formData = new FormData();
+                        formData.append('file', avatarFile);
+                        const response = await axiosClient.post('/uploads/images', formData, {
+                            headers: { 'Content-Type': 'multipart/form-data' },
+                        });
+                        const data = response as { data?: { url?: string } };
+                        if (data?.data?.url) {
+                            avatarUrl = data.data.url;
+                        }
+                    }
 
-                const payload: EmployeeCreate & { confirm_password?: string } = {
-                    ...formValues,
-                };
-                onSubmit(payload);
+                    const payloadWithAvatar = isEdit
+                        ? { ...formValues, avatar: avatarUrl, employee_code: formValues.employee_code || undefined }
+                        : { ...formValues, avatar: avatarUrl };
+
+                    if (isEdit) {
+                        const { confirm_password, password, current_password, ...rest } = payloadWithAvatar as any;
+                        const payload: EmployeeUpdate & { employee_code?: string; email?: string; confirm_password?: string; current_password?: string; } = {
+                            ...rest,
+                            ...(password ? { password } : {}),
+                            ...(current_password ? { current_password } : {}),
+                        };
+                        onSubmit(payload);
+                        return;
+                    }
+
+                    const payload: EmployeeCreate & { confirm_password?: string } = {
+                        ...payloadWithAvatar,
+                    } as any;
+                    onSubmit(payload);
+                } catch (error) {
+                    console.error('Avatar upload failed', error);
+                    notify('error', t('common.error'), t('hrm.avatar_upload_failed', 'Failed to upload avatar'));
+                }
             },
         });
     };
 
-    const handleAvatarUpload = async (file: File) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        setUploadingAvatar(true);
-        try {
-            const uploadRes = await axiosClient.post('/uploads/images', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            const uploadedPath = (uploadRes as any)?.data?.url;
-            if (!uploadedPath) {
-                throw new Error('No upload url returned');
-            }
-            updateField('avatar', uploadedPath);
-            notify('success', t('common.success'), t('hrm.avatar_update_success'));
-        } catch (err) {
-            console.error('Avatar upload failed:', err);
-            notify('error', t('common.error'), t('hrm.avatar_update_failed'));
-        } finally {
-            setUploadingAvatar(false);
-        }
-    };
 
-    const confirmRemoveAvatar = () => {
-        confirm({
-            title: t('admin.profile.remove_avatar'),
-            content: t('admin.profile.remove_avatar_confirm', 'Remove current avatar?'),
-            okType: 'danger',
-            onConfirm: () => updateField('avatar', ''),
-        });
-    };
 
-    const avatarFallback = useMemo(() => {
-        const source = formValues.full_name?.trim();
-        if (!source) return 'HR';
-        const parts = source.split(' ').filter(Boolean);
-        if (parts.length >= 2) {
-            return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-        }
-        return source.slice(0, 2).toUpperCase();
-    }, [formValues.full_name]);
+
 
     const renderSection = (section: 'basic' | 'contact' | 'work' | 'security' | 'status') => {
         if (section === 'basic') {
@@ -398,22 +392,61 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                         <div className="hrm-employee-form-section-title">{t('hrm.password')}</div>
                         <div className="hrm-employee-form-grid">
                             <div className="hrm-employee-form-field">
+                                <label>{t('hrm.current_password')}</label>
+                                <Input
+                                    type={showCurrentPassword ? 'text' : 'password'}
+                                    placeholder="********"
+                                    value={formValues.current_password || ''}
+                                    onChange={(event) => updateField('current_password', event.target.value)}
+                                    suffix={
+                                        <button
+                                            type="button"
+                                            className="hrm-password-toggle-btn"
+                                            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+                                        >
+                                            {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    }
+                                />
+                            </div>
+                            <div className="hrm-employee-form-field">
                                 <label>{t('hrm.password')}</label>
                                 <Input
-                                    type="password"
+                                    type={showPassword ? 'text' : 'password'}
                                     placeholder="********"
                                     value={formValues.password}
                                     onChange={(event) => updateField('password', event.target.value)}
+                                    suffix={
+                                        <button
+                                            type="button"
+                                            className="hrm-password-toggle-btn"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+                                        >
+                                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    }
                                 />
                                 {errors.password && <span className="hrm-employee-form-error">{errors.password}</span>}
                             </div>
                             <div className="hrm-employee-form-field">
                                 <label>{t('hrm.confirm_password')}</label>
                                 <Input
-                                    type="password"
+                                    type={showConfirmPassword ? 'text' : 'password'}
                                     placeholder="********"
                                     value={formValues.confirm_password}
                                     onChange={(event) => updateField('confirm_password', event.target.value)}
+                                    suffix={
+                                        <button
+                                            type="button"
+                                            className="hrm-password-toggle-btn"
+                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+                                        >
+                                            {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    }
                                 />
                                 {errors.confirm_password && <span className="hrm-employee-form-error">{errors.confirm_password}</span>}
                             </div>
@@ -421,6 +454,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     </div>
                 );
             }
+
             return (
                 <div className="hrm-employee-form-section">
                     <div className="hrm-employee-form-section-title">{t('hrm.password')}</div>
@@ -431,10 +465,20 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                                 <span style={{ color: 'red', marginLeft: 4 }}>*</span>
                             </label>
                             <Input
-                                type="password"
+                                type={showPassword ? 'text' : 'password'}
                                 placeholder="********"
                                 value={formValues.password}
                                 onChange={(event) => updateField('password', event.target.value)}
+                                suffix={
+                                    <button
+                                        type="button"
+                                        className="hrm-password-toggle-btn"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+                                    >
+                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                }
                             />
                             {errors.password && <span className="hrm-employee-form-error">{errors.password}</span>}
                         </div>
@@ -444,10 +488,20 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                                 <span style={{ color: 'red', marginLeft: 4 }}>*</span>
                             </label>
                             <Input
-                                type="password"
+                                type={showConfirmPassword ? 'text' : 'password'}
                                 placeholder="********"
                                 value={formValues.confirm_password}
                                 onChange={(event) => updateField('confirm_password', event.target.value)}
+                                suffix={
+                                    <button
+                                        type="button"
+                                        className="hrm-password-toggle-btn"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                }
                             />
                             {errors.confirm_password && <span className="hrm-employee-form-error">{errors.confirm_password}</span>}
                         </div>
@@ -456,18 +510,20 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             );
         }
 
-        return (
-            <div className="hrm-employee-form-section">
-                <div className="hrm-employee-form-section-title">{t('hrm.status')}</div>
-                <div className="hrm-employee-form-status">
-                    <Switch
-                        checked={formValues.is_active}
-                        onChange={(value) => updateField('is_active', value)}
-                    />
-                    <span>{formValues.is_active ? t('hrm.active') : t('hrm.inactive')}</span>
+        if (section === 'status') {
+            return (
+                <div className="hrm-employee-form-section">
+                    <div className="hrm-employee-form-section-title">{t('hrm.status')}</div>
+                    <div className="hrm-employee-form-status">
+                        <Switch
+                            checked={formValues.is_active}
+                            onChange={(value) => updateField('is_active', value)}
+                        />
+                        <span>{formValues.is_active ? t('hrm.active') : t('hrm.inactive')}</span>
+                    </div>
                 </div>
-            </div>
-        );
+            );
+        }
     };
 
     const sections: Array<'basic' | 'contact' | 'work' | 'security' | 'status'> = [
@@ -494,48 +550,20 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             >
                 <div className="hrm-employee-form">
                     <div className="hrm-employee-form-avatar">
-                        <Avatar
-                            size={80}
-                            src={formValues.avatar ? getImageUrl(formValues.avatar) : undefined}
-                            fallback={avatarFallback}
+                        <ImageUploader
+                            value={avatarFile ? [avatarFile] : (formValues.avatar ? [formValues.avatar] : [])}
+                            onChange={(imgs) => {
+                                const img = imgs[0];
+                                if (img instanceof File) {
+                                    setAvatarFile(img);
+                                } else {
+                                    setAvatarFile(null);
+                                    updateField('avatar', (img as string) || '');
+                                }
+                            }}
+                            maxCount={1}
+                            variant="avatar"
                         />
-                        <div className="hrm-employee-form-avatar-actions">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                className="hrm-employee-form-file"
-                                onChange={(event) => {
-                                    const file = event.target.files?.[0];
-                                    if (file) {
-                                        handleAvatarUpload(file);
-                                    }
-                                    event.currentTarget.value = '';
-                                }}
-                                disabled={uploadingAvatar}
-                            />
-                            <Button
-                                variant="secondary"
-                                icon={<Upload size={16} />}
-                                onClick={() => fileInputRef.current?.click()}
-                                loading={uploadingAvatar}
-                            >
-                                {t('hrm.change_avatar')}
-                            </Button>
-                            {formValues.avatar && (
-                                <Button
-                                    variant="danger"
-                                    icon={<Trash2 size={16} />}
-                                    onClick={confirmRemoveAvatar}
-                                    disabled={uploadingAvatar}
-                                >
-                                    {t('admin.profile.remove_avatar')}
-                                </Button>
-                            )}
-                            <p className="hrm-employee-form-avatar-hint">
-                                {t('admin.profile.avatar_hint')}
-                            </p>
-                        </div>
                     </div>
 
                     {sections.map((section) => (

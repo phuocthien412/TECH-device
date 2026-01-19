@@ -115,6 +115,7 @@
         "role_staff": "Staff",
         "password": "Password",
         "password_required": "Please enter a password!",
+        "current_password": "Current Password",
         "password_min": "Password must be at least 6 characters",
         "confirm_password": "Confirm password",
         "confirm_password_required": "Please confirm the password!",

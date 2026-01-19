@@ -223,10 +223,10 @@ const ClientProductList: React.FC = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td>{contractValue || '-'}</td>
-                                            <td>{serialValue || '-'}</td>
+                                            <td className="whitespace-nowrap font-medium">{contractValue || '-'}</td>
+                                            <td className="whitespace-nowrap">{serialValue || '-'}</td>
                                             {!isMobile && <td>{slaValue || '-'}</td>}
-                                            {!isMobile && <td>{timelineValue}</td>}
+                                            {!isMobile && <td className="whitespace-nowrap font-medium">{timelineValue}</td>}
                                         </tr>
                                     );
                                 })

@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Pencil, Code, RefreshCw, UploadCloud, Trash2 } from 'lucide-react';
+import { ArrowLeft, Save, Pencil, Code, RefreshCw } from 'lucide-react';
+import ImageUploader from '../../components/common/ImageUploader';
 import axiosClient from '../../api/axiosClient';
 import VisualSpecEditor from './components/VisualSpecEditor';
 import JsonSpecEditor from './components/JsonSpecEditor';
@@ -18,13 +19,7 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import '../../styles/admin-device-detail.css';
 
-const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
-const getImageUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http')) return path;
-    return `${FILE_BASE_URL}${path}`;
-};
 
 type Breakpoints = {
     sm: boolean;
@@ -66,10 +61,10 @@ const DeviceEdit: React.FC = () => {
     const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { confirm, confirmDelete } = useConfirmPopup();
+    const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const [loading, setLoading] = useState(false);
-    const [uploading, setUploading] = useState(false);
+
     const [device, setDevice] = useState<DeviceRecord | null>(null);
     const [editorData, setEditorData] = useState<DeviceRawData | null>(null);
     const [originalData, setOriginalData] = useState<DeviceRawData | null>(null);
@@ -77,7 +72,8 @@ const DeviceEdit: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'visual' | 'json'>('visual');
     const screens = useBreakpoints();
     const isMobile = !screens.md;
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [localImages, setLocalImages] = useState<(string | File)[]>([]);
+
 
     const getDaysRemaining = useCallback((endDateValue?: string): number | null => {
         if (!endDateValue) return null;
@@ -287,6 +283,14 @@ const DeviceEdit: React.FC = () => {
             setEditorData(sanitized);
             setOriginalData(JSON.parse(JSON.stringify(sanitized)));
             setOriginalDevice(JSON.parse(JSON.stringify(dev)));
+
+            const initialImages: string[] = [];
+            if (sanitized?.images && Array.isArray(sanitized.images)) {
+                initialImages.push(...sanitized.images.filter((img: string | null) => !!img));
+            } else if (sanitized?.image) {
+                initialImages.push(sanitized.image);
+            }
+            setLocalImages(initialImages);
         } catch (error) {
             console.error('Failed to fetch device details', error);
             notify('error', t('common.error'), t('cmp.device_detail.fetch_failed'));
@@ -303,80 +307,15 @@ const DeviceEdit: React.FC = () => {
         setEditorData(sanitizeData(newData));
     };
 
-    const imageList = useMemo<string[]>(() => {
-        if (!editorData) return [];
-        if (Array.isArray(editorData.images)) {
-            return editorData.images.filter(Boolean);
-        }
-        if (editorData.image) {
-            return [editorData.image].filter(Boolean);
-        }
-        return [];
-    }, [editorData]);
 
-    const updateImages = (images: string[]) => {
-        if (!editorData) return;
-        const uniqueImages = Array.from(new Set(images.filter(Boolean)));
-        const newData = { ...editorData, images: uniqueImages };
-        if (uniqueImages.length > 0) {
-            newData.image = uniqueImages[0];
-        } else {
-            delete newData.image;
-        }
-        setEditorData(newData);
+
+    const updateImages = (images: (string | File)[]) => {
+        setLocalImages(images);
+        // We do NOT update editorData here immediately because editorData expects strings.
+        // We will sync to editorData only on SAVE.
     };
 
-    const handleImageUpload = async (files: FileList | null) => {
-        if (!files || !files.length) return;
-        if (imageList.length >= 5) {
-            notify('warning', t('common.warning', 'Warning'), t('cmp.device_detail.max_images_warning'));
-            return;
-        }
-        setUploading(true);
-        const pending = Array.from(files);
-        const maxSlots = Math.max(0, 5 - imageList.length);
-        const toUpload = pending.slice(0, maxSlots);
 
-        try {
-            const nextImages = [...imageList];
-            for (const file of toUpload) {
-                const formData = new FormData();
-                formData.append('file', file);
-                const response = await axiosClient.post('/uploads/images', formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                });
-                const data = response as { data?: { url?: string } };
-                const url = data?.data?.url;
-                if (url) {
-                    nextImages.push(url);
-                } else {
-                    notify('error', t('common.error'), 'Invalid response from upload');
-                }
-            }
-            updateImages(nextImages);
-            if (toUpload.length > 0) {
-                notify('success', t('common.success'), t('cmp.device_detail.upload_success'));
-            }
-        } catch (error) {
-            console.error('Failed to upload image', error);
-            notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
-        } finally {
-            setUploading(false);
-        }
-    };
-
-    const handleRemoveImage = (target: string) => {
-        const filtered = imageList.filter((img) => img !== target);
-        updateImages(filtered);
-    };
-
-    const confirmRemoveImage = (target: string) => {
-        confirmDelete({
-            title: t('common.confirm', 'Confirm'),
-            content: t('cmp.device_detail.remove_image_confirm', 'Remove this image?'),
-            onConfirm: () => handleRemoveImage(target),
-        });
-    };
 
     const handleBackToList = () => {
         if (hasChanges) {
@@ -404,6 +343,19 @@ const DeviceEdit: React.FC = () => {
         }
     };
 
+    const hasImagesChanged = useMemo(() => {
+        if (!originalData) return false;
+        const originalImages = originalData.images || (originalData.image ? [originalData.image] : []);
+        if (localImages.length !== originalImages.length) return true;
+        // Simple check: if any item is a File, it's changed. If strings differ, changed.
+        for (let i = 0; i < localImages.length; i++) {
+            const img = localImages[i];
+            if (img instanceof File) return true;
+            if (img !== originalImages[i]) return true;
+        }
+        return false;
+    }, [localImages, originalData]);
+
     const hasChanges = useMemo(() => {
         if (!device || !editorData || !originalDevice || !originalData) return false;
 
@@ -414,8 +366,9 @@ const DeviceEdit: React.FC = () => {
             return true;
         }
 
-        return JSON.stringify(editorData) !== JSON.stringify(originalData);
-    }, [device, editorData, originalDevice, originalData]);
+        if (JSON.stringify(editorData) !== JSON.stringify(originalData)) return true;
+        return hasImagesChanged;
+    }, [device, editorData, originalDevice, originalData, hasImagesChanged]);
 
     const handleSave = async () => {
         if (!device || !editorData) return;
@@ -426,6 +379,41 @@ const DeviceEdit: React.FC = () => {
             onConfirm: async () => {
                 try {
                     setLoading(true);
+
+                    // 1. Upload pending images
+                    const finalImageUrls: string[] = [];
+                    for (const img of localImages) {
+                        if (img instanceof File) {
+                            const formData = new FormData();
+                            formData.append('file', img);
+                            try {
+                                const response = await axiosClient.post('/uploads/images', formData, {
+                                    headers: { 'Content-Type': 'multipart/form-data' },
+                                });
+                                const data = response as { data?: { url?: string } };
+                                if (data?.data?.url) {
+                                    finalImageUrls.push(data.data.url);
+                                }
+                            } catch (uploadErr) {
+                                console.error('Image upload failed', uploadErr);
+                                notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
+                                setLoading(false);
+                                return;
+                            }
+                        } else {
+                            finalImageUrls.push(img);
+                        }
+                    }
+
+                    const uniqueImages = Array.from(new Set(finalImageUrls));
+                    const updatedRawData = { ...editorData };
+                    updatedRawData.images = uniqueImages;
+                    if (uniqueImages.length > 0) {
+                        updatedRawData.image = uniqueImages[0];
+                    } else {
+                        delete updatedRawData.image;
+                    }
+
                     const flatSpecs: Record<string, string> = {};
                     editorData.specifications?.forEach((cat: { category: string; attributes?: SpecAttribute[] }) => {
                         cat.attributes?.forEach((attr: SpecAttribute) => {
@@ -441,7 +429,7 @@ const DeviceEdit: React.FC = () => {
                         category: device.category,
                         service_status: device.service_status,
                         specs: flatSpecs,
-                        raw_data: editorData,
+                        raw_data: updatedRawData, // Use the data with updated images
                     };
 
                     await axiosClient.put(`/cmp/devices/${id}`, payload);
@@ -608,72 +596,15 @@ const DeviceEdit: React.FC = () => {
                     />
                 </div>
 
-                <Card
-                    title={t('cmp.device_detail.images')}
-                    className="device-detail-mb-24"
-                    extra={
-                        <div className="device-edit-upload">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                multiple
-                                accept="image/*"
-                                className="device-edit-file"
-                                onChange={(event) => {
-                                    handleImageUpload(event.target.files);
-                                    event.currentTarget.value = '';
-                                }}
-                                disabled={uploading || imageList.length >= 5}
-                            />
-                            <button
-                                type="button"
-                                className="ui-button ui-button-outline"
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={uploading || imageList.length >= 5}
-                                title={imageList.length >= 5 ? t('cmp.device_detail.max_images_warning') : t('cmp.device_detail.upload')}
-                            >
-                                <UploadCloud size={16} />
-                                {t('cmp.device_detail.upload')} ({imageList.length}/5)
-                            </button>
-                        </div>
-                    }
-                >
-                    {imageList.length > 0 ? (
-                        <div className={`device-detail-images-grid ${isMobile ? 'mobile' : 'desktop'}`}>
-                            {imageList.map((img, index) => (
-                                <div key={`${img}-${index}`} className="device-edit-image-item">
-                                    <img
-                                        src={getImageUrl(img)}
-                                        className={`device-detail-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
-                                        onError={(e) => {
-                                            const target = e.target as HTMLImageElement;
-                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                target.src = '/images/customer-logo.png';
-                                            }
-                                        }}
-                                        alt="Device"
-                                    />
-                                    <button
-                                        type="button"
-                                        className="ui-button ui-button-ghost ui-button-danger"
-                                        onClick={() => confirmRemoveImage(img)}
-                                    >
-                                        <Trash2 size={14} />
-                                        {t('cmp.device_detail.remove')}
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="device-edit-empty-image">
-                            <img
-                                src="/images/customer-logo.png"
-                                width={120}
-                                alt="Placeholder"
-                            />
-                        </div>
-                    )}
-                </Card>
+                <div className="device-detail-mb-24">
+                    <ImageUploader
+                        title={t('cmp.device_detail.images')}
+                        value={localImages}
+                        onChange={updateImages}
+                        maxCount={5}
+                        variant="card"
+                    />
+                </div>
 
                 <div className="device-edit-tabs">
                     <button

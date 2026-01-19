@@ -77,7 +77,7 @@ const ClientProfile: React.FC = () => {
 
     const fetchRoles = async () => {
         try {
-            const res = await axiosClient.get('/roles');
+            const res = await axiosClient.get('/roles/');
             const list = (res as any).data as { key: string; name?: string }[];
             const map: Record<string, string> = {};
             list?.forEach((r) => {
@@ -225,7 +225,7 @@ const ClientProfile: React.FC = () => {
             {contextHolder}
             <div className="client-profile-header">
                 <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
+                    <div className="client-profile-title-row">
                         <h2>{t('client.profile.title')}</h2>
                         {profile?.role && (
                             <Tag tone={roleTone(profile.role)}>{roleLabel(profile.role)}</Tag>

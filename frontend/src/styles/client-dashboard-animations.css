@@ -1,0 +1,127 @@
+/* CSS Animations for Client Dashboard */
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(0px);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+
+    100% {
+        transform: translateY(0px);
+    }
+}
+
+@keyframes pulse-glow {
+    0% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+    }
+
+    70% {
+        box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+@keyframes gradient-x {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+/* Utilities for animation */
+.animate-enter {
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    opacity: 0;
+    /* Start hidden */
+}
+
+.delay-100 {
+    animation-delay: 100ms;
+}
+
+.delay-200 {
+    animation-delay: 200ms;
+}
+
+.delay-300 {
+    animation-delay: 300ms;
+}
+
+.delay-400 {
+    animation-delay: 400ms;
+}
+
+.delay-500 {
+    animation-delay: 500ms;
+}
+
+/* Enhanced Hero */
+.client-dashboard-hero {
+    background: linear-gradient(-45deg, #0f172a, #1e3a8a, #0ea5e9, #3b82f6);
+    background-size: 400% 400%;
+    animation: gradient-x 15s ease infinite;
+    /* Keep existing styles, just enhance bg */
+}
+
+/* Hover effects for Stat Cards */
+.client-dashboard-stat-card {
+    /* Existing transition is good, lets make the icon float on hover */
+}
+
+.client-dashboard-stat-card:hover .client-dashboard-stat-icon {
+    animation: float 2s ease-in-out infinite;
+}
+
+/* Hover effects for featured devices */
+.client-dashboard-device-image {
+    /* Enhanced transform in existing code */
+}
+
+.client-dashboard-hero-primary-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.client-dashboard-hero-primary-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300%;
+    height: 300%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, transparent 60%);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.6s ease-out;
+    border-radius: 50%;
+}
+
+.client-dashboard-hero-primary-btn:active::after {
+    transform: translate(-50%, -50%) scale(1);
+    transition: 0s;
+}

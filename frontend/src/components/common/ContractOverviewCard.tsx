@@ -248,48 +248,18 @@ const ContractOverviewCard = <T extends BaseRow>({
                                         style={{ position: 'fixed', inset: 0, zIndex: 1040 }}
                                         onClick={() => setShowSearch(false)}
                                     />
-                                    <div
-                                        className="column-menu-container"
-                                        style={{
-                                            position: 'absolute',
-                                            right: 0,
-                                            top: 'calc(100% + 4px)',
-                                            padding: '8px',
-                                            zIndex: 1050,
-                                            width: '260px',
-                                            backgroundColor: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-color)',
-                                            borderRadius: '12px',
-                                            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
-                                        }}
-                                    >
-                                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                                    <div className="admin-contract-dropdown">
+                                        <div className="admin-contract-search-wrapper">
                                             <Search
                                                 size={14}
-                                                style={{
-                                                    position: 'absolute',
-                                                    left: 10,
-                                                    color: 'var(--text-muted)',
-                                                    pointerEvents: 'none'
-                                                }}
+                                                className="admin-contract-search-icon"
                                             />
                                             <input
                                                 autoFocus
                                                 placeholder={searchPlaceholder}
                                                 value={searchText}
                                                 onChange={(e) => setSearchText(e.target.value)}
-                                                style={{
-                                                    width: '100%',
-                                                    height: '36px',
-                                                    padding: '6px 12px 6px 34px',
-                                                    border: '1px solid var(--border-color)',
-                                                    borderRadius: '8px',
-                                                    fontSize: '14px',
-                                                    outline: 'none',
-                                                    color: 'var(--text-primary)',
-                                                    background: 'var(--bg-surface)',
-                                                    transition: 'all 0.2s'
-                                                }}
+                                                className="admin-contract-search-input"
                                                 onFocus={(e) => {
                                                     e.target.style.borderColor = 'var(--accent)';
                                                     e.target.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.1)';
@@ -316,59 +286,29 @@ const ContractOverviewCard = <T extends BaseRow>({
 
                             {/* Column Menu Dropdown */}
                             {showColumnMenu && (
-                                <div
-                                    className="column-menu-container"
-                                    style={{
-                                        position: 'absolute',
-                                        right: 0,
-                                        top: '100%',
-                                        marginTop: '4px',
-                                        width: '260px',
-                                        maxHeight: '400px',
-                                        overflowY: 'auto',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        zIndex: 1050,
-                                        backgroundColor: 'var(--bg-surface)',
-                                        border: '1px solid var(--border-color)',
-                                        borderRadius: '12px',
-                                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
-                                    }}
-                                >
-                                    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--hover-bg)', position: 'sticky', top: 0 }}>
-                                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-secondary)' }}>{columnsLabel}</span>
-                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                <div className="admin-contract-dropdown">
+                                    <div className="admin-contract-dropdown-header">
+                                        <span className="admin-contract-dropdown-title">{columnsLabel}</span>
+                                        <div className="admin-contract-dropdown-actions">
                                             <button
                                                 onClick={handleSelectAll}
-                                                style={{ border: 'none', background: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 500 }}
+                                                className="admin-contract-dropdown-action-btn is-select"
                                             >
                                                 {selectAllLabel}
                                             </button>
                                             <button
                                                 onClick={handleDeselectAll}
-                                                style={{ border: 'none', background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 500 }}
+                                                className="admin-contract-dropdown-action-btn is-deselect"
                                             >
                                                 {deselectAllLabel}
                                             </button>
                                         </div>
                                     </div>
-                                    <div style={{ padding: '8px 0' }}>
+                                    <div className="admin-contract-dropdown-list">
                                         {allColumns.map(col => (
                                             <label
                                                 key={col.key}
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    padding: '8px 16px',
-                                                    cursor: 'pointer',
-                                                    fontSize: '13px',
-                                                    gap: '10px',
-                                                    color: 'var(--text-secondary)',
-                                                    transition: 'background-color 0.2s',
-                                                    backgroundColor: 'var(--bg-surface)'
-                                                }}
-                                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--hover-bg)')}
-                                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface)')}
+                                                className="admin-contract-dropdown-item"
                                             >
                                                 <input
                                                     type="checkbox"
