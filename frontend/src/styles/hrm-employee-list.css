@@ -247,3 +247,32 @@
         padding: 8px;
     }
 }
+
+/* Department Cell Styles */
+.hrm-dept-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hrm-dept-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--primary-100);
+    color: var(--primary-600);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hrm-dept-text {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+.hrm-dept-empty {
+    color: var(--text-secondary);
+    font-style: italic;
+}

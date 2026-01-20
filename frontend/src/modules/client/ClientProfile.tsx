@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { UploadCloud, Mail, User, Lock, ShieldCheck, Key } from 'lucide-react';
+import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { ApiResponse, ClientUserProfile } from '../../types/client';
@@ -296,6 +296,20 @@ const ClientProfile: React.FC = () => {
                                 />
                                 {errors.full_name && <span className="client-profile-error">{errors.full_name}</span>}
                             </div>
+                        </div>
+
+                        <div className="form-row">
+                            <div className="client-profile-field">
+                                <label>{t('hrm.department', 'Department')}</label>
+                                <Input
+                                    value={profile?.department || ''}
+                                    disabled
+                                    prefix={<Layers size={18} className="text-gray-400" />}
+                                    className="profile-input"
+                                    placeholder={t('hrm.departments.unassigned', 'Unassigned')}
+                                />
+                            </div>
+                            <div className="client-profile-field empty-spacer"></div>
                         </div>
 
                         <div className="form-divider" />

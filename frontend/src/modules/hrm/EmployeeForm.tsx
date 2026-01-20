@@ -57,7 +57,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
     const { user: currentUser } = useAppStore();
     const currentRole = currentUser?.role;
-    const [roles, setRoles] = useState<{ key: string; name: string }[]>([]);
+    const [roles, setRoles] = useState<{ key: string; name: string; department_id?: string }[]>([]);
     const [rolesLoading, setRolesLoading] = useState(false);
 
     const [errors, setErrors] = useState<FormErrors>({});
@@ -98,15 +98,23 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
+    const [departments, setDepartments] = useState<{ _id: string; name: string }[]>([]);
+
     useEffect(() => {
-        const fetchRoles = async () => {
+        const fetchData = async () => {
             setRolesLoading(true);
             try {
-                const res = await axiosClient.get('/roles/');
-                const list = (res as any).data as { key: string; name: string }[];
-                setRoles(list || []);
+                // Fetch roles
+                const rolesRes = await axiosClient.get('/roles/');
+                const rolesList = (rolesRes as any).data as { key: string; name: string; department_id?: string }[];
+                setRoles(rolesList || []);
+
+                // Fetch departments
+                const deptRes = await axiosClient.get('/departments/');
+                const deptList = deptRes.data as { _id: string; name: string }[];
+                setDepartments(deptList || []);
             } catch (error) {
-                console.error('Failed to fetch roles', error);
+                console.error('Failed to fetch data', error);
                 setRoles([
                     { key: 'manager', name: t('hrm.role_manager') || 'Manager' },
                     { key: 'staff', name: t('hrm.role_staff') || 'Staff' },
@@ -117,7 +125,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         };
 
         if (visible) {
-            fetchRoles();
+            fetchData();
         }
 
         if (visible) {
@@ -160,18 +168,24 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     }, [visible, initialValues, t]);
 
     const availableRoles = useMemo(() => {
-        const list = roles.length
-            ? roles
-            : [
-                { key: 'manager', name: t('hrm.role_manager') || 'Manager' },
-                { key: 'staff', name: t('hrm.role_staff') || 'Staff' },
-            ];
+        let list = roles;
+
+        // Filter by Department if selected
+        if (formValues.department) {
+            // formValues.department stores the NAME. Find ID.
+            const selectedDeptObj = departments.find(d => d.name === formValues.department);
+            const selectedDeptId = selectedDeptObj?._id;
+
+            if (selectedDeptId) {
+                list = list.filter(r => r.department_id === selectedDeptId);
+            }
+        }
 
         if (currentRole === 'manager') {
             return list.filter((r) => r.key === 'staff');
         }
         return list.filter((r) => r.key !== 'admin');
-    }, [roles, currentRole, t]);
+    }, [roles, currentRole, formValues.department, departments, t]);
 
     const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
         setFormValues((prev) => ({ ...prev, [key]: value }));
@@ -351,10 +365,12 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     <div className="hrm-employee-form-grid">
                         <div className="hrm-employee-form-field">
                             <label>{t('hrm.department')}</label>
-                            <Input
-                                placeholder={t('hrm.department_placeholder')}
+                            <Select
+                                bordered
                                 value={formValues.department || ''}
-                                onChange={(event) => updateField('department', event.target.value)}
+                                onChange={(value) => updateField('department', value)}
+                                placeholder={t('hrm.department_placeholder')}
+                                options={departments.map(d => ({ label: d.name, value: d.name }))}
                             />
                         </div>
                         <div className="hrm-employee-form-field">

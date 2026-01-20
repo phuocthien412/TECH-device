@@ -60,8 +60,8 @@ const useBreakpoints = (): Breakpoints => {
 };
 
 const NotificationList: React.FC = () => {
-    const { t } = useTranslation();
-    const { theme: appTheme } = useAppStore();
+    const { t, i18n } = useTranslation();
+    const { theme: appTheme, unreadNotificationCount, setUnreadNotificationCount } = useAppStore();
     const isDark = appTheme === 'dark';
     const navigate = useNavigate();
     const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -70,7 +70,8 @@ const NotificationList: React.FC = () => {
         is_read?: boolean;
         module?: string;
     }>({});
-    const [unreadCount, setUnreadCount] = useState(0);
+
+    // Remote local unreadCount state
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const screens = useBreakpoints();
@@ -97,11 +98,11 @@ const NotificationList: React.FC = () => {
     const fetchUnreadCount = useCallback(async () => {
         try {
             const count = await notificationApi.getUnreadCount();
-            setUnreadCount(count);
+            setUnreadNotificationCount(count);
         } catch (err) {
             console.error('Failed to fetch unread count:', err);
         }
-    }, []);
+    }, [setUnreadNotificationCount]);
 
     useEffect(() => {
         fetchNotifications();
@@ -236,6 +237,24 @@ const NotificationList: React.FC = () => {
         );
     };
 
+
+    const renderExpiryInfo = (metadata?: any) => {
+        if (!metadata || !metadata.threshold) return null;
+
+        const threshold = metadata.threshold;
+        const tone = threshold <= 10 ? 'red' : 'orange';
+
+        return (
+            <div style={{ marginTop: 4 }}>
+                <Tag tone={tone}>
+                    {t('admin.notifications.milestone_label', {
+                        threshold
+                    })}
+                </Tag>
+            </div>
+        );
+    };
+
     const resolveNotificationRoute = (item: Notification): string => {
         if (item.module === 'devices') {
             if (item.action !== 'delete' && item.target_id) {
@@ -296,7 +315,7 @@ const NotificationList: React.FC = () => {
                                     <RefreshCw size={16} />
                                     {t('admin.notifications.refresh')}
                                 </button>
-                                <Badge count={unreadCount} overflowCount={99} countStyle={styles.badge as React.CSSProperties}>
+                                <Badge count={unreadNotificationCount} overflowCount={99} countStyle={styles.badge as React.CSSProperties}>
                                     <button
                                         type="button"
                                         className="ui-button ui-button-outline"
@@ -305,7 +324,7 @@ const NotificationList: React.FC = () => {
                                         {t('admin.notifications.unread')}
                                     </button>
                                 </Badge>
-                                {unreadCount > 0 && (
+                                {unreadNotificationCount > 0 && (
                                     <button
                                         type="button"
                                         className="ui-button ui-button-primary"
@@ -425,7 +444,11 @@ const NotificationList: React.FC = () => {
                                             <span
                                                 style={styles.titleText(item.is_read) as React.CSSProperties}
                                             >
-                                                <strong style={styles.titleStrong as React.CSSProperties}>{item.title}</strong>
+                                                <strong style={styles.titleStrong as React.CSSProperties}>
+                                                    {item.metadata?.title_translation_key
+                                                        ? t(item.metadata.title_translation_key, item.metadata.title_translation_params)
+                                                        : item.title}
+                                                </strong>
                                             </span>
                                             {!item.is_read && (
                                                 <span style={styles.newBadge as React.CSSProperties}>
@@ -473,12 +496,15 @@ const NotificationList: React.FC = () => {
 
                                     <div style={styles.messageWrapper as React.CSSProperties}>
                                         <p style={styles.messageText as React.CSSProperties}>
-                                            {item.message}
+                                            {item.metadata?.translation_key
+                                                ? t(item.metadata.translation_key, item.metadata.translation_params)
+                                                : item.message}
                                         </p>
                                         {renderChanges(item.metadata?.changes)}
+                                        {renderExpiryInfo(item.metadata)}
                                         <div style={styles.meta as React.CSSProperties}>
                                             <span>
-                                                {new Date(item.created_at).toLocaleString('vi-VN', {
+                                                {new Date(item.created_at).toLocaleString(i18n.language === 'vi' ? 'vi-VN' : 'en-US', {
                                                     hour: '2-digit',
                                                     minute: '2-digit',
                                                     day: '2-digit',
@@ -514,8 +540,8 @@ const NotificationList: React.FC = () => {
                         />
                     </div>
                 )}
-            </Card>
-        </div>
+            </Card >
+        </div >
     );
 };
 

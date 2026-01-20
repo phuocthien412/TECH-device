@@ -16,6 +16,12 @@ export interface Notification {
             from?: string;
             to?: string;
         }>;
+        translation_key?: string;
+        translation_params?: Record<string, any>;
+        title_translation_key?: string;
+        title_translation_params?: Record<string, any>;
+        threshold?: number;
+        [key: string]: any;
     };
     user_id?: string;
     target_id?: string;

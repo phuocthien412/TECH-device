@@ -1,0 +1,199 @@
+.department-container {
+    padding: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.department-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    background: linear-gradient(to right, var(--primary-50), transparent);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--primary-100);
+}
+
+.department-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.department-header-icon {
+    padding: 12px;
+    background: white;
+    border-radius: 12px;
+    color: var(--primary-600);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.department-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin: 0;
+}
+
+.department-subtitle {
+    font-size: 0.875rem;
+    color: var(--gray-600);
+    margin: 4px 0 0 0;
+}
+
+.department-header-actions {
+    display: flex;
+    gap: 12px;
+}
+
+/* Table Cells */
+.dept-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dept-name-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--primary-100);
+    color: var(--primary-600);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dept-name-text {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--gray-900);
+}
+
+.dept-desc-text {
+    color: var(--gray-600);
+}
+
+.dept-role-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dept-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dept-status-dot.active {
+    background: var(--success-500);
+}
+
+.dept-status-dot.inactive {
+    background: var(--gray-300);
+}
+
+.dept-role-text {
+    font-weight: 500;
+}
+
+.dept-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* Forms */
+.dept-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dept-form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dept-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--gray-700);
+}
+
+.dept-required-mark {
+    color: red;
+}
+
+.dept-error-text {
+    font-size: 0.75rem;
+    color: red;
+}
+
+/* Manage Roles Modal */
+.role-manage-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.role-add-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.role-select-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.role-list-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+    .department-container {
+        padding: 16px;
+    }
+
+    .department-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .department-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .department-header-actions button {
+        flex: 1;
+    }
+
+    /* Table Mobile Adjustments */
+    .dept-actions {
+        justify-content: flex-end;
+    }
+
+    /* Modal Form Mobile Adjustments */
+    .role-add-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .role-select-wrapper {
+        width: 100%;
+    }
+
+    .role-add-row button {
+        width: 100%;
+    }
+}

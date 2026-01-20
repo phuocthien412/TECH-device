@@ -34,6 +34,16 @@ async def read_user_me(
     if "id" not in user_data and hasattr(current_user, "id"):
         user_data["id"] = current_user.id
 
+    # Fetch additional employee info if available
+    if "email" in user_data:
+        db = get_database()
+        employee = await db["employees"].find_one({"email": user_data["email"]})
+        if employee:
+            # Merge fields that might be useful for profile
+            for field in ["department", "position", "phone", "employee_code"]:
+                if field in employee:
+                    user_data[field] = employee[field]
+
     return success(data=user_data, message="Get profile successfully")
 
 

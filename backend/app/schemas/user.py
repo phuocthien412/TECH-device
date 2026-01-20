@@ -30,6 +30,10 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
     avatar: Optional[str] = None
+    department: Optional[str] = None
+    position: Optional[str] = None
+    phone: Optional[str] = None
+    employee_code: Optional[str] = None
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
 

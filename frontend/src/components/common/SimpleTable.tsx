@@ -148,12 +148,14 @@ const FilterDropdown = ({
     );
 };
 
+const DEFAULT_PAGINATION = { pageSize: 10 };
+
 export const SimpleTable = <T extends any>({
     columns,
     dataSource,
     loading,
     rowKey,
-    pagination = { pageSize: 10 },
+    pagination = DEFAULT_PAGINATION,
     emptyText
 }: SimpleTableProps<T>) => {
     const enablePagination = Boolean(pagination);

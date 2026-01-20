@@ -1,7 +1,7 @@
 // src/modules/hrm/EmployeeList.tsx
 // Version: 2.0 - Custom UI with responsive cards
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Edit2, Plus, RefreshCw, Users } from 'lucide-react';
+import { Eye, Edit2, Plus, RefreshCw, Users, Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -283,7 +283,18 @@ const EmployeeList: React.FC = () => {
             cols.push({
                 title: t('hrm.department'),
                 key: 'department',
-                render: (_, record) => record.department || '-',
+                render: (_, record) => (
+                    record.department ? (
+                        <div className="hrm-dept-wrapper">
+                            <div className="hrm-dept-icon">
+                                <Layers size={16} />
+                            </div>
+                            <span className="hrm-dept-text">{record.department}</span>
+                        </div>
+                    ) : (
+                        <span className="hrm-dept-empty">-</span>
+                    )
+                ),
             });
         }
 

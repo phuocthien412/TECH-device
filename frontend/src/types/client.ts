@@ -13,6 +13,7 @@ export interface ClientUserProfile {
     role?: string;
     avatar?: string;
     is_active?: boolean;
+    department?: string;
 }
 
 export interface BrandOption {

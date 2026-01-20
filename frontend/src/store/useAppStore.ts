@@ -12,11 +12,13 @@ interface AppState {
     clientTheme: ThemeType;
     language: LanguageType;
     user: User | null;
+    unreadNotificationCount: number;
     setTheme: (theme: ThemeType) => void;
     setClientTheme: (theme: ThemeType) => void;
     setLanguage: (lang: LanguageType) => void;
     login: (user: User) => void;
     logout: () => void;
+    setUnreadNotificationCount: (count: number) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -26,11 +28,13 @@ export const useAppStore = create<AppState>()(
             clientTheme: 'light',
             language: 'vi',
             user: null,
+            unreadNotificationCount: 0,
             setTheme: (theme) => set({ theme }),
             setClientTheme: (clientTheme) => set({ clientTheme }),
             setLanguage: (language) => set({ language }),
             login: (user) => set({ user }),
             logout: () => set({ user: null }),
+            setUnreadNotificationCount: (count) => set({ unreadNotificationCount: count }),
         }),
         {
             name: 'app-storage', // unique name for localStorage key

@@ -1,7 +1,7 @@
 # app/services/notification_service.py
 # Version: 1.0 - Notification Service
 
-from typing import Optional
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from app.core.database import get_database
 from app.models.notification import (
@@ -93,11 +93,29 @@ async def create_crud_notification(
     notification_type = type_map.get(action, NotificationType.INFO)
     action_text = action_map.get(action, "modified")
     
+    # Map action to translation key suffix
+    key_suffix_map = {
+        NotificationAction.CREATE: "create",
+        NotificationAction.UPDATE: "update",
+        NotificationAction.DELETE: "delete",
+        NotificationAction.STATUS_CHANGE: "status_change",
+    }
+    suffix = key_suffix_map.get(action, "update")
+
     title = f"{resource_name} {action_text.title()}"
     message = f"'{resource_name}' has been {action_text} successfully"
     if additional_info:
         message += f". {additional_info}"
     
+    # Prepare metadata with translation info
+    meta = metadata or {}
+    meta.update({
+        "translation_key": f"admin.notifications.crud.{suffix}_message",
+        "translation_params": {"resource": resource_name},
+        "title_translation_key": f"admin.notifications.crud.{suffix}_title",
+        "title_translation_params": {"resource": resource_name}
+    })
+
     return await create_notification(
         type=notification_type,
         action=action,
@@ -107,6 +125,76 @@ async def create_crud_notification(
         user_id=user_id,
         target_id=resource_id,
         target_name=resource_name,
-        metadata=metadata
+        metadata=meta
     )
+
+async def ensure_expiry_notifications(devices: List[Dict[str, Any]]) -> None:
+    """Create notifications when devices are nearing expiry thresholds."""
+    db = get_database()
+    today = datetime.now().date()
+    milestones = [10, 40, 90]
+
+    for device in devices:
+        specs = device.get("specs") or {}
+        if not isinstance(specs, dict):
+            continue
+
+        end_date_value = specs.get("End Date") or specs.get("end_date")
+        if not end_date_value:
+            continue
+
+        try:
+            expiry_date = datetime.fromisoformat(str(end_date_value)).date()
+        except Exception:
+            continue
+
+        days_left = (expiry_date - today).days
+        
+        # Find the most urgent applicable milestone
+        target_milestone = None
+        for m in milestones:
+            if days_left <= m:
+                target_milestone = m
+                break
+        
+        if target_milestone is None:
+            continue
+
+        device_id = str(device.get("_id") or "")
+        if not device_id:
+            continue
+
+        # Check if we already sent a notification for this specific milestone
+        existing = await db["notifications"].find_one({
+            "module": NotificationModule.DEVICES.value,
+            "target_id": device_id,
+            "metadata.threshold": target_milestone
+        })
+        if existing:
+            continue
+
+        name = device.get("name") or specs.get("Product Model") or "Thiết bị"
+        
+        # Determine notification type based on severity
+        notif_type = NotificationType.WARNING
+        if target_milestone <= 10:
+            notif_type = NotificationType.ERROR
+            
+        await create_notification(
+            type=notif_type,
+            action=NotificationAction.STATUS_CHANGE,
+            module=NotificationModule.DEVICES,
+            title=f"{name} sắp hết hạn",
+            message=f"Thiết bị còn {days_left} ngày nữa hết hạn.",
+            target_id=device_id,
+            target_name=name,
+            metadata={
+                "threshold": target_milestone,
+                "days_left": days_left,
+                "translation_key": "admin.notifications.expiring_alert",
+                "translation_params": {"count": days_left},
+                "title_translation_key": "admin.notifications.expiring_title",
+                "title_translation_params": {"name": name}
+            }
+        )
 

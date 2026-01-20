@@ -45,6 +45,7 @@ const ManualDeviceForm = lazy(() => import('./modules/cmp/ManualDeviceForm'));
 
 // Lazy load HRM modules
 const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
+const DepartmentList = lazy(() => import('./modules/hrm/DepartmentList'));
 
 // Lazy load client modules
 const ClientProductList = lazy(() => import('./modules/client/ClientProductList'));
@@ -134,6 +135,7 @@ const App: React.FC = () => {
             {/* Manager+ Modules */}
             <Route element={withSuspense(<ManagerProtectedRoute />)}>
               <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
+              <Route path="hrm/departments" element={withSuspense(<DepartmentList />)} />
 
               {/* Admin Configs */}
               <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />

@@ -21,4 +21,5 @@ export interface UserData {
     email?: string;
     avatar?: string;
     role?: UserRole;
+    department?: string;
 }

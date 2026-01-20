@@ -40,7 +40,7 @@ const AdminLayout: React.FC = () => {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
     const [notifications, setNotifications] = useState<Array<{ id: string; type: 'success' | 'error' | 'warning' | 'info'; title: string; message: string; time: string }>>([]);
-    const [unreadCount, setUnreadCount] = useState(0);
+
     const [activeMenu, setActiveMenu] = useState<'notifications' | 'settings' | 'user' | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +49,7 @@ const AdminLayout: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { confirm } = useConfirmPopup();
     const { t, i18n } = useTranslation();
-    const { user, theme: appTheme, setTheme, language, setLanguage } = useAppStore();
+    const { user, theme: appTheme, setTheme, language, setLanguage, unreadNotificationCount, setUnreadNotificationCount } = useAppStore();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const userRole = user?.role || getUserRole();
 
@@ -145,12 +145,12 @@ const AdminLayout: React.FC = () => {
     const fetchUnreadCount = useCallback(async () => {
         try {
             const count = await notificationApi.getUnreadCount();
-            setUnreadCount(count);
+            setUnreadNotificationCount(count);
         } catch (err) {
             console.error('Failed to fetch unread count:', err);
-            setUnreadCount(0);
+            setUnreadNotificationCount(0);
         }
-    }, []);
+    }, [setUnreadNotificationCount]);
 
     useEffect(() => {
         let mounted = true;
@@ -382,7 +382,7 @@ const AdminLayout: React.FC = () => {
                         </Button>
 
                         {isMobile ? (
-                            <Badge count={unreadCount} className="admin-layout-badge">
+                            <Badge count={unreadNotificationCount} className="admin-layout-badge">
                                 <Button
                                     variant="text"
                                     className="admin-layout-icon-button"
@@ -393,7 +393,7 @@ const AdminLayout: React.FC = () => {
                             </Badge>
                         ) : (
                             <div className="admin-layout-menu">
-                                <Badge count={unreadCount} className="admin-layout-badge">
+                                <Badge count={unreadNotificationCount} className="admin-layout-badge">
                                     <Button
                                         variant="text"
                                         className="admin-layout-icon-button"

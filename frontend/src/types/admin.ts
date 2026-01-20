@@ -64,7 +64,8 @@ export type PermissionKey =
     | 'client.expiring.view'
     | 'client.overview.view'
     | 'client.products.view'
-    | 'client.customers.view';
+    | 'client.customers.view'
+    | 'departments.manage';
 
 export interface RoleItem {
     _id?: string;
@@ -72,6 +73,7 @@ export interface RoleItem {
     name: string;
     description?: string;
     permissions: PermissionKey[];
+    department_id?: string;
 }
 
 // Users

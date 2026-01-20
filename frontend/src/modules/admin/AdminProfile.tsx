@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Loader2, Lock, Save, Trash2, Upload, User } from 'lucide-react';
+import { Loader2, Lock, Save, Trash2, Upload, User, Layers } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../store/useAppStore';
@@ -33,6 +33,7 @@ const AdminProfile: React.FC = () => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [avatarSize, setAvatarSize] = useState<number>(96);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
+    const [departmentName, setDepartmentName] = useState<string>('');
 
     const formatRoleLabel = (role?: string) => {
         if (!role) return '';
@@ -49,6 +50,9 @@ const AdminProfile: React.FC = () => {
         return `${FILE_BASE_URL}${path}`;
     };
 
+
+    // ... (existing code)
+
     useEffect(() => {
         const fetchProfile = async () => {
             try {
@@ -63,9 +67,11 @@ const AdminProfile: React.FC = () => {
                     email: userData.email ?? '',
                     avatar: userData.avatar ?? ''
                 }));
+                setDepartmentName(userData.department || '');
 
                 // Update store with data from database
                 if (user && userData) {
+                    // ...
                     login({
                         ...user,
                         full_name: userData.full_name ?? user.full_name ?? '',
@@ -391,6 +397,22 @@ const AdminProfile: React.FC = () => {
                                 value={user?.email ?? formValues.email ?? ''}
                                 disabled
                                 className="admin-input-control"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label">
+                            {t('hrm.department', 'Department')}
+                        </label>
+                        <div className="admin-input">
+                            <Layers className="admin-input-icon" />
+                            <input
+                                type="text"
+                                value={departmentName}
+                                disabled
+                                className="admin-input-control"
+                                placeholder={t('hrm.departments.unassigned', 'Unassigned')}
                             />
                         </div>
                     </div>

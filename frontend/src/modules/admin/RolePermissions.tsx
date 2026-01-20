@@ -22,6 +22,7 @@ const adminKeys: PermissionKey[] = [
   'brands.manage',
   'categories.manage',
   'customers.manage',
+  'departments.manage',
   'roles.manage',
 ];
 
@@ -36,6 +37,7 @@ type RoleFormState = {
   key: string;
   name: string;
   description: string;
+  department_id?: string;
 };
 
 type RoleFormErrors = Partial<Record<keyof RoleFormState, string>>;
@@ -43,6 +45,7 @@ type RoleFormErrors = Partial<Record<keyof RoleFormState, string>>;
 const RolePermissions: React.FC = () => {
   const { t } = useTranslation();
   const [roles, setRoles] = useState<RoleItem[]>([]);
+  const [departments, setDepartments] = useState<{ _id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedRoleKey, setSelectedRoleKey] = useState<string | null>(null);
@@ -87,8 +90,18 @@ const RolePermissions: React.FC = () => {
     }
   };
 
+  const loadDepartments = async () => {
+    try {
+      const res = await axiosClient.get('/departments/');
+      setDepartments((res as any).data || []);
+    } catch (error) {
+      console.error('Fetch departments failed', error);
+    }
+  };
+
   useEffect(() => {
     loadRoles();
+    loadDepartments();
   }, [t]);
 
   const validateRole = (values: RoleFormState, isCreate: boolean): RoleFormErrors => {
@@ -118,6 +131,7 @@ const RolePermissions: React.FC = () => {
         key: createForm.key,
         name: createForm.name,
         description: createForm.description,
+        department_id: createForm.department_id,
         permissions: [],
       });
       notificationService.alert(
@@ -146,7 +160,8 @@ const RolePermissions: React.FC = () => {
     setEditForm({
       key: role.key,
       name: role.name || '',
-      description: role.description || ''
+      description: role.description || '',
+      department_id: role.department_id
     });
     setEditErrors({});
     setEditModalOpen(true);
@@ -163,6 +178,7 @@ const RolePermissions: React.FC = () => {
       await axiosClient.put(`/roles/${editForm.key}`, {
         name: editForm.name,
         description: editForm.description,
+        department_id: editForm.department_id,
       });
       notificationService.alert(
         t('admin.role_permissions.msg.save_success'),
@@ -441,6 +457,19 @@ const RolePermissions: React.FC = () => {
             value={editForm.description}
             onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
           />
+
+
+          <label className="role-form-label">{t('hrm.department', 'Department')}</label>
+          <select
+            className="role-form-input"
+            value={editForm.department_id || ''}
+            onChange={(e) => setEditForm(prev => ({ ...prev, department_id: e.target.value || undefined }))}
+          >
+            <option value="">{t('common.none', 'None')}</option>
+            {departments.map(d => (
+              <option key={d._id} value={d._id}>{d.name}</option>
+            ))}
+          </select>
         </div>
       </Modal>
 
@@ -486,6 +515,19 @@ const RolePermissions: React.FC = () => {
             onChange={(e) => setCreateForm((prev) => ({ ...prev, description: e.target.value }))}
             placeholder={t('admin.role_permissions.desc_placeholder')}
           />
+
+
+          <label className="role-form-label">{t('hrm.department', 'Department')}</label>
+          <select
+            className="role-form-input"
+            value={createForm.department_id || ''}
+            onChange={(e) => setCreateForm(prev => ({ ...prev, department_id: e.target.value || undefined }))}
+          >
+            <option value="">{t('common.none', 'None')}</option>
+            {departments.map(d => (
+              <option key={d._id} value={d._id}>{d.name}</option>
+            ))}
+          </select>
         </div>
       </Modal>
     </div>

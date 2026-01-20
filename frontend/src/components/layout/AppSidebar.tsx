@@ -81,11 +81,14 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
         ],
     },
     {
-        key: '/admin/hrm/employees',
+        key: 'hrm',
         icon: <Users size={18} />,
         label: t('common.hrm'),
-        requiredPermission: 'employees.manage',
         forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+        children: [
+            { key: '/admin/hrm/employees', label: t('common.employees'), requiredPermission: 'employees.manage' },
+            { key: '/admin/hrm/departments', label: t('hrm.departments.title'), requiredPermission: 'departments.manage' },
+        ],
     },
     {
         key: '/admin/settings/roles',
@@ -123,7 +126,7 @@ const filterMenuItems = (
                 return null;
             }
 
-            const { requiredPermission, forceRoles, children, ...rest } = item;
+            const { children, ...rest } = item;
 
             if (children) {
                 const filteredChildren = children
@@ -134,8 +137,7 @@ const filterMenuItems = (
                         if (child.requiredPermission && !hasPermission(child.requiredPermission)) {
                             return null;
                         }
-                        const { requiredPermission: _, forceRoles: __, ...childRest } = child;
-                        return childRest;
+                        return child;
                     })
                     .filter((child): child is NavItem => child !== null);
 
@@ -161,7 +163,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
         () => filterMenuItems(buildMenuItems(t), userRole, hasPermission),
         [hasPermission, t, userRole]
     );
-    const [openGroups, setOpenGroups] = useState<string[]>(['cmp', 'settings']);
+    const [openGroups, setOpenGroups] = useState<string[]>(['cmp', 'settings', 'hrm']);
 
     const toggleGroup = (key: string) => {
         setOpenGroups((prev) =>
