@@ -73,7 +73,7 @@ const ManualDeviceForm: React.FC = () => {
     const initialRef = useRef<FormState>(initialState);
 
     const serviceStatusOptions = useMemo(() => ([
-        { value: 'active', label: t('cmp.device_list.service_status_active') },
+        { value: 'normal', label: t('cmp.device_list.service_status_normal') },
         { value: 'replaced', label: t('cmp.device_list.service_status_replaced') },
         { value: 'exchanged', label: t('cmp.device_list.service_status_exchanged') },
         { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },

@@ -23,6 +23,7 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
         "configs.manage",
         "customers.manage",
         "roles.manage",
+        "departments.manage",
     ],
     "manager": [
         "users.manage",
@@ -35,6 +36,7 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
         "uploads.manage",
         "configs.manage",
         "customers.manage",
+        "departments.manage",
     ],
     "staff": [
         "devices.manage",
@@ -72,6 +74,11 @@ async def has_permissions(current_user: UserInDB, required: List[str], db) -> bo
     if not current_user:
         return False
     role_key = getattr(current_user, "role", None)
+
+    # SYSTEM ADMIN BYPASS: Admin always has all permissions
+    if role_key == "admin":
+        return True
+
     perms = await get_role_permissions(db, role_key)
     return all(p in perms for p in required)
 

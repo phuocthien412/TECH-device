@@ -100,7 +100,7 @@ const DeviceEdit: React.FC = () => {
     }, [editorData]);
 
     const serviceStatusOptions = useMemo(() => ([
-        { value: 'active', label: t('cmp.device_list.service_status_active') },
+        { value: 'normal', label: t('cmp.device_list.service_status_normal') },
         { value: 'replaced', label: t('cmp.device_list.service_status_replaced') },
         { value: 'exchanged', label: t('cmp.device_list.service_status_exchanged') },
         { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },
@@ -111,7 +111,7 @@ const DeviceEdit: React.FC = () => {
         const match = serviceStatusOptions.find((option) => option.value === value);
         if (match) {
             let tone: React.ComponentProps<typeof Tag>['tone'] = 'neutral';
-            if (value === 'active') tone = 'green';
+            if (value === 'normal') tone = 'green';
             if (value === 'replaced') tone = 'blue';
             if (value === 'exchanged') tone = 'purple';
             if (value === 'repaired') tone = 'orange';
@@ -436,7 +436,21 @@ const DeviceEdit: React.FC = () => {
 
                     const serviceStatus = device.service_status as ServiceStatus | undefined;
                     const { startDate, endDate } = getServiceDates();
-                    if (serviceStatus && startDate) {
+
+                    if (serviceStatus === 'normal') {
+                        try {
+                            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/cmp/service-actions', {
+                                params: { device_id: device._id },
+                            });
+                            const api = res as unknown as ApiResponse<ServiceActionRecord[]>;
+                            const actions = Array.isArray(api.data) ? api.data : [];
+                            for (const action of actions) {
+                                await axiosClient.delete(`/cmp/service-actions/${action._id}`);
+                            }
+                        } catch (error) {
+                            console.error('Failed to clear service actions', error);
+                        }
+                    } else if (serviceStatus && startDate) {
                         try {
                             await syncServiceAction(device._id, serviceStatus, startDate, endDate || undefined);
                         } catch (error) {
@@ -560,7 +574,7 @@ const DeviceEdit: React.FC = () => {
                     </div>
                 </div>
 
-                {device?.service_status && (
+                {device?.service_status && device.service_status !== 'normal' && (
                     <div className="device-edit-grid device-detail-mb-24">
                         <div className="device-edit-field">
                             <div className="device-detail-label">Service Start Date</div>

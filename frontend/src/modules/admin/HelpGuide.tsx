@@ -8,7 +8,9 @@ import {
     Settings,
     Laptop,
     User,
-    Users
+    Users,
+    Server,
+    Building2
 } from 'lucide-react';
 import '../../styles/admin-help-guide.css';
 import Tabs from '../../components/ui/Tabs';
@@ -256,6 +258,41 @@ const HelpGuide: React.FC = () => {
                                 key: '3',
                                 label: <span className="admin-help-guide-strong">{t('admin.layout.help.hrm_guide.avatar_title')}</span>,
                                 children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.hrm_guide.avatar_desc')}</p>
+                            },
+                            {
+                                key: '3',
+                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.hrm_guide.avatar_title')}</span>,
+                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.hrm_guide.avatar_desc')}</p>
+                            }
+                        ]}
+                    />
+                </div>
+            )
+        },
+        {
+            key: 'departments',
+            label: (
+                <Space>
+                    <Building2 size={16} />
+                    {t('admin.layout.help.tabs.departments')}
+                </Space>
+            ),
+            children: (
+                <div>
+                    <h3 className="admin-help-guide-section-title">{t('admin.layout.help.departments_guide.title')}</h3>
+                    <p className="admin-help-guide-paragraph">{t('admin.layout.help.departments_guide.description')}</p>
+
+                    <Collapse
+                        items={[
+                            {
+                                key: '1',
+                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.departments_guide.manage_title')}</span>,
+                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.departments_guide.manage_desc')}</p>
+                            },
+                            {
+                                key: '2',
+                                label: <span className="admin-help-guide-strong">{t('admin.layout.help.departments_guide.roles_title')}</span>,
+                                children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.departments_guide.roles_desc')}</p>
                             }
                         ]}
                     />
@@ -371,6 +408,60 @@ const HelpGuide: React.FC = () => {
                             }
                         ]}
                     />
+                </div>
+            )
+        },
+        {
+            key: 'system',
+            label: (
+                <Space>
+                    <Server size={16} />
+                    {t('admin.layout.help.tabs.system')}
+                </Space>
+            ),
+            children: (
+                <div className="admin-help-guide-fade-in">
+                    <h3 className="admin-help-guide-section-title">{t('admin.layout.help.system_guide.title')}</h3>
+                    <p className="admin-help-guide-paragraph">{t('admin.layout.help.system_guide.description')}</p>
+
+                    <div className="admin-help-guide-collapse-modern">
+                        <Collapse
+                            items={[
+                                {
+                                    key: '1',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.system_guide.deploy_title')}</span>,
+                                    children: (
+                                        <div>
+                                            <p className="admin-help-guide-paragraph">{t('admin.layout.help.system_guide.deploy_desc')}</p>
+                                            <div style={{ background: '#1e293b', padding: '12px', borderRadius: '8px', color: '#10b981', fontFamily: 'monospace', fontSize: '13px', marginTop: '8px' }}>
+                                                docker-compose up -d --build
+                                            </div>
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: '2',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.system_guide.logs_title')}</span>,
+                                    children: (
+                                        <div>
+                                            <p className="admin-help-guide-paragraph">{t('admin.layout.help.system_guide.logs_desc')}</p>
+                                            <div style={{ background: '#1e293b', padding: '12px', borderRadius: '8px', color: '#e2e8f0', fontFamily: 'monospace', fontSize: '13px', marginTop: '8px' }}>
+                                                <span style={{ color: '#94a3b8' }}># View all logs</span><br />
+                                                <span style={{ color: '#10b981' }}>docker-compose logs -f</span><br /><br />
+                                                <span style={{ color: '#94a3b8' }}># View backend logs</span><br />
+                                                <span style={{ color: '#10b981' }}>docker-compose logs -f backend</span>
+                                            </div>
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: '3',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.system_guide.backup_title')}</span>,
+                                    children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.system_guide.backup_desc')}</p>
+                                }
+                            ]}
+                        />
+                    </div>
                 </div>
             )
         },

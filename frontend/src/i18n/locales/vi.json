@@ -7,7 +7,7 @@
         },
         "dashboard": {
             "title": "Bảng điều khiển Admin",
-            "subtitle": "Giám sát theo thời gian thực người dùng, thiết bị và phân loại CMP",
+            "subtitle": "Giám sát theo thời gian thực người dùng, thiết bị",
             "users": "Người dùng",
             "users_desc": "Tất cả admin và client đã đăng ký",
             "devices": "Thiết bị",
@@ -186,7 +186,7 @@
                 "employees_manage_label": "Quản lý Nhân viên",
                 "employees_manage_desc": "Tạo và cập nhật hồ sơ nhân viên",
                 "devices_manage_label": "Quản lý Thiết bị",
-                "devices_manage_desc": "Quản lý danh sách và sửa thiết bị CMP",
+                "devices_manage_desc": "Quản lý danh sách và sửa thiết bị",
                 "devices_expiring_manage_label": "Thiết bị sắp hết hạn",
                 "devices_expiring_manage_desc": "Xem và quản lý thiết bị sắp hết hạn",
                 "service_calendar_manage_label": "Lịch dịch vụ",
@@ -271,7 +271,9 @@
                     "tips": "Mẹo & Thủ thuật",
                     "faq": "Câu hỏi thường gặp",
                     "customers": "Khách hàng",
-                    "roles_permissions": "Phân quyền Vai trò"
+                    "roles_permissions": "Phân quyền Vai trò",
+                    "departments": "Phòng ban",
+                    "system": "Quản trị Hệ thống"
                 },
                 "overview": {
                     "title": "Chào mừng đến Cổng Quản Trị",
@@ -309,6 +311,14 @@
                     "edit_desc": "Nhấp vào bất kỳ nhân viên nào trong danh sách để xem và chỉnh sửa thông tin chi tiết của họ. Bạn có thể cập nhật thông tin cá nhân, chi tiết công việc và thay đổi ảnh đại diện của nhân viên.",
                     "avatar_title": "Ảnh Nhân viên",
                     "avatar_desc": "Tải lên ảnh vuông để có kết quả tốt nhất. Các định dạng được hỗ trợ bao gồm JPG, PNG. Kích thước tệp tối đa thường là 5MB. Ảnh được tự động thay đổi kích thước và tối ưu hóa để hiển thị."
+                },
+                "departments_guide": {
+                    "title": "Hướng dẫn Quản lý Phòng ban",
+                    "description": "Quản lý cơ cấu công ty bằng cách tạo và chỉnh sửa các phòng ban.",
+                    "manage_title": "Quản lý Phòng ban",
+                    "manage_desc": "Tạo phòng ban mới, chỉnh sửa tên hiện có và xóa các phòng ban không sử dụng.",
+                    "roles_title": "Vai trò Phòng ban",
+                    "roles_desc": "Gán các vai trò mặc định cho phòng ban. Nhân viên được thêm vào phòng ban có thể kế thừa các vai trò này."
                 },
                 "devices_guide": {
                     "title": "Hướng dẫn Quản lý Thiết bị",
@@ -390,6 +400,16 @@
                     "permissions_desc": "Chọn một vai trò từ danh sách để xem và chỉnh sửa quyền hạn. Bật/tắt các quyền truy cập cho từng module như Quản lý người dùng, Thiết bị, v.v.",
                     "mobile_title": "Sử dụng trên di động",
                     "mobile_desc": "Giao diện phân quyền được tối ưu hóa cho di động, cho phép bạn quản lý quyền hạn mọi lúc mọi nơi."
+                },
+                "system_guide": {
+                    "title": "Quản trị Hệ thống",
+                    "description": "Hướng dẫn kỹ thuật để duy trì hệ thống On-Premise sử dụng Docker.",
+                    "deploy_title": "Triển khai & Cập nhật",
+                    "deploy_desc": "Để cập nhật code hệ thống (Backend hoặc Frontend), chạy lệnh sau trong terminal máy chủ:",
+                    "logs_title": "Xem Log (Nhật ký)",
+                    "logs_desc": "Để sửa lỗi, xem log của container:",
+                    "backup_title": "Sao lưu Dữ liệu",
+                    "backup_desc": "Dữ liệu database được lưu trong volume 'mongo_data'. Tệp tải lên nằm trong './backend/uploads'. Hãy đảm bảo sao lưu định kỳ."
                 }
             }
         },
@@ -654,6 +674,7 @@
             "active_short": "Còn hạn",
             "status": "Trạng thái hợp đồng",
             "service_status": "Tình trạng xử lý",
+            "service_status_normal": "Bình thường",
             "service_status_active": "Đang hoạt động",
             "service_status_replaced": "Thay mới",
             "service_status_exchanged": "Đổi",
@@ -807,7 +828,7 @@
         },
         "customers": {
             "title": "Khách hàng từ dữ liệu hiện có",
-            "description": "Dữ liệu lấy từ thiết bị CMP đang có (các trường khách hàng trong specs).",
+            "description": "Dữ liệu lấy từ thiết bị đang có (các trường khách hàng trong specs).",
             "last_updated": "Cập nhật lúc",
             "actions": {
                 "clear": "Xóa dữ liệu",

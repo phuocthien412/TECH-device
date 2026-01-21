@@ -15,7 +15,7 @@ export const usePermissions = (userRole: string | null) => {
         }
         setPermissionsLoading(true);
         try {
-            const res = await axiosClient.get('/roles/');
+            const res = await axiosClient.get('/roles');
             const list = ((res as any)?.data || []) as RoleItem[];
             const currentRole = list.find((role) => role.key === userRole);
             const perms = currentRole?.permissions || [];

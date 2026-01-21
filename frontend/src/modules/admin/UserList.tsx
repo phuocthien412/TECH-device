@@ -46,7 +46,7 @@ const UserList: React.FC = () => {
         try {
             const [userRes, roleRes] = await Promise.all([
                 axiosClient.get<ApiResponse<User[]>>('/users'),
-                axiosClient.get('/roles/').catch(() => ({ data: [] })),
+                axiosClient.get('/roles').catch(() => ({ data: [] })),
             ]);
             const data = userRes as unknown as ApiResponse<User[]>;
             const roleData = (roleRes as any).data as { key: string; name: string }[];

@@ -202,6 +202,7 @@
             "active_short": "Valid",
             "status": "Status",
             "service_status": "Service status",
+            "service_status_normal": "Normal",
             "service_status_active": "Active",
             "service_status_replaced": "Replaced",
             "service_status_exchanged": "Exchanged",
@@ -396,7 +397,7 @@
         },
         "dashboard": {
             "title": "Admin Dashboard",
-            "subtitle": "Real-time visibility into users, devices and CMP taxonomy",
+            "subtitle": "Real-time visibility into users, devices",
             "users": "Users",
             "users_desc": "All registered admins and clients",
             "devices": "Devices",
@@ -671,7 +672,9 @@
                     "tips": "Tips & Tricks",
                     "faq": "FAQ",
                     "customers": "Customers",
-                    "roles_permissions": "Roles & Permissions"
+                    "roles_permissions": "Roles & Permissions",
+                    "departments": "Departments",
+                    "system": "System Admin"
                 },
                 "overview": {
                     "title": "Welcome to Admin Portal",
@@ -709,6 +712,14 @@
                     "edit_desc": "Click on any employee in the list to view and edit their details. You can update personal information, work details, and change the employee's avatar photo.",
                     "avatar_title": "Employee Photos",
                     "avatar_desc": "Upload square images for best results. Supported formats include JPG, PNG. Maximum file size is typically 5MB. Photos are automatically resized and optimized for display."
+                },
+                "departments_guide": {
+                    "title": "Department Management Guide",
+                    "description": "Manage company structure by creating and editing departments.",
+                    "manage_title": "Managing Departments",
+                    "manage_desc": "Create new departments, edit existing names, and delete unused departments.",
+                    "roles_title": "Department Roles",
+                    "roles_desc": "Assign default roles to departments. Employees added to a department can inherit these roles."
                 },
                 "devices_guide": {
                     "title": "Device Management Guide",
@@ -790,6 +801,16 @@
                     "permissions_desc": "Select a role from the list to view and edit permissions. Toggle access rights for each module like User Management, Devices, etc.",
                     "mobile_title": "Mobile Usage",
                     "mobile_desc": "The permissions interface is optimized for mobile, allowing you to manage access rights on the go."
+                },
+                "system_guide": {
+                    "title": "System Administration",
+                    "description": "Technical guide for maintaining the On-Premise system using Docker.",
+                    "deploy_title": "Deployment & Updates",
+                    "deploy_desc": "To update the system code (Backend or Frontend), run the following command in the server terminal:",
+                    "logs_title": "Viewing Logs",
+                    "logs_desc": "To debug issues, view the container logs:",
+                    "backup_title": "Data Backup",
+                    "backup_desc": "Database data is stored in the 'mongo_data' volume. Uploaded files are in './backend/uploads'. Ensure these are backed up regularly."
                 }
             }
         },

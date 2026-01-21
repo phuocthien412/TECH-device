@@ -62,7 +62,7 @@ const DepartmentList: React.FC = () => {
     const fetchRoles = async () => {
         setRolesLoading(true);
         try {
-            const res = await axiosClient.get('/roles/');
+            const res = await axiosClient.get('/roles');
             setRoles((res as any).data || []);
         } catch (error) {
             console.error(error);

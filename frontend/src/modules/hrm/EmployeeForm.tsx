@@ -105,12 +105,12 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             setRolesLoading(true);
             try {
                 // Fetch roles
-                const rolesRes = await axiosClient.get('/roles/');
+                const rolesRes = await axiosClient.get('/roles');
                 const rolesList = (rolesRes as any).data as { key: string; name: string; department_id?: string }[];
                 setRoles(rolesList || []);
 
                 // Fetch departments
-                const deptRes = await axiosClient.get('/departments/');
+                const deptRes = await axiosClient.get('/departments');
                 const deptList = deptRes.data as { _id: string; name: string }[];
                 setDepartments(deptList || []);
             } catch (error) {

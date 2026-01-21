@@ -211,6 +211,8 @@ const DeviceList: React.FC = () => {
     const getServiceStatusMeta = (value?: string): { tone?: React.ComponentProps<typeof Tag>['tone']; label: string } | null => {
         if (!value) return null;
         switch (value) {
+            case 'normal':
+                return { tone: 'green', label: t('cmp.device_list.service_status_normal') };
             case 'active':
                 return { tone: 'green', label: t('cmp.device_list.service_status_active') };
             case 'replaced':

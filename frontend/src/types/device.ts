@@ -21,7 +21,7 @@ export interface DeviceRecord {
     name: string;
     brand?: string;
     category?: string;
-    service_status?: 'active' | 'replaced' | 'exchanged' | 'repaired';
+    service_status?: 'normal' | 'replaced' | 'exchanged' | 'repaired' | 'active';
     raw_data?: DeviceRawData;
     specs?: Record<string, string | number | string[] | null | undefined>;
     created_at?: string;
@@ -30,7 +30,7 @@ export interface DeviceRecord {
 
 export type Device = DeviceRecord;
 
-export type ServiceStatus = 'active' | 'replaced' | 'exchanged' | 'repaired';
+export type ServiceStatus = 'normal' | 'replaced' | 'exchanged' | 'repaired' | 'active';
 
 export interface ServiceActionRecord {
     _id: string;

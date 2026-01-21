@@ -178,6 +178,8 @@ const ClientDeviceDetail: React.FC = () => {
         const raw = device?.service_status || getSpec(['Service Status', 'service_status']);
         if (!raw) return '';
         switch (raw) {
+            case 'normal':
+                return t('cmp.device_list.service_status_normal');
             case 'active':
                 return t('cmp.device_list.service_status_active');
             case 'replaced':

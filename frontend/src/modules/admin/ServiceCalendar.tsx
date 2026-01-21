@@ -58,12 +58,15 @@ const ServiceCalendar: React.FC = () => {
         const option = statusOptions.find((item) => item.value === status);
         const label = option?.label || status;
         let color = 'neutral';
+        if (status === 'normal') {
+            return { color: 'green', label: t('cmp.device_list.service_status_normal', 'Normal') };
+        }
         if (status === 'active') color = 'green';
         if (status === 'replaced') color = 'blue';
         if (status === 'exchanged') color = 'purple';
         if (status === 'repaired') color = 'yellow';
         return { color, label };
-    }, [statusOptions]);
+    }, [statusOptions, t]);
 
     const fetchDevices = useCallback(async () => {
         try {
@@ -179,6 +182,11 @@ const ServiceCalendar: React.FC = () => {
     const handleSave = async () => {
         if (!formState.deviceId || !formState.status || !formState.startDate) {
             addToast({ type: 'warning', title: 'Validation Error', description: 'Please select device, status, and start date.' });
+            return;
+        }
+
+        if (formState.status === 'normal') {
+            addToast({ type: 'warning', title: 'Invalid Status', description: 'Service actions cannot be created for Normal status.' });
             return;
         }
 

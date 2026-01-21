@@ -170,6 +170,10 @@ const DeviceDetail: React.FC = () => {
         let label = status;
 
         switch (status) {
+            case 'normal':
+                tone = 'green';
+                label = t('cmp.device_list.service_status_normal');
+                break;
             case 'active':
                 tone = 'green';
                 label = t('cmp.device_list.service_status_active');
@@ -195,6 +199,8 @@ const DeviceDetail: React.FC = () => {
         const raw = device?.service_status || getSpec(['Service Status', 'service_status']);
         if (!raw) return '';
         switch (raw) {
+            case 'normal':
+                return t('cmp.device_list.service_status_normal');
             case 'active':
                 return t('cmp.device_list.service_status_active');
             case 'replaced':

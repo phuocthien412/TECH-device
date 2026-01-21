@@ -24,13 +24,13 @@ docker-compose up --build -d
 *   `--build`: Build lại image nếu có thay đổi trong Dockerfile.
 *   `-d`: Chạy ngầm (Detached mode).
 
-### 7.2. Các Port truy cập
+### 2.2. Các Port truy cập
 Sau khi khởi động thành công:
 1.  **Backend API**: [http://localhost:8801](http://localhost:8801) (Swagger Docs: `/docs`)
 2.  **Frontend Website**: [http://localhost:3000](http://localhost:3000)
 3.  **MongoDB Local**: `localhost:27017` (Mặc định).
 
-### 7.3. Xem Log (Debug)
+### 2.3. Xem Log (Debug)
 Để xem log của các service đang chạy:
 *   **Xem toàn bộ log**:
     ```bash
@@ -50,14 +50,45 @@ Sau khi khởi động thành công:
     ```
 *(Bấm `Ctrl + C` để thoát chế độ xem log)*
 
-### 7.4. Tắt hệ thống
+### 2.4. Tắt hệ thống
 ```bash
 docker-compose down
 ```
 
-### 7.5. Reset/Sửa lỗi
+### 2.5. Reset/Sửa lỗi
 Nếu gặp lỗi lạ, thử xóa volume và chạy lại (⚠️ Cẩn thận mất dữ liệu nếu chưa backup):
 ```bash
 docker-compose down -v
 docker-compose up --build -d
+```
+
+## 3. 📂 Cấu Trúc Dự Án (Project Structure)
+
+Dưới đây là sơ đồ tóm tắt cấu trúc thư mục để bạn dễ dàng nắm bắt:
+
+```plaintext
+TECH-DEVICE/
+├── backend/                # 🧠 Server (Python/FastAPI)
+│   ├── app/                # Source code chính
+│   │   ├── main.py         # File khởi chạy server
+│   │   ├── core/           # Cấu hình cốt lõi (Database, Config, Security)
+│   │   ├── routers/        # Định nghĩa các API Endpoint (Controller)
+│   │   ├── models/         # Cấu trúc dữ liệu trong Database (MongoDB)
+│   │   ├── schemas/        # Kiểm tra dữ liệu đầu vào/ra (Pydantic)
+│   │   └── services/       # Logic nghiệp vụ chi tiết
+│   ├── uploads/            # Thư mục chứa file tải lên
+│   ├── Dockerfile          # Công thức đóng gói Backend
+│   └── requirements.txt    # Danh sách thư viện Python cần dùng
+│
+├── frontend/               # 💻 Client (React/Vite/TypeScript)
+│   ├── src/                # Source code giao diện
+│   │   ├── components/     # Các block UI tái sử dụng (Button, Table...)
+│   │   ├── pages/          # Các màn hình chính (Dashboard, Login...)
+│   │   ├── services/       # API Service (kết nối Backend)
+│   │   └── App.tsx         # Component gốc
+│   ├── nginx/              # Cấu hình Web Server cho Production
+│   ├── Dockerfile          # Công thức đóng gói Frontend
+│   └── package.json        # Danh sách thư viện JS/TS
+│
+└── docker-compose.yml      # 🐳 File nhạc trưởng: Điều phối chạy cả hệ thống
 ```

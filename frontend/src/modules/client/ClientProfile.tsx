@@ -77,7 +77,7 @@ const ClientProfile: React.FC = () => {
 
     const fetchRoles = async () => {
         try {
-            const res = await axiosClient.get('/roles/');
+            const res = await axiosClient.get('/roles');
             const list = (res as any).data as { key: string; name?: string }[];
             const map: Record<string, string> = {};
             list?.forEach((r) => {

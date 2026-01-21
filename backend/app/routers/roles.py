@@ -11,7 +11,7 @@ from app.models.role import RoleCreate, RoleUpdate
 
 router = APIRouter()
 
-@router.get("/", response_model=APIResponse[List[dict]])
+@router.get("", response_model=APIResponse[List[dict]])
 async def list_roles(
     db = Depends(get_database),
     current_user = Depends(get_current_user)
@@ -27,7 +27,7 @@ async def list_roles(
             r["_id"] = str(r["_id"])
     return success(data=roles, message="Lấy danh sách role thành công")
 
-@router.post("/", response_model=APIResponse[dict])
+@router.post("", response_model=APIResponse[dict])
 async def create_role(
     payload: RoleCreate,
     db = Depends(get_database),
@@ -60,6 +60,9 @@ async def update_role(
     db = Depends(get_database),
     current_user = Depends(require_permissions(["roles.manage"]))
 ) -> Any:
+    # Normalize ID
+    role_key = role_key.rstrip("/") if role_key else role_key
+    
     update_data = payload.model_dump(exclude_unset=True)
     if not update_data:
         return success(message="Không có thay đổi")

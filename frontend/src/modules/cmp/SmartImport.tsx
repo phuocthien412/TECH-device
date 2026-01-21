@@ -470,7 +470,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                     <div className="smart-import-form-row">
                         <div className="smart-import-field">
                             <label className="smart-import-label">
-                                {t('cmp.smart_import.brand')} <span style={{ color: '#ef4444' }}>*</span>
+                                {t('cmp.smart_import.brand')}
                             </label>
                             <div className="smart-import-input-wrapper">
                                 <Select
@@ -487,7 +487,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                         </div>
                         <div className="smart-import-field">
                             <label className="smart-import-label">
-                                {t('cmp.smart_import.category')} <span style={{ color: '#ef4444' }}>*</span>
+                                {t('cmp.smart_import.category')}
                             </label>
                             <div className="smart-import-input-wrapper">
                                 <CategorySelect
