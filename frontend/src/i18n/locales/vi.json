@@ -310,7 +310,7 @@
                     "edit_employee_title": "Chỉnh sửa Thông tin Nhân viên",
                     "edit_desc": "Nhấp vào bất kỳ nhân viên nào trong danh sách để xem và chỉnh sửa thông tin chi tiết của họ. Bạn có thể cập nhật thông tin cá nhân, chi tiết công việc và thay đổi ảnh đại diện của nhân viên.",
                     "avatar_title": "Ảnh Nhân viên",
-                    "avatar_desc": "Tải lên ảnh vuông để có kết quả tốt nhất. Các định dạng được hỗ trợ bao gồm JPG, PNG. Kích thước tệp tối đa thường là 5MB. Ảnh được tự động thay đổi kích thước và tối ưu hóa để hiển thị."
+                    "avatar_desc": "Tải lên ảnh vuông để có kết quả tốt nhất. Các định dạng được hỗ trợ bao gồm JPG, PNG. Kích thước tệp tối đa thường là 20MB. Ảnh được tự động thay đổi kích thước và tối ưu hóa để hiển thị."
                 },
                 "departments_guide": {
                     "title": "Hướng dẫn Quản lý Phòng ban",
@@ -375,7 +375,7 @@
                     "q2": "Tôi có thể xóa một thiết bị không?",
                     "a2": "Xóa thiết bị không có sẵn thông qua giao diện tiêu chuẩn. Nếu bạn cần xóa một thiết bị, hãy liên hệ quản trị viên hệ thống hoặc sử dụng API trực tiếp.",
                     "q3": "Các định dạng tệp nào được hỗ trợ cho hình ảnh thiết bị?",
-                    "a3": "Hình ảnh thiết bị hỗ trợ các định dạng JPG, PNG và WebP. Kích thước được khuyến nghị là 800x600 pixel hoặc lớn hơn, với kích thước tệp tối đa 5MB mỗi hình ảnh.",
+                    "a3": "Hình ảnh thiết bị hỗ trợ các định dạng JPG, PNG và WebP. Kích thước được khuyến nghị là 800x600 pixel hoặc lớn hơn, với kích thước tệp tối đa 20MB mỗi hình ảnh.",
                     "q4": "Bảng điều khiển cập nhật bao lâu một lần?",
                     "a4": "Thống kê bảng điều khiển cập nhật theo thời gian thực khi bạn điều hướng đến trang. Biểu đồ và chỉ số phản ánh trạng thái hiện tại của hệ thống.",
                     "q5": "Tôi có thể xuất dữ liệu thiết bị không?",
@@ -739,7 +739,7 @@
             "remove": "Xóa",
             "visual_editor": "Trình sửa trực quan",
             "json_editor": "Trình sửa JSON",
-            "max_images_warning": "Tối đa 5 ảnh",
+            "max_images_warning": "Tối đa 5 ảnh (20MB/ảnh)",
             "upload_success": "Tải ảnh lên thành công",
             "upload_failed": "Tải ảnh thất bại",
             "update_success": "Cập nhật thiết bị thành công",

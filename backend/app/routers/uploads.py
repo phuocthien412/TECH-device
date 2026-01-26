@@ -38,6 +38,19 @@ async def upload_image(
     """
     if not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Chỉ cho phép upload file ảnh")
+
+    # Check file size (Max 20MB)
+    MAX_FILE_SIZE = 20 * 1024 * 1024 # 20MB
+    
+    # Move cursor to end to get size
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    
+    # Reset cursor to beginning! -> IMPORTANT
+    file.file.seek(0)
+    
+    if file_size > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File quá lớn! Dung lượng tối đa cho phép là 20MB.")
         
     # 1. Tạo đường dẫn theo ngày
     today_str = datetime.now().strftime("%Y/%m/%d") # 2026/01/19

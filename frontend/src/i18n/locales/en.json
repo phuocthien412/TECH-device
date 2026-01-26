@@ -711,7 +711,7 @@
                     "edit_employee_title": "Editing Employee Information",
                     "edit_desc": "Click on any employee in the list to view and edit their details. You can update personal information, work details, and change the employee's avatar photo.",
                     "avatar_title": "Employee Photos",
-                    "avatar_desc": "Upload square images for best results. Supported formats include JPG, PNG. Maximum file size is typically 5MB. Photos are automatically resized and optimized for display."
+                    "avatar_desc": "Upload square images for best results. Supported formats include JPG, PNG. Maximum file size is typically 20MB. Photos are automatically resized and optimized for display."
                 },
                 "departments_guide": {
                     "title": "Department Management Guide",
@@ -776,7 +776,7 @@
                     "q2": "Can I delete a device?",
                     "a2": "Device deletion is not available through the standard interface. If you need to remove a device, contact your system administrator or use the API directly.",
                     "q3": "What file formats are supported for device images?",
-                    "a3": "Device images support JPG, PNG, and WebP formats. Recommended size is 800x600 pixels or larger, with a maximum file size of 5MB per image.",
+                    "a3": "Device images support JPG, PNG, and WebP formats. Recommended size is 800x600 pixels or larger, with a maximum file size of 20MB per image.",
                     "q4": "How often does the dashboard update?",
                     "a4": "Dashboard statistics update in real-time when you navigate to the page. Charts and metrics reflect the current state of your system.",
                     "q5": "Can I export device data?",

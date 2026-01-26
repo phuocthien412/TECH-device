@@ -53,10 +53,24 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
 
         const pending = Array.from(files);
 
+        // Validate File Size (Max 20MB)
+        const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
+        const validFiles: File[] = [];
+
+        pending.forEach(file => {
+            if (file.size > MAX_SIZE_BYTES) {
+                notify('error', t('common.error', 'Error'), `${file.name}: File quá lớn! (Max 20MB)`);
+            } else {
+                validFiles.push(file);
+            }
+        });
+
+        if (validFiles.length === 0) return;
+
         // Calculate how many we can add
         const remainingSlots = maxCount === 1 ? 1 : maxCount - images.length;
         // If maxCount is 1, we replace the existing one, so we take the first new file
-        const toUpload = maxCount === 1 ? [pending[0]] : pending.slice(0, remainingSlots);
+        const toUpload = maxCount === 1 ? [validFiles[0]] : validFiles.slice(0, remainingSlots);
 
         if (maxCount === 1) {
             onChange?.([toUpload[0]]);
