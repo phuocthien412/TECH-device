@@ -45,7 +45,7 @@ const ExpiringDevices: React.FC = () => {
     const fetchDevices = async () => {
         setLoading(true);
         try {
-            const resp = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
+            const resp = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
                 params: { limit: 1000 }
             });
             const apiResponse = resp as unknown as ApiResponse<Device[]>;
@@ -191,7 +191,7 @@ const ExpiringDevices: React.FC = () => {
                                     return (
                                         <tr
                                             key={device._id}
-                                            onClick={() => navigate(`/admin/cmp/devices/${device._id}`)}
+                                            onClick={() => navigate(`/admin/srl/devices/${device._id}`)}
                                             style={{ cursor: 'pointer' }}
                                         >
                                             <td data-label={t('admin.expiring.product')}>

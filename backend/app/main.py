@@ -13,7 +13,7 @@ import os
 from app.core.database import db_manager
 from app.core.config import settings
 from app.core.response import success, fail
-from app.routers import auth, users, cmp, brands, admin, uploads, categories, employees, notifications, roles, health, departments
+from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -91,7 +91,7 @@ async def general_exception_handler(request, exc):
 # Routers
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
-app.include_router(cmp.router, prefix="/api/v1/cmp", tags=["CMP"])
+app.include_router(srl.router, prefix="/api/v1/srl", tags=["SRL"])
 app.include_router(brands.router, prefix="/api/v1/brands", tags=["Brands"])
 app.include_router(categories.router, prefix="/api/v1/categories", tags=["Categories"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])

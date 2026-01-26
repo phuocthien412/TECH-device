@@ -141,6 +141,28 @@ const ManualDeviceForm: React.FC = () => {
             nextErrors.maintenance_year = t('cmp.manual_device.required');
         }
 
+        if (form.maintenance_year < 0) {
+            nextErrors.maintenance_year = t('cmp.manual_device.required');
+        }
+
+        const today = dayjs().startOf('day');
+        if (form.start_date) {
+            const start = dayjs(form.start_date);
+            if (start.isBefore(today)) {
+                nextErrors.start_date = t('cmp.manual_device.date_past_error', 'Date cannot be in the past');
+            }
+        }
+
+        if (form.end_date) {
+            const end = dayjs(form.end_date);
+            if (end.isBefore(today)) {
+                nextErrors.end_date = t('cmp.manual_device.date_past_error', 'Date cannot be in the past');
+            }
+            if (form.start_date && end.isBefore(dayjs(form.start_date))) {
+                nextErrors.end_date = t('cmp.manual_device.end_date_invalid', 'End date must be after start date');
+            }
+        }
+
         return nextErrors;
     };
 
@@ -217,9 +239,9 @@ const ManualDeviceForm: React.FC = () => {
                         },
                     };
 
-                    await axiosClient.post<ApiResponse<Device[]>>('/cmp/import/save', [payload]);
+                    await axiosClient.post<ApiResponse<Device[]>>('/srl/import/save', [payload]);
                     notify('success', t('common.success'), t('cmp.manual_device.success'));
-                    navigate('/admin/cmp/devices');
+                    navigate('/admin/srl/devices');
                 } catch (error) {
                     console.error('Create device failed', error);
                     notify('error', t('common.error'), t('cmp.manual_device.error'));
@@ -232,14 +254,14 @@ const ManualDeviceForm: React.FC = () => {
 
     const handleBack = () => {
         if (!hasChanges) {
-            navigate('/admin/cmp/devices');
+            navigate('/admin/srl/devices');
             return;
         }
         confirm({
             title: t('common.confirm', 'Confirm'),
             content: t('cmp.device_detail.unsaved_changes_warning', 'You have unsaved changes. Are you sure you want to leave?'),
             okType: 'danger',
-            onConfirm: () => navigate('/admin/cmp/devices'),
+            onConfirm: () => navigate('/admin/srl/devices'),
         });
     };
 
@@ -441,6 +463,7 @@ const ManualDeviceForm: React.FC = () => {
                             type="date"
                             className="manual-device-input"
                             value={form.start_date}
+                            min={new Date().toISOString().split('T')[0]}
                             onChange={(event) => updateField('start_date', event.target.value)}
                         />
                         {errors.start_date && <span className="manual-device-error">{errors.start_date}</span>}
@@ -454,6 +477,7 @@ const ManualDeviceForm: React.FC = () => {
                             type="date"
                             className="manual-device-input"
                             value={form.end_date}
+                            min={form.start_date || new Date().toISOString().split('T')[0]}
                             onChange={(event) => updateField('end_date', event.target.value)}
                         />
                         {errors.end_date && <span className="manual-device-error">{errors.end_date}</span>}

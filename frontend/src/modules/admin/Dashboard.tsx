@@ -67,7 +67,7 @@ const Dashboard: React.FC = () => {
             const [brandRes, categoryRes, deviceRes] = await Promise.all([
                 axiosClient.get<any, ApiResponse<BrandSummary[]>>('/brands'),
                 axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
-                axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/cmp/devices?limit=500')
+                axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=500')
             ]);
 
             if (brandRes?.data) setBrands(brandRes.data || []);
@@ -91,7 +91,7 @@ const Dashboard: React.FC = () => {
 
     const openDeviceDetail = useCallback((id?: string) => {
         if (!id) return;
-        navigate(`/admin/cmp/devices/${id}`);
+        navigate(`/admin/srl/devices/${id}`);
     }, [navigate]);
 
     const openCategories = useCallback(() => {

@@ -70,7 +70,7 @@ const ServiceCalendar: React.FC = () => {
 
     const fetchDevices = useCallback(async () => {
         try {
-            const res = await axiosClient.get<ApiResponse<DeviceRecord[]>>('/cmp/devices', {
+            const res = await axiosClient.get<ApiResponse<DeviceRecord[]>>('/srl/devices', {
                 params: { limit: 500 }
             });
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,7 +93,7 @@ const ServiceCalendar: React.FC = () => {
             params.start_date = startOfMonth.format('YYYY-MM-DD');
             params.end_date = endOfMonth.format('YYYY-MM-DD');
 
-            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/cmp/service-actions', { params });
+            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/srl/service-actions', { params });
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const api = res as unknown as ApiResponse<ServiceActionRecord[]>;
             setActions(Array.isArray(api.data) ? api.data : []);
@@ -199,7 +199,7 @@ const ServiceCalendar: React.FC = () => {
         }
 
         try {
-            await axiosClient.post('/cmp/service-actions', {
+            await axiosClient.post('/srl/service-actions', {
                 device_id: formState.deviceId,
                 status: formState.status,
                 start_date: start.format('YYYY-MM-DD'),
@@ -220,7 +220,7 @@ const ServiceCalendar: React.FC = () => {
             content: 'Are you sure you want to delete this service action? This cannot be undone.',
             onConfirm: async () => {
                 try {
-                    await axiosClient.delete(`/cmp/service-actions/${actionId}`);
+                    await axiosClient.delete(`/srl/service-actions/${actionId}`);
                     addToast({ type: 'success', title: 'Deleted', description: 'Service action deleted successfully.' });
                     fetchActions();
                 } catch (error) {

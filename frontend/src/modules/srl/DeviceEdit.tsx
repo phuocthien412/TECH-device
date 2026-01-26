@@ -3,10 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Pencil, Code, RefreshCw } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
 import axiosClient from '../../api/axiosClient';
-import VisualSpecEditor from './components/VisualSpecEditor';
-import JsonSpecEditor from './components/JsonSpecEditor';
-import CategorySelect from './components/CategorySelect';
-import BrandSelect from './components/BrandSelect';
+import VisualSpecEditor from '../cmp/components/VisualSpecEditor';
+import JsonSpecEditor from '../cmp/components/JsonSpecEditor';
+import CategorySelect from '../cmp/components/CategorySelect';
+import BrandSelect from '../cmp/components/BrandSelect';
 import Select from '../../components/ui/Select';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -146,7 +146,7 @@ const DeviceEdit: React.FC = () => {
         const today = dayjs().startOf('day');
         if (!startDate || dayjs(startDate).isBefore(today, 'day')) return;
 
-        const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/cmp/service-actions', {
+        const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/srl/service-actions', {
             params: { device_id: deviceId },
         });
         const api = res as unknown as ApiResponse<ServiceActionRecord[]>;
@@ -154,13 +154,13 @@ const DeviceEdit: React.FC = () => {
         const match = actions.find((action) => action.status === status) || actions[0];
 
         if (match?._id) {
-            await axiosClient.put(`/cmp/service-actions/${match._id}`, {
+            await axiosClient.put(`/srl/service-actions/${match._id}`, {
                 status,
                 start_date: startDate,
                 end_date: endDate || undefined,
             });
         } else {
-            await axiosClient.post('/cmp/service-actions', {
+            await axiosClient.post('/srl/service-actions', {
                 device_id: deviceId,
                 status,
                 start_date: startDate,
@@ -248,7 +248,7 @@ const DeviceEdit: React.FC = () => {
         if (!id) return;
         try {
             setLoading(true);
-            const response = await axiosClient.get<ApiResponse<DeviceRecord>, ApiResponse<DeviceRecord>>(`/cmp/devices/${id}`);
+            const response = await axiosClient.get<ApiResponse<DeviceRecord>, ApiResponse<DeviceRecord>>(`/srl/devices/${id}`);
             const dev = response.data;
             setDevice(dev);
 
@@ -323,10 +323,10 @@ const DeviceEdit: React.FC = () => {
                 title: t('common.confirm', 'Confirm'),
                 content: t('cmp.device_detail.unsaved_changes_warning', 'You have unsaved changes. Are you sure you want to leave?'),
                 okType: 'danger',
-                onConfirm: () => navigate('/admin/cmp/devices'),
+                onConfirm: () => navigate('/admin/srl/devices'),
             });
         } else {
-            navigate('/admin/cmp/devices');
+            navigate('/admin/srl/devices');
         }
     };
 
@@ -432,20 +432,20 @@ const DeviceEdit: React.FC = () => {
                         raw_data: updatedRawData, // Use the data with updated images
                     };
 
-                    await axiosClient.put(`/cmp/devices/${id}`, payload);
+                    await axiosClient.put(`/srl/devices/${id}`, payload);
 
                     const serviceStatus = device.service_status as ServiceStatus | undefined;
                     const { startDate, endDate } = getServiceDates();
 
                     if (serviceStatus === 'normal') {
                         try {
-                            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/cmp/service-actions', {
+                            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/srl/service-actions', {
                                 params: { device_id: device._id },
                             });
                             const api = res as unknown as ApiResponse<ServiceActionRecord[]>;
                             const actions = Array.isArray(api.data) ? api.data : [];
                             for (const action of actions) {
-                                await axiosClient.delete(`/cmp/service-actions/${action._id}`);
+                                await axiosClient.delete(`/srl/service-actions/${action._id}`);
                             }
                         } catch (error) {
                             console.error('Failed to clear service actions', error);
@@ -459,7 +459,7 @@ const DeviceEdit: React.FC = () => {
                     }
 
                     notify('success', t('common.success'), t('cmp.device_detail.update_success'));
-                    navigate('/admin/cmp/devices');
+                    navigate('/admin/srl/devices');
                 } catch (error) {
                     console.error('Failed to update device', error);
                     notify('error', t('common.error'), t('cmp.device_detail.update_failed'));

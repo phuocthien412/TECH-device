@@ -115,7 +115,7 @@ const ClientDashboard: React.FC = () => {
 
   const fetchFeaturedDevices = async () => {
     try {
-      const response = await axiosClient.get<ApiResponse<ClientDevice[]>>("/cmp/devices?limit=3");
+      const response = await axiosClient.get<ApiResponse<ClientDevice[]>>("/srl/devices?limit=3");
       setFeaturedDevices((response as unknown as ApiResponse<ClientDevice[]>).data || []);
     } catch (error) {
       console.error(error);
@@ -127,7 +127,7 @@ const ClientDashboard: React.FC = () => {
   const fetchStats = async () => {
     try {
       const [devicesRes, categoriesRes, brandsRes] = await Promise.all([
-        axiosClient.get<ApiResponse<ClientDevice[]>>("/cmp/devices"),
+        axiosClient.get<ApiResponse<ClientDevice[]>>("/srl/devices"),
         axiosClient.get<ApiResponse<CategoryOption[]>>("/categories"),
         axiosClient.get<ApiResponse<BrandOption[]>>("/brands"),
       ]);

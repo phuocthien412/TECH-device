@@ -258,9 +258,9 @@ const NotificationList: React.FC = () => {
     const resolveNotificationRoute = (item: Notification): string => {
         if (item.module === 'devices') {
             if (item.action !== 'delete' && item.target_id) {
-                return `/admin/cmp/devices/${item.target_id}`;
+                return `/admin/srl/devices/${item.target_id}`;
             }
-            return '/admin/cmp/devices';
+            return '/admin/srl/devices';
         }
         if (item.module === 'brands') return '/admin/cmp/brands';
         if (item.module === 'categories') return '/admin/cmp/categories';

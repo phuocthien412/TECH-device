@@ -20,7 +20,7 @@ const PromptManager: React.FC = () => {
     const fetchPrompt = async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get('/cmp/import/standard-prompt');
+            const response = await axiosClient.get('/srl/import/standard-prompt');
             setPrompt(response.data.content || '');
         } catch (error) {
             console.error(error);
@@ -37,7 +37,7 @@ const PromptManager: React.FC = () => {
     const handleSave = async () => {
         try {
             setSaving(true);
-            await axiosClient.put('/cmp/import/standard-prompt', { content: prompt });
+            await axiosClient.put('/srl/import/standard-prompt', { content: prompt });
             notificationService.alert(
                 t('admin.prompt_manager.notifications.title'),
                 t('admin.prompt_manager.save_success'),

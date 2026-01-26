@@ -71,7 +71,7 @@ const DeviceDetail: React.FC = () => {
     const fetchDevice = async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get<ApiResponse<DeviceRecord>>(`/cmp/devices/${id}`);
+            const response = await axiosClient.get<ApiResponse<DeviceRecord>>(`/srl/devices/${id}`);
             const apiResponse = response as unknown as ApiResponse<DeviceRecord>;
             setDevice(apiResponse.data || null);
         } catch (error) {
@@ -339,7 +339,7 @@ const DeviceDetail: React.FC = () => {
                                 confirm({
                                     title: t('common.confirm', 'Confirm'),
                                     content: t('cmp.device_detail.confirm_edit', 'Edit this device?'),
-                                    onConfirm: () => navigate(`/admin/cmp/devices/${id}/edit`),
+                                    onConfirm: () => navigate(`/admin/srl/devices/${id}/edit`),
                                 });
                             }}
                             title={t('common.edit', 'Edit')}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Upload, FileText, Save, CheckCircle2, Copy, Bot, FileSpreadsheet, Download } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
-import CategorySelect from './components/CategorySelect';
+import CategorySelect from '../cmp/components/CategorySelect';
 import { useTranslation } from 'react-i18next';
 import { parseContractTrackingExcel } from '../../utils/excelParser';
 import { getJSONSampleString, getMinimalJSONString } from '../../utils/jsonSampleData';
@@ -94,7 +94,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const fetchAiPrompt = async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get('/cmp/import/standard-prompt');
+            const response = await axiosClient.get('/srl/import/standard-prompt');
             // Handle different response structures
             const promptData = response.data?.data || response.data || 'No instructions found.';
             setAiPrompt(promptData);
@@ -212,7 +212,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             const formData = new FormData();
             formData.append('content', textData);
 
-            const response = await axiosClient.post('/cmp/import/preview', formData, {
+            const response = await axiosClient.post('/srl/import/preview', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
 
@@ -282,7 +282,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                 onConfirm: async () => {
                     setLoading(true);
                     try {
-                        await axiosClient.post('/cmp/import/save', payload);
+                        await axiosClient.post('/srl/import/save', payload);
                         notify('success', t('common.success'), t('cmp.smart_import.import_success'));
                         setIsModalOpen(false);
                         if (onSuccess) onSuccess();

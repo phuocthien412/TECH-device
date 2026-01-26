@@ -38,7 +38,7 @@ const ContractOverviewCard = <T extends BaseRow>({
     selectAllLabel = 'Select all',
     deselectAllLabel = 'Deselect all',
     searchPlaceholder = 'Search...',
-    fetchUrl = '/cmp/devices',
+    fetchUrl = '/srl/devices',
     fetchParams,
     rowKey = '_id',
     tableProps: _tableProps

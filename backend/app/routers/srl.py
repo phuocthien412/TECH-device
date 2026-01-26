@@ -63,6 +63,22 @@ async def save_import(
             "updated_at": datetime.now()
         }
 
+        # Validate dates
+        specs = device_doc.get("specs", {})
+        if specs:
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            start_date = specs.get("start_date")
+            end_date = specs.get("end_date")
+            
+            if start_date and start_date < today_str:
+                 raise HTTPException(status_code=400, detail=f"Device '{device_name}': Start date cannot be in the past")
+            
+            if end_date and end_date < today_str:
+                 raise HTTPException(status_code=400, detail=f"Device '{device_name}': End date cannot be in the past")
+                 
+            if start_date and end_date and end_date < start_date:
+                 raise HTTPException(status_code=400, detail=f"Device '{device_name}': End date must be after start date")
+
         service_status = item.get("service_status")
         if service_status:
             device_doc["service_status"] = service_status
@@ -95,17 +111,17 @@ async def save_import(
             else:
                 device_doc["category"] = category_value
         
-        existing = await db["cmp_devices"].find_one({"name": device_name})
+        existing = await db["srl_devices"].find_one({"name": device_name})
         
         if existing:
-            await db["cmp_devices"].update_one(
+            await db["srl_devices"].update_one(
                 {"_id": existing["_id"]},
                 {"$set": device_doc}
             )
             action = "Updated"
         else:
             device_doc["created_at"] = datetime.now()
-            await db["cmp_devices"].insert_one(device_doc)
+            await db["srl_devices"].insert_one(device_doc)
             action = "Created"
             
         results.append({"name": device_name, "action": action})
@@ -140,17 +156,17 @@ async def save_import(
             else:
                 device_doc["category"] = category_value
         
-        existing = await db["cmp_devices"].find_one({"name": device_name})
+        existing = await db["srl_devices"].find_one({"name": device_name})
         
         if existing:
-            await db["cmp_devices"].update_one(
+            await db["srl_devices"].update_one(
                 {"_id": existing["_id"]},
                 {"$set": device_doc}
             )
             action = "Updated"
         else:
             device_doc["created_at"] = datetime.now()
-            await db["cmp_devices"].insert_one(device_doc)
+            await db["srl_devices"].insert_one(device_doc)
             action = "Created"
             
         results.append({"name": device_name, "action": action})
@@ -369,7 +385,7 @@ async def get_devices(
         else:
             query["category"] = {"$regex": category_id, "$options": "i"}
         
-    cursor = db["cmp_devices"].find(query).skip(skip).limit(limit)
+    cursor = db["srl_devices"].find(query).skip(skip).limit(limit)
     devices = await cursor.to_list(length=limit)
     await ensure_expiry_notifications(devices)
     return success(data=devices, message="Lấy danh sách thiết bị thành công")
@@ -427,7 +443,7 @@ async def get_devices_count(
         else:
             query["category"] = {"$regex": category_id, "$options": "i"}
     
-    count = await db["cmp_devices"].count_documents(query)
+    count = await db["srl_devices"].count_documents(query)
     return success(data={"count": count}, message="Lấy số lượng thiết bị thành công")
 
 @router.get("/devices/{device_id}", response_model=APIResponse[DeviceResponse])
@@ -436,7 +452,7 @@ async def get_device_detail(
     current_user = Depends(get_current_user)
 ) -> Any:
     db = get_database()
-    device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+    device = await db["srl_devices"].find_one({"_id": ObjectId(device_id)})
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
     return success(data=device, message="Get device detail success")
@@ -448,7 +464,7 @@ async def update_device(
     current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
-    existing_device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+    existing_device = await db["srl_devices"].find_one({"_id": ObjectId(device_id)})
 
     update_data = payload.model_dump(exclude_unset=True)
     if not update_data:
@@ -517,7 +533,7 @@ async def update_device(
 
     update_data["updated_at"] = datetime.now()
     
-    result = await db["cmp_devices"].update_one(
+    result = await db["srl_devices"].update_one(
         {"_id": ObjectId(device_id)},
         {"$set": update_data}
     )
@@ -526,7 +542,7 @@ async def update_device(
         raise HTTPException(status_code=404, detail="Device not found")
     
     # Get device name for notification
-    device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+    device = await db["srl_devices"].find_one({"_id": ObjectId(device_id)})
     device_name = device.get("name", "Device") if device else "Device"
     
     # Create notification
@@ -564,10 +580,10 @@ async def delete_device(
     db = get_database()
     
     # Get device name before deletion
-    device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
+    device = await db["srl_devices"].find_one({"_id": ObjectId(device_id)})
     device_name = device.get("name", "Device") if device else "Device"
     
-    result = await db["cmp_devices"].delete_one({"_id": ObjectId(device_id)})
+    result = await db["srl_devices"].delete_one({"_id": ObjectId(device_id)})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Device not found")
@@ -600,7 +616,7 @@ async def create_service_action(
     if not ObjectId.is_valid(payload.device_id):
         raise HTTPException(status_code=400, detail="Invalid device_id")
 
-    device = await db["cmp_devices"].find_one({"_id": ObjectId(payload.device_id)})
+    device = await db["srl_devices"].find_one({"_id": ObjectId(payload.device_id)})
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
 
@@ -619,7 +635,7 @@ async def create_service_action(
         "updated_at": datetime.utcnow(),
     }
 
-    result = await db["cmp_service_actions"].insert_one(doc)
+    result = await db["service_actions"].insert_one(doc)
     doc["_id"] = result.inserted_id
     doc["device_name"] = device.get("name")
     doc["device_brand"] = device.get("brand")
@@ -676,13 +692,13 @@ async def list_service_actions(
                 {"end_date": {"$lte": to_datetime(parsed_end)}},
             ]
 
-    cursor = db["cmp_service_actions"].find(query).sort("start_date", -1)
+    cursor = db["service_actions"].find(query).sort("start_date", -1)
     actions = await cursor.to_list(length=500)
 
     device_ids = list({str(action.get("device_id")) for action in actions if action.get("device_id")})
     device_map: Dict[str, Dict[str, Any]] = {}
     if device_ids:
-        device_cursor = db["cmp_devices"].find({"_id": {"$in": [ObjectId(i) for i in device_ids if ObjectId.is_valid(i)]}})
+        device_cursor = db["srl_devices"].find({"_id": {"$in": [ObjectId(i) for i in device_ids if ObjectId.is_valid(i)]}})
         devices = await device_cursor.to_list(length=len(device_ids))
         device_map = {str(d.get("_id")): d for d in devices}
 
@@ -709,7 +725,7 @@ async def update_service_action(
     if not ObjectId.is_valid(action_id):
         raise HTTPException(status_code=400, detail="Invalid action_id")
 
-    existing = await db["cmp_service_actions"].find_one({"_id": ObjectId(action_id)})
+    existing = await db["service_actions"].find_one({"_id": ObjectId(action_id)})
     if not existing:
         raise HTTPException(status_code=404, detail="Service action not found")
 
@@ -730,12 +746,12 @@ async def update_service_action(
     if payload.end_date is not None:
         update_data["end_date"] = to_datetime(payload.end_date)
 
-    await db["cmp_service_actions"].update_one({"_id": ObjectId(action_id)}, {"$set": update_data})
-    updated = await db["cmp_service_actions"].find_one({"_id": ObjectId(action_id)})
+    await db["service_actions"].update_one({"_id": ObjectId(action_id)}, {"$set": update_data})
+    updated = await db["service_actions"].find_one({"_id": ObjectId(action_id)})
 
     device = None
     if updated and updated.get("device_id"):
-        device = await db["cmp_devices"].find_one({"_id": updated["device_id"]})
+        device = await db["srl_devices"].find_one({"_id": updated["device_id"]})
     if updated and device:
         updated["device_name"] = device.get("name")
         updated["device_brand"] = device.get("brand")
@@ -754,7 +770,7 @@ async def delete_service_action(
     if not ObjectId.is_valid(action_id):
         raise HTTPException(status_code=400, detail="Invalid action_id")
 
-    result = await db["cmp_service_actions"].delete_one({"_id": ObjectId(action_id)})
+    result = await db["service_actions"].delete_one({"_id": ObjectId(action_id)})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Service action not found")
 

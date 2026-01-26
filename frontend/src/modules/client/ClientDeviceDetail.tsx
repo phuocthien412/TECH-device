@@ -81,7 +81,7 @@ const ClientDeviceDetail: React.FC = () => {
         const fetchDevice = async () => {
             try {
                 setLoading(true);
-                const response = await axiosClient.get<ApiResponse<ClientDevice>>(`/cmp/devices/${id}`);
+                const response = await axiosClient.get<ApiResponse<ClientDevice>>(`/srl/devices/${id}`);
                 setDevice((response as unknown as ApiResponse<ClientDevice>).data);
                 setPrimaryImageIndex(0);
             } catch (error) {

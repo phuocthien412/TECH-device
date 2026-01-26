@@ -128,7 +128,7 @@ const DeviceList: React.FC = () => {
         try {
             const fetchLimit = fetchAll ? pageSize : pageSize;
             const skip = fetchAll ? 0 : (page - 1) * pageSize;
-            const response = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
+            const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
                 params: {
                     skip,
                     limit: fetchLimit,
@@ -140,7 +140,7 @@ const DeviceList: React.FC = () => {
             if (apiResponse.success && Array.isArray(apiResponse.data)) {
                 setDevices(apiResponse.data);
 
-                const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count', {
+                const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count', {
                     params: searchText ? { search: searchText } : undefined,
                 });
                 const countApiResponse = countResponse as unknown as ApiResponse<{ count: number }>;
@@ -168,7 +168,7 @@ const DeviceList: React.FC = () => {
     const handleDelete = async (id: string) => {
         setLoading(true);
         try {
-            await axiosClient.delete(`/cmp/devices/${id}`);
+            await axiosClient.delete(`/srl/devices/${id}`);
             notify('success', t('common.delete', 'Delete'), t('cmp.device_list.delete_success', 'Deleted successfully'));
             const page = useClientPagination ? 1 : pagination.current;
             fetchDevices(page, pagination.pageSize, searchValue);
@@ -325,7 +325,7 @@ const DeviceList: React.FC = () => {
                             <button
                                 type="button"
                                 className={`device-list-name-link ${isMobile ? 'mobile' : 'desktop'}`}
-                                onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
+                                onClick={() => navigate(`/admin/srl/devices/${record._id}`)}
                                 title={record.name}
                             >
                                 {record.name}
@@ -476,7 +476,7 @@ const DeviceList: React.FC = () => {
                         <button
                             type="button"
                             className="ui-button ui-button-ghost"
-                            onClick={() => navigate(`/admin/cmp/devices/${record._id}/edit`)}
+                            onClick={() => navigate(`/admin/srl/devices/${record._id}/edit`)}
                             title={t('common.edit')}
                         >
                             <Edit3 size={16} />
@@ -526,7 +526,7 @@ const DeviceList: React.FC = () => {
                                 <button
                                     type="button"
                                     className="ui-button ui-button-primary"
-                                    onClick={() => navigate('/admin/cmp/devices/manual')}
+                                    onClick={() => navigate('/admin/srl/devices/manual')}
                                     title={t('cmp.device_list.add_manual')}
                                 >
                                     <Plus size={16} />

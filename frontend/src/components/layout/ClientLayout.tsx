@@ -111,7 +111,7 @@ const ClientLayout: React.FC = () => {
 
     const fetchExpiringCount = async () => {
         try {
-            const response = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
+            const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
                 params: { skip: 0, limit: 1000 }
             });
             const apiResponse = response as unknown as ApiResponse<Device[]>;
@@ -139,7 +139,7 @@ const ClientLayout: React.FC = () => {
     const handleLogout = () => {
         confirm({
             title: t('client.layout.logout', 'Logout'),
-            content: t('client.layout.logout_confirm', 'Are you sure you want to log out?'),
+            content: t('common.logout_confirm'),
             okText: t('common.yes', 'Yes'),
             cancelText: t('common.no', 'No'),
             okType: 'danger',

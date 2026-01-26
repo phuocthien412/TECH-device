@@ -52,7 +52,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
         requiredPermission: 'service.calendar.manage',
     },
     {
-        key: '/admin/cmp/overview',
+        key: '/admin/srl/overview',
         icon: <Boxes size={18} />,
         label: t('admin.overview.menu', 'Overview'),
         requiredPermission: 'devices.manage',
@@ -74,8 +74,8 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
         label: t('common.cmp'),
         requiredPermission: 'devices.manage',
         children: [
-            { key: '/admin/cmp/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
-            { key: '/admin/cmp/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
+            { key: '/admin/srl/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
+            { key: '/admin/srl/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
             { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
             { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
         ],

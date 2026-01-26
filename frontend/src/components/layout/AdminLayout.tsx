@@ -238,9 +238,9 @@ const AdminLayout: React.FC = () => {
         if (!notif.module) return '/admin/notifications';
         if (notif.module === 'devices') {
             if (notif.action !== 'delete' && notif.target_id) {
-                return `/admin/cmp/devices/${notif.target_id}`;
+                return `/admin/srl/devices/${notif.target_id}`;
             }
-            return '/admin/cmp/devices';
+            return '/admin/srl/devices';
         }
         if (notif.module === 'brands') return '/admin/cmp/brands';
         if (notif.module === 'categories') return '/admin/cmp/categories';

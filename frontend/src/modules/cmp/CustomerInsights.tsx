@@ -137,7 +137,7 @@ const CustomerInsights: React.FC = () => {
     const fetchDevices = async () => {
         setLoading(true);
         try {
-            const countResp = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count');
+            const countResp = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count');
             const countData = countResp as unknown as ApiResponse<{ count: number }>;
             const total = countData.success ? countData.data.count : 0;
 
@@ -146,7 +146,7 @@ const CustomerInsights: React.FC = () => {
             const iterations = Math.max(1, Math.ceil(total / pageSize));
 
             for (let i = 0; i < iterations; i++) {
-                const resp = await axiosClient.get<ApiResponse<Device[]>>('/cmp/devices', {
+                const resp = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
                     params: { skip: i * pageSize, limit: pageSize },
                 });
                 const apiData = resp as unknown as ApiResponse<Device[]>;

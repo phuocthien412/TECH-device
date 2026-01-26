@@ -35,13 +35,13 @@ const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOv
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
 
 // Lazy load CMP modules
-const DeviceList = lazy(() => import('./modules/cmp/DeviceList'));
-const DeviceDetail = lazy(() => import('./modules/cmp/DeviceDetail'));
-const DeviceEdit = lazy(() => import('./modules/cmp/DeviceEdit'));
+const DeviceList = lazy(() => import('./modules/srl/DeviceList'));
+const DeviceDetail = lazy(() => import('./modules/srl/DeviceDetail'));
+const DeviceEdit = lazy(() => import('./modules/srl/DeviceEdit'));
 const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));
 const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
 const CustomerInsights = lazy(() => import('./modules/cmp/CustomerInsights'));
-const ManualDeviceForm = lazy(() => import('./modules/cmp/ManualDeviceForm'));
+const ManualDeviceForm = lazy(() => import('./modules/srl/ManualDeviceForm'));
 
 // Lazy load HRM modules
 const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
@@ -120,13 +120,13 @@ const App: React.FC = () => {
             <Route path="help" element={withSuspense(<HelpGuide />)} />
             <Route path="notifications" element={withSuspense(<NotificationList />)} />
 
-            {/* Module CMP */}
-            <Route path="cmp/devices" element={withSuspense(<DeviceList />)} />
-            <Route path="cmp/expiring" element={withSuspense(<ExpiringDevices />)} />
-            <Route path="cmp/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
-            <Route path="cmp/devices/:id" element={withSuspense(<DeviceDetail />)} />
-            <Route path="cmp/devices/:id/edit" element={withSuspense(<DeviceEdit />)} />
-            <Route path="cmp/overview" element={withSuspense(<AdminContractOverview />)} />
+            {/* Module SRL (formerly CMP devices) */}
+            <Route path="srl/devices" element={withSuspense(<DeviceList />)} />
+            <Route path="srl/expiring" element={withSuspense(<ExpiringDevices />)} />
+            <Route path="srl/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
+            <Route path="srl/devices/:id" element={withSuspense(<DeviceDetail />)} />
+            <Route path="srl/devices/:id/edit" element={withSuspense(<DeviceEdit />)} />
+            <Route path="srl/overview" element={withSuspense(<AdminContractOverview />)} />
             <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
             <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
             <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />

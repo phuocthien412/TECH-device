@@ -1,1 +1,1 @@
-from . import auth, users, employees, cmp, brands, categories, admin, uploads, notifications, roles, departments
+from . import auth, users, employees, srl, brands, categories, admin, uploads, notifications, roles, departments
