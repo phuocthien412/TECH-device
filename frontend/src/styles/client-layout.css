@@ -28,6 +28,7 @@
     gap: 8px;
     margin-right: 48px;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .client-logo img {
@@ -69,10 +70,15 @@
     display: flex;
     align-items: center;
     gap: 16px;
+    flex-shrink: 0;
 }
 
 .client-mobile-toggle {
     display: none;
+}
+
+.desktop-search {
+    flex-shrink: 0;
 }
 
 /* Mobile Search Bar */
@@ -241,13 +247,13 @@
 }
 
 /* Responsive Media Queries */
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
     .client-nav {
         display: flex;
     }
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1199px) {
     .client-mobile-toggle {
         display: block;
     }

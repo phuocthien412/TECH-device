@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers } from 'lucide-react';
+import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers, Eye, EyeOff } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { ApiResponse, ClientUserProfile } from '../../types/client';
+import { useAppStore } from '../../store/useAppStore';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
 import Avatar from '../../components/ui/Avatar';
@@ -33,6 +34,7 @@ type FormState = {
 type FormErrors = Partial<Record<keyof FormState, string>>;
 
 const ClientProfile: React.FC = () => {
+    const { user, login } = useAppStore();
     const [profile, setProfile] = useState<ClientUserProfile | null>(null);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
@@ -145,6 +147,26 @@ const ClientProfile: React.FC = () => {
         return nextErrors;
     };
 
+    const [isDirty, setIsDirty] = useState(false);
+    const [showOldPassword, setShowOldPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+    // Check if form is dirty whenever form changes or profile loads
+    useEffect(() => {
+        if (!profile) {
+            setIsDirty(false);
+            return;
+        }
+        const isChanged =
+            form.full_name !== (profile.full_name || '') ||
+            form.avatar !== (profile.avatar || '') ||
+            form.password !== '' ||
+            form.old_password !== '';
+
+        setIsDirty(isChanged);
+    }, [form, profile]);
+
     const handleFieldChange = <K extends keyof FormState>(key: K, value: FormState[K]) => {
         setForm((prev) => ({ ...prev, [key]: value }));
         setErrors((prev) => ({ ...prev, [key]: undefined }));
@@ -160,8 +182,9 @@ const ClientProfile: React.FC = () => {
             });
             const uploadedPath = (uploadRes as any)?.data?.url;
             if (!uploadedPath) throw new Error('No upload url returned');
+
+            // Just update form state, don't save to DB or Store yet
             setForm((prev) => ({ ...prev, avatar: uploadedPath }));
-            setProfile((prev) => (prev ? { ...prev, avatar: uploadedPath } : prev));
             notify('success', t('common.success'), t('client.profile.upload_avatar_success'));
         } catch (err) {
             console.error('Avatar upload failed:', err);
@@ -186,21 +209,43 @@ const ClientProfile: React.FC = () => {
                 setSaving(true);
                 try {
                     const payload: any = {};
-                    if (form.full_name) payload.full_name = form.full_name;
-                    if (form.avatar) payload.avatar = form.avatar;
+                    // Always send full_name and avatar if dirty, or check specifically
+                    if (form.full_name !== profile?.full_name) payload.full_name = form.full_name;
+                    if (form.avatar !== profile?.avatar) payload.avatar = form.avatar;
+
                     if (form.password) {
                         payload.password = form.password;
                         payload.old_password = form.old_password;
                     }
-                    await axiosClient.put('/users/me', payload);
+
+                    if (Object.keys(payload).length === 0) {
+                        setSaving(false);
+                        return;
+                    }
+
+                    const res = await axiosClient.put<ApiResponse<ClientUserProfile>>('/users/me', payload);
+                    const updatedUser = (res as any).data || res;
+
                     notify('success', t('common.success'), t('client.profile.success_update'));
+
+                    // Sync with global store AFTER successful save
+                    if (user && updatedUser) {
+                        login({
+                            ...user,
+                            full_name: updatedUser.full_name ?? user.full_name,
+                            avatar: updatedUser.avatar ?? user.avatar
+                        });
+                    }
+
                     await fetchProfile();
+                    // Reset sensitive fields
                     setForm((prev) => ({
                         ...prev,
                         old_password: '',
                         password: '',
                         confirm_password: '',
                     }));
+                    // isDirty will auto-update via useEffect since profile changed
                 } catch (error: any) {
                     console.error('Update profile failed', error);
                     notify('error', t('common.error'), error?.response?.data?.detail || t('client.profile.error_update'));
@@ -318,14 +363,35 @@ const ClientProfile: React.FC = () => {
                         <div className="form-row">
                             <div className="client-profile-field">
                                 <label>{t('client.profile.current_password')}</label>
-                                <Input
-                                    type="password"
-                                    value={form.old_password}
-                                    onChange={(event) => handleFieldChange('old_password', event.target.value)}
-                                    placeholder={t('client.profile.password_placeholder')}
-                                    prefix={<Key size={18} className="text-gray-400" />}
-                                    className="profile-input"
-                                />
+                                <div style={{ position: 'relative' }}>
+                                    <Input
+                                        type={showOldPassword ? 'text' : 'password'}
+                                        value={form.old_password}
+                                        onChange={(event) => handleFieldChange('old_password', event.target.value)}
+                                        placeholder={t('client.profile.password_placeholder')}
+                                        prefix={<Key size={18} className="text-gray-400" />}
+                                        className="profile-input"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowOldPassword(!showOldPassword)}
+                                        style={{
+                                            position: 'absolute',
+                                            right: '12px',
+                                            top: '50%',
+                                            transform: 'translateY(-50%)',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            color: '#9ca3af',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            zIndex: 10
+                                        }}
+                                    >
+                                        {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
                                 {errors.old_password && <span className="client-profile-error">{errors.old_password}</span>}
                             </div>
                             <div className="client-profile-field empty-spacer"></div>
@@ -334,41 +400,90 @@ const ClientProfile: React.FC = () => {
                         <div className="form-row">
                             <div className="client-profile-field">
                                 <label>{t('client.profile.new_password')}</label>
-                                <Input
-                                    type="password"
-                                    value={form.password}
-                                    onChange={(event) => handleFieldChange('password', event.target.value)}
-                                    placeholder={t('client.profile.password_placeholder')}
-                                    prefix={<Lock size={18} className="text-gray-400" />}
-                                    className="profile-input"
-                                />
+                                <div style={{ position: 'relative' }}>
+                                    <Input
+                                        type={showNewPassword ? 'text' : 'password'}
+                                        value={form.password}
+                                        onChange={(event) => handleFieldChange('password', event.target.value)}
+                                        placeholder={t('client.profile.password_placeholder')}
+                                        prefix={<Lock size={18} className="text-gray-400" />}
+                                        className="profile-input"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        style={{
+                                            position: 'absolute',
+                                            right: '12px',
+                                            top: '50%',
+                                            transform: 'translateY(-50%)',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            color: '#9ca3af',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            zIndex: 10
+                                        }}
+                                    >
+                                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
                                 {errors.password && <span className="client-profile-error">{errors.password}</span>}
                             </div>
 
                             <div className="client-profile-field">
                                 <label>{t('client.profile.confirm_password')}</label>
-                                <Input
-                                    type="password"
-                                    value={form.confirm_password}
-                                    onChange={(event) => handleFieldChange('confirm_password', event.target.value)}
-                                    placeholder={t('client.profile.password_placeholder')}
-                                    prefix={<ShieldCheck size={18} className="text-gray-400" />}
-                                    className="profile-input"
-                                />
+                                <div style={{ position: 'relative' }}>
+                                    <Input
+                                        type={showConfirmPassword ? 'text' : 'password'}
+                                        value={form.confirm_password}
+                                        onChange={(event) => handleFieldChange('confirm_password', event.target.value)}
+                                        placeholder={t('client.profile.password_placeholder')}
+                                        prefix={<ShieldCheck size={18} className="text-gray-400" />}
+                                        className="profile-input"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        style={{
+                                            position: 'absolute',
+                                            right: '12px',
+                                            top: '50%',
+                                            transform: 'translateY(-50%)',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            color: '#9ca3af',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            zIndex: 10
+                                        }}
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
                                 {errors.confirm_password && <span className="client-profile-error">{errors.confirm_password}</span>}
                             </div>
                         </div>
 
                         <div className="client-profile-actions">
-                            <Button
-                                variant="primary"
-                                loading={saving}
-                                onClick={handleSave}
-                                size="large"
-                                className="save-btn"
-                            >
-                                {t('client.profile.save_changes')}
-                            </Button>
+                            {isDirty && (
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                                    <Button
+                                        variant="primary"
+                                        loading={saving}
+                                        onClick={handleSave}
+                                        size="large"
+                                        className="save-btn"
+                                    >
+                                        {t('client.profile.save_changes')}
+                                    </Button>
+                                    <span style={{ color: '#eab308', fontSize: '0.875rem' }}>
+                                        {t('common.unsaved_changes')}
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </Card>

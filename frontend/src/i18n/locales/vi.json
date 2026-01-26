@@ -440,6 +440,7 @@
     "common": {
         "login": "Đăng nhập",
         "logout": "Đăng xuất",
+        "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
         "dashboard": "Bảng điều khiển",
         "hrm": "Quản lý Nhân sự",
         "departments": {
@@ -491,6 +492,8 @@
         "english": "Tiếng Anh",
         "success": "Thành công",
         "error": "Lỗi",
+        "warning": "Cảnh báo",
+        "unsaved_changes": "Bạn có thay đổi chưa lưu!",
         "cancel": "Hủy bỏ",
         "save": "Lưu",
         "compare": "So sánh",

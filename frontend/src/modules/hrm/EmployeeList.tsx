@@ -123,8 +123,8 @@ const EmployeeList: React.FC = () => {
         return source.slice(0, 2).toUpperCase();
     };
 
-    const fetchEmployees = async () => {
-        setLoading(true);
+    const fetchEmployees = React.useCallback(async (isBackground = false) => {
+        if (!isBackground) setLoading(true);
         try {
             const response = await axiosClient.get<ApiResponse<Employee[]>>('/employees');
             const data = response as unknown as ApiResponse<Employee[]>;
@@ -135,14 +135,52 @@ const EmployeeList: React.FC = () => {
             });
             setEmployees(filtered);
         } catch {
-            notify('error', t('common.error'), t('hrm.fetch_error', 'Unable to fetch employees'));
+            if (!isBackground) {
+                notify('error', t('common.error'), t('hrm.fetch_error', 'Unable to fetch employees'));
+            }
         } finally {
-            setLoading(false);
+            if (!isBackground) setLoading(false);
         }
-    };
+    }, [currentUser?.email, notify, t]);
 
     useEffect(() => {
+        // Initial fetch
         fetchEmployees();
+
+        // Polling logic with Visibility Check
+        let intervalId: ReturnType<typeof setInterval>;
+
+        const startPolling = () => {
+            // Clear existing interval to avoid duplicates
+            if (intervalId) clearInterval(intervalId);
+
+            intervalId = setInterval(() => {
+                // Only fetch if the tab is visible
+                if (!document.hidden) {
+                    fetchEmployees(true);
+                }
+            }, 5000);
+        };
+
+        const stopPolling = () => {
+            if (intervalId) clearInterval(intervalId);
+        };
+
+        // Start polling initially
+        startPolling();
+
+        // Handle visibility changes (Pause when tab is hidden, Resume when active)
+        const handleVisibilityChange = () => {
+            if (document.hidden) {
+                stopPolling();
+            } else {
+                fetchEmployees(true); // Fetch immediately upon return
+                startPolling();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
         const fetchRoles = async () => {
             try {
                 const res = await axiosClient.get('/roles');
@@ -159,8 +197,12 @@ const EmployeeList: React.FC = () => {
             }
         };
         fetchRoles();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+
+        return () => {
+            stopPolling();
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [fetchEmployees]);
 
     const handleSubmit = async (values: EmployeeFormValues) => {
         setSubmitting(true);
@@ -387,7 +429,7 @@ const EmployeeList: React.FC = () => {
                                 confirm({
                                     title: t('common.confirm', 'Confirm'),
                                     content: t('hrm.confirm_refresh', 'Reload employee list?'),
-                                    onConfirm: fetchEmployees,
+                                    onConfirm: () => fetchEmployees(),
                                 })
                             }
                             size={isMobile ? 'small' : 'medium'}

@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Lock, RefreshCw, User, Check } from 'lucide-react';
+import { Lock, RefreshCw, User, Check, Eye, EyeOff } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
@@ -28,6 +28,7 @@ type FormErrors = Partial<Record<keyof LoginFormData, string>>;
 
 const LoginPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [formValues, setFormValues] = useState<LoginFormData>({
         email: '',
         password: '',
@@ -118,6 +119,7 @@ const LoginPage: React.FC = () => {
             }
 
             if (response.success && response.data) {
+                // ... success logic ...
                 localStorage.setItem('isLoggedIn', 'true');
 
                 const authData = response.data;
@@ -170,9 +172,11 @@ const LoginPage: React.FC = () => {
             } else {
                 const errorMsg = response?.message || t('common.error') || 'Login failed';
                 await notificationService.alert('Error', errorMsg, 'error');
+                handleCaptchaReload();
             }
         } catch (error: unknown) {
             console.error('Login error:', error);
+            handleCaptchaReload();
             let errorMessage = t('common.error') || 'An unexpected error occurred';
             let isLocked = false;
 
@@ -253,13 +257,31 @@ const LoginPage: React.FC = () => {
                                 <Lock className="auth-input-icon" />
                                 <input
                                     id="auth-password"
-                                    type="password"
+                                    type={showPassword ? 'text' : 'password'}
                                     placeholder={t('login.password_placeholder')}
                                     autoComplete="current-password"
                                     value={formValues.password}
                                     onChange={handleFieldChange('password')}
                                     className="auth-input-control"
                                 />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    style={{
+                                        position: 'absolute',
+                                        right: '12px',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        color: '#64748b',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                    }}
+                                >
+                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
                             </div>
                             {errors.password && <span className="auth-error">{errors.password}</span>}
                         </div>

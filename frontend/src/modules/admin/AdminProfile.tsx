@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Loader2, Lock, Save, Trash2, Upload, User, Layers } from 'lucide-react';
+import { Loader2, Lock, Save, Trash2, Upload, User, Layers, Eye, EyeOff } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../store/useAppStore';
@@ -61,6 +61,7 @@ const AdminProfile: React.FC = () => {
                 // axiosClient interceptor returns response.data from axios, which is the APIResponse object
                 // So response is already APIResponse<UserData>, and response.data is UserData
                 const userData = response.data;
+                setInitialData(userData);
                 setFormValues((prev) => ({
                     ...prev,
                     full_name: userData.full_name ?? '',
@@ -123,6 +124,26 @@ const AdminProfile: React.FC = () => {
         return () => ro.disconnect();
     }, []);
 
+    const [initialData, setInitialData] = useState<UserData | null>(null);
+    const [isDirty, setIsDirty] = useState(false);
+    const [showOldPassword, setShowOldPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+    useEffect(() => {
+        if (!initialData) {
+            setIsDirty(false);
+            return;
+        }
+        const isChanged =
+            formValues.full_name !== (initialData.full_name || '') ||
+            formValues.avatar !== (initialData.avatar || '') ||
+            formValues.password !== '' ||
+            formValues.old_password !== '';
+
+        setIsDirty(isChanged);
+    }, [formValues, initialData]);
+
     const handleAvatarUpload = async (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
@@ -140,20 +161,7 @@ const AdminProfile: React.FC = () => {
                 avatar: uploadedPath
             }));
             setAvatarPreview(uploadedPath);
-
-            // Update store immediately so AdminLayout shows new avatar
-            if (user) {
-                login({
-                    ...user,
-                    avatar: uploadedPath
-                });
-            }
-
-            notificationService.alert(
-                t('common.success'),
-                t('admin.profile.avatar_upload_success'),
-                'success'
-            );
+            // Don't update store (SSOT) until Save is clicked
         } catch (error) {
             console.error('Avatar upload failed:', error);
             notificationService.alert(
@@ -166,27 +174,20 @@ const AdminProfile: React.FC = () => {
         }
     };
 
-    const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        await handleAvatarUpload(file);
-        event.target.value = '';
-    };
-
     const handleRemoveAvatar = () => {
         setAvatarPreview(undefined);
         setFormValues((prev) => ({
             ...prev,
             avatar: ''
         }));
+        // Don't update store until Save is clicked
+    };
 
-        // Update store immediately so AdminLayout shows removed avatar
-        if (user) {
-            login({
-                ...user,
-                avatar: undefined
-            });
-        }
+    const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        await handleAvatarUpload(file);
+        event.target.value = '';
     };
 
     const validateForm = (values: ProfileFormValues): FieldErrors => {
@@ -236,13 +237,10 @@ const AdminProfile: React.FC = () => {
         }
         setSubmitting(true);
         try {
-            const updateData: Partial<UserData> = {
-                full_name: formValues.full_name
-            };
-
-            if (formValues.avatar !== undefined) {
-                updateData.avatar = formValues.avatar;
-            }
+            const updateData: Partial<UserData> = {};
+            // Only send changed fields
+            if (formValues.full_name !== initialData?.full_name) updateData.full_name = formValues.full_name;
+            if (formValues.avatar !== initialData?.avatar) updateData.avatar = formValues.avatar;
 
             const requestPayload: Partial<UserData & { password?: string; old_password?: string }> = {
                 ...updateData
@@ -253,8 +251,13 @@ const AdminProfile: React.FC = () => {
                 requestPayload.old_password = formValues.old_password;
             }
 
+            if (Object.keys(requestPayload).length === 0) {
+                setSubmitting(false);
+                return;
+            }
+
             const response = await axiosClient.put<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me', requestPayload);
-            const updatedUser = response.data; // response is already APIResponse, so .data is UserData
+            const updatedUser = response.data;
 
             // Update store with latest data from database
             if (user && updatedUser) {
@@ -265,10 +268,10 @@ const AdminProfile: React.FC = () => {
                     avatar: newAvatar,
                     role: updatedUser.role ?? user.role
                 });
-                setAvatarPreview(undefined); // Clear preview after successful save
-            } else if (!updatedUser) {
-                console.error("API returned null data for updated user");
+                setAvatarPreview(undefined); // Clear preview
             }
+
+            setInitialData(updatedUser); // Update initial data to new state
 
             notificationService.alert(t('common.success'), t('admin.profile.update_success'), 'success');
             setFormValues((prev) => ({
@@ -454,13 +457,29 @@ const AdminProfile: React.FC = () => {
                             <Lock className="admin-input-icon" />
                             <input
                                 id="admin-old-password"
-                                type="password"
+                                type={showOldPassword ? 'text' : 'password'}
                                 value={formValues.old_password}
                                 onChange={handleInputChange('old_password')}
                                 placeholder={t('admin.profile.current_password_placeholder')}
                                 className="admin-input-control"
                                 autoComplete="current-password"
                             />
+                            <button
+                                type="button"
+                                className="admin-password-toggle"
+                                onClick={() => setShowOldPassword(!showOldPassword)}
+                                style={{
+                                    border: 'none',
+                                    background: 'transparent',
+                                    cursor: 'pointer',
+                                    padding: '0 8px',
+                                    color: '#9ca3af',
+                                    display: 'flex',
+                                    alignItems: 'center'
+                                }}
+                            >
+                                {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
                         </div>
                         {errors.old_password && (
                             <span className="admin-profile-error">{errors.old_password}</span>
@@ -475,13 +494,29 @@ const AdminProfile: React.FC = () => {
                             <Lock className="admin-input-icon" />
                             <input
                                 id="admin-password"
-                                type="password"
+                                type={showNewPassword ? 'text' : 'password'}
                                 value={formValues.password}
                                 onChange={handleInputChange('password')}
                                 placeholder={t('admin.profile.new_password_placeholder')}
                                 className="admin-input-control"
                                 autoComplete="new-password"
                             />
+                            <button
+                                type="button"
+                                className="admin-password-toggle"
+                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                style={{
+                                    border: 'none',
+                                    background: 'transparent',
+                                    cursor: 'pointer',
+                                    padding: '0 8px',
+                                    color: '#9ca3af',
+                                    display: 'flex',
+                                    alignItems: 'center'
+                                }}
+                            >
+                                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
                         </div>
                         {errors.password && (
                             <span className="admin-profile-error">{errors.password}</span>
@@ -496,13 +531,29 @@ const AdminProfile: React.FC = () => {
                             <Lock className="admin-input-icon" />
                             <input
                                 id="admin-confirm-password"
-                                type="password"
+                                type={showConfirmPassword ? 'text' : 'password'}
                                 value={formValues.confirm_password}
                                 onChange={handleInputChange('confirm_password')}
                                 placeholder={t('admin.profile.confirm_password_placeholder')}
                                 className="admin-input-control"
                                 autoComplete="new-password"
                             />
+                            <button
+                                type="button"
+                                className="admin-password-toggle"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                style={{
+                                    border: 'none',
+                                    background: 'transparent',
+                                    cursor: 'pointer',
+                                    padding: '0 8px',
+                                    color: '#9ca3af',
+                                    display: 'flex',
+                                    alignItems: 'center'
+                                }}
+                            >
+                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
                         </div>
                         {errors.confirm_password && (
                             <span className="admin-profile-error">{errors.confirm_password}</span>
@@ -510,16 +561,23 @@ const AdminProfile: React.FC = () => {
                     </div>
 
                     <div className="admin-profile-actions">
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            loading={submitting}
-                            icon={<Save size={16} />}
-                            className="admin-profile-submit-btn"
-                            style={{ width: '100%', justifyContent: 'center' }}
-                        >
-                            {t('admin.profile.submit')}
-                        </Button>
+                        {isDirty && (
+                            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '8px' }}>
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    loading={submitting}
+                                    icon={<Save size={16} />}
+                                    className="admin-profile-submit-btn"
+                                    style={{ width: '100%', justifyContent: 'center' }}
+                                >
+                                    {t('admin.profile.submit')}
+                                </Button>
+                                <span style={{ color: '#eab308', fontSize: '0.875rem', textAlign: 'center', marginTop: '4px' }}>
+                                    {t('common.unsaved_changes')}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 </form>
             </div>
