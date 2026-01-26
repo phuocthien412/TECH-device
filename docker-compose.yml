@@ -3,6 +3,9 @@ services:
     image: mongo:7
     container_name: mongodb
     restart: always
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=aitc-jsc
+      - MONGO_INITDB_ROOT_PASSWORD=AITC@2025
     volumes:
       - mongo_data:/data/db
     ports:
@@ -24,7 +27,7 @@ services:
       - ./backend/static:/app/static
       - ./backend/uploads:/app/uploads
     environment:
-      - MONGODB_URL=mongodb://db:27017/
+      - MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
     networks:
       - app_network
 
