@@ -148,6 +148,7 @@ const ClientProfile: React.FC = () => {
     };
 
     const [isDirty, setIsDirty] = useState(false);
+    const [showPasswordSection, setShowPasswordSection] = useState(false);
     const [showOldPassword, setShowOldPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -161,11 +162,10 @@ const ClientProfile: React.FC = () => {
         const isChanged =
             form.full_name !== (profile.full_name || '') ||
             form.avatar !== (profile.avatar || '') ||
-            form.password !== '' ||
-            form.old_password !== '';
+            (showPasswordSection && (form.password !== '' || form.old_password !== ''));
 
         setIsDirty(isChanged);
-    }, [form, profile]);
+    }, [form, profile, showPasswordSection]);
 
     const handleFieldChange = <K extends keyof FormState>(key: K, value: FormState[K]) => {
         setForm((prev) => ({ ...prev, [key]: value }));
@@ -245,6 +245,7 @@ const ClientProfile: React.FC = () => {
                         password: '',
                         confirm_password: '',
                     }));
+                    setShowPasswordSection(false);
                     // isDirty will auto-update via useEffect since profile changed
                 } catch (error: any) {
                     console.error('Update profile failed', error);
@@ -359,113 +360,133 @@ const ClientProfile: React.FC = () => {
 
                         <div className="form-divider" />
 
-                        <div className="form-group-title">{t('client.profile.security', 'Security')}</div>
-                        <div className="form-row">
-                            <div className="client-profile-field">
-                                <label>{t('client.profile.current_password')}</label>
-                                <div style={{ position: 'relative' }}>
-                                    <Input
-                                        type={showOldPassword ? 'text' : 'password'}
-                                        value={form.old_password}
-                                        onChange={(event) => handleFieldChange('old_password', event.target.value)}
-                                        placeholder={t('client.profile.password_placeholder')}
-                                        prefix={<Key size={18} className="text-gray-400" />}
-                                        className="profile-input"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowOldPassword(!showOldPassword)}
-                                        style={{
-                                            position: 'absolute',
-                                            right: '12px',
-                                            top: '50%',
-                                            transform: 'translateY(-50%)',
-                                            background: 'none',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            color: '#9ca3af',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            zIndex: 10
-                                        }}
-                                    >
-                                        {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                    </button>
-                                </div>
-                                {errors.old_password && <span className="client-profile-error">{errors.old_password}</span>}
-                            </div>
-                            <div className="client-profile-field empty-spacer"></div>
+                        <div className="form-group-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            {t('client.profile.security', 'Security')}
+                            <Button
+                                variant="text"
+                                size="small"
+                                onClick={() => {
+                                    setShowPasswordSection(!showPasswordSection);
+                                    if (showPasswordSection) {
+                                        // Reset password fields when hiding
+                                        setForm(prev => ({ ...prev, password: '', old_password: '', confirm_password: '' }));
+                                    }
+                                }}
+                            >
+                                {showPasswordSection ? t('common.cancel_chg_password', 'Cancel') : t('common.change_password', 'Change Password')}
+                            </Button>
                         </div>
 
-                        <div className="form-row">
-                            <div className="client-profile-field">
-                                <label>{t('client.profile.new_password')}</label>
-                                <div style={{ position: 'relative' }}>
-                                    <Input
-                                        type={showNewPassword ? 'text' : 'password'}
-                                        value={form.password}
-                                        onChange={(event) => handleFieldChange('password', event.target.value)}
-                                        placeholder={t('client.profile.password_placeholder')}
-                                        prefix={<Lock size={18} className="text-gray-400" />}
-                                        className="profile-input"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowNewPassword(!showNewPassword)}
-                                        style={{
-                                            position: 'absolute',
-                                            right: '12px',
-                                            top: '50%',
-                                            transform: 'translateY(-50%)',
-                                            background: 'none',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            color: '#9ca3af',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            zIndex: 10
-                                        }}
-                                    >
-                                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                    </button>
+                        {showPasswordSection && (
+                            <>
+                                <div className="form-row">
+                                    <div className="client-profile-field">
+                                        <label>{t('client.profile.current_password')}</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <Input
+                                                type={showOldPassword ? 'text' : 'password'}
+                                                value={form.old_password}
+                                                onChange={(event) => handleFieldChange('old_password', event.target.value)}
+                                                placeholder={t('client.profile.password_placeholder')}
+                                                prefix={<Key size={18} className="text-gray-400" />}
+                                                className="profile-input"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowOldPassword(!showOldPassword)}
+                                                style={{
+                                                    position: 'absolute',
+                                                    right: '12px',
+                                                    top: '50%',
+                                                    transform: 'translateY(-50%)',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    color: '#9ca3af',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    zIndex: 10
+                                                }}
+                                            >
+                                                {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                            </button>
+                                        </div>
+                                        {errors.old_password && <span className="client-profile-error">{errors.old_password}</span>}
+                                    </div>
+                                    <div className="client-profile-field empty-spacer"></div>
                                 </div>
-                                {errors.password && <span className="client-profile-error">{errors.password}</span>}
-                            </div>
 
-                            <div className="client-profile-field">
-                                <label>{t('client.profile.confirm_password')}</label>
-                                <div style={{ position: 'relative' }}>
-                                    <Input
-                                        type={showConfirmPassword ? 'text' : 'password'}
-                                        value={form.confirm_password}
-                                        onChange={(event) => handleFieldChange('confirm_password', event.target.value)}
-                                        placeholder={t('client.profile.password_placeholder')}
-                                        prefix={<ShieldCheck size={18} className="text-gray-400" />}
-                                        className="profile-input"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                        style={{
-                                            position: 'absolute',
-                                            right: '12px',
-                                            top: '50%',
-                                            transform: 'translateY(-50%)',
-                                            background: 'none',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            color: '#9ca3af',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            zIndex: 10
-                                        }}
-                                    >
-                                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                    </button>
+                                <div className="form-row">
+                                    <div className="client-profile-field">
+                                        <label>{t('client.profile.new_password')}</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <Input
+                                                type={showNewPassword ? 'text' : 'password'}
+                                                value={form.password}
+                                                onChange={(event) => handleFieldChange('password', event.target.value)}
+                                                placeholder={t('client.profile.password_placeholder')}
+                                                prefix={<Lock size={18} className="text-gray-400" />}
+                                                className="profile-input"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                                style={{
+                                                    position: 'absolute',
+                                                    right: '12px',
+                                                    top: '50%',
+                                                    transform: 'translateY(-50%)',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    color: '#9ca3af',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    zIndex: 10
+                                                }}
+                                            >
+                                                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                            </button>
+                                        </div>
+                                        {errors.password && <span className="client-profile-error">{errors.password}</span>}
+                                    </div>
+
+                                    <div className="client-profile-field">
+                                        <label>{t('client.profile.confirm_password')}</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <Input
+                                                type={showConfirmPassword ? 'text' : 'password'}
+                                                value={form.confirm_password}
+                                                onChange={(event) => handleFieldChange('confirm_password', event.target.value)}
+                                                placeholder={t('client.profile.password_placeholder')}
+                                                prefix={<ShieldCheck size={18} className="text-gray-400" />}
+                                                className="profile-input"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                style={{
+                                                    position: 'absolute',
+                                                    right: '12px',
+                                                    top: '50%',
+                                                    transform: 'translateY(-50%)',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    color: '#9ca3af',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    zIndex: 10
+                                                }}
+                                            >
+                                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                            </button>
+                                        </div>
+                                        {errors.confirm_password && <span className="client-profile-error">{errors.confirm_password}</span>}
+                                    </div>
                                 </div>
-                                {errors.confirm_password && <span className="client-profile-error">{errors.confirm_password}</span>}
-                            </div>
-                        </div>
+                            </>
+                        )}
 
                         <div className="client-profile-actions">
                             {isDirty && (

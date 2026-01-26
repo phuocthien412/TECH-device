@@ -126,6 +126,7 @@ const AdminProfile: React.FC = () => {
 
     const [initialData, setInitialData] = useState<UserData | null>(null);
     const [isDirty, setIsDirty] = useState(false);
+    const [showPasswordSection, setShowPasswordSection] = useState(false);
     const [showOldPassword, setShowOldPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -138,11 +139,10 @@ const AdminProfile: React.FC = () => {
         const isChanged =
             formValues.full_name !== (initialData.full_name || '') ||
             formValues.avatar !== (initialData.avatar || '') ||
-            formValues.password !== '' ||
-            formValues.old_password !== '';
+            (showPasswordSection && (formValues.password !== '' || formValues.old_password !== ''));
 
         setIsDirty(isChanged);
-    }, [formValues, initialData]);
+    }, [formValues, initialData, showPasswordSection]);
 
     const handleAvatarUpload = async (file: File) => {
         const formData = new FormData();
@@ -280,6 +280,7 @@ const AdminProfile: React.FC = () => {
                 confirm_password: '',
                 old_password: ''
             }));
+            setShowPasswordSection(false);
         } catch (err: unknown) {
             console.error('Update error:', err);
             let errorMessage = t('admin.profile.update_error');
@@ -441,124 +442,145 @@ const AdminProfile: React.FC = () => {
                     </div>
 
                     <div className="admin-profile-password">
-                        <h3 className="admin-profile-section-title">
-                            {t('admin.profile.password_section_title')}
-                        </h3>
-                        <p className="admin-profile-hint">
-                            {t('admin.profile.password_section_hint')}
-                        </p>
-                    </div>
-
-                    <div className="admin-profile-field">
-                        <label className="admin-profile-label" htmlFor="admin-old-password">
-                            {t('admin.profile.current_password_label')}
-                        </label>
-                        <div className={`admin-input ${errors.old_password ? 'is-error' : ''}`}>
-                            <Lock className="admin-input-icon" />
-                            <input
-                                id="admin-old-password"
-                                type={showOldPassword ? 'text' : 'password'}
-                                value={formValues.old_password}
-                                onChange={handleInputChange('old_password')}
-                                placeholder={t('admin.profile.current_password_placeholder')}
-                                className="admin-input-control"
-                                autoComplete="current-password"
-                            />
-                            <button
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3 className="admin-profile-section-title">
+                                {t('admin.profile.password_section_title')}
+                            </h3>
+                            <Button
                                 type="button"
-                                className="admin-password-toggle"
-                                onClick={() => setShowOldPassword(!showOldPassword)}
-                                style={{
-                                    border: 'none',
-                                    background: 'transparent',
-                                    cursor: 'pointer',
-                                    padding: '0 8px',
-                                    color: '#9ca3af',
-                                    display: 'flex',
-                                    alignItems: 'center'
+                                variant="text"
+                                size="small"
+                                onClick={() => {
+                                    setShowPasswordSection(!showPasswordSection);
+                                    if (showPasswordSection) {
+                                        setFormValues(prev => ({ ...prev, password: '', old_password: '', confirm_password: '' }));
+                                    }
                                 }}
                             >
-                                {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
+                                {showPasswordSection ? t('common.cancel_chg_password', 'Cancel') : t('common.change_password', 'Change Password')}
+                            </Button>
                         </div>
-                        {errors.old_password && (
-                            <span className="admin-profile-error">{errors.old_password}</span>
+                        {showPasswordSection && (
+                            <p className="admin-profile-hint">
+                                {t('admin.profile.password_section_hint')}
+                            </p>
                         )}
                     </div>
 
-                    <div className="admin-profile-field">
-                        <label className="admin-profile-label" htmlFor="admin-password">
-                            {t('admin.profile.new_password_label')}
-                        </label>
-                        <div className={`admin-input ${errors.password ? 'is-error' : ''}`}>
-                            <Lock className="admin-input-icon" />
-                            <input
-                                id="admin-password"
-                                type={showNewPassword ? 'text' : 'password'}
-                                value={formValues.password}
-                                onChange={handleInputChange('password')}
-                                placeholder={t('admin.profile.new_password_placeholder')}
-                                className="admin-input-control"
-                                autoComplete="new-password"
-                            />
-                            <button
-                                type="button"
-                                className="admin-password-toggle"
-                                onClick={() => setShowNewPassword(!showNewPassword)}
-                                style={{
-                                    border: 'none',
-                                    background: 'transparent',
-                                    cursor: 'pointer',
-                                    padding: '0 8px',
-                                    color: '#9ca3af',
-                                    display: 'flex',
-                                    alignItems: 'center'
-                                }}
-                            >
-                                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
-                        </div>
-                        {errors.password && (
-                            <span className="admin-profile-error">{errors.password}</span>
-                        )}
-                    </div>
+                    {showPasswordSection && (
+                        <>
+                            <div className="admin-profile-field">
+                                <label className="admin-profile-label" htmlFor="admin-old-password">
+                                    {t('admin.profile.current_password_label')}
+                                </label>
+                                <div className={`admin-input ${errors.old_password ? 'is-error' : ''}`}>
+                                    <Lock className="admin-input-icon" />
+                                    <input
+                                        id="admin-old-password"
+                                        type={showOldPassword ? 'text' : 'password'}
+                                        value={formValues.old_password}
+                                        onChange={handleInputChange('old_password')}
+                                        placeholder={t('admin.profile.current_password_placeholder')}
+                                        className="admin-input-control"
+                                        autoComplete="current-password"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="admin-password-toggle"
+                                        onClick={() => setShowOldPassword(!showOldPassword)}
+                                        style={{
+                                            border: 'none',
+                                            background: 'transparent',
+                                            cursor: 'pointer',
+                                            padding: '0 8px',
+                                            color: '#9ca3af',
+                                            display: 'flex',
+                                            alignItems: 'center'
+                                        }}
+                                    >
+                                        {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
+                                {errors.old_password && (
+                                    <span className="admin-profile-error">{errors.old_password}</span>
+                                )}
+                            </div>
 
-                    <div className="admin-profile-field">
-                        <label className="admin-profile-label" htmlFor="admin-confirm-password">
-                            {t('admin.profile.confirm_password_label')}
-                        </label>
-                        <div className={`admin-input ${errors.confirm_password ? 'is-error' : ''}`}>
-                            <Lock className="admin-input-icon" />
-                            <input
-                                id="admin-confirm-password"
-                                type={showConfirmPassword ? 'text' : 'password'}
-                                value={formValues.confirm_password}
-                                onChange={handleInputChange('confirm_password')}
-                                placeholder={t('admin.profile.confirm_password_placeholder')}
-                                className="admin-input-control"
-                                autoComplete="new-password"
-                            />
-                            <button
-                                type="button"
-                                className="admin-password-toggle"
-                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                style={{
-                                    border: 'none',
-                                    background: 'transparent',
-                                    cursor: 'pointer',
-                                    padding: '0 8px',
-                                    color: '#9ca3af',
-                                    display: 'flex',
-                                    alignItems: 'center'
-                                }}
-                            >
-                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
-                        </div>
-                        {errors.confirm_password && (
-                            <span className="admin-profile-error">{errors.confirm_password}</span>
-                        )}
-                    </div>
+                            <div className="admin-profile-field">
+                                <label className="admin-profile-label" htmlFor="admin-password">
+                                    {t('admin.profile.new_password_label')}
+                                </label>
+                                <div className={`admin-input ${errors.password ? 'is-error' : ''}`}>
+                                    <Lock className="admin-input-icon" />
+                                    <input
+                                        id="admin-password"
+                                        type={showNewPassword ? 'text' : 'password'}
+                                        value={formValues.password}
+                                        onChange={handleInputChange('password')}
+                                        placeholder={t('admin.profile.new_password_placeholder')}
+                                        className="admin-input-control"
+                                        autoComplete="new-password"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="admin-password-toggle"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        style={{
+                                            border: 'none',
+                                            background: 'transparent',
+                                            cursor: 'pointer',
+                                            padding: '0 8px',
+                                            color: '#9ca3af',
+                                            display: 'flex',
+                                            alignItems: 'center'
+                                        }}
+                                    >
+                                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
+                                {errors.password && (
+                                    <span className="admin-profile-error">{errors.password}</span>
+                                )}
+                            </div>
+
+                            <div className="admin-profile-field">
+                                <label className="admin-profile-label" htmlFor="admin-confirm-password">
+                                    {t('admin.profile.confirm_password_label')}
+                                </label>
+                                <div className={`admin-input ${errors.confirm_password ? 'is-error' : ''}`}>
+                                    <Lock className="admin-input-icon" />
+                                    <input
+                                        id="admin-confirm-password"
+                                        type={showConfirmPassword ? 'text' : 'password'}
+                                        value={formValues.confirm_password}
+                                        onChange={handleInputChange('confirm_password')}
+                                        placeholder={t('admin.profile.confirm_password_placeholder')}
+                                        className="admin-input-control"
+                                        autoComplete="new-password"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="admin-password-toggle"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        style={{
+                                            border: 'none',
+                                            background: 'transparent',
+                                            cursor: 'pointer',
+                                            padding: '0 8px',
+                                            color: '#9ca3af',
+                                            display: 'flex',
+                                            alignItems: 'center'
+                                        }}
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
+                                {errors.confirm_password && (
+                                    <span className="admin-profile-error">{errors.confirm_password}</span>
+                                )}
+                            </div>
+                        </>
+                    )}
 
                     <div className="admin-profile-actions">
                         {isDirty && (

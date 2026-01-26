@@ -442,6 +442,8 @@
         "logout": "Đăng xuất",
         "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
         "dashboard": "Bảng điều khiển",
+        "change_password": "Đổi mật khẩu",
+        "cancel_chg_password": "Hủy đổi mật khẩu",
         "hrm": "Quản lý Nhân sự",
         "departments": {
             "title": "Quản lý Phòng ban",
@@ -1150,6 +1152,53 @@
             "start_date": "Start Date",
             "end_date": "End Date",
             "note": "Ghi chú"
+        },
+        "client": {
+            "layout": {
+                "logout": "Đăng xuất",
+                "menu_dashboard": "Bảng điều khiển",
+                "menu_overview": "Tổng quan",
+                "menu_products": "Sản phẩm",
+                "menu_customers": "Khách hàng",
+                "menu_expiring": "Sắp hết hạn",
+                "search_placeholder": "Tìm kiếm...",
+                "home": "Trang chủ",
+                "breadcrumb": {
+                    "dashboard": "Bảng điều khiển",
+                    "overview": "Tổng quan",
+                    "products": "Sản phẩm",
+                    "customers": "Khách hàng",
+                    "expiring": "Sắp hết hạn",
+                    "profile": "Hồ sơ",
+                    "search": "Tìm kiếm"
+                },
+                "admin_portal": "Cổng Admin"
+            },
+            "common": {
+                "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?"
+            },
+            "profile": {
+                "title": "Hồ sơ cá nhân",
+                "subtitle": "Xem và cập nhật thông tin của bạn.",
+                "email": "Email",
+                "full_name": "Họ và tên",
+                "full_name_required": "Vui lòng nhập họ tên",
+                "avatar": "Avatar",
+                "change_avatar": "Đổi avatar",
+                "current_password": "Mật khẩu hiện tại",
+                "new_password": "Mật khẩu mới",
+                "confirm_password": "Xác nhận mật khẩu mới",
+                "password_placeholder": "Để trống nếu không đổi",
+                "save_changes": "Lưu thay đổi",
+                "success_update": "Cập nhật hồ sơ thành công",
+                "error_update": "Cập nhật thất bại",
+                "password_mismatch": "Mật khẩu xác nhận không khớp",
+                "upload_avatar_success": "Cập nhật avatar thành công",
+                "upload_avatar_error": "Tải avatar thất bại",
+                "personal_info": "Thông tin cá nhân",
+                "security": "Bảo mật",
+                "confirm_update": "Lưu thay đổi hồ sơ?"
+            }
         }
     }
 }
