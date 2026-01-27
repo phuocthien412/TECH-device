@@ -118,15 +118,24 @@ const ComparisonMatrix: React.FC = () => {
                     </Space>
                 }
                 extra={
-                    <Space>
-                        <div className="comparison-matrix-switch-wrapper">
-                            <Switch
-                                checked={showDifferentOnly}
-                                onChange={setShowDifferentOnly}
-                            />
-                            {isMobile ? '' : (showDifferentOnly ? t('client.comparison.different_only') : t('client.comparison.all_features'))}
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        flexWrap: isMobile ? 'wrap' : 'nowrap',
+                        justifyContent: 'flex-end',
+                        width: isMobile ? '100%' : 'auto'
+                    }}>
+                        <div className="comparison-matrix-switch-wrapper" style={{ justifyContent: isMobile ? 'space-between' : 'flex-start', width: isMobile ? '100%' : 'auto' }}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <Switch
+                                    checked={showDifferentOnly}
+                                    onChange={setShowDifferentOnly}
+                                />
+                                {isMobile ? t('client.comparison.different_only') : (showDifferentOnly ? t('client.comparison.different_only') : t('client.comparison.all_features'))}
+                            </span>
                         </div>
-                    </Space>
+                    </div>
                 }
             >
                 {/* Custom HTML Table Structure to replace Antd Table */}

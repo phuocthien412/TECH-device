@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, Smartphone, Eye, Trash2 } from 'lucide-react';
+import { RefreshCw, Smartphone, Trash2 } from 'lucide-react';
 
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -200,8 +200,12 @@ const CmpDeviceList: React.FC = () => {
             title: t('cmp.device_list.device_name') || 'Device Name',
             key: 'name',
             render: (_text, record) => (
-                <div>
-                    <div style={{ fontWeight: 500, marginBottom: 4 }}>{record.name}</div>
+                <div
+                    onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
+                    style={{ cursor: 'pointer' }}
+                    className="device-list-name-link"
+                >
+                    <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--primary-color)' }}>{record.name}</div>
                     <div style={{ display: 'flex', gap: 6 }}>
                         {record.brand && <Tag tone="blue" style={{ fontSize: 11, padding: '0 6px' }}>{record.brand}</Tag>}
                         {record.category && <Tag tone="green" style={{ fontSize: 11, padding: '0 6px' }}>{record.category}</Tag>}
@@ -224,15 +228,7 @@ const CmpDeviceList: React.FC = () => {
             width: 100,
             render: (_val, record) => (
                 <div style={{ display: 'flex', gap: 8 }}>
-                    {/* View Button - could lead to detail modal or page */}
-                    <Button
-                        variant="ghost"
-                        size="small"
-                        icon={<Eye size={16} />}
-                        onClick={() => {
-                            navigate(`/admin/cmp/devices/${record._id}`);
-                        }}
-                    />
+                    {/* View Button removed as per request, click name instead */}
 
                     <Button
                         variant="ghost"
@@ -273,16 +269,24 @@ const CmpDeviceList: React.FC = () => {
                     </div>
                 }
                 extra={
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                        justifyContent: isMobile ? 'flex-start' : 'flex-end',
+                        width: isMobile ? '100%' : 'auto'
+                    }}>
                         {selectedDevices.length >= 2 && (
                             <Button
                                 variant="primary"
                                 onClick={() => navigate(`/admin/cmp/matrix?ids=${selectedDevices.join(',')}`)}
+                                style={{ flexGrow: isMobile ? 1 : 0 }}
                             >
                                 {t('cmp.device_list.compare_btn')} ({selectedDevices.length})
                             </Button>
                         )}
-                        <div style={{ width: isMobile ? 150 : 250 }}>
+                        <div style={{ width: isMobile ? '100%' : 250, order: isMobile ? 3 : 0 }}>
                             <SearchInput
                                 value={searchValue}
                                 onChange={handleSearch}
@@ -321,13 +325,13 @@ const CmpDeviceList: React.FC = () => {
                         align="right"
                     />
                 </div>
-            </Card>
+            </Card >
             <ImagePreviewModal
                 visible={!!previewImage}
                 src={previewImage}
                 onClose={() => setPreviewImage(null)}
             />
-        </div>
+        </div >
     );
 };
 

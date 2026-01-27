@@ -248,11 +248,20 @@ const DeviceEdit: React.FC = () => {
         if (!id) return;
         try {
             setLoading(true);
+            // [DEBUG] Log request details
+            console.log(`[DEBUG] Fetching device ID: ${id}`);
             const response = await axiosClient.get<ApiResponse<DeviceRecord>, ApiResponse<DeviceRecord>>(`/srl/devices/${id}`);
+            console.log('[DEBUG] API Response:', response);
+
             const dev = response.data;
+            if (!dev) {
+                console.error('[DEBUG] Device data missing!');
+                throw new Error('Device data missing in response');
+            }
             setDevice(dev);
 
-            let initialData: DeviceRawData | undefined = dev.raw_data;
+            // Deep clone to fix read-only issues
+            let initialData: DeviceRawData | undefined = dev.raw_data ? JSON.parse(JSON.stringify(dev.raw_data)) : undefined;
 
             if (!initialData || (!initialData.general_info && !initialData.specifications)) {
                 const specEntries = Object.entries(dev.specs || {});
@@ -292,7 +301,7 @@ const DeviceEdit: React.FC = () => {
             }
             setLocalImages(initialImages);
         } catch (error) {
-            console.error('Failed to fetch device details', error);
+            console.error('[DEBUG] Failed to fetch device details. Error:', error);
             notify('error', t('common.error'), t('cmp.device_detail.fetch_failed'));
         } finally {
             setLoading(false);
@@ -619,33 +628,36 @@ const DeviceEdit: React.FC = () => {
                         variant="card"
                     />
                 </div>
-
-                <div className="device-edit-tabs">
-                    <button
-                        type="button"
-                        className={`device-edit-tab ${activeTab === 'visual' ? 'is-active' : ''}`}
-                        onClick={() => setActiveTab('visual')}
-                    >
-                        <Pencil size={16} />
-                        {t('cmp.device_detail.visual_editor')}
-                    </button>
-                    <button
-                        type="button"
-                        className={`device-edit-tab ${activeTab === 'json' ? 'is-active' : ''}`}
-                        onClick={() => setActiveTab('json')}
-                    >
-                        <Code size={16} />
-                        {t('cmp.device_detail.json_editor')}
-                    </button>
-                </div>
-                <div className="device-edit-tab-panel">
-                    {activeTab === 'visual' ? (
-                        <VisualSpecEditor data={editorData || {}} onChange={handleDataChange} />
-                    ) : (
-                        <JsonSpecEditor data={editorData || {}} onChange={handleDataChange} />
-                    )}
-                </div>
             </Card>
+
+            <div className="device-detail-mb-24" />
+
+            <div className="device-edit-tabs">
+                <button
+                    type="button"
+                    className={`device-edit-tab ${activeTab === 'visual' ? 'is-active' : ''}`}
+                    onClick={() => setActiveTab('visual')}
+                >
+                    <Pencil size={16} />
+                    {t('cmp.device_detail.visual_editor')}
+                </button>
+                <button
+                    type="button"
+                    className={`device-edit-tab ${activeTab === 'json' ? 'is-active' : ''}`}
+                    onClick={() => setActiveTab('json')}
+                >
+                    <Code size={16} />
+                    {t('cmp.device_detail.json_editor')}
+                </button>
+            </div>
+
+            {activeTab === 'visual' ? (
+                <VisualSpecEditor data={editorData || {}} onChange={handleDataChange} />
+            ) : (
+                <Card className="json-editor-card">
+                    <JsonSpecEditor data={editorData || {}} onChange={handleDataChange} />
+                </Card>
+            )}
         </div>
     );
 };
