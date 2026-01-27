@@ -59,7 +59,3 @@ pnpm-debug.log*
 coverage/
 .nyc_output/
 .eslintcache
-
-# --- EXCEPTIONS (THEO YÊU CẦU CỦA BẠN) ---
-# Mặc định Git sẽ theo dõi .env nếu không liệt kê ở đây.
-# Chúng ta KHÔNG ignore .env để bạn có thể commit nó lên.

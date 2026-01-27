@@ -50,12 +50,20 @@ const DepartmentList = lazy(() => import('./modules/hrm/DepartmentList'));
 // Lazy load client modules
 const ClientProductList = lazy(() => import('./modules/client/ClientProductList'));
 const ClientDeviceDetail = lazy(() => import('./modules/client/ClientDeviceDetail'));
+const ClientCmpDeviceDetail = lazy(() => import('./modules/client/ClientCmpDeviceDetail'));
 const ClientDashboard = lazy(() => import('./modules/client/ClientDashboard'));
 const ClientSearchPage = lazy(() => import('./modules/client/ClientSearchPage'));
 const ClientProfile = lazy(() => import('./modules/client/ClientProfile'));
 const ClientCustomerOverview = lazy(() => import('./modules/client/CustomerOverview'));
 const ClientContractOverview = lazy(() => import('./modules/client/ClientContractOverview'));
 const ClientExpiringProducts = lazy(() => import('./modules/client/ClientExpiringProducts'));
+const ClientComparison = lazy(() => import('./modules/client/ClientComparison'));
+
+// Lazy load extra CMP modules
+const ComparisonMatrix = lazy(() => import('./modules/cmp/ComparisonMatrix'));
+const CmpDeviceList = lazy(() => import('./modules/cmp/CmpDeviceList'));
+const CmpDeviceDetail = lazy(() => import('./modules/cmp/CmpDeviceDetail'));
+const CmpDeviceEdit = lazy(() => import('./modules/cmp/CmpDeviceEdit'));
 
 // Lazy load common pages
 const NotFound = lazy(() => import('./components/common/NotFound'));
@@ -106,8 +114,10 @@ const App: React.FC = () => {
             <Route path="customers" element={withSuspense(<ClientCustomerOverview />)} />
             <Route path="products" element={withSuspense(<ClientProductList />)} />
             <Route path="products/:id" element={withSuspense(<ClientDeviceDetail />)} />
+            <Route path="cmp-products/:id" element={withSuspense(<ClientCmpDeviceDetail />)} />
             <Route path="expiring" element={withSuspense(<ClientExpiringProducts />)} />
             <Route path="profile" element={withSuspense(<ClientProfile />)} />
+            <Route path="comparison" element={withSuspense(<ClientComparison />)} />
           </Route>
         </Route>
 
@@ -130,6 +140,10 @@ const App: React.FC = () => {
             <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
             <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
             <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
+            <Route path="cmp/matrix" element={withSuspense(<ComparisonMatrix />)} />
+            <Route path="cmp/devices" element={withSuspense(<CmpDeviceList />)} />
+            <Route path="cmp/devices/:id" element={withSuspense(<CmpDeviceDetail />)} />
+            <Route path="cmp/devices/:id/edit" element={withSuspense(<CmpDeviceEdit />)} />
             <Route path="calendar" element={withSuspense(<ServiceCalendar />)} />
 
             {/* Manager+ Modules */}

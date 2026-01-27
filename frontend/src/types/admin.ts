@@ -54,6 +54,7 @@ export type PermissionKey =
     | 'employees.manage'
     | 'devices.manage'
     | 'devices.expiring.manage'
+    | 'cmp.devices.manage'
     | 'service.calendar.manage'
     | 'brands.manage'
     | 'categories.manage'
@@ -65,6 +66,8 @@ export type PermissionKey =
     | 'client.overview.view'
     | 'client.products.view'
     | 'client.customers.view'
+    | 'client.comparison.view'
+    | 'cmp.comparison.manage'
     | 'departments.manage';
 
 export interface RoleItem {

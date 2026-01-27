@@ -307,7 +307,7 @@ const BrandManager: React.FC = () => {
                         </div>
                         <div>
                             <h2>{t('cmp.brand_manager.title')}</h2>
-                            <p>{t('cmp.brand_manager.subtitle', 'Manage product brands')}</p>
+                            <p>{t('cmp.brand_manager.title', 'Manage product brands')}</p>
                         </div>
                     </div>
                     <div className="ui-card-extra">

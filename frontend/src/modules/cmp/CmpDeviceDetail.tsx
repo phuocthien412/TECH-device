@@ -1,0 +1,222 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Pencil } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import axiosClient from '../../api/axiosClient';
+import { useNotify } from '../../hooks/useNotify';
+import type { CmpDevice } from '../../types/cmp';
+import Card from '../../components/ui/Card';
+import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
+import Tag from '../../components/ui/Tag';
+import Empty from '../../components/ui/Empty';
+import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+
+import '../../styles/cmp-device-detail.css';
+
+const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+
+const getImageUrl = (path?: string) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${FILE_BASE_URL}${path}`;
+};
+
+const CmpDeviceDetail: React.FC = () => {
+    const { t } = useTranslation();
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
+    const { notify } = useNotify();
+
+    const [device, setDevice] = useState<CmpDevice | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+    // Simple mobile check
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+    useEffect(() => {
+        const handleResize = () => setIsMobile(window.innerWidth < 768);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
+    useEffect(() => {
+        if (id) {
+            fetchDevice();
+        }
+    }, [id]);
+
+    const fetchDevice = async () => {
+        try {
+            setLoading(true);
+            const res = await axiosClient.get(`/cmp/devices/${id}`);
+            setDevice(res.data);
+        } catch (error) {
+            console.error(error);
+            notify('error', t('common.error'), 'Failed to fetch device details');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const images = useMemo(() => {
+        if (!device) return [];
+        const raw = device.raw_data;
+        const imgs: string[] = [];
+
+        if (device.image) imgs.push(getImageUrl(device.image));
+        if (raw?.image) imgs.push(getImageUrl(raw.image));
+        if (raw?.images && Array.isArray(raw.images)) {
+            raw.images.forEach(img => img && imgs.push(getImageUrl(img)));
+        }
+
+        return Array.from(new Set(imgs)); // unique
+    }, [device]);
+
+    useEffect(() => {
+        if (images.length > 0) {
+            setSelectedImage(images[0]);
+        } else {
+            setSelectedImage('/images/customer-logo.png');
+        }
+    }, [images]);
+
+    if (loading) {
+        return (
+            <div className="cmp-device-detail-loading">
+                <Spinner size={36} />
+            </div>
+        );
+    }
+
+    if (!device) {
+        return (
+            <Empty description="Device not found" />
+        );
+    }
+
+    // Attempt to render general info dynamically
+    const renderGeneralInfo = () => {
+        const info = device.raw_data?.general_info || {};
+        return Object.entries(info).map(([key, val]) => (
+            <div key={key} className="cmp-device-detail-info-item">
+                <div className="cmp-device-detail-info-label">{key}</div>
+                <div className="cmp-device-detail-info-value">{String(val)}</div>
+            </div>
+        ));
+    };
+
+    // Attempt to render specifications dynamically if structured
+    const renderSpecs = () => {
+        const specs = device.raw_data?.specifications;
+        if (Array.isArray(specs)) {
+            return specs.map((cat: any, idx: number) => (
+                <Card key={idx} title={cat.category || `Section ${idx + 1}`} style={{ marginBottom: 16 }}>
+                    <div className={`cmp-device-detail-specs-grid ${isMobile ? 'mobile' : ''}`}>
+                        {(cat.attributes || []).map((attr: any, aIdx: number) => (
+                            <div key={aIdx} className="cmp-device-detail-spec-item">
+                                <div className="cmp-device-detail-spec-key">{attr.key}</div>
+                                <div className="cmp-device-detail-spec-value">{attr.value}</div>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            ));
+        }
+
+        // Fallback or other structure
+        return (
+            <Card title="Raw Data">
+                <pre className="cmp-device-detail-raw-data">
+                    {JSON.stringify(device.raw_data, null, 2)}
+                </pre>
+            </Card>
+        );
+    };
+
+    return (
+        <div className={`cmp-device-detail-container ${isMobile ? 'mobile' : ''}`}>
+            {/* Header */}
+            <div className="cmp-device-detail-header">
+                <div className="cmp-device-detail-header-left">
+                    <Button
+                        variant="ghost"
+                        size="small"
+                        icon={<ArrowLeft size={20} />}
+                        onClick={() => navigate('/admin/cmp/devices')}
+                    />
+                    <div>
+                        <h1 className="cmp-device-detail-title">{device.name}</h1>
+                        <div className="cmp-device-detail-tags">
+                            {device.brand && <Tag tone="blue">{device.brand}</Tag>}
+                            {device.category && <Tag tone="green">{device.category}</Tag>}
+                        </div>
+                    </div>
+                </div>
+                {/* Actions */}
+                <div>
+                    <Button
+                        variant="primary"
+                        size="medium"
+                        icon={<Pencil size={18} />}
+                        onClick={() => navigate(`/admin/cmp/devices/${id}/edit`)}
+                    />
+                </div>
+            </div>
+
+            <div className={`cmp-device-detail-grid ${isMobile ? 'mobile' : ''}`}>
+                {/* Left Column: Image */}
+                <div>
+                    <Card>
+                        <div
+                            className="cmp-device-detail-image-wrapper"
+                            onClick={() => setPreviewImage(selectedImage)}
+                        >
+                            <img
+                                src={selectedImage || ''}
+                                alt={device.name}
+                                onError={(e) => { (e.target as HTMLImageElement).src = '/images/customer-logo.png'; }}
+                            />
+                        </div>
+
+                        {images.length > 1 && (
+                            <div className="cmp-device-detail-thumbnails">
+                                {images.map((img, i) => (
+                                    <div
+                                        key={i}
+                                        onClick={() => setSelectedImage(img)}
+                                        className={`cmp-device-detail-thumbnail ${selectedImage === img ? 'is-active' : ''}`}
+                                    >
+                                        <img
+                                            src={img}
+                                            alt={`${device.name} ${i + 1}`}
+                                            onError={(e) => { (e.target as HTMLImageElement).src = '/images/customer-logo.png'; }}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title={t('client.device_detail.general_information')} className="cmp-device-detail-general-info">
+                        {renderGeneralInfo()}
+                    </Card>
+                </div>
+
+                {/* Right Column: Details */}
+                <div>
+                    {renderSpecs()}
+                </div>
+            </div>
+
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage || ''}
+                onClose={() => setPreviewImage(null)}
+            />
+        </div>
+    );
+};
+
+export default CmpDeviceDetail;

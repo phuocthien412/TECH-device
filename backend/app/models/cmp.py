@@ -44,7 +44,7 @@ class CategoryInDB(MongoBaseModel):
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
 
-# --- 3. Collection: srl_devices ---
+# --- 3. Collection: cmp_devices ---
 class DeviceInDB(MongoBaseModel):
     brand_id: PyObjectId
     category_id: PyObjectId

@@ -16,6 +16,7 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
         "employees.manage",
         "devices.manage",
         "devices.expiring.manage",
+        "cmp.devices.manage",
         "service.calendar.manage",
         "brands.manage",
         "categories.manage",
@@ -30,6 +31,7 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
         "employees.manage",
         "devices.manage",
         "devices.expiring.manage",
+        "cmp.devices.manage",
         "service.calendar.manage",
         "brands.manage",
         "categories.manage",
@@ -37,17 +39,22 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
         "configs.manage",
         "customers.manage",
         "departments.manage",
+        "cmp.comparison.manage",
     ],
     "staff": [
         "devices.manage",
         "devices.expiring.manage",
+        "cmp.devices.manage",
         "service.calendar.manage",
         "brands.manage",
         "categories.manage",
         "uploads.manage",
         "customers.manage",
+        "cmp.comparison.manage",
     ],
-    "client": [],
+    "client": [
+        "client.comparison.view",
+    ],
 }
 
 

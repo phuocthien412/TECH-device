@@ -1,5 +1,5 @@
 // src/modules/admin/RolePermissions.tsx
-// UI: danh sA­ch role bA¦n trA­i, ch Ż?n role Ž` Żź ch Ż%nh quy Ż?n bA¦n ph §śi
+// UI: List of roles on the left, selected role's permissions on the right
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit, Plus, Trash2, Shield, Lock } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
@@ -13,14 +13,20 @@ import Spinner from '../../components/ui/Spinner';
 import Switch from '../../components/ui/Switch';
 import Modal from '../../components/ui/Modal';
 import { notificationService } from '../../services/notificationService';
+import { useAppStore } from '../../store/useAppStore';
 
-const adminKeys: PermissionKey[] = [
+type PermissionNode = {
+  key: PermissionKey;
+  children?: PermissionKey[];
+};
+
+const adminKeys: (PermissionKey | PermissionNode)[] = [
   'configs.manage',
-  'devices.manage',
-  'devices.expiring.manage',
+  {
+    key: 'devices.manage',
+    children: ['devices.expiring.manage', 'cmp.devices.manage', 'cmp.comparison.manage', 'brands.manage', 'categories.manage']
+  },
   'service.calendar.manage',
-  'brands.manage',
-  'categories.manage',
   'customers.manage',
   'departments.manage',
   'roles.manage',
@@ -31,6 +37,7 @@ const clientKeys: PermissionKey[] = [
   'client.products.view',
   'client.customers.view',
   'client.expiring.view',
+  'client.comparison.view',
 ];
 
 type RoleFormState = {
@@ -44,6 +51,7 @@ type RoleFormErrors = Partial<Record<keyof RoleFormState, string>>;
 
 const RolePermissions: React.FC = () => {
   const { t } = useTranslation();
+  const { user } = useAppStore();
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [departments, setDepartments] = useState<{ _id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,9 +72,15 @@ const RolePermissions: React.FC = () => {
   const [createErrors, setCreateErrors] = useState<RoleFormErrors>({});
   const [editErrors, setEditErrors] = useState<RoleFormErrors>({});
 
+  // Filter out current user's role from the list
+  const filteredRoles = useMemo(() => {
+    if (!user?.role) return roles;
+    return roles.filter((r) => r.key !== user.role);
+  }, [roles, user?.role]);
+
   const selectedRole = useMemo(
-    () => roles.find((r) => r.key === selectedRoleKey) || null,
-    [roles, selectedRoleKey]
+    () => filteredRoles.find((r) => r.key === selectedRoleKey) || null,
+    [filteredRoles, selectedRoleKey]
   );
 
   const loadRoles = async () => {
@@ -75,8 +89,17 @@ const RolePermissions: React.FC = () => {
       const res = await axiosClient.get('/roles');
       const list = (res as any).data as RoleItem[];
       setRoles(list || []);
-      if (!selectedRoleKey && list?.length) {
-        setSelectedRoleKey(list[0].key);
+      // Filter out current user's role when selecting default
+      const availableRoles = user?.role ? list.filter((r) => r.key !== user.role) : list;
+      if (!selectedRoleKey && availableRoles?.length) {
+        setSelectedRoleKey(availableRoles[0].key);
+      } else if (selectedRoleKey && user?.role && selectedRoleKey === user.role) {
+        // If currently selected role is the user's own role, switch to first available
+        if (availableRoles?.length) {
+          setSelectedRoleKey(availableRoles[0].key);
+        } else {
+          setSelectedRoleKey(null);
+        }
       }
     } catch (error) {
       console.error('Fetch roles failed', error);
@@ -102,7 +125,7 @@ const RolePermissions: React.FC = () => {
   useEffect(() => {
     loadRoles();
     loadDepartments();
-  }, [t]);
+  }, [t, user?.role]);
 
   const validateRole = (values: RoleFormState, isCreate: boolean): RoleFormErrors => {
     const nextErrors: RoleFormErrors = {};
@@ -217,7 +240,8 @@ const RolePermissions: React.FC = () => {
       );
       await loadRoles();
       if (selectedRoleKey === roleKey) {
-        setSelectedRoleKey(roles.find((r) => r.key !== roleKey)?.key || null);
+        const availableRoles = user?.role ? roles.filter((r) => r.key !== user.role && r.key !== roleKey) : roles.filter((r) => r.key !== roleKey);
+        setSelectedRoleKey(availableRoles.length > 0 ? availableRoles[0].key : null);
       }
     } catch (error) {
       console.error('Delete role failed', error);
@@ -268,11 +292,10 @@ const RolePermissions: React.FC = () => {
           title={
             <div className="role-permission-title-wrapper">
               <div className="role-permission-title-icon">
-                <Shield size={18} />
+                <Shield size={20} />
               </div>
               <div>
                 <h3>{t('admin.role_permissions.role_list')}</h3>
-                <p>{t('admin.role_permissions.role_list_subtitle', 'Manage system roles')}</p>
               </div>
             </div>
           }
@@ -294,7 +317,7 @@ const RolePermissions: React.FC = () => {
             </div>
           ) : (
             <div className="role-list">
-              {roles.map((role) => (
+              {filteredRoles.map((role) => (
                 <div
                   key={role.key}
                   className={`role-list-item ${selectedRoleKey === role.key ? 'selected' : ''}`}
@@ -345,14 +368,13 @@ const RolePermissions: React.FC = () => {
           title={
             <div className="role-permission-title-wrapper">
               <div className="role-permission-title-icon">
-                <Lock size={18} />
+                <Lock size={20} />
               </div>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="ui-space">
                   <h3>{t('admin.role_permissions.permissions_for', 'Permissions')}</h3>
                   {selectedRole && <Tag tone="blue">{selectedRole.name || selectedRole.key}</Tag>}
                 </div>
-                <p>{t('admin.role_permissions.permissions_subtitle', 'Configure access rights')}</p>
               </div>
             </div>
           }
@@ -376,20 +398,46 @@ const RolePermissions: React.FC = () => {
                     {t('admin.role_permissions.groups.admin_portal')}
                   </div>
                   <div className="permission-list">
-                    {adminKeys.map((key) => {
-                      const normalized = key.split('.').join('_');
+                    {adminKeys.map((item) => {
+                      const isNode = typeof item === 'object';
+                      const permKey = isNode ? item.key : item;
+                      const normalized = permKey.split('.').join('_');
                       const labelKey = `admin.role_permissions.features.${normalized}_label`;
                       const descKey = `admin.role_permissions.features.${normalized}_desc`;
+
                       return (
-                        <div key={key} className="permission-row">
-                          <div className="permission-info">
-                            <span className="permission-label">{t(labelKey as any)}</span>
-                            <div className="permission-desc">{t(descKey as any)}</div>
+                        <div key={permKey} className="permission-group">
+                          <div className="permission-row">
+                            <div className="permission-info">
+                              <span className="permission-label">{t(labelKey as any)}</span>
+                              <div className="permission-desc">{t(descKey as any)}</div>
+                            </div>
+                            <Switch
+                              checked={selectedRole.permissions?.includes(permKey) ?? false}
+                              onChange={(checked) => togglePermission(permKey, checked)}
+                            />
                           </div>
-                          <Switch
-                            checked={selectedRole.permissions?.includes(key) ?? false}
-                            onChange={(checked) => togglePermission(key, checked)}
-                          />
+                          {isNode && item.children && item.children.length > 0 && (
+                            <div className="permission-children">
+                              {item.children.map((childKey) => {
+                                const childNormalized = childKey.split('.').join('_');
+                                const childLabelKey = `admin.role_permissions.features.${childNormalized}_label`;
+                                const childDescKey = `admin.role_permissions.features.${childNormalized}_desc`;
+                                return (
+                                  <div key={childKey} className="permission-row permission-child">
+                                    <div className="permission-info">
+                                      <span className="permission-label">{t(childLabelKey as any)}</span>
+                                      <div className="permission-desc">{t(childDescKey as any)}</div>
+                                    </div>
+                                    <Switch
+                                      checked={selectedRole.permissions?.includes(childKey) ?? false}
+                                      onChange={(checked) => togglePermission(childKey, checked)}
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       );
                     })}

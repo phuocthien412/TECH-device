@@ -2,6 +2,7 @@
     "common": {
         "login": "Login",
         "logout": "Logout",
+        "loading": "Loading...",
         "logout_confirm": "Are you sure you want to log out?",
         "dashboard": "Dashboard",
         "change_password": "Change Password",
@@ -56,7 +57,8 @@
         "help": "Help & Guide",
         "confirm": "Confirm",
         "users": "Users",
-        "customers": "Customers"
+        "customers": "Customers",
+        "cmp_devices": "CMP Devices"
     },
     "login": {
         "title": "System Login",
@@ -214,7 +216,20 @@
             "service_status_repaired": "Repaired",
             "status_unknown": "No end date",
             "add_manual": "Add device",
-            "sla": "SLA"
+            "title": "Device List",
+            "sla": "SLA",
+            "cmp_title": "CMP Devices",
+            "cmp_subtitle": "Device catalog for Comparison Matrix",
+            "compare_btn": "Compare",
+            "search_placeholder_simple": "Search devices...",
+            "empty_text_cmp": "No devices found in CMP database",
+            "delete_success": "Deleted successfully",
+            "delete_failed": "Delete failed",
+            "fetch_failed": "Failed to fetch devices",
+            "information": "Information",
+            "confirm_delete_content": "Delete {{name}}?",
+            "max_compare_limit": "You can only compare up to 4 devices",
+            "preview_image": "Image Preview"
         },
         "manual_device": {
             "title": "Add Device Manually",
@@ -330,6 +345,13 @@
             "preview_brands": "Brands: {{count}}",
             "preview_categories": "Categories: {{count}}",
             "table_preview": "Table Preview",
+            "view_json": "View JSON",
+            "edit_preview_item": "Edit Device (Preview)",
+            "remove_item": "Remove Item",
+            "confirm_remove_item": "Are you sure you want to remove this item from the import list?",
+            "item_removed": "Item removed from list",
+            "total_devices_count": "Total Devices: {{count}}",
+            "reset_changes": "Reset Changes",
             "no_preview_data": "No preview data"
         },
         "brand_manager": {
@@ -406,7 +428,7 @@
             "users": "Users",
             "users_desc": "All registered admins and clients",
             "devices": "Devices",
-            "devices_desc": "Inventory synced with CMP",
+            "devices_desc": "Inventory synced with SRL",
             "active_brands": "Active Brands",
             "total_brands": "{{count}} total brands",
             "active_categories": "Active Categories",
@@ -531,9 +553,11 @@
                 "employees_manage_label": "Employee Management",
                 "employees_manage_desc": "Create and update employee profiles",
                 "devices_manage_label": "Device Management",
-                "devices_manage_desc": "Manage list and edit CMP devices",
+                "devices_manage_desc": "Manage list and edit devices",
                 "devices_expiring_manage_label": "Expiring Devices",
                 "devices_expiring_manage_desc": "View and manage devices nearing expiration",
+                "cmp_devices_manage_label": "CMP Device Comparison",
+                "cmp_devices_manage_desc": "Manage CMP device list for comparison",
                 "service_calendar_manage_label": "Service Calendar",
                 "service_calendar_manage_desc": "Create and manage service schedules for devices",
                 "brands_manage_label": "Brand Management",
@@ -557,7 +581,9 @@
                 "client_products_view_label": "Products",
                 "client_products_view_desc": "View product list",
                 "client_customers_view_label": "Customers",
-                "client_customers_view_desc": "View customer list"
+                "client_customers_view_desc": "View customer list",
+                "client_comparison_view_label": "Device Comparison",
+                "client_comparison_view_desc": "View details and compare CMP devices"
             }
         },
         "prompt_manager": {

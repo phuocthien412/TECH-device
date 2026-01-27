@@ -15,7 +15,8 @@ import {
     ChevronRight,
     Moon,
     Sun,
-    Settings
+    Settings,
+    GitCompare
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -66,6 +67,7 @@ const ClientLayout: React.FC = () => {
     const canSeeOverview = !permissionsLoading && hasPermission('client.overview.view');
     const canSeeProducts = !permissionsLoading && hasPermission('client.products.view');
     const canSeeCustomers = !permissionsLoading && hasPermission('client.customers.view');
+    const canSeeComparison = !permissionsLoading && hasPermission('client.comparison.view');
 
     // Hide expiring badge if visiting the page
     useEffect(() => {
@@ -193,6 +195,11 @@ const ClientLayout: React.FC = () => {
             key: '/client/products',
             label: t('client.layout.menu_products'),
             icon: <Laptop size={18} />,
+        }] : []),
+        ...(canSeeComparison ? [{
+            key: '/client/comparison',
+            label: t('client.layout.menu_comparison', 'So sánh'),
+            icon: <GitCompare size={18} />,
         }] : []),
         ...(canSeeCustomers ? [{
             key: '/client/customers',

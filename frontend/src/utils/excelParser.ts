@@ -2,6 +2,7 @@
 // Excel Parser for Horizontal Format (Column A = keys, Columns B+ = devices)
 
 import type { WorkSheet } from 'xlsx';
+import { detectBrandFromModel, detectCategoryFromModel } from './analyticsConstants';
 
 type XlsxModule = typeof import('xlsx');
 
@@ -169,45 +170,7 @@ const mapRowByConfig = (
     return mapped;
 };
 
-const detectBrand = (productModel?: string): string | undefined => {
-    if (!productModel) return undefined;
-    const name = productModel.toLowerCase();
-    if (name.startsWith('aruba')) return 'Aruba';
-    if (name.startsWith('hpe') || name.startsWith('hewlett')) return 'HPE';
-    if (name.startsWith('cisco')) return 'Cisco';
-    if (name.startsWith('dell')) return 'Dell';
-    if (name.startsWith('juniper')) return 'Juniper';
-    if (name.startsWith('fortinet') || name.startsWith('fortigate')) return 'Fortinet';
-    if (name.startsWith('palo alto') || name.startsWith('pa-')) return 'Palo Alto Networks';
-    if (name.startsWith('mikrotik')) return 'MikroTik';
-    if (name.startsWith('unifi') || name.startsWith('ubiquiti')) return 'Ubiquiti';
-    if (name.startsWith('huawei')) return 'Huawei';
-    if (name.startsWith('tp-link') || name.startsWith('tplink')) return 'TP-Link';
-    if (name.startsWith('ruckus')) return 'Ruckus';
-    if (name.startsWith('ruijie')) return 'Ruijie';
-    if (name.startsWith('sonicwall')) return 'SonicWall';
-    return productModel.split(' ')[0];
-};
 
-const detectCategory = (productModel?: string): string | undefined => {
-    if (!productModel) return undefined;
-    const lower = productModel.toLowerCase();
-    if (lower.includes('mobility conductor')) return 'Mobility Conductor';
-    if (lower.includes('controller')) return 'Controller';
-    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('ap')) return 'AP';
-    if (lower.includes('switch')) return 'Switch';
-    if (lower.includes('wireless')) return 'Wireless';
-    if (lower.includes('router')) return 'Router';
-    if (lower.includes('firewall') || lower.includes('fortigate') || lower.includes('pa-')) return 'Firewall';
-    if (lower.includes('gateway')) return 'Gateway';
-    if (lower.includes('ethenetsensor') || lower.includes('ethernet sensor') || lower.includes('ethernetsensor') || lower.includes('sensor')) {
-        return 'EthernetSensor';
-    }
-    if (lower.includes('server')) return 'Server';
-    if (lower.includes('storage') || lower.includes('nas') || lower.includes('san')) return 'Storage';
-    if (lower.includes('ups')) return 'UPS';
-    return undefined;
-};
 
 const computeStatusFromEndDate = (endDate?: unknown): string | undefined => {
     if (!endDate) return undefined;
@@ -336,7 +299,7 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
         if (!value) continue; // Skip empty values
 
         // Check if this is a category (no spaces or leading spaces)
-        const isCategory = detectCategory(key);
+        const isCategory = detectCategoryFromModel(key);
 
         if (isCategory) {
             // Save previous category if exists
@@ -641,8 +604,8 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                     pushSpec('Distributor', contractInfo['Distributor']);
                     pushSpec('Distributor Email', contractInfo['Distributor Email']);
                     pushSpec('Product Model', mappedRow['Product Model']);
-                    const detectedBrand = detectBrand(mappedRow['Product Model'] as string);
-                    const detectedCategory = detectCategory(mappedRow['Product Model'] as string);
+                    const detectedBrand = detectBrandFromModel(mappedRow['Product Model'] as string);
+                    const detectedCategory = detectCategoryFromModel(mappedRow['Product Model'] as string);
                     pushSpec('Brand', detectedBrand);
                     pushSpec('Category', detectedCategory);
                     pushSpec('Serial Number', mappedRow['Serial Number']);

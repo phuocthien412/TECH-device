@@ -63,7 +63,7 @@ async def get_system_stats(
     
     # 1. DB Counts
     user_count = await db["users"].count_documents({})
-    device_count = await db["cmp_devices"].count_documents({})
+    device_count = await db["srl_devices"].count_documents({})
     
     # 2. System Resources
     system_stats = {

@@ -31,13 +31,17 @@ export const detectBrandFromModel = (value?: string): string | undefined => {
 export const detectCategoryFromModel = (value?: string): string | undefined => {
     if (!value) return undefined;
     const lower = value.toLowerCase();
+    if (lower.includes('mobility conductor')) return 'Mobility Conductor';
     if (lower.includes('controller')) return 'Controller';
-    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi')) return 'Access Point';
+    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('ap')) return 'AP';
     if (lower.includes('switch')) return 'Switch';
+    if (lower.includes('wireless')) return 'Wireless';
     if (lower.includes('router')) return 'Router';
     if (lower.includes('firewall') || lower.includes('fortigate') || lower.includes('pa-')) return 'Firewall';
     if (lower.includes('gateway')) return 'Gateway';
-    if (lower.includes('sensor')) return 'Sensor';
+    if (lower.includes('ethenetsensor') || lower.includes('ethernet sensor') || lower.includes('ethernetsensor') || lower.includes('sensor')) {
+        return 'EthernetSensor';
+    }
     if (lower.includes('server')) return 'Server';
     if (lower.includes('storage') || lower.includes('nas') || lower.includes('san')) return 'Storage';
     if (lower.includes('ups')) return 'UPS';

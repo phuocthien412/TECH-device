@@ -72,12 +72,12 @@ class CategoryResponse(CategoryBase):
     id: PyObjectId = Field(alias="_id")
     created_at: datetime
     updated_at: datetime
-
+    
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
 
 class DeviceResponse(DeviceBase):
     id: PyObjectId = Field(alias="_id")
     created_at: datetime
     updated_at: datetime
-
+    
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)

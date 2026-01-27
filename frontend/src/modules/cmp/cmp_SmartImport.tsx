@@ -1,0 +1,597 @@
+// src/modules/cmp/cmp_SmartImport.tsx
+// Version: 3.6 - Refactored to remove Antd dependencies
+import React, { useState, useEffect, useMemo } from 'react';
+import { Upload, FileText, Save, CheckCircle, CheckCircle2, Copy, FileSpreadsheet, Download, Info } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import axiosClient from '../../api/axiosClient';
+import { parseExcelToDevicesV2 } from '../../utils/excelParser';
+import { downloadExcelSample } from '../../utils/excelSampleGenerator';
+import { getJSONSampleString, getMinimalJSONString } from '../../utils/jsonSampleDataCMP';
+import { detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
+import { useNotify } from '../../hooks/useNotify';
+import type { Brand, SmartImportProps, AxiosError } from '../../types/cmp';
+
+import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
+import Alert from '../../components/ui/Alert';
+import Tabs from '../../components/ui/Tabs';
+import Input from '../../components/ui/Input';
+import '../../styles/smart-import.css';
+import '../../styles/cmp-smart-import.css';
+
+const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
+    const { t } = useTranslation();
+    const { notify } = useNotify();
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [currentStep, setCurrentStep] = useState(0);
+    const [loading, setLoading] = useState(false);
+
+    // Metadata
+    const [brands, setBrands] = useState<Brand[]>([]);
+
+    // Form Data State
+    const [brandId, setBrandId] = useState<string>('');
+    const [categoryId, setCategoryId] = useState<string>('');
+
+    // Content Data
+    const [textData, setTextData] = useState('');
+    const [jsonContent, setJsonContent] = useState('');
+    const [importMode, setImportMode] = useState<'json' | 'excel'>('json');
+    const [excelFile, setExcelFile] = useState<File | null>(null);
+
+    // AI Prompt
+    const [promptModalOpen, setPromptModalOpen] = useState(false);
+    const [aiPrompt, setAiPrompt] = useState('');
+
+    const deviceCount = useMemo(() => {
+        try {
+            if (!jsonContent) return 0;
+            const parsed = JSON.parse(jsonContent);
+            return Array.isArray(parsed) ? parsed.length : (parsed ? 1 : 0);
+        } catch {
+            return 0;
+        }
+    }, [jsonContent]);
+
+    useEffect(() => {
+        if (isModalOpen) {
+            fetchMetadata();
+            resetForm();
+        }
+    }, [isModalOpen]);
+
+    const resetForm = () => {
+        setCurrentStep(0);
+        setJsonContent('');
+        setBrandId('');
+        setCategoryId('');
+        setTextData('');
+        setImportMode('json');
+        setExcelFile(null);
+    };
+
+    const fetchMetadata = async () => {
+        try {
+            const [brandRes] = await Promise.all([
+                axiosClient.get('/brands', { params: { is_active: true } })
+            ]);
+            // Handle different response structures
+            const brandData = brandRes.data?.data || brandRes.data || [];
+            setBrands(brandData.filter((b: Brand) => b.is_active !== false));
+        } catch {
+            console.error("Failed to fetch metadata");
+        }
+    };
+
+    const fetchAiPrompt = async () => {
+        try {
+            setLoading(true);
+            const response = await axiosClient.get('/cmp/import/standard-prompt');
+            const promptData = response.data?.data || response.data || 'No instructions found.';
+            setAiPrompt(promptData);
+            setPromptModalOpen(true);
+        } catch {
+            notify('error', t('cmp.smart_import.fetch_ai_failed'));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCopySample = () => {
+        try {
+            const jsonStr = getJSONSampleString();
+            navigator.clipboard.writeText(jsonStr);
+            notify('success', t('cmp.smart_import.sample_copied'));
+            setTextData(jsonStr);
+        } catch (error) {
+            console.error('Error copying sample JSON:', error);
+            notify('error', t('cmp.smart_import.fetch_sample_failed'));
+        }
+    };
+
+    const handleDownloadSampleExcel = () => {
+        downloadExcelSample();
+    };
+
+    const autoDetectMetadata = (productName: string): { brandId: string | null, categoryId: string | null } => {
+        if (!productName) return { brandId: brandId || null, categoryId: categoryId || null };
+
+        let resultBrandId = brandId || null;
+        let resultCategoryId = categoryId || null;
+
+        // Detect Brand
+        if (!resultBrandId) {
+            const detectedBrand = detectBrandFromModel(productName);
+            if (detectedBrand) {
+                const match = brands.find(b => b.name.toLowerCase() === detectedBrand.toLowerCase());
+                if (match) {
+                    setBrandId(match._id);
+                    resultBrandId = match._id;
+                }
+            }
+        }
+
+        // Detect Category
+        if (!resultCategoryId) {
+            const detectedCategory = detectCategoryFromModel(productName);
+            if (detectedCategory) {
+                setCategoryId(detectedCategory);
+                resultCategoryId = detectedCategory;
+            }
+        }
+
+        return { brandId: resultBrandId, categoryId: resultCategoryId };
+    };
+
+    const handleExcelUpload = async (file: File) => {
+        try {
+            setLoading(true);
+            console.log('Parsing Excel file:', file.name);
+            const devices = await parseExcelToDevicesV2(file);
+            console.log('Parsed devices:', devices);
+
+            if (devices.length === 0) {
+                notify('error', 'Không tìm thấy dữ liệu thiết bị trong file Excel');
+                setLoading(false);
+                return;
+            }
+
+            // Auto-detect metadata from first device
+            let currentBrandId = brandId;
+            let currentCategoryId = categoryId;
+
+            const firstDevice = devices.find(d => d.general_info?.Product);
+            if (firstDevice?.general_info?.Product) {
+                const detected = autoDetectMetadata(firstDevice.general_info.Product);
+                currentBrandId = detected.brandId || '';
+                currentCategoryId = detected.categoryId || '';
+            }
+
+            // Validate after detection
+            if (!currentBrandId) {
+                notify('error', 'Vui lòng chọn Brand (hoặc nhập tên thiết bị rõ ràng để tự động nhận diện)');
+                setLoading(false);
+                return;
+            }
+            if (!currentCategoryId) {
+                notify('error', 'Vui lòng chọn Category');
+                setLoading(false);
+                return;
+            }
+
+            const convertedDevices = devices.map(device => {
+                const productName = device.general_info?.Product || 'Unknown Device';
+                const name = productName.split('\n')[0].trim();
+                const specs: Record<string, unknown> = {};
+
+                if (device.general_info) {
+                    Object.entries(device.general_info).forEach(([key, value]) => {
+                        if (key !== 'Product') {
+                            specs[key] = value;
+                        }
+                    });
+                }
+
+                if (device.specifications) {
+                    device.specifications.forEach(spec => {
+                        spec.attributes.forEach(attr => {
+                            specs[attr.key] = attr.value;
+                        });
+                    });
+                }
+
+                return {
+                    name,
+                    specs,
+                    raw_data: device
+                };
+            });
+
+            const jsonString = convertedDevices.length === 1
+                ? JSON.stringify(convertedDevices[0], null, 2)
+                : JSON.stringify(convertedDevices, null, 2);
+
+            setJsonContent(jsonString);
+            setCurrentStep(1);
+            notify('success', `Đã import ${devices.length} thiết bị từ file Excel`);
+        } catch (error) {
+            console.error('Error parsing Excel:', error);
+            const errorMessage = error instanceof Error ? error.message : 'Lỗi khi đọc file Excel';
+            notify('error', `Lỗi: ${errorMessage}`);
+            throw error;
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
+            if (!isExcel) {
+                notify('error', 'Chỉ chấp nhận file Excel (.xlsx, .xls)');
+                return;
+            }
+            setExcelFile(file);
+        }
+    };
+
+    const handlePreview = async () => {
+        try {
+            setLoading(true);
+
+            if (importMode === 'excel') {
+                if (!excelFile) {
+                    notify('error', 'Vui lòng chọn file Excel');
+                    setLoading(false);
+                    return;
+                }
+                try {
+                    await handleExcelUpload(excelFile);
+                } catch (error) {
+                    console.error('Failed to process Excel file:', error);
+                }
+                return;
+            }
+
+            // JSON mode
+            if (!textData.trim()) {
+                notify('error', t('cmp.smart_import.enter_content'));
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(textData);
+
+                // Auto-detect metadata for JSON
+                const firstItem = Array.isArray(parsed) ? parsed[0] : parsed;
+                const productName =
+                    firstItem?.general_info?.Product ||
+                    firstItem?.Product ||
+                    firstItem?.name ||
+                    firstItem?.['Product Model'];
+
+                let currentBrandId = brandId;
+                let currentCategoryId = categoryId;
+
+                if (productName && typeof productName === 'string') {
+                    const detected = autoDetectMetadata(productName);
+                    if (detected.brandId) currentBrandId = detected.brandId;
+                    if (detected.categoryId) currentCategoryId = detected.categoryId;
+                }
+
+                // Validate
+                if (!currentBrandId) {
+                    notify('error', 'Vui lòng chọn Brand (hoặc nhập tên thiết bị rõ ràng để tự động nhận diện)');
+                    setLoading(false);
+                    return;
+                }
+                if (!currentCategoryId) {
+                    notify('error', 'Vui lòng chọn Category');
+                    setLoading(false);
+                    return;
+                }
+
+            } catch {
+                notify('error', t('cmp.smart_import.invalid_json'));
+                setLoading(false);
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('content', textData);
+
+            const response = await axiosClient.post('/cmp/import/preview', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+
+            const data = response.data;
+            setJsonContent(JSON.stringify(data, null, 2));
+            setCurrentStep(1);
+        } catch (error: unknown) {
+            const errorMessage = error instanceof Error && 'response' in error
+                ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.preview_failed')
+                : t('cmp.smart_import.preview_failed');
+            notify('error', errorMessage);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSave = async () => {
+        try {
+            let parsedJson: unknown;
+            try {
+                parsedJson = JSON.parse(jsonContent);
+            } catch {
+                notify('error', t('cmp.smart_import.invalid_json'));
+                return;
+            }
+
+            setLoading(true);
+
+            let payload: unknown;
+            if (Array.isArray(parsedJson)) {
+                payload = parsedJson.map(item => ({
+                    ...item as Record<string, unknown>,
+                    brand_id: brandId,
+                    category_id: categoryId
+                }));
+            } else {
+                payload = {
+                    ...parsedJson as Record<string, unknown>,
+                    brand_id: brandId,
+                    category_id: categoryId
+                };
+            }
+
+            await axiosClient.post('/cmp/import/save', payload);
+
+            notify('success', t('cmp.smart_import.import_success'));
+            setIsModalOpen(false);
+            if (onSuccess) onSuccess();
+        } catch (error: unknown) {
+            const errorMessage = error instanceof Error && 'response' in error
+                ? (error as AxiosError).response?.data?.detail || t('cmp.smart_import.save_failed')
+                : t('cmp.smart_import.save_failed');
+            notify('error', errorMessage);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Render Steps logic manually
+    const renderSteps = () => (
+        <div className="smart-import-steps-container">
+            <div className="smart-import-progress-line">
+                <div className={`smart-import-progress-fill step-${currentStep}`} />
+            </div>
+
+            {[
+                { title: t('cmp.smart_import.step_input'), icon: <Upload size={16} /> },
+                { title: t('cmp.smart_import.step_preview'), icon: <FileText size={16} /> },
+                { title: t('cmp.smart_import.step_done'), icon: <CheckCircle size={16} /> }
+            ].map((step, index) => {
+                const isActive = index === currentStep;
+                const isCompleted = index < currentStep;
+                return (
+                    <div key={index} className="smart-import-step-wrapper">
+                        <div className={`smart-import-step-icon-wrapper ${isActive ? 'active' : isCompleted ? 'completed' : 'inactive'}`}>
+                            {step.icon}
+                        </div>
+                        <span className={`smart-import-step-label ${isActive ? 'active' : ''}`}>
+                            {step.title}
+                        </span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+
+    return (
+        <>
+            <Button icon={<Upload size={16} />} onClick={() => setIsModalOpen(true)}>
+                {t('cmp.smart_import.title')}
+            </Button>
+
+            <Modal
+                title={t('cmp.smart_import.modal_title')}
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                footer={null}
+                width={800}
+            >
+                {renderSteps()}
+
+                {/* Step 0: Input */}
+                {currentStep === 0 && (
+                    <div>
+                        <Alert
+                            tone="info"
+                            message={t('cmp.smart_import.guide_title')}
+                            description={t('cmp.smart_import.guide_description')}
+                            style={{ marginBottom: 24 }}
+                        />
+
+                        <Tabs
+                            activeKey={importMode}
+                            onChange={(key) => setImportMode(key as 'json' | 'excel')}
+                            items={[
+                                {
+                                    key: 'json',
+                                    label: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileText size={14} /> JSON</span>,
+                                    children: (
+                                        <div className="smart-import-json-section">
+                                            <div className="smart-import-json-section">
+                                                <h4 className="smart-import-json-section-title">{t('cmp.smart_import.json_format_title')}</h4>
+                                                <ul className="smart-import-json-list">
+                                                    <li>{t('cmp.smart_import.json_format_1')}</li>
+                                                    <li>{t('cmp.smart_import.json_format_2')}</li>
+                                                    <li>{t('cmp.smart_import.json_format_3')}</li>
+                                                </ul>
+                                            </div>
+
+                                            <div className="smart-import-json-section">
+                                                <h4 className="smart-import-json-section-title">{t('cmp.smart_import.example_title')}</h4>
+                                                <pre className="smart-import-json-example">
+                                                    {getMinimalJSONString()}
+                                                </pre>
+                                            </div>
+
+                                            <div className="smart-import-json-actions">
+                                                <Button size="small" variant="outline" icon={<Info size={14} />} onClick={fetchAiPrompt}>
+                                                    {t('cmp.smart_import.get_ai_instructions')}
+                                                </Button>
+                                                <Button size="small" variant="outline" icon={<Copy size={14} />} onClick={handleCopySample}>
+                                                    {t('cmp.smart_import.copy_sample_json')}
+                                                </Button>
+                                            </div>
+
+                                            <Input
+                                                multiline
+                                                rows={10}
+                                                value={textData}
+                                                onChange={(e) => setTextData(e.target.value)}
+                                                placeholder={t('cmp.smart_import.paste_placeholder')}
+                                                className="smart-import-code-input"
+                                            />
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: 'excel',
+                                    label: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileSpreadsheet size={14} /> Excel</span>,
+                                    children: (
+                                        <div className="smart-import-json-section">
+                                            <Alert
+                                                tone="info"
+                                                message="Định dạng file Excel theo chuẩn JSON"
+                                                description={
+                                                    <div style={{ fontSize: 13 }}>
+                                                        <p><strong>Cột A:</strong> Tên field theo chuẩn JSON (Product, Part Number, ...)</p>
+                                                        <p><strong>Cột B, C...:</strong> Từng model thiết bị</p>
+                                                        <p><strong>Categories:</strong> Dòng không có dấu cách đầu = general_info</p>
+                                                    </div>
+                                                }
+                                                style={{ marginBottom: 24 }}
+                                            />
+
+                                            <div style={{ marginBottom: 24, textAlign: 'right' }}>
+                                                <Button
+                                                    variant="secondary"
+                                                    icon={<Download size={16} />}
+                                                    onClick={handleDownloadSampleExcel}
+                                                >
+                                                    Tải file Excel mẫu (.xlsx)
+                                                </Button>
+                                            </div>
+
+                                            <div className="smart-import-excel-upload-zone">
+                                                <input
+                                                    type="file"
+                                                    accept=".xlsx,.xls"
+                                                    onChange={handleFileSelect}
+                                                    style={{ display: 'none' }}
+                                                    id="excel-upload"
+                                                />
+                                                <label htmlFor="excel-upload" style={{ cursor: 'pointer' }}>
+                                                    <div className="smart-import-excel-icon">
+                                                        <FileSpreadsheet size={32} style={{ margin: '0 auto' }} />
+                                                    </div>
+                                                    <Button variant="outline" onClick={() => document.getElementById('excel-upload')?.click()}>
+                                                        Chọn file Excel
+                                                    </Button>
+                                                    {excelFile && <div className="smart-import-excel-file-name">{excelFile.name}</div>}
+                                                </label>
+                                            </div>
+                                        </div>
+                                    )
+                                }
+                            ]}
+                        />
+
+                        <div className="smart-import-preview-actions">
+                            <Button variant="primary" onClick={handlePreview} loading={loading}>
+                                {t('cmp.smart_import.next_preview')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Step 1: Preview */}
+                {currentStep === 1 && (
+                    <div>
+                        <Alert
+                            tone="info"
+                            message={t('cmp.smart_import.preview_title')}
+                            description={t('cmp.smart_import.preview_description')}
+                            style={{ marginBottom: 24 }}
+                        />
+
+                        <div className="smart-import-stats-bar">
+                            <span className="smart-import-stat-item">
+                                <CheckCircle2 size={16} className="smart-import-stat-icon" />
+                                {t('cmp.smart_import.preview_total', { count: deviceCount }) || `Tổng số: ${deviceCount}`}
+                            </span>
+                        </div>
+
+                        <Input
+                            multiline
+                            rows={15}
+                            value={jsonContent}
+                            onChange={(e) => setJsonContent(e.target.value)}
+                            className="smart-import-code-input"
+                        />
+                        <div className="smart-import-preview-actions">
+                            <Button variant="outline" onClick={() => setCurrentStep(0)}>
+                                {t('common.cancel')}
+                            </Button>
+                            <Button variant="primary" icon={<Save size={16} />} onClick={handleSave} loading={loading}>
+                                {t('cmp.smart_import.save_import')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
+
+            {/* AI Instructions Modal */}
+            <Modal
+                title={t('cmp.smart_import.ai_modal_title')}
+                isOpen={promptModalOpen}
+                onClose={() => setPromptModalOpen(false)}
+                width={800}
+                footer={
+                    <div className="smart-import-ai-modal-footer">
+                        <Button variant="outline" icon={<Copy size={16} />} onClick={() => {
+                            navigator.clipboard.writeText(aiPrompt);
+                            notify('success', t('cmp.smart_import.instructions_copied'));
+                        }}>
+                            {t('cmp.smart_import.copy_instructions')}
+                        </Button>
+                        <Button variant="ghost" onClick={() => setPromptModalOpen(false)}>
+                            {t('common.cancel')}
+                        </Button>
+                    </div>
+                }
+            >
+                <Alert
+                    tone="info"
+                    message={t('cmp.smart_import.source_trust_title')}
+                    description={t('cmp.smart_import.source_trust_description')}
+                    className="mb-4"
+                />
+                <Input
+                    multiline
+                    rows={20}
+                    value={aiPrompt}
+                    readOnly
+                    className="smart-import-code-input-readonly"
+                />
+            </Modal>
+        </>
+    );
+};
+
+export default CmpSmartImport;

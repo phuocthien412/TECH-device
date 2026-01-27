@@ -62,7 +62,7 @@ export const usePermissions = (userRole: string | null) => {
     // Route permission rules
     const routePermissionRules = useMemo(
         () => [
-            { pattern: /^\/admin\/cmp\/devices/, permission: 'devices.manage' as PermissionKey },
+            { pattern: /^\/admin\/cmp\/devices/, permission: 'cmp.devices.manage' as PermissionKey },
             { pattern: /^\/admin\/cmp\/expiring/, permission: 'devices.expiring.manage' as PermissionKey },
             { pattern: /^\/admin\/cmp\/overview/, permission: 'devices.manage' as PermissionKey },
             { pattern: /^\/admin\/cmp\/customers/, permission: 'customers.manage' as PermissionKey },
@@ -73,6 +73,8 @@ export const usePermissions = (userRole: string | null) => {
             { pattern: /^\/admin\/hrm\/departments/, permission: 'departments.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
             { pattern: /^\/admin\/settings\/roles/, permission: 'roles.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
             { pattern: /^\/admin\/settings\/prompts/, permission: 'configs.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
+            { pattern: /^\/client\/comparison/, permission: 'client.comparison.view' as PermissionKey },
+            { pattern: /^\/client\/cmp-products/, permission: 'client.comparison.view' as PermissionKey },
         ],
         []
     );

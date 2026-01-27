@@ -344,7 +344,7 @@ const CategoryManager: React.FC = () => {
                         </div>
                         <div>
                             <h2>{t('cmp.category_manager.title')}</h2>
-                            <p>{t('cmp.category_manager.subtitle', 'Manage product categories')}</p>
+                            <p>{t('cmp.category_manager.title', 'Manage product categories')}</p>
                         </div>
                     </div>
                     <div className="ui-card-extra">

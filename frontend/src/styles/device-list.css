@@ -223,7 +223,9 @@
     font-size: 15px;
 }
 
-.device-list-table .simple-table thead { background: var(--bg-app); }
+.device-list-table .simple-table thead {
+    background: var(--bg-app);
+}
 
 .device-list-table .simple-table th {
     padding: 16px 20px;
@@ -243,7 +245,9 @@
     color: var(--text-secondary);
 }
 
-.device-list-table .simple-table tbody tr:hover { background: var(--hover-bg); }
+.device-list-table .simple-table tbody tr:hover {
+    background: var(--hover-bg);
+}
 
 .device-list-actions .ui-button {
     padding: 6px 8px;

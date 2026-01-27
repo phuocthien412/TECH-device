@@ -1,4 +1,4 @@
-﻿{
+{
     "admin": {
         "calendar": {
             "menu": "Lịch dịch vụ",
@@ -11,7 +11,7 @@
             "users": "Người dùng",
             "users_desc": "Tất cả admin và client đã đăng ký",
             "devices": "Thiết bị",
-            "devices_desc": "Kho hàng đồng bộ với CMP",
+            "devices_desc": "Kho hàng đồng bộ với SRL",
             "active_brands": "Thương hiệu đang hoạt động",
             "total_brands": "{{count}} tổng số thương hiệu",
             "active_categories": "Danh mục đang hoạt động",
@@ -186,9 +186,13 @@
                 "employees_manage_label": "Quản lý Nhân viên",
                 "employees_manage_desc": "Tạo và cập nhật hồ sơ nhân viên",
                 "devices_manage_label": "Quản lý Thiết bị",
-                "devices_manage_desc": "Quản lý danh sách và sửa thiết bị",
+                "devices_manage_desc": "Quản lý danh sách, sửa thiết bị và so sánh",
                 "devices_expiring_manage_label": "Thiết bị sắp hết hạn",
                 "devices_expiring_manage_desc": "Xem và quản lý thiết bị sắp hết hạn",
+                "cmp_devices_manage_label": "So sánh thiết bị CMP",
+                "cmp_devices_manage_desc": "Quản lý danh sách thiết bị CMP để so sánh",
+                "cmp_comparison_manage_label": "Quản lý So sánh",
+                "cmp_comparison_manage_desc": "Cho phép thực hiện so sánh và quản lý danh sách so sánh",
                 "service_calendar_manage_label": "Lịch dịch vụ",
                 "service_calendar_manage_desc": "Tạo và quản lý lịch dịch vụ cho thiết bị",
                 "brands_manage_label": "Quản lý Thương hiệu",
@@ -212,7 +216,9 @@
                 "client_products_view_label": "Sản phẩm",
                 "client_products_view_desc": "Xem danh sách sản phẩm",
                 "client_customers_view_label": "Khách hàng",
-                "client_customers_view_desc": "Xem danh sách khách hàng"
+                "client_customers_view_desc": "Xem danh sách khách hàng",
+                "client_comparison_view_label": "So sánh thiết bị",
+                "client_comparison_view_desc": "Xem chi tiết và so sánh thiết bị CMP"
             },
             "edit_role": "Chỉnh sửa vai trò",
             "role_key": "Mã vai trò",
@@ -438,6 +444,7 @@
         }
     },
     "common": {
+        "loading": "Đang tải...",
         "login": "Đăng nhập",
         "logout": "Đăng xuất",
         "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
@@ -525,8 +532,10 @@
         "help": "Trợ giúp & Hướng dẫn",
         "customers": "Khách hàng",
         "device": "Thiết bị",
+        "cmp_devices": "So sánh thiết bị",
         "hide_actions": "Ẩn hành động",
         "show_actions": "Hiện hành động",
+        "actions": "Hành động",
         "confirm": "Xác nhận",
         "close": "Đóng"
     },
@@ -562,6 +571,7 @@
     },
     "hrm": {
         "title": "Quản lý Nhân sự",
+        "subtitle": "Quản lý thông tin nhân viên, phòng ban và chức vụ",
         "add_employee": "Thêm nhân viên",
         "edit_employee": "Cập nhật Nhân viên",
         "code": "Mã nhân viên",
@@ -614,6 +624,7 @@
         "created_at": "Ngày tạo",
         "updated_at": "Ngày cập nhật",
         "employees": "nhân viên",
+        "department_subtitle": "Quản lý phòng ban và cơ cấu tổ chức",
         "departments": {
             "title": "Quản lý Phòng ban",
             "list_title": "Danh sách Phòng ban",
@@ -686,7 +697,19 @@
             "service_status_repaired": "Sửa chữa",
             "status_unknown": "Chưa có ngày hết hạn",
             "add_manual": "Thêm thủ công",
-            "sla": "SLA"
+            "title": "Danh sách thiết bị",
+            "sla": "SLA",
+            "cmp_title": "So sánh cấu hình thiết bị",
+            "cmp_subtitle": "Danh mục thiết bị cho so sánh",
+            "compare_btn": "So sánh",
+            "search_placeholder_simple": "Tìm kiếm thiết bị...",
+            "empty_text_cmp": "Không tìm thấy thiết bị nào trong cơ sở dữ liệu CMP",
+            "delete_success": "Xóa thành công",
+            "delete_failed": "Xóa thất bại",
+            "fetch_failed": "Không thể tải danh sách thiết bị",
+            "information": "Thông tin",
+            "confirm_delete_content": "Xóa {{name}}?",
+            "max_compare_limit": "Chỉ có thể so sánh tối đa 4 thiết bị"
         },
         "manual_device": {
             "title": "Thêm thiết bị thủ công",
@@ -797,12 +820,19 @@
             "fetch_ai_failed": "Không thể tải hướng dẫn AI",
             "sample_copied": "Đã sao chép JSON mẫu chuẩn vào bộ nhớ tạm",
             "no_json_found": "Không tìm thấy khối JSON trong prompt chuẩn",
+            "table_preview": "Xem trước bảng",
+            "view_json": "Xem JSON",
+            "edit_preview_item": "Chỉnh sửa thiết bị (Xem trước)",
+            "remove_item": "Xóa mục",
+            "confirm_remove_item": "Bạn có chắc chắn muốn xóa thiết bị này khỏi danh sách nhập?",
+            "item_removed": "Đã xóa thiết bị khỏi danh sách",
             "fetch_sample_failed": "Không thể tải JSON mẫu",
             "preview_total": "Tổng số: {{count}}",
             "preview_contracts": "Số hợp đồng: {{count}}",
             "preview_brands": "Số thương hiệu: {{count}}",
             "preview_categories": "Số danh mục: {{count}}",
-            "table_preview": "Xem trước",
+            "total_devices_count": "Tổng thiết bị: {{count}}",
+            "reset_changes": "Đặt lại thay đổi",
             "no_preview_data": "Không có dữ liệu xem trước"
         },
         "brand_manager": {

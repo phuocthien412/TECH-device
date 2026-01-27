@@ -75,6 +75,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
         requiredPermission: 'devices.manage',
         children: [
             { key: '/admin/srl/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
+            { key: '/admin/cmp/devices', label: t('common.cmp_devices'), requiredPermission: 'cmp.devices.manage' },
             { key: '/admin/srl/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
             { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
             { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },

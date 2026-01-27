@@ -7,7 +7,7 @@ interface AvatarProps {
     alt?: string;
     size?: number;
     shape?: AvatarShape;
-    fallback?: string;
+    fallback?: React.ReactNode;
     className?: string;
 }
 
