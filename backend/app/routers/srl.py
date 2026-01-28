@@ -184,7 +184,12 @@ async def save_import(
         module=NotificationModule.DEVICES,
         title=f"Devices Imported",
         message=f"Successfully imported {len(results)} device(s)",
-        user_id=user_id
+        user_id=user_id,
+        metadata={
+            "title_translation_key": "admin.notifications.import_title",
+            "translation_key": "admin.notifications.import_success",
+            "translation_params": {"count": len(results)}
+        }
     )
     
     # Activity Log

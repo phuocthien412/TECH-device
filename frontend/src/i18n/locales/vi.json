@@ -1,5 +1,12 @@
 {
     "admin": {
+        "sidebar": {
+            "general": "Chung",
+            "services": "Dịch vụ",
+            "assets": "Tài sản & Kho",
+            "hr": "Nhân sự & Phân quyền",
+            "system": "Hệ thống"
+        },
         "calendar": {
             "menu": "Lịch dịch vụ",
             "title": "Lịch dịch vụ",
@@ -137,6 +144,8 @@
             "milestone_label": "Mốc {{threshold}} ngày",
             "view_all": "Xem tất cả thông báo",
             "expiring_title": "{{name}} sắp hết hạn",
+            "import_title": "Đã nhập thiết bị",
+            "import_success": "Đã nhập thành công {{count}} thiết bị",
             "crud": {
                 "create_title": "Tạo {{resource}}",
                 "create_message": "{{resource}} đã được tạo thành công",
@@ -664,6 +673,7 @@
     "cmp": {
         "device_list": {
             "search": "Tìm kiếm",
+            "subtitle": "Quản lý danh sách thiết bị",
             "search_placeholder": "Tìm theo tên, thương hiệu, hợp đồng hoặc serial...",
             "select_two_compare": "Chọn ít nhất 2 thiết bị để so sánh",
             "image": "Hình ảnh",

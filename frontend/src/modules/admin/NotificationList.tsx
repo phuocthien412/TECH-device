@@ -460,7 +460,7 @@ const NotificationList: React.FC = () => {
                                                 tone={getModuleTone(item.module)}
                                                 style={styles.tag as React.CSSProperties}
                                             >
-                                                {item.module.toUpperCase()}
+                                                {t(`admin.notifications.module_${item.module}`).toUpperCase()}
                                             </Tag>
                                         </Space>
 

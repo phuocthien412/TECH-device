@@ -169,6 +169,14 @@ const DeviceEdit: React.FC = () => {
         }
     };
 
+    const generateUUID = () => {
+        // Fallback for non-secure contexts (HTTP) where crypto.randomUUID is not available
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+            return crypto.randomUUID();
+        }
+        return `uuid-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    };
+
     const sanitizeData = useCallback((data: DeviceRawData | null): DeviceRawData | null => {
         if (!data) return data;
         const newData = { ...data };
@@ -176,7 +184,7 @@ const DeviceEdit: React.FC = () => {
 
         const ensureUnique = (id?: string) => {
             if (!id || seenIds.has(id)) {
-                return crypto.randomUUID();
+                return generateUUID();
             }
             seenIds.add(id);
             return id;
@@ -187,13 +195,15 @@ const DeviceEdit: React.FC = () => {
                 const seenKeys = new Set<string>();
                 const dedupedAttrs = (spec.attributes || []).reduce<SpecAttribute[]>((acc: SpecAttribute[], attr: SpecAttribute) => {
                     const normKey = String(attr.key || '').trim().toLowerCase();
-                    if (!normKey) return acc;
-                    if (seenKeys.has(normKey)) return acc;
-                    seenKeys.add(normKey);
-                    acc.push({
-                        ...attr,
-                        _id: ensureUnique(attr._id),
-                    });
+
+                    // Allow empty keys (new attributes) or unique non-empty keys
+                    if (!normKey || !seenKeys.has(normKey)) {
+                        if (normKey) seenKeys.add(normKey);
+                        acc.push({
+                            ...attr,
+                            _id: ensureUnique(attr._id),
+                        });
+                    }
                     return acc;
                 }, []);
 
@@ -235,7 +245,7 @@ const DeviceEdit: React.FC = () => {
             existing.value = value;
         } else {
             targetCategory.attributes.push({
-                _id: crypto.randomUUID(),
+                _id: generateUUID(),
                 key,
                 value,
             });
@@ -248,19 +258,10 @@ const DeviceEdit: React.FC = () => {
         if (!id) return;
         try {
             setLoading(true);
-            // [DEBUG] Log request details
-            console.log(`[DEBUG] Fetching device ID: ${id}`);
             const response = await axiosClient.get<ApiResponse<DeviceRecord>, ApiResponse<DeviceRecord>>(`/srl/devices/${id}`);
-            console.log('[DEBUG] API Response:', response);
-
             const dev = response.data;
-            if (!dev) {
-                console.error('[DEBUG] Device data missing!');
-                throw new Error('Device data missing in response');
-            }
             setDevice(dev);
 
-            // Deep clone to fix read-only issues
             let initialData: DeviceRawData | undefined = dev.raw_data ? JSON.parse(JSON.stringify(dev.raw_data)) : undefined;
 
             if (!initialData || (!initialData.general_info && !initialData.specifications)) {
@@ -300,9 +301,8 @@ const DeviceEdit: React.FC = () => {
                 initialImages.push(sanitized.image);
             }
             setLocalImages(initialImages);
-        } catch (error) {
-            console.error('[DEBUG] Failed to fetch device details. Error:', error);
-            notify('error', t('common.error'), t('cmp.device_detail.fetch_failed'));
+        } catch (error: any) {
+            notify('error', t('common.error'), `${t('cmp.device_detail.fetch_failed')}: ${error.message || error}`);
         } finally {
             setLoading(false);
         }
@@ -316,15 +316,9 @@ const DeviceEdit: React.FC = () => {
         setEditorData(sanitizeData(newData));
     };
 
-
-
     const updateImages = (images: (string | File)[]) => {
         setLocalImages(images);
-        // We do NOT update editorData here immediately because editorData expects strings.
-        // We will sync to editorData only on SAVE.
     };
-
-
 
     const handleBackToList = () => {
         if (hasChanges) {
@@ -404,7 +398,6 @@ const DeviceEdit: React.FC = () => {
                                     finalImageUrls.push(data.data.url);
                                 }
                             } catch (uploadErr) {
-                                console.error('Image upload failed', uploadErr);
                                 notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
                                 setLoading(false);
                                 return;
@@ -457,20 +450,19 @@ const DeviceEdit: React.FC = () => {
                                 await axiosClient.delete(`/srl/service-actions/${action._id}`);
                             }
                         } catch (error) {
-                            console.error('Failed to clear service actions', error);
+                            // Silent failure for service actions cleanup
                         }
                     } else if (serviceStatus && startDate) {
                         try {
                             await syncServiceAction(device._id, serviceStatus, startDate, endDate || undefined);
                         } catch (error) {
-                            console.error('Failed to sync service action', error);
+                            // Silent failure for service actions sync
                         }
                     }
 
                     notify('success', t('common.success'), t('cmp.device_detail.update_success'));
                     navigate('/admin/srl/devices');
                 } catch (error) {
-                    console.error('Failed to update device', error);
                     notify('error', t('common.error'), t('cmp.device_detail.update_failed'));
                 } finally {
                     setLoading(false);

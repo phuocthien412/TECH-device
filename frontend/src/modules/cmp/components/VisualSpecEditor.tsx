@@ -207,6 +207,14 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         setCollapsedCategories(new Set());
     };
 
+    const generateUUID = () => {
+        // Fallback for non-secure contexts (HTTP) where crypto.randomUUID is not available
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+            return crypto.randomUUID();
+        }
+        return `uuid-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    };
+
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string);
     };
@@ -433,7 +441,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                         const newSpecs = [
                             ...(data.specifications || []),
                             {
-                                _id: crypto.randomUUID(),
+                                _id: generateUUID(),
                                 category: 'New Category',
                                 attributes: [],
                             },
@@ -582,7 +590,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
                                                     const newSpecs = [...data.specifications];
                                                     if (!newSpecs[index].attributes) newSpecs[index].attributes = [];
                                                     newSpecs[index].attributes.push({
-                                                        _id: crypto.randomUUID(),
+                                                        _id: generateUUID(),
                                                         key: '',
                                                         value: '',
                                                     });

@@ -1,75 +1,153 @@
+/* refined app-sidebar.css - clear, beautiful, distinct divisions */
+
 .app-sidebar {
-    width: 240px;
-    min-height: 100vh;
-    background: #001529;
-    color: rgba(255, 255, 255, 0.65);
+    width: 260px;
+    /* Slightly wider for better breathing room */
+    height: 100vh;
+    background: #0f172a;
+    /* Slate 900 - Fits with index.css dark theme var */
+    color: #cbd5e1;
+    /* Slate 300 */
     display: flex;
     flex-direction: column;
-    transition: width 0.2s ease;
+    transition: width 0.3s cubic-bezier(0.2, 0, 0, 1);
     flex-shrink: 0;
-    box-shadow: 2px 0 8px 0 rgba(29, 35, 41, 0.05);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    z-index: 100;
+    position: sticky;
+    top: 0;
 }
 
 .app-sidebar.is-collapsed {
     width: 80px;
 }
 
+/* Logo Area */
 .app-sidebar-logo {
-    height: 64px;
+    height: 72px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
-    background: #002140;
-    /* Slightly lighter for logo area if needed, or keep transparent */
+    /* padding: 0 20px; */
     background: transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     margin-bottom: 8px;
 }
 
 .app-sidebar-logo img {
-    height: 40px;
+    height: 36px;
+    width: auto;
     object-fit: contain;
+    transition: all 0.2s ease;
 }
 
-.app-sidebar-nav,
-.app-sidebar-subnav {
+/* Scrollable Nav Area */
+.app-sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
     list-style: none;
     margin: 0;
-    padding: 0 4px;
+    padding: 12px 0;
+    /* Custom Scrollbar */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
-.app-sidebar-item,
-.app-sidebar-subitem {
-    width: 100%;
+.app-sidebar-nav::-webkit-scrollbar {
+    width: 4px;
+}
+
+.app-sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.app-sidebar-nav::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+
+/* GROUPS - "Chia rõ ràng hơn" */
+/* Reset list styles for groups */
+.app-sidebar-group {
+    list-style: none;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+}
+
+.app-sidebar-group:not(:first-child) {
+    border-top: 1px solid rgba(255, 255, 255, 0.03);
+    /* Subtle separator between groups */
+    margin-top: 4px;
+    padding-top: 12px;
+}
+
+/* Group Label */
+.app-sidebar-group-label {
+    padding: 8px 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.4);
+    margin-bottom: 4px;
+    user-select: none;
+}
+
+.app-sidebar.is-collapsed .app-sidebar-group-label {
+    display: none;
+}
+
+/* Group Divider (Collapsed state) */
+.app-sidebar-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 16px auto;
+    width: 40px;
+}
+
+/* ITEMS */
+.app-sidebar-item-wrapper {
+    list-style: none;
+    margin-bottom: 2px;
+}
+
+.app-sidebar-item {
+    position: relative;
+    width: calc(100% - 24px);
+    /* 12px margin on sides */
+    margin: 0 12px;
     border: none;
     background: transparent;
-    color: rgba(255, 255, 255, 0.65);
+    color: #94a3b8;
+    /* Slate 400 */
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    /* Increased padding */
+    gap: 12px;
+    padding: 10px 12px;
     border-radius: 8px;
-    /* Slightly less rounded than 10 */
     cursor: pointer;
     font-size: 14px;
-    transition: all 0.2s ease;
-    margin-bottom: 4px;
     font-weight: 500;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    outline: none;
 }
 
-.app-sidebar-item.has-children {
-    justify-content: space-between;
-}
-
+/* Icon */
 .app-sidebar-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: inherit;
-    min-width: 20px;
+    transition: color 0.2s;
+    /* Fixed width for alignment */
+    width: 20px;
+    height: 20px;
 }
 
+/* Label text */
 .app-sidebar-label {
     flex: 1;
     text-align: left;
@@ -78,87 +156,147 @@
     text-overflow: ellipsis;
 }
 
-.app-sidebar.is-collapsed .app-sidebar-label {
+.app-sidebar.is-collapsed .app-sidebar-label,
+.app-sidebar.is-collapsed .app-sidebar-caret {
     display: none;
 }
 
+/* Caret */
 .app-sidebar-caret {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: rgba(255, 255, 255, 0.45);
     margin-left: auto;
+    opacity: 0.5;
+    transition: transform 0.2s;
 }
 
-.app-sidebar-subnav {
-    margin: 4px 0 8px 0;
-    padding-left: 0;
-    background: #000c17;
-    /* Darker background for submenu */
+/* Hover States */
+.app-sidebar-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
 }
 
-/* For nested items, indent them or just use the dark background */
-.app-sidebar-subitem {
-    font-size: 14px;
-    padding: 12px 16px 12px 48px;
-    /* Indent for submenu items */
-    margin-bottom: 0;
-    border-radius: 0;
-    /* Subitems usually full width or distinct */
-}
-
-/* Active State */
-.app-sidebar li.is-active>.app-sidebar-item {
-    background: #1890ff;
-    color: #ffffff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.app-sidebar-subnav li.is-active>.app-sidebar-subitem {
-    color: #1890ff;
-    background: transparent;
-    /* Ant design usually highlights text for subitems, or bg. Let's stick to text highlight or bg */
-    background: #1890ff;
+.app-sidebar-item:hover .app-sidebar-icon {
     color: #fff;
 }
 
-/* Hover State */
-.app-sidebar-item:hover,
-.app-sidebar-subitem:hover {
+/* Active State */
+.app-sidebar-item.active,
+.app-sidebar-item-wrapper.is-active>.app-sidebar-item {
+    background: #2563eb;
+    /* Blue 600 - Match accent */
     color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    /* Soft blue shadow */
+    font-weight: 600;
 }
 
-.app-sidebar-item:not(.is-active):hover {
+.app-sidebar-item.active .app-sidebar-icon,
+.app-sidebar-item-wrapper.is-active>.app-sidebar-item .app-sidebar-icon {
+    color: #fff;
+}
+
+/* SUBMENU */
+.app-sidebar-subnav-wrapper {
+    overflow: hidden;
+    /* Optional animation can be added here */
+}
+
+.app-sidebar-subnav {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 8px 0;
     background: transparent;
 }
 
-/* Active item override for hover */
-.app-sidebar li.is-active>.app-sidebar-item:hover {
-    background: #40a9ff;
+/* Remove padding/margin from recursive ul if necessary, 
+   but our structure has .app-sidebar-nav class on nested ul too?
+   Wait, in AppSidebar.tsx we removed nested ul for groups, 
+   but strictly speaking renderItems still creates ul. 
+   BUT we styled .app-sidebar-group to not be a ul. The children of group are rendered by renderItems which RETURNS a ul.
+   So inside .app-sidebar-group we have a ul.app-sidebar-nav.
+   We need to override padding for this nested nav.
+*/
+.app-sidebar-group .app-sidebar-nav {
+    padding: 0;
 }
 
-/* Submenu active specific (if we want the block style like the image for main items)
-   The image shows 'Bảng điều khiển' active which is a top level item.
-   'Quản lý Thiết bị' is expanded.
-*/
+.app-sidebar-subitem {
+    width: calc(100% - 24px);
+    margin: 0 12px 2px 12px;
+    padding: 8px 12px 8px 44px;
+    /* Indent to align with text */
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: #64748b;
+    /* Slate 500 */
+    cursor: pointer;
+    font-size: 13.5px;
+    text-align: left;
+    display: block;
+    font-weight: 500;
+    position: relative;
+    transition: all 0.2s;
+}
 
+/* Connector line for submenu visual (optional, maybe too cluttered) */
+/* .app-sidebar-subitem::before {
+    content: '';
+    position: absolute;
+    left: 21px; 
+    top: 50%;
+    width: 6px;
+    height: 1px;
+    background: rgba(255,255,255,0.1);
+} */
+
+.app-sidebar-subitem:hover {
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.app-sidebar-subitem.active {
+    color: #60a5fa;
+    /* Lighter blue for submenu active */
+    background: rgba(37, 99, 235, 0.1);
+    /* Very subtle blue bg */
+    font-weight: 600;
+}
+
+/* Collapsed adjustments */
+.app-sidebar.is-collapsed .app-sidebar-item {
+    justify-content: center;
+    padding: 12px;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 4px auto;
+    /* Centered icons */
+}
+
+.app-sidebar.is-collapsed .app-sidebar-icon {
+    margin: 0;
+}
+
+/* MOBILE DRAWER */
 .app-sidebar-drawer {
     position: fixed;
     inset: 0;
     z-index: 1200;
     pointer-events: none;
+    visibility: hidden;
 }
 
 .app-sidebar-drawer.is-open {
     pointer-events: auto;
+    visibility: visible;
 }
 
 .app-sidebar-drawer-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(15, 23, 42, 0.6);
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.3s ease;
+    backdrop-filter: blur(2px);
 }
 
 .app-sidebar-drawer.is-open .app-sidebar-drawer-overlay {
@@ -169,12 +307,14 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: 240px;
+    width: 280px;
     height: 100%;
-    background: #001529;
+    background: #0f172a;
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
-    padding-top: 0;
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
 }
 
 .app-sidebar-drawer.is-open .app-sidebar-panel {

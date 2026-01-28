@@ -528,20 +528,24 @@
 
 @media (max-width: 768px) {
     .device-detail-header-actions {
-        width: 100%;
-        margin-top: 16px;
+        width: auto;
+        margin-top: 0;
     }
 
     .device-edit-header-actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        width: 100%;
+        display: flex;
+        gap: 8px;
+        width: auto;
+        justify-content: flex-end;
     }
 
     .device-detail-header-actions .ui-button {
-        width: 100%;
+        width: auto;
         justify-content: center;
+        padding: 0 12px;
+        /* Smaller padding for mobile buttons */
+        height: 36px;
+        /* Ensure consistent touch target */
     }
 
     .device-detail-title {

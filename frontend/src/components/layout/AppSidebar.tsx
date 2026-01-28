@@ -23,6 +23,7 @@ type NavItem = {
     children?: NavItem[];
     requiredPermission?: PermissionKey;
     forceRoles?: string[];
+    type?: 'item' | 'group';
 };
 
 type TranslationFunction = (key: string, defaultValue?: string) => string;
@@ -41,76 +42,111 @@ type AppSidebarProps = {
 
 const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
     {
-        key: '/admin/dashboard',
-        icon: <LayoutDashboard size={18} />,
-        label: t('common.dashboard'),
-    },
-    {
-        key: '/admin/calendar',
-        icon: <CalendarDays size={18} />,
-        label: t('admin.calendar.menu', 'Service Calendar'),
-        requiredPermission: 'service.calendar.manage',
-    },
-    {
-        key: '/admin/srl/overview',
-        icon: <Boxes size={18} />,
-        label: t('admin.overview.menu', 'Overview'),
-        requiredPermission: 'devices.manage',
-    },
-    {
-        key: '/admin/notifications',
-        icon: <Bell size={18} />,
-        label: t('admin.notifications.title'),
-    },
-    {
-        key: '/admin/cmp/customers',
-        icon: <User size={18} />,
-        label: t('common.customers'),
-        requiredPermission: 'customers.manage',
-    },
-    {
-        key: 'cmp',
-        icon: <Laptop size={18} />,
-        label: t('common.cmp'),
-        requiredPermission: 'devices.manage',
-        children: [
-            { key: '/admin/srl/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
-            { key: '/admin/cmp/devices', label: t('common.cmp_devices'), requiredPermission: 'cmp.devices.manage' },
-            { key: '/admin/srl/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
-            { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
-            { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
-        ],
-    },
-    {
-        key: 'hrm',
-        icon: <Users size={18} />,
-        label: t('common.hrm'),
-        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
-        children: [
-            { key: '/admin/hrm/employees', label: t('common.employees'), requiredPermission: 'employees.manage' },
-            { key: '/admin/hrm/departments', label: t('hrm.departments.title'), requiredPermission: 'departments.manage' },
-        ],
-    },
-    {
-        key: '/admin/settings/roles',
-        icon: <ShieldCheck size={18} />,
-        label: t('admin.role_permissions.title'),
-        requiredPermission: 'roles.manage',
-        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
-    },
-    {
-        key: 'settings',
-        icon: <Settings size={18} />,
-        label: t('common.settings'),
+        key: 'g_general',
+        type: 'group',
+        label: t('admin.sidebar.general', 'General'),
         children: [
             {
-                key: '/admin/settings/prompts',
-                label: t('common.ai_prompts'),
-                requiredPermission: 'configs.manage',
+                key: '/admin/dashboard',
+                icon: <LayoutDashboard size={18} />,
+                label: t('common.dashboard'),
+            },
+            {
+                key: '/admin/notifications',
+                icon: <Bell size={18} />,
+                label: t('admin.notifications.title'),
+            },
+        ]
+    },
+    {
+        key: 'g_services',
+        type: 'group',
+        label: t('admin.sidebar.services', 'Services'),
+        children: [
+            {
+                key: '/admin/calendar',
+                icon: <CalendarDays size={18} />,
+                label: t('admin.calendar.menu', 'Service Calendar'),
+                requiredPermission: 'service.calendar.manage',
+            },
+            {
+                key: '/admin/srl/overview',
+                icon: <Boxes size={18} />,
+                label: t('admin.overview.menu', 'Overview'),
+                requiredPermission: 'devices.manage',
+            },
+            {
+                key: '/admin/cmp/customers',
+                icon: <User size={18} />,
+                label: t('common.customers'),
+                requiredPermission: 'customers.manage',
+            },
+        ]
+    },
+    {
+        key: 'g_assets',
+        type: 'group',
+        label: t('admin.sidebar.assets', 'Assets'),
+        children: [
+            {
+                key: 'cmp',
+                icon: <Laptop size={18} />,
+                label: t('common.cmp'),
+                requiredPermission: 'devices.manage',
+                children: [
+                    { key: '/admin/srl/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
+                    { key: '/admin/cmp/devices', label: t('common.cmp_devices'), requiredPermission: 'cmp.devices.manage' },
+                    { key: '/admin/srl/expiring', label: t('admin.expiring.menu'), requiredPermission: 'devices.expiring.manage' },
+                    { key: '/admin/cmp/brands', label: t('common.brands'), requiredPermission: 'brands.manage' },
+                    { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
+                ],
+            },
+        ]
+    },
+    {
+        key: 'g_hr',
+        type: 'group',
+        label: t('admin.sidebar.hr', 'HR & Access'),
+        children: [
+            {
+                key: 'hrm',
+                icon: <Users size={18} />,
+                label: t('common.hrm'),
+                forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+                children: [
+                    { key: '/admin/hrm/employees', label: t('common.employees'), requiredPermission: 'employees.manage' },
+                    { key: '/admin/hrm/departments', label: t('hrm.departments.title'), requiredPermission: 'departments.manage' },
+                ],
+            },
+            {
+                key: '/admin/settings/roles',
+                icon: <ShieldCheck size={18} />,
+                label: t('admin.role_permissions.title'),
+                requiredPermission: 'roles.manage',
                 forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
             },
-        ],
+        ]
     },
+    {
+        key: 'g_system',
+        type: 'group',
+        label: t('admin.sidebar.system', 'System'),
+        children: [
+            {
+                key: 'settings',
+                icon: <Settings size={18} />,
+                label: t('common.settings'),
+                children: [
+                    {
+                        key: '/admin/settings/prompts',
+                        label: t('common.ai_prompts'),
+                        requiredPermission: 'configs.manage',
+                        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+                    },
+                ],
+            },
+        ]
+    }
 ];
 
 const filterMenuItems = (
@@ -130,17 +166,7 @@ const filterMenuItems = (
             const { children, ...rest } = item;
 
             if (children) {
-                const filteredChildren = children
-                    .map((child) => {
-                        if (child.forceRoles && (!userRole || !child.forceRoles.includes(userRole))) {
-                            return null;
-                        }
-                        if (child.requiredPermission && !hasPermission(child.requiredPermission)) {
-                            return null;
-                        }
-                        return child;
-                    })
-                    .filter((child): child is NavItem => child !== null);
+                const filteredChildren = filterMenuItems(children, userRole, hasPermission);
 
                 if (!filteredChildren.length) return null;
                 return { ...rest, children: filteredChildren } as NavItem;
@@ -175,15 +201,34 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     const renderItems = (items: NavItem[]) => (
         <ul className="app-sidebar-nav">
             {items.map((item) => {
+                if (item.type === 'group') {
+                    if (collapsed) {
+                        return (
+                            <li key={item.key} className="app-sidebar-group collapsed-group">
+                                <div className="app-sidebar-divider"></div>
+                                {item.children && renderItems(item.children)}
+                            </li>
+                        );
+                    }
+                    return (
+                        <li key={item.key} className="app-sidebar-group">
+                            <div className="app-sidebar-group-label">
+                                {item.label}
+                            </div>
+                            {item.children && renderItems(item.children)}
+                        </li>
+                    );
+                }
+
                 const isActive = selectedKey === item.key;
                 const hasChildren = Boolean(item.children?.length);
                 const isOpen = hasChildren && openGroups.includes(item.key);
 
                 return (
-                    <li key={item.key} className={isActive ? 'is-active' : ''}>
+                    <li key={item.key} className={`app-sidebar-item-wrapper ${isActive ? 'is-active' : ''}`}>
                         <button
                             type="button"
-                            className={`app-sidebar-item ${hasChildren ? 'has-children' : ''}`}
+                            className={`app-sidebar-item ${hasChildren ? 'has-children' : ''} ${isActive ? 'active' : ''}`}
                             onClick={() => {
                                 if (hasChildren) {
                                     toggleGroup(item.key);
@@ -191,6 +236,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
                                 }
                                 onNavigate(item.key);
                             }}
+                            title={collapsed ? (item.label as string) : undefined}
                         >
                             {item.icon && <span className="app-sidebar-icon">{item.icon}</span>}
                             {!collapsed && <span className="app-sidebar-label">{item.label}</span>}
@@ -202,22 +248,24 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
                         </button>
 
                         {hasChildren && !collapsed && isOpen && (
-                            <ul className="app-sidebar-subnav">
-                                {item.children!.map((child) => {
-                                    const childActive = selectedKey === child.key;
-                                    return (
-                                        <li key={child.key} className={childActive ? 'is-active' : ''}>
-                                            <button
-                                                type="button"
-                                                className="app-sidebar-subitem"
-                                                onClick={() => onNavigate(child.key)}
-                                            >
-                                                {child.label}
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
+                            <div className="app-sidebar-subnav-wrapper">
+                                <ul className="app-sidebar-subnav">
+                                    {item.children!.map((child) => {
+                                        const childActive = selectedKey === child.key;
+                                        return (
+                                            <li key={child.key} className={childActive ? 'is-active' : ''}>
+                                                <button
+                                                    type="button"
+                                                    className={`app-sidebar-subitem ${childActive ? 'active' : ''}`}
+                                                    onClick={() => onNavigate(child.key)}
+                                                >
+                                                    {child.label}
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
                         )}
                     </li>
                 );

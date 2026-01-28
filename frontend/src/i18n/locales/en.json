@@ -417,6 +417,13 @@
         }
     },
     "admin": {
+        "sidebar": {
+            "general": "General",
+            "services": "Services",
+            "assets": "Assets & Inventory",
+            "hr": "HR & Access",
+            "system": "System"
+        },
         "calendar": {
             "menu": "Service Calendar",
             "title": "Service Calendar",
@@ -640,6 +647,8 @@
             "milestone_label": "{{threshold}}-day milestone",
             "view_all": "View all notifications",
             "expiring_title": "{{name}} is expiring soon",
+            "import_title": "Devices Imported",
+            "import_success": "Successfully imported {{count}} device(s)",
             "crud": {
                 "create_title": "{{resource}} Created",
                 "create_message": "{{resource}} has been created successfully",
