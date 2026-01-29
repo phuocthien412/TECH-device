@@ -61,6 +61,12 @@
     width: 200px;
     max-width: 200px;
     min-width: 150px;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.08);
+    /* Add shadow for better separation */
+}
+
+[data-theme="dark"] .comparison-feature-column {
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.3);
 }
 
 .comparison-table thead th.comparison-feature-column {
@@ -78,6 +84,12 @@
         width: 120px;
         min-width: 120px;
         font-size: 12px;
+        /* Disable sticky behavior on mobile to allow full horizontal scrolling */
+        position: static !important;
+        border-right: 1px solid var(--border-color) !important;
+        box-shadow: none !important;
+        z-index: auto !important;
+        background-color: var(--bg-surface) !important;
     }
 }
 
@@ -115,14 +127,18 @@
     align-items: center;
     text-align: center;
     position: relative;
-    padding-top: 10px;
+    padding-top: 32px;
+    /* Increased from 10px to give more space for remove button */
 }
 
 .client-comparison-device-remove {
     position: absolute;
-    top: -8px;
-    right: -8px;
-    opacity: 0.6;
+    top: 4px;
+    /* Changed from -8px to 4px for better spacing */
+    right: 4px;
+    /* Changed from -8px to 4px for better spacing */
+    opacity: 0.7;
+    transition: opacity 0.2s;
 }
 
 .client-comparison-device-remove:hover {
@@ -239,7 +255,8 @@
 .client-comparison-card-extra {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
+    /* Increased from 12px for better spacing */
 }
 
 .client-comparison-empty {
@@ -266,4 +283,241 @@
     overflow-y: auto;
     border: 1px solid var(--border-color);
     border-radius: 8px;
+}
+
+/* Mobile-specific styles */
+@media (max-width: 767px) {
+
+    /* Card Title and Header */
+    .client-comparison-card-title-content {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .client-comparison-card-title-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: #3b82f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .client-comparison-card-title-text {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .client-comparison-card-subtitle {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin: 4px 0 0 0;
+    }
+
+    /* Card Extra (Actions) */
+    .client-comparison-card-extra-content {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px;
+        /* Removed !important to allow inline style override */
+        width: 100% !important;
+        align-items: stretch !important;
+    }
+
+    .client-comparison-card-extra-content.mobile {
+        margin-top: 12px;
+    }
+
+    .client-comparison-search-wrapper {
+        width: 100% !important;
+        order: 2;
+        flex: none !important;
+    }
+
+    .client-comparison-search-wrapper.mobile {
+        width: 100% !important;
+    }
+
+    .client-comparison-card-extra-content button {
+        width: 100% !important;
+        justify-content: center !important;
+        order: 1;
+        flex: none !important;
+    }
+
+    /* Override Card component header on mobile */
+    .client-comparison-card .ui-card-header {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+
+    .client-comparison-card .ui-card-extra {
+        width: 100% !important;
+    }
+
+    /* Table Container */
+    .client-comparison-table-container {
+        margin: 0 -16px;
+        overflow-x: auto;
+    }
+
+    /* Pagination */
+    .client-comparison-pagination-wrapper {
+        margin-top: 16px;
+    }
+
+    /* Checkbox */
+    .client-comparison-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+    }
+
+    /* Table Image */
+    .client-comparison-table-image {
+        width: 50px;
+        height: 50px;
+        object-fit: contain;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+    .client-comparison-table-image:hover {
+        transform: scale(1.05);
+    }
+
+    /* Product Cell */
+    .client-comparison-table-product {
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .client-comparison-table-product:hover {
+        color: #3b82f6;
+    }
+
+    .client-comparison-table-product-name {
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 6px;
+        line-height: 1.4;
+    }
+
+    .client-comparison-table-product-tags {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .client-comparison-table-product-tag {
+        font-size: 11px;
+        padding: 2px 6px;
+    }
+
+    .client-comparison-table-info {
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    /* Matrix View Mobile */
+    .client-comparison-back-btn {
+        flex-shrink: 0;
+    }
+
+    .client-comparison-switch-label {
+        display: flex;
+        align-items: center;
+        font-size: 13px;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    /* Comparison Table Mobile Adjustments */
+    .comparison-table th,
+    .comparison-table td {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .comparison-table-wrapper {
+        margin: 0 -16px;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+    }
+
+    .comparison-device-column {
+        min-width: 140px;
+    }
+
+    .client-comparison-device-header {
+        padding-top: 28px;
+        /* Adjusted for mobile */
+    }
+
+    .client-comparison-device-name {
+        font-size: 13px;
+        line-height: 1.3;
+        word-break: break-word;
+    }
+
+    .client-comparison-device-remove {
+        top: 2px;
+        /* Adjusted from -6px for better spacing on mobile */
+        right: 2px;
+    }
+
+    .comparison-value-cell {
+        font-size: 13px;
+        padding: 2px;
+    }
+
+    /* Card Extra for Matrix View */
+    .client-comparison-card-extra {
+        gap: 12px;
+        /* Increased from 8px for better mobile spacing */
+    }
+
+    /* Mobile Checkbox Positioning */
+    .client-comparison-mobile-checkbox {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+    }
+
+    /* Hide column header on mobile */
+    .mobile-hide-column {
+        display: none !important;
+    }
+
+    /* Ensure card has relative positioning for absolute checkbox */
+    .simple-table-card {
+        position: relative;
+    }
+}
+
+/* Tablet adjustments */
+@media (min-width: 768px) and (max-width: 1024px) {
+    .client-comparison-root {
+        padding: 16px;
+    }
+
+    .comparison-device-column {
+        min-width: 180px;
+    }
+
+    .comparison-feature-column {
+        width: 160px;
+        min-width: 160px;
+    }
 }

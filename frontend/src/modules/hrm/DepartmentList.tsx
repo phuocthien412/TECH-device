@@ -17,9 +17,6 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/simple-table.css';
 import '../../styles/department-list.css';
 
-// Reuse styles or create new ones? Let's use inline styles or generic classes for simplicity if no dedicated CSS is created.
-// But we should probably keep it consistent. Since we don't have a dedicated CSS file yet, I'll use inline styles for the form.
-
 const DepartmentList: React.FC = () => {
     const { t } = useTranslation();
     const { notify, contextHolder } = useNotify();

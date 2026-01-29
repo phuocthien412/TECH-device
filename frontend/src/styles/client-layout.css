@@ -41,6 +41,15 @@
     flex: 1;
     align-items: center;
     gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+}
+
+.client-nav::-webkit-scrollbar {
+    display: none; /* Chrome, Safari */
 }
 
 .client-nav-link {
@@ -51,9 +60,12 @@
     height: 64px;
     color: var(--text-secondary);
     font-weight: 500;
+    font-size: 14px;
     text-decoration: none;
     transition: color 0.2s, background-color 0.2s;
     border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .client-nav-link:hover {
@@ -253,6 +265,49 @@
     }
 }
 
+@media (min-width: 769px) and (max-width: 1199px) {
+    .client-header {
+        padding: 0 16px;
+        gap: 12px;
+    }
+
+    .client-logo {
+        margin-right: 16px;
+    }
+
+    .client-nav {
+        display: flex;
+        gap: 4px;
+    }
+
+    .client-nav-link {
+        padding: 0 12px;
+        font-size: 13px;
+        gap: 6px;
+    }
+
+    .client-nav-link svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .desktop-search {
+        display: block;
+    }
+
+    .desktop-search input {
+        width: 180px !important;
+    }
+
+    .client-actions-desktop {
+        gap: 8px !important;
+    }
+
+    .client-mobile-toggle {
+        display: none;
+    }
+}
+
 @media (max-width: 1199px) {
     .client-mobile-toggle {
         display: block;
@@ -261,7 +316,9 @@
 
 @media (max-width: 768px) {
     .client-header {
-        padding: 0 16px;
+        padding: 0 12px;
+        gap: 8px;
+        height: 56px;
     }
 
     .client-content {
@@ -273,11 +330,12 @@
     }
 
     .client-logo {
-        margin-right: 16px;
+        margin-right: 0;
+        flex-shrink: 0;
     }
 
     .client-logo img {
-        height: 32px;
+        height: 28px;
     }
 
     .client-mobile-search {
@@ -286,5 +344,14 @@
 
     .desktop-search {
         display: none;
+    }
+
+    .client-actions {
+        gap: 4px;
+        margin-left: auto;
+    }
+
+    .client-actions-desktop {
+        gap: 8px !important;
     }
 }

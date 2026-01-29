@@ -160,22 +160,28 @@
 
 @media (max-width: 768px) {
     .department-container {
-        padding: 16px;
+        padding: 12px;
     }
 
     .department-header {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
         gap: 16px;
+    }
+
+    .department-header-left {
+        width: 100%;
     }
 
     .department-header-actions {
         width: 100%;
-        justify-content: flex-end;
+        flex-direction: column;
+        gap: 8px;
     }
 
     .department-header-actions button {
-        flex: 1;
+        width: 100%;
+        justify-content: center;
     }
 
     /* Table Mobile Adjustments */

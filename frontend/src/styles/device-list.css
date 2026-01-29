@@ -6,14 +6,6 @@
     padding: 0;
 }
 
-.device-list-container {
-    padding: 8px;
-}
-
-.device-list-container.is-mobile {
-    padding: 0;
-}
-
 .device-list-card {
     border-radius: 12px;
     border: 1px solid var(--border-color);
@@ -295,6 +287,62 @@
     min-width: 40px;
 }
 
+/* Mobile responsive enhancements */
+.device-list-mobile-info {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.device-list-mobile-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.device-list-mobile-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-app);
+    /* Use slightly different bg */
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    /* Break out of the col layout to span full width under label */
+    margin-left: calc(-100px - 12px);
+    width: calc(100% + 100px + 12px);
+    box-sizing: border-box;
+    margin-top: 8px;
+}
+
+.device-list-mobile-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    font-size: 13px;
+    gap: 8px;
+}
+
+.device-list-mobile-label {
+    color: var(--text-secondary);
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-top: 1px;
+    /* Align visually with text */
+}
+
+.device-list-mobile-value {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+    word-break: break-word;
+    flex: 1;
+    min-width: 0;
+}
+
 /* Mobile Responsive */
 @media (max-width: 768px) {
     .device-list-container {
@@ -321,4 +369,88 @@
     .device-list-container {
         padding: 4px;
     }
+}
+
+/* CmpDeviceList Mobile Styles */
+.cmp-device-list-header-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cmp-device-list-buttons-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.cmp-device-list-search-mobile {
+    width: 100%;
+}
+
+/* Target buttons inside the mobile buttons container */
+.cmp-device-list-buttons-mobile .ui-button,
+.cmp-device-list-buttons-mobile .smart-import-btn {
+    width: 100%;
+    justify-content: center;
+    display: flex;
+    align-items: center;
+}
+
+.cmp-device-list-title-section {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.cmp-device-list-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #3b82f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cmp-device-list-title-text h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.cmp-device-list-title-text p {
+    margin: 4px 0 0;
+    color: #666;
+    font-size: 13px;
+}
+
+/* Target SearchInput inner structure to ensure full width */
+.cmp-device-list-search-mobile .device-list-search {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    height: 40px;
+    /* Make input taller like buttons */
+    align-items: center;
+}
+
+.cmp-device-list-search-mobile .device-list-search-input {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Maximize width on mobile by reducing Card header padding */
+.cmp-device-list-container-mobile .ui-card-header {
+    padding: 10px !important;
+    display: block !important;
+}
+
+.cmp-device-list-container-mobile .ui-card-title {
+    width: 100%;
+    display: block;
 }

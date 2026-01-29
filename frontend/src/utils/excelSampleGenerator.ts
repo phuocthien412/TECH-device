@@ -1,15 +1,11 @@
 
 import { notificationService } from '../services/notificationService';
+import { saveAs } from 'file-saver';
 
-type XlsxModule = typeof import('xlsx');
-
-let xlsxModule: XlsxModule | null = null;
-
-const loadXlsx = async (): Promise<XlsxModule> => {
-  if (!xlsxModule) {
-    xlsxModule = await import('xlsx');
-  }
-  return xlsxModule;
+// Dynamic import for ExcelJS
+const loadExcelJS = async () => {
+  const ExcelJS = await import('exceljs');
+  return ExcelJS.default || ExcelJS;
 };
 
 interface SampleDevice {
@@ -240,109 +236,74 @@ const SPECIFICATION_CATEGORIES: CategoryData[] = [
 ];
 
 /**
- * Generate CSV content for Excel sample file
- */
-function generateSampleData(): string[][] {
-  const data: string[][] = [];
-
-  // Header row
-  const headerRow = ['Field', ...SAMPLE_DEVICES.map(device => device.name)];
-  data.push(headerRow);
-
-  // General Info Section
-  data.push(['GENERAL INFO', ...new Array(SAMPLE_DEVICES.length).fill('')]);
-
-  // Get all unique general info fields
-  const allGeneralFields = new Set<string>();
-  SAMPLE_DEVICES.forEach(device => {
-    Object.keys(device.fields).forEach(field => allGeneralFields.add(field));
-  });
-
-  // Add general info rows
-  Array.from(allGeneralFields).forEach(field => {
-    const row = [field, ...SAMPLE_DEVICES.map(device => device.fields[field] || '')];
-    data.push(row);
-  });
-
-  // Add specification sections
-  SPECIFICATION_CATEGORIES.forEach(category => {
-    // Empty separator row
-    data.push(['', ...new Array(SAMPLE_DEVICES.length).fill('')]);
-
-    // Category header
-    data.push([category.name, ...new Array(SAMPLE_DEVICES.length).fill('')]);
-
-    // Category fields (with 2 spaces prefix to indicate specifications)
-    category.fields.forEach(field => {
-      const row = [`  ${field.key}`, ...field.values];
-      data.push(row);
-    });
-  });
-
-  return data;
-}
-
-/**
- * Create and download Excel sample file
+ * Create and download Excel sample file using ExcelJS
  */
 export async function downloadExcelSample(filename = 'device_import_sample_standard.xlsx'): Promise<void> {
   try {
-    const sampleData = generateSampleData();
-    const XLSX = await loadXlsx();
+    const ExcelJS = await loadExcelJS();
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Device Sample');
 
-    // Create workbook and worksheet
-    const workbook = XLSX.utils.book_new();
-    const worksheet = XLSX.utils.aoa_to_sheet(sampleData);
-
-    // Set column widths for better readability
-    const columnWidths = [
-      { wch: 25 }, // Field column
-      { wch: 30 }, // Device 1
-      { wch: 30 }, // Device 2  
-      { wch: 30 }, // Device 3
+    // Define columns
+    worksheet.columns = [
+      { header: 'Field', key: 'field', width: 30 },
+      { header: SAMPLE_DEVICES[0].name, key: 'device1', width: 35 },
+      { header: SAMPLE_DEVICES[1].name, key: 'device2', width: 35 },
+      { header: SAMPLE_DEVICES[2].name, key: 'device3', width: 35 },
     ];
-    worksheet['!cols'] = columnWidths;
 
-    // Style the header row and category headers
-    const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+    // Style Header Row
+    const headerRow = worksheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+    headerRow.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: '366092' }
+    };
+    headerRow.alignment = { horizontal: 'center' };
 
-    for (let R = range.s.r; R <= range.e.r; ++R) {
-      for (let C = range.s.c; C <= range.e.c; ++C) {
-        const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
-        const cell = worksheet[cellAddress];
-
-        if (cell && cell.v) {
-          // Style header row (first row)
-          if (R === 0) {
-            cell.s = {
-              font: { bold: true, color: { rgb: "FFFFFF" } },
-              fill: { fgColor: { rgb: "366092" } },
-              alignment: { horizontal: "center" }
-            };
-          }
-          // Style category headers (cells in column A that are all caps or contain no spaces at start)
-          else if (C === 0 && typeof cell.v === 'string') {
-            const cellValue = cell.v as string;
-            // Category headers: all caps or no leading spaces
-            if (cellValue === cellValue.toUpperCase() || !cellValue.startsWith('  ')) {
-              if (cellValue !== '' && !cellValue.startsWith('  ')) {
-                cell.s = {
-                  font: { bold: true, color: { rgb: "000000" } },
-                  fill: { fgColor: { rgb: "E8F4FD" } },
-                  alignment: { horizontal: "left" }
-                };
-              }
-            }
-          }
-        }
-      }
+    // General Info Section
+    worksheet.addRow(['GENERAL INFO']);
+    const genInfoRow = worksheet.lastRow;
+    if (genInfoRow) {
+      genInfoRow.font = { bold: true };
+      genInfoRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'E8F4FD' } };
     }
 
-    // Add worksheet to workbook
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Device Sample');
+    // Add General Info Fields
+    const allGeneralFields = new Set<string>();
+    SAMPLE_DEVICES.forEach(device => {
+      Object.keys(device.fields).forEach(field => allGeneralFields.add(field));
+    });
 
-    // Write and download the file
-    XLSX.writeFile(workbook, filename);
+    Array.from(allGeneralFields).forEach(field => {
+      const rowData = [field, ...SAMPLE_DEVICES.map(device => device.fields[field] || '')];
+      worksheet.addRow(rowData);
+    });
+
+    // Add specification sections
+    SPECIFICATION_CATEGORIES.forEach(category => {
+      // Empty separator row
+      worksheet.addRow([]);
+
+      // Category header
+      worksheet.addRow([category.name]);
+      const catHeader = worksheet.lastRow;
+      if (catHeader) {
+        catHeader.font = { bold: true };
+        catHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'E8F4FD' } };
+      }
+
+      // Fields
+      category.fields.forEach(field => {
+        const rowData = [`  ${field.key}`, ...field.values];
+        worksheet.addRow(rowData);
+      });
+    });
+
+    // Write Buffer and Save
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(new Blob([buffer]), filename);
 
     notificationService.toast('success', 'Đã tải xuống file Excel (.xlsx) mẫu theo chuẩn JSON');
   } catch (error) {

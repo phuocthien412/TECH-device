@@ -458,6 +458,27 @@
         "logout": "Đăng xuất",
         "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
         "dashboard": "Bảng điều khiển",
+        "toast": {
+            "create_success": "Tạo mới thành công",
+            "update_success": "Cập nhật thành công",
+            "delete_success": "Xóa thành công",
+            "save_success": "Lưu thành công",
+            "create_error": "Tạo mới thất bại",
+            "update_error": "Cập nhật thất bại",
+            "delete_error": "Xóa thất bại",
+            "save_error": "Lưu thất bại",
+            "fetch_error": "Tải dữ liệu thất bại",
+            "upload_success": "Tải lên thành công",
+            "upload_error": "Tải lên thất bại",
+            "copy_success": "Đã sao chép vào clipboard",
+            "copy_error": "Sao chép thất bại",
+            "invalid_data": "Dữ liệu không hợp lệ",
+            "required_fields": "Vui lòng điền đầy đủ các trường bắt buộc",
+            "operation_success": "Thao tác thành công",
+            "operation_error": "Thao tác thất bại",
+            "no_changes": "Không có thay đổi nào",
+            "changes_saved": "Đã lưu các thay đổi"
+        },
         "change_password": "Đổi mật khẩu",
         "cancel_chg_password": "Hủy đổi mật khẩu",
         "hrm": "Quản lý Nhân sự",
@@ -546,7 +567,9 @@
         "show_actions": "Hiện hành động",
         "actions": "Hành động",
         "confirm": "Xác nhận",
-        "close": "Đóng"
+        "close": "Đóng",
+        "cancel_confirm": "Hủy bỏ thay đổi",
+        "create": "Tạo mới"
     },
     "login": {
         "title": "Đăng nhập hệ thống",
@@ -1067,7 +1090,8 @@
             "total_features": "Tổng số thông số",
             "showing": "Hiển thị",
             "all_features": "Tất cả thông số",
-            "different_only": "Chỉ khác biệt"
+            "different_only": "Chỉ khác biệt",
+            "diff": "Khác biệt"
         },
         "search": {
             "fetch_error": "Không thể tải danh sách sản phẩm",

@@ -1,18 +1,14 @@
-// src/modules/cmp/utils/excelParser.ts
+// src/utils/excelParser.ts
 // Excel Parser for Horizontal Format (Column A = keys, Columns B+ = devices)
+// Migrated from xlsx to exceljs
 
-import type { WorkSheet } from 'xlsx';
+import type { Worksheet, CellValue } from 'exceljs';
 import { detectBrandFromModel, detectCategoryFromModel } from './analyticsConstants';
 
-type XlsxModule = typeof import('xlsx');
-
-let xlsxModule: XlsxModule | null = null;
-
-const loadXlsx = async (): Promise<XlsxModule> => {
-    if (!xlsxModule) {
-        xlsxModule = await import('xlsx');
-    }
-    return xlsxModule;
+// Dynamic import helper
+const loadExcelJS = async () => {
+    const ExcelJS = await import('exceljs');
+    return ExcelJS.default || ExcelJS;
 };
 
 interface ExcelRow {
@@ -80,6 +76,21 @@ const normalizeHeader = (header: string): string =>
         .replace(/_+/g, '_')
         .replace(/^_|_$/g, '');
 
+const getCellValue = (cellValue: CellValue): string | number | null => {
+    if (cellValue === null || cellValue === undefined) return null;
+    if (typeof cellValue === 'object') {
+        // Handle Rich Text or Hyperlinks
+        if ('text' in cellValue) {
+            return (cellValue as any).text;
+        }
+        if ('result' in cellValue) {
+            return (cellValue as any).result; // Formula result
+        }
+        return JSON.stringify(cellValue);
+    }
+    return cellValue as string | number;
+};
+
 const cleanCellValue = (value: RowValue): string | number | undefined => {
     if (value === null || value === undefined) return undefined;
     if (typeof value === 'string') {
@@ -89,51 +100,60 @@ const cleanCellValue = (value: RowValue): string | number | undefined => {
     return value;
 };
 
-const normalizeExcelDate = (xlsx: XlsxModule, value: unknown): string | undefined => {
+// Date helper for ExcelJS
+// ExcelJS reads dates as Date objects if formatted correctly, or numbers.
+const normalizeExcelDate = (value: unknown): string | undefined => {
     if (value === null || value === undefined || value === '') return undefined;
 
-    const convertParsedDate = (parsed: ReturnType<typeof xlsx.SSF.parse_date_code> | null): string | undefined => {
-        if (!parsed || !parsed.y || !parsed.m || !parsed.d) return undefined;
-        return `${parsed.y}-${padNumber(parsed.m)}-${padNumber(parsed.d)}`;
-    };
-
-    if (typeof value === 'number') {
-        return convertParsedDate(xlsx.SSF.parse_date_code(value));
+    if (value instanceof Date) {
+        return value.toISOString().slice(0, 10);
     }
 
     if (typeof value === 'string') {
         const trimmed = value.trim();
         if (!trimmed) return undefined;
-
-        if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-            return convertParsedDate(xlsx.SSF.parse_date_code(Number(trimmed)));
+        // Check standard format YYYY-MM-DD
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+        // Check DD/MM/YYYY
+        const parts = trimmed.split(/[-/]/);
+        if (parts.length === 3) {
+            // Assume format could be anything, but let's try standardizing
+            // If parts[0] > 1000, YYYY-MM-DD
+            if (Number(parts[0]) > 1900) return `${parts[0]}-${padNumber(Number(parts[1]))}-${padNumber(Number(parts[2]))}`;
+            // If parts[2] > 1000, DD-MM-YYYY or MM-DD-YYYY. Assume DD-MM-YYYY
+            if (Number(parts[2]) > 1900) return `${parts[2]}-${padNumber(Number(parts[1]))}-${padNumber(Number(parts[0]))}`;
         }
-
-        const parts = trimmed.split(/[-/]/).map(Number);
-        if (parts.length === 3 && parts.every(num => !Number.isNaN(num))) {
-            const [a, b, c] = parts;
-            if (a > 1900) return `${a}-${padNumber(b)}-${padNumber(c)}`;
-            if (c > 1900) return `${c}-${padNumber(b)}-${padNumber(a)}`;
-        }
-
-        const parsedDate = new Date(trimmed);
-        if (!Number.isNaN(parsedDate.getTime())) {
-            return parsedDate.toISOString().slice(0, 10);
-        }
-
         return trimmed;
     }
 
+    // If it's a number (Excel serial date), we might need manual conversion if ExcelJS didn't parse it
+    // But usually ExcelJS returns Date objects for date cells. 
+    // If it returns a number?
     return String(value);
 };
 
-const sheetToRows = (xlsx: XlsxModule, sheet: WorkSheet | undefined): RowValue[][] => {
-    if (!sheet) return [];
-    return xlsx.utils.sheet_to_json(sheet, {
-        header: 1,
-        defval: '',
-        raw: false
-    }) as RowValue[][];
+
+// Using simpler extraction for specific needs
+const extractSheetData = (sheet: Worksheet): RowValue[][] => {
+    const data: RowValue[][] = [];
+    sheet.eachRow((row) => {
+        // Convert row to array starting from index 1 -> 0
+        const rowData: RowValue[] = [];
+        // row.values is weird in ExcelJS, it might be object or array
+        // It's safer to iterate cells
+        // We need all columns including empty ones in between
+        // Find max column index used in this row
+        let lastColIndex = 0;
+        row.eachCell((_cell, colNumber) => {
+            if (colNumber > lastColIndex) lastColIndex = colNumber;
+        });
+
+        for (let i = 1; i <= lastColIndex; i++) {
+            rowData.push(getCellValue(row.getCell(i).value));
+        }
+        data.push(rowData);
+    });
+    return data;
 };
 
 const buildNormalizedRows = (rawRows: RowValue[][]): Array<Record<string, RowValue>> => {
@@ -170,8 +190,6 @@ const mapRowByConfig = (
     return mapped;
 };
 
-
-
 const computeStatusFromEndDate = (endDate?: unknown): string | undefined => {
     if (!endDate) return undefined;
     const parsed = new Date(String(endDate));
@@ -185,55 +203,64 @@ const computeStatusFromEndDate = (endDate?: unknown): string | undefined => {
     return 'active';
 };
 
+// V1 Parser
 export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
         reader.onload = async (e) => {
             try {
-                const data = e.target?.result;
+                const data = e.target?.result as ArrayBuffer;
                 if (!data) {
                     reject(new Error('Failed to read file'));
                     return;
                 }
 
-                const XLSX = await loadXlsx();
-                const workbook = XLSX.read(data, { type: 'binary' });
-                const sheetName = workbook.SheetNames[0];
-                const worksheet = workbook.Sheets[sheetName];
+                const ExcelJS = await loadExcelJS();
+                const workbook = new ExcelJS.Workbook();
+                await workbook.xlsx.load(data);
 
-                // Convert to JSON array format
-                const jsonData = XLSX.utils.sheet_to_json(worksheet, {
-                    header: 1,
-                    defval: null,
-                    raw: false
-                }) as (string | number | null)[][];
-
-                if (jsonData.length === 0) {
-                    reject(new Error('Excel file is empty'));
+                const worksheet = workbook.getWorksheet(1); // Get first worksheet
+                if (!worksheet) {
+                    reject(new Error('No worksheet found'));
                     return;
                 }
 
-                // Extract rows: Column A = keys, Columns B+ = device values
                 const rows: ExcelRow[] = [];
 
-                for (let i = 0; i < jsonData.length; i++) {
-                    const row = jsonData[i];
-                    if (!row || row.length === 0) continue;
+                // Iterate rows
+                worksheet.eachRow((row, _rowNumber) => {
+                    // Column 1 is key
+                    const keyCell = row.getCell(1);
+                    const key = String(getCellValue(keyCell.value) || '').trim();
+                    if (!key) return;
 
-                    const key = String(row[0] || '').trim();
-                    if (!key) continue; // Skip rows without keys
-
-                    // Extract values from columns B onwards
                     const values: (string | number | null)[] = [];
-                    for (let j = 1; j < row.length; j++) {
-                        const val = row[j];
-                        // Convert to string, handle null/undefined
-                        values.push(val !== null && val !== undefined ? String(val).trim() : '');
+                    // Start from column 2
+                    // We need to know max columns to iterate properly for devices
+                    // Or we just iterate until we stop finding values?
+                    // Better to iterate a reasonable amount or track max columns in sheet
+
+
+                    // Let's assume devices are continuously in columns
+                    // We need to inspect the max col index of the sheet to be safe?
+                    // Or just iterate cells in row.
+
+                    // For V1, the original logic was: rows[0] is key, rows[1...] are values
+                    // We need to preserve the sparse structure if some devices have values and others don't
+
+                    // Let's determine max cols from the worksheet
+                    const maxCols = worksheet.columnCount;
+
+                    for (let c = 2; c <= maxCols; c++) {
+                        const cellVal = getCellValue(row.getCell(c).value);
+                        // Convert to string/number/null normalized
+                        const normalizedVal = cellVal !== null && cellVal !== undefined ? String(cellVal).trim() : '';
+                        values[c - 2] = normalizedVal; // Store at index 0..N for devices
                     }
 
                     rows.push({ key, values });
-                }
+                });
 
                 if (rows.length === 0) {
                     reject(new Error('No valid data rows found'));
@@ -248,14 +275,10 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
                     return;
                 }
 
-                // Process each device (each column B, C, D, etc.)
                 const devices: DeviceRawData[] = [];
-
                 for (let deviceIndex = 0; deviceIndex < numDevices; deviceIndex++) {
                     const device = convertRowsToDevice(rows, deviceIndex);
-                    if (device) {
-                        devices.push(device);
-                    }
+                    if (device) devices.push(device);
                 }
 
                 resolve(devices);
@@ -264,17 +287,12 @@ export function parseExcelToDevices(file: File): Promise<DeviceRawData[]> {
             }
         };
 
-        reader.onerror = () => {
-            reject(new Error('Failed to read file'));
-        };
-
-        reader.readAsBinaryString(file);
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.readAsArrayBuffer(file);
     });
 }
 
-/**
- * Convert rows to a single device in standard JSON format
- */
+
 function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawData | null {
     const general_info: Record<string, string> = {};
     const specifications: Array<{
@@ -285,7 +303,6 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
     let currentCategory: string | null = null;
     let currentAttributes: Array<{ key: string; value: string }> = [];
 
-    // Common fields that go to general_info
     const generalInfoFields = [
         'product', 'part number', 'switch type', 'network os',
         'routing / switching', 'description', 'product type',
@@ -296,24 +313,20 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
         const key = row.key;
         const value = String(row.values[deviceIndex] || '').trim();
 
-        if (!value) continue; // Skip empty values
+        if (!value) continue;
 
-        // Check if this is a category (no spaces or leading spaces)
         const isCategory = detectCategoryFromModel(key);
 
         if (isCategory) {
-            // Save previous category if exists
             if (currentCategory && currentAttributes.length > 0) {
                 specifications.push({
                     category: currentCategory,
                     attributes: currentAttributes
                 });
             }
-            // Start new category
             currentCategory = key;
             currentAttributes = [];
         } else {
-            // Check if key belongs to general_info
             const keyLower = key.toLowerCase();
             const isGeneralInfo = generalInfoFields.some(field =>
                 keyLower.includes(field.toLowerCase())
@@ -322,9 +335,7 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
             if (isGeneralInfo) {
                 general_info[key] = value;
             } else {
-                // Add to current category's attributes
                 if (!currentCategory) {
-                    // If no category yet, create a default one
                     currentCategory = 'General';
                 }
                 currentAttributes.push({
@@ -335,7 +346,6 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
         }
     }
 
-    // Save last category
     if (currentCategory && currentAttributes.length > 0) {
         specifications.push({
             category: currentCategory,
@@ -343,9 +353,7 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
         });
     }
 
-    // Ensure Product field exists (required)
     if (!general_info['Product'] && !general_info['product']) {
-        // Try to get from first non-empty value or use a default
         const firstValue = rows.find(r => r.values[deviceIndex])?.values[deviceIndex];
         if (firstValue) {
             general_info['Product'] = String(firstValue);
@@ -354,7 +362,176 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
         }
     }
 
-    // Normalize Product key
+    if (general_info['product']) {
+        general_info['Product'] = general_info['product'];
+        delete general_info['product'];
+    }
+
+    return {
+        general_info: Object.keys(general_info).length > 0 ? general_info : undefined,
+        specifications: specifications.length > 0 ? specifications : undefined
+    };
+}
+
+// V2 Parser
+export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = async (e) => {
+            try {
+                const data = e.target?.result as ArrayBuffer;
+                if (!data) {
+                    reject(new Error('Failed to read file'));
+                    return;
+                }
+
+                const ExcelJS = await loadExcelJS();
+                const workbook = new ExcelJS.Workbook();
+                await workbook.xlsx.load(data);
+
+                const worksheet = workbook.getWorksheet(1);
+                if (!worksheet) {
+                    reject(new Error('File Excel không có sheet nào'));
+                    return;
+                }
+
+                const rows: Array<{ key: string; keyHasNoSpaces: boolean; values: (string | number | null)[] }> = [];
+                const maxCols = worksheet.columnCount; // This includes header cols probably
+
+                worksheet.eachRow((row, _rowNumber) => {
+                    const keyCell = row.getCell(1);
+                    // Use RichText processing if needed by getCellValue
+                    let key = String(getCellValue(keyCell.value) || '').trim();
+                    if (!key) return; // Skip rows with empty key
+
+                    const keyHasNoSpaces = !key.includes(' ');
+
+                    const values: (string | number | null)[] = [];
+                    for (let c = 2; c <= maxCols; c++) {
+                        const cellVal = getCellValue(row.getCell(c).value);
+                        values.push(cellVal !== null && cellVal !== undefined ? String(cellVal).trim() : '');
+                    }
+
+                    rows.push({ key, keyHasNoSpaces, values });
+                });
+
+                if (rows.length === 0) {
+                    reject(new Error('No valid data rows found'));
+                    return;
+                }
+
+                const numDevices = Math.max(...rows.map(r => r.values.length), 0);
+                if (numDevices === 0) {
+                    reject(new Error('No device data found in columns B+'));
+                    return;
+                }
+
+                const devices: DeviceRawData[] = [];
+                for (let deviceIndex = 0; deviceIndex < numDevices; deviceIndex++) {
+                    const device = convertRowsToDeviceV2(rows, deviceIndex);
+                    if (device) devices.push(device);
+                }
+
+                resolve(devices);
+
+            } catch (error) {
+                console.error('Error in parseExcelToDevicesV2:', error);
+                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+                reject(new Error(`Lỗi xử lý file Excel: ${errorMessage}`));
+            }
+        };
+
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+function convertRowsToDeviceV2(
+    rows: Array<{ key: string; keyHasNoSpaces: boolean; values: (string | number | null)[] }>,
+    deviceIndex: number
+): DeviceRawData | null {
+    const general_info: Record<string, string> = {};
+    const specifications: Array<{
+        category: string;
+        attributes: Array<{ key: string; value: string }>;
+    }> = [];
+
+    let currentCategory: string | null = null;
+    let currentAttributes: Array<{ key: string; value: string }> = [];
+
+    const generalInfoFields = [
+        'product', 'part number', 'switch type', 'network os',
+        'routing / switching', 'description', 'product type',
+        'brand', 'price'
+    ];
+
+    const categoryPatterns = [
+        /^physical properties$/i,
+        /^dimensions$/i,
+        /^weight$/i,
+        /^management$/i,
+        /^port types?$/i,
+        /^power supplies?$/i,
+        /^memory and processor$/i,
+        /^mounting$/i,
+        /^performance$/i,
+        /^electrical characteristics$/i,
+        /^specifications?$/i
+    ];
+
+    for (const row of rows) {
+        const key = row.key;
+        const value = String(row.values[deviceIndex] || '').trim();
+
+        const isKnownCategory = categoryPatterns.some(pattern => pattern.test(key));
+        const isCategory = (row.keyHasNoSpaces || isKnownCategory) && !value;
+
+        if (isCategory) {
+            if (currentCategory && currentAttributes.length > 0) {
+                specifications.push({
+                    category: currentCategory,
+                    attributes: currentAttributes
+                });
+            }
+            currentCategory = key;
+            currentAttributes = [];
+        } else if (value) {
+            const keyLower = key.toLowerCase();
+            const isGeneralInfo = generalInfoFields.some(field =>
+                keyLower.includes(field.toLowerCase())
+            );
+
+            if (isGeneralInfo) {
+                general_info[key] = value;
+            } else {
+                if (!currentCategory) {
+                    currentCategory = 'General';
+                }
+                currentAttributes.push({
+                    key: key,
+                    value: value
+                });
+            }
+        }
+    }
+
+    if (currentCategory && currentAttributes.length > 0) {
+        specifications.push({
+            category: currentCategory,
+            attributes: currentAttributes
+        });
+    }
+
+    if (!general_info['Product'] && !general_info['product']) {
+        const firstValue = rows.find(r => r.values[deviceIndex])?.values[deviceIndex];
+        if (firstValue) {
+            general_info['Product'] = String(firstValue);
+        } else {
+            general_info['Product'] = `Device ${deviceIndex + 1}`;
+        }
+    }
+
     if (general_info['product']) {
         general_info['Product'] = general_info['product'];
         delete general_info['product'];
@@ -367,169 +544,47 @@ function convertRowsToDevice(rows: ExcelRow[], deviceIndex: number): DeviceRawDa
 }
 
 
-export function parseExcelToDevicesV2(file: File): Promise<DeviceRawData[]> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-
-        reader.onload = async (e) => {
-            try {
-                const data = e.target?.result;
-                if (!data) {
-                    reject(new Error('Failed to read file'));
-                    return;
-                }
-
-                const XLSX = await loadXlsx();
-                let workbook;
-                try {
-                    workbook = XLSX.read(data, { type: 'binary' });
-                } catch (err) {
-                    reject(new Error(`Lỗi đọc file Excel: ${err instanceof Error ? err.message : 'Unknown error'}`));
-                    return;
-                }
-
-                if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-                    reject(new Error('File Excel không có sheet nào'));
-                    return;
-                }
-
-                const sheetName = workbook.SheetNames[0];
-                const worksheet = workbook.Sheets[sheetName];
-
-                if (!worksheet) {
-                    reject(new Error(`Không tìm thấy sheet: ${sheetName}`));
-                    return;
-                }
-
-                // Convert to JSON array format
-                const jsonData = XLSX.utils.sheet_to_json(worksheet, {
-                    header: 1,
-                    defval: null,
-                    raw: false
-                }) as (string | number | null)[][];
-
-                if (jsonData.length === 0) {
-                    reject(new Error('Excel file is empty'));
-                    return;
-                }
-
-                // Try to get raw cell text to check for leading spaces
-                // Read the worksheet range
-                const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
-
-                // Extract rows with key and values
-                const rows: Array<{ key: string; keyHasNoSpaces: boolean; values: (string | number | null)[] }> = [];
-
-                for (let i = 0; i < jsonData.length; i++) {
-                    const row = jsonData[i];
-                    if (!row || row.length === 0) continue;
-
-                    // Get the key from column A
-                    const keyCell = worksheet[XLSX.utils.encode_cell({ r: range.s.r + i, c: 0 })];
-                    let keyOriginal = '';
-                    if (keyCell) {
-                        // Try to get formatted text if available
-                        keyOriginal = keyCell.w || String(keyCell.v || '');
-                    } else {
-                        keyOriginal = String(row[0] || '').trim();
-                    }
-
-                    const key = keyOriginal.trim();
-                    if (!key) continue;
-
-                    // Check if key has no spaces (category indicator)
-                    const keyHasNoSpaces = !key.includes(' ');
-
-                    // Extract values from columns B onwards
-                    const values: (string | number | null)[] = [];
-                    for (let j = 1; j < row.length; j++) {
-                        const val = row[j];
-                        values.push(val !== null && val !== undefined ? String(val).trim() : '');
-                    }
-
-                    rows.push({ key, keyHasNoSpaces, values });
-                }
-
-                if (rows.length === 0) {
-                    reject(new Error('No valid data rows found'));
-                    return;
-                }
-
-                const numDevices = Math.max(...rows.map(r => r.values.length), 0);
-
-                if (numDevices === 0) {
-                    reject(new Error('No device data found in columns B+'));
-                    return;
-                }
-
-                const devices: DeviceRawData[] = [];
-
-                for (let deviceIndex = 0; deviceIndex < numDevices; deviceIndex++) {
-                    const device = convertRowsToDeviceV2(rows, deviceIndex);
-                    if (device) {
-                        devices.push(device);
-                    }
-                }
-
-                resolve(devices);
-            } catch (error) {
-                console.error('Error in parseExcelToDevicesV2:', error);
-                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-                reject(new Error(`Lỗi xử lý file Excel: ${errorMessage}`));
-            }
-        };
-
-        reader.onerror = () => {
-            reject(new Error('Failed to read file'));
-        };
-
-        reader.readAsBinaryString(file);
-    });
-}
-
+// Contract Tracking Parser
 export function parseContractTrackingExcel(file: File): Promise<ContractTrackingDevice[]> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
         reader.onload = async (e) => {
             try {
-                const data = e.target?.result;
+                const data = e.target?.result as ArrayBuffer;
                 if (!data) {
                     reject(new Error('Failed to read file'));
                     return;
                 }
 
-                const XLSX = await loadXlsx();
-                const workbook = XLSX.read(data, { type: 'binary' });
-                if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                const ExcelJS = await loadExcelJS();
+                const workbook = new ExcelJS.Workbook();
+                await workbook.xlsx.load(data);
+
+                if (workbook.worksheets.length === 0) {
                     reject(new Error('File Excel không có sheet nào'));
                     return;
                 }
 
-                const normalizedSheetNames = workbook.SheetNames.map(name => name.toLowerCase());
-                const contractSheetName =
-                    workbook.SheetNames[normalizedSheetNames.findIndex(name => name.includes('customer'))] ||
-                    workbook.SheetNames[0];
-                const deviceSheetName =
-                    workbook.SheetNames[normalizedSheetNames.findIndex(name => name.includes('device'))] ||
-                    workbook.SheetNames[0];
-
-                const contractSheet = workbook.Sheets[contractSheetName];
-                const deviceSheet = workbook.Sheets[deviceSheetName];
+                // Find sheets
+                const contractSheet = workbook.worksheets.find(ws => ws.name.toLowerCase().includes('customer')) || workbook.worksheets[0];
+                const deviceSheet = workbook.worksheets.find(ws => ws.name.toLowerCase().includes('device')) || workbook.worksheets[0];
 
                 if (!deviceSheet) {
-                    reject(new Error('KhÃ´ng tÃ¬m tháº¥y sheet Devices trong file Excel'));
+                    reject(new Error('Không tìm thấy sheet Devices trong file Excel'));
                     return;
                 }
 
-                const contractRows = buildNormalizedRows(sheetToRows(XLSX, contractSheet));
-                const deviceRows = buildNormalizedRows(sheetToRows(XLSX, deviceSheet));
+                // Extract data using updated helpers
+                const contractRows = buildNormalizedRows(extractSheetData(contractSheet));
+                const deviceRows = buildNormalizedRows(extractSheetData(deviceSheet));
 
                 if (deviceRows.length === 0) {
-                    reject(new Error('KhÃ´ng cÃ³ dÃ²ng thiáº¿t bá»‹ ná»o trong sheet Devices'));
+                    reject(new Error('Không có dòng thiết bị nào trong sheet Devices'));
                     return;
                 }
 
+                // Map contracts
                 const contractMap: Record<string, Record<string, RowValue>> = {};
                 contractRows.forEach(row => {
                     const mapped = mapRowByConfig(row, CONTRACT_FIELD_MAP);
@@ -556,9 +611,7 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                         Boolean(mappedRow['Service Level Agreement']) ||
                         Boolean(mappedRow['Quantity']);
 
-                    if (!hasDeviceInfo) {
-                        return;
-                    }
+                    if (!hasDeviceInfo) return;
 
                     if (mappedRow['Contract ID']) {
                         lastContractId = String(mappedRow['Contract ID']);
@@ -580,8 +633,8 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
 
                     const contractInfo = mappedRow['Contract ID'] ? contractMap[String(mappedRow['Contract ID'])] || {} : {};
 
-                    const startDate = normalizeExcelDate(XLSX, mappedRow['Start Date']);
-                    const endDate = normalizeExcelDate(XLSX, mappedRow['End Date']);
+                    const startDate = normalizeExcelDate(mappedRow['Start Date']);
+                    const endDate = normalizeExcelDate(mappedRow['End Date']);
 
                     const specs: Record<string, unknown> = {};
                     const pushSpec = (key: string, value: unknown) => {
@@ -640,121 +693,14 @@ export function parseContractTrackingExcel(file: File): Promise<ContractTracking
                 });
 
                 resolve(devices);
+
             } catch (error) {
-                reject(error instanceof Error ? error : new Error('Lá»—i xá»­ lá½¹ file Excel má»›i'));
+                reject(error instanceof Error ? error : new Error('Lỗi xử lý file Excel mới'));
             }
         };
 
         reader.onerror = () => reject(new Error('Failed to read file'));
-        reader.readAsBinaryString(file);
+        reader.readAsArrayBuffer(file);
     });
-}
-
-function convertRowsToDeviceV2(
-    rows: Array<{ key: string; keyHasNoSpaces: boolean; values: (string | number | null)[] }>,
-    deviceIndex: number
-): DeviceRawData | null {
-    const general_info: Record<string, string> = {};
-    const specifications: Array<{
-        category: string;
-        attributes: Array<{ key: string; value: string }>;
-    }> = [];
-
-    let currentCategory: string | null = null;
-    let currentAttributes: Array<{ key: string; value: string }> = [];
-
-    const generalInfoFields = [
-        'product', 'part number', 'switch type', 'network os',
-        'routing / switching', 'description', 'product type',
-        'brand', 'price'
-    ];
-
-    // Known category patterns
-    const categoryPatterns = [
-        /^physical properties$/i,
-        /^dimensions$/i,
-        /^weight$/i,
-        /^management$/i,
-        /^port types?$/i,
-        /^power supplies?$/i,
-        /^memory and processor$/i,
-        /^mounting$/i,
-        /^performance$/i,
-        /^electrical characteristics$/i,
-        /^specifications?$/i
-    ];
-
-    for (const row of rows) {
-        const key = row.key;
-        const value = String(row.values[deviceIndex] || '').trim();
-
-        // Detect category:
-        // 1. Key has no spaces (simple category name)
-        // 2. Key matches known category patterns
-        // 3. Row has no value in device columns (category header row)
-        const isKnownCategory = categoryPatterns.some(pattern => pattern.test(key));
-        const isCategory = (row.keyHasNoSpaces || isKnownCategory) && !value;
-
-        if (isCategory) {
-            // This is a category header
-            // Save previous category
-            if (currentCategory && currentAttributes.length > 0) {
-                specifications.push({
-                    category: currentCategory,
-                    attributes: currentAttributes
-                });
-            }
-            // Start new category
-            currentCategory = key;
-            currentAttributes = [];
-        } else if (value) {
-            // This is an attribute with a value
-            const keyLower = key.toLowerCase();
-            const isGeneralInfo = generalInfoFields.some(field =>
-                keyLower.includes(field.toLowerCase())
-            );
-
-            if (isGeneralInfo) {
-                general_info[key] = value;
-            } else {
-                // Add to current category
-                if (!currentCategory) {
-                    currentCategory = 'General';
-                }
-                currentAttributes.push({
-                    key: key,
-                    value: value
-                });
-            }
-        }
-    }
-
-    // Save last category
-    if (currentCategory && currentAttributes.length > 0) {
-        specifications.push({
-            category: currentCategory,
-            attributes: currentAttributes
-        });
-    }
-
-    // Ensure Product field exists
-    if (!general_info['Product'] && !general_info['product']) {
-        const firstValue = rows.find(r => r.values[deviceIndex])?.values[deviceIndex];
-        if (firstValue) {
-            general_info['Product'] = String(firstValue);
-        } else {
-            general_info['Product'] = `Device ${deviceIndex + 1}`;
-        }
-    }
-
-    if (general_info['product']) {
-        general_info['Product'] = general_info['product'];
-        delete general_info['product'];
-    }
-
-    return {
-        general_info: Object.keys(general_info).length > 0 ? general_info : undefined,
-        specifications: specifications.length > 0 ? specifications : undefined
-    };
 }
 

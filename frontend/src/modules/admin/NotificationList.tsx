@@ -13,8 +13,18 @@ import { useTranslation } from 'react-i18next';
 import { notificationApi, type Notification } from '../../api/notificationApi';
 import { notificationService } from '../../services/notificationService';
 import { useAppStore } from '../../store/useAppStore';
-import { getNotificationStyles, ICON_COLORS, MODULE_COLORS } from '../../styles/notificationStyles';
+import '../../styles/notification.css';
 import { useNavigate } from 'react-router-dom';
+
+const MODULE_COLORS: Record<string, string> = {
+    users: 'blue',
+    employees: 'green',
+    devices: 'purple',
+    brands: 'orange',
+    categories: 'cyan',
+    prompts: 'magenta',
+    system: 'default',
+};
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
 import Divider from '../../components/ui/Divider';
@@ -61,8 +71,7 @@ const useBreakpoints = (): Breakpoints => {
 
 const NotificationList: React.FC = () => {
     const { t, i18n } = useTranslation();
-    const { theme: appTheme, unreadNotificationCount, setUnreadNotificationCount } = useAppStore();
-    const isDark = appTheme === 'dark';
+    const { unreadNotificationCount, setUnreadNotificationCount } = useAppStore();
     const navigate = useNavigate();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
@@ -75,9 +84,14 @@ const NotificationList: React.FC = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const screens = useBreakpoints();
-    const iconSize = screens.sm ? 28 : 22;
+    // Removed iconSize usage in style function, handled in CSS or fixed size
+    // const iconSize = screens.sm ? 28 : 22; 
 
-    const { colors, styles } = getNotificationStyles(isDark, screens);
+    // Import CSS
+    // import '../../styles/notification.css'; // This should be at the top level, but doing it here locally to instruction. 
+    // Actually, I should check if I can just add the import at the top. 
+    // The instruction is to replace content. I will assume I can add the import at the top in a separate edit or include the top part in this edit.
+    // Let's replace the whole component body basically.
 
     const fetchNotifications = useCallback(async () => {
         try {
@@ -199,15 +213,15 @@ const NotificationList: React.FC = () => {
     const getIcon = (type: Notification['type']) => {
         switch (type) {
             case 'success':
-                return <CheckCircle style={styles.statusIcon(ICON_COLORS.success) as React.CSSProperties} />;
+                return <CheckCircle className="notification-status-icon success" />;
             case 'error':
-                return <AlertTriangle style={styles.statusIcon(ICON_COLORS.error) as React.CSSProperties} />;
+                return <AlertTriangle className="notification-status-icon error" />;
             case 'warning':
-                return <AlertTriangle style={styles.statusIcon(ICON_COLORS.warning) as React.CSSProperties} />;
+                return <AlertTriangle className="notification-status-icon warning" />;
             case 'info':
-                return <Info style={styles.statusIcon(ICON_COLORS.info) as React.CSSProperties} />;
+                return <Info className="notification-status-icon info" />;
             default:
-                return <Bell style={styles.statusIcon(ICON_COLORS.info) as React.CSSProperties} />;
+                return <Bell className="notification-status-icon info" />;
         }
     };
 
@@ -224,11 +238,11 @@ const NotificationList: React.FC = () => {
     const renderChanges = (changes?: Array<{ field: string; from?: string; to?: string }>) => {
         if (!changes || !Array.isArray(changes) || changes.length === 0) return null;
         return (
-            <div style={styles.changesWrapper as React.CSSProperties}>
+            <div className="notification-changes">
                 {changes.map((change, index) => (
                     <span
                         key={`${change.field}-${index}`}
-                        style={styles.changeItem as React.CSSProperties}
+                        className="notification-change-item"
                     >
                         {change.field}: {change.from ?? '-'} {'->'} {change.to ?? '-'}
                     </span>
@@ -285,19 +299,19 @@ const NotificationList: React.FC = () => {
     const statusValue = filter.is_read === undefined ? 'all' : filter.is_read ? 'read' : 'unread';
 
     return (
-        <div style={styles.container as React.CSSProperties}>
-            <Card tone="borderless" style={styles.card as React.CSSProperties}>
-                <div style={styles.topSection as React.CSSProperties}>
-                    <div style={styles.headerRow as React.CSSProperties}>
-                        <div style={styles.iconWrapper as React.CSSProperties}>
+        <div className="notification-container">
+            <Card tone="borderless" className="notification-card">
+                <div className="notification-top-section">
+                    <div className="notification-header">
+                        <div className="notification-header-icon">
                             <Space>
-                                <Bell style={styles.headerIcon(iconSize) as React.CSSProperties} />
-                                <h2 style={styles.headerTitle as React.CSSProperties}>
+                                <Bell size={screens.sm ? 28 : 22} />
+                                <h2 className="notification-header-title">
                                     {t('admin.notifications.title')}
                                 </h2>
                             </Space>
                         </div>
-                        <div style={styles.buttonGroup as React.CSSProperties}>
+                        <div className="notification-actions">
                             <Space
                                 direction="horizontal"
                                 size="middle"
@@ -305,21 +319,19 @@ const NotificationList: React.FC = () => {
                             >
                                 <button
                                     type="button"
-                                    className="ui-button"
+                                    className="ui-button notification-btn"
                                     onClick={() => {
                                         fetchNotifications();
                                         fetchUnreadCount();
                                     }}
-                                    style={styles.button as React.CSSProperties}
                                 >
                                     <RefreshCw size={16} />
                                     {t('admin.notifications.refresh')}
                                 </button>
-                                <Badge count={unreadNotificationCount} overflowCount={99} countStyle={styles.badge as React.CSSProperties}>
+                                <Badge count={unreadNotificationCount} overflowCount={99} className="notification-badge-count">
                                     <button
                                         type="button"
-                                        className="ui-button ui-button-outline"
-                                        style={styles.buttonUnread as React.CSSProperties}
+                                        className="ui-button ui-button-outline notification-btn-unread"
                                     >
                                         {t('admin.notifications.unread')}
                                     </button>
@@ -327,9 +339,8 @@ const NotificationList: React.FC = () => {
                                 {unreadNotificationCount > 0 && (
                                     <button
                                         type="button"
-                                        className="ui-button ui-button-primary"
+                                        className="ui-button ui-button-primary notification-btn-primary"
                                         onClick={handleMarkAllAsRead}
-                                        style={styles.buttonPrimary as React.CSSProperties}
                                     >
                                         <Check size={16} />
                                         {t('admin.notifications.mark_all_read')}
@@ -338,9 +349,8 @@ const NotificationList: React.FC = () => {
                                 {notifications.length > 0 && (
                                     <button
                                         type="button"
-                                        className="ui-button"
+                                        className="ui-button notification-btn-delete-all"
                                         onClick={handleDeleteAll}
-                                        style={styles.deleteAllButton as React.CSSProperties}
                                     >
                                         <Trash2 size={16} color="#DC2626" />
                                         {t('common.delete_all')}
@@ -350,9 +360,9 @@ const NotificationList: React.FC = () => {
                         </div>
                     </div>
 
-                    <Space wrap size="middle" style={styles.filterSpace as React.CSSProperties}>
+                    <Space wrap size="middle" className="notification-filters">
                         <select
-                            className="ui-select"
+                            className="ui-select notification-select"
                             value={statusValue}
                             onChange={(event) => {
                                 const value = event.target.value;
@@ -361,7 +371,6 @@ const NotificationList: React.FC = () => {
                                     is_read: value === 'all' ? undefined : value === 'read'
                                 }));
                             }}
-                            style={styles.select as React.CSSProperties}
                         >
                             <option value="all">{t('admin.notifications.filter_status')}</option>
                             <option value="unread">{t('admin.notifications.unread_only')}</option>
@@ -369,7 +378,7 @@ const NotificationList: React.FC = () => {
                         </select>
 
                         <select
-                            className="ui-select"
+                            className="ui-select notification-select"
                             value={filter.module ?? 'all'}
                             onChange={(event) => {
                                 const value = event.target.value;
@@ -378,7 +387,6 @@ const NotificationList: React.FC = () => {
                                     module: value === 'all' ? undefined : value
                                 }));
                             }}
-                            style={styles.select as React.CSSProperties}
                         >
                             <option value="all">{t('admin.notifications.filter_module')}</option>
                             <option value="users">{t('admin.notifications.module_users')}</option>
@@ -392,73 +400,61 @@ const NotificationList: React.FC = () => {
                     </Space>
                 </div>
 
-                <Divider style={styles.divider as React.CSSProperties} />
+                <Divider className="notification-divider" />
 
                 {loading ? (
-                    <div style={styles.loadingContainer as React.CSSProperties}>
+                    <div className="notification-loading">
                         <Spinner size={36} />
                     </div>
                 ) : notifications.length === 0 ? (
-                    <div style={styles.emptyStateContainer as React.CSSProperties}>
-                        <div style={styles.emptyStateIcon as React.CSSProperties}>
-                            <BellOff size={40} color={colors.textColor} style={{ opacity: 0.5 }} />
+                    <div className="notification-empty">
+                        <div className="notification-empty-icon">
+                            <BellOff size={40} className="text-gray-400 opacity-50" />
                         </div>
-                        <div style={styles.emptyStateTextWrapper as React.CSSProperties}>
-                            <span style={styles.emptyStateTitle as React.CSSProperties}>
+                        <div className="notification-empty-text">
+                            <span className="notification-empty-title">
                                 {t('admin.notifications.no_notifications')}
                             </span>
-                            <span style={styles.emptyStateSubtitle as React.CSSProperties}>
+                            <span className="notification-empty-subtitle">
                                 {t('admin.notifications.caught_up')}
                             </span>
                         </div>
                     </div>
                 ) : (
-                    <div style={styles.listWrapper as React.CSSProperties}>
+                    <div className="notification-list">
                         {paginatedNotifications.map((item) => (
                             <div
                                 key={item.id}
-                                style={styles.listItem(item.is_read) as React.CSSProperties}
+                                className={`notification-item ${item.is_read ? 'read' : 'unread'}`}
                                 onClick={() => handleOpenNotification(item)}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-                                    e.currentTarget.style.transform = 'translateY(-2px)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.boxShadow = 'none';
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                }}
                             >
-                                <div
-                                    style={styles.avatarBox(item.is_read) as React.CSSProperties}
-                                >
+                                <div className="notification-avatar">
                                     {getIcon(item.type)}
                                 </div>
 
-                                <div style={styles.itemContent as React.CSSProperties}>
+                                <div className="notification-content">
                                     <Space
                                         size="middle"
                                         wrap
-                                        style={styles.notificationRow as React.CSSProperties}
+                                        className="notification-row"
                                     >
                                         <Space size="middle" wrap>
-                                            <span
-                                                style={styles.titleText(item.is_read) as React.CSSProperties}
-                                            >
-                                                <strong style={styles.titleStrong as React.CSSProperties}>
+                                            <span className="notification-title">
+                                                <strong className="notification-title-strong">
                                                     {item.metadata?.title_translation_key
                                                         ? t(item.metadata.title_translation_key, item.metadata.title_translation_params)
                                                         : item.title}
                                                 </strong>
                                             </span>
                                             {!item.is_read && (
-                                                <span style={styles.newBadge as React.CSSProperties}>
-                                                    <span style={styles.newBadgeDot as React.CSSProperties} />
+                                                <span className="notification-badge-new">
+                                                    <span className="notification-badge-dot" />
                                                     <span>{t('admin.notifications.new_label')}</span>
                                                 </span>
                                             )}
                                             <Tag
                                                 tone={getModuleTone(item.module)}
-                                                style={styles.tag as React.CSSProperties}
+                                                className="notification-tag"
                                             >
                                                 {t(`admin.notifications.module_${item.module}`).toUpperCase()}
                                             </Tag>
@@ -468,12 +464,11 @@ const NotificationList: React.FC = () => {
                                             {!item.is_read && (
                                                 <button
                                                     type="button"
-                                                    className="ui-button ui-button-ghost"
+                                                    className="ui-button ui-button-ghost notification-btn-mark"
                                                     onClick={(event) => {
                                                         event.stopPropagation();
                                                         handleMarkAsRead(item.id);
                                                     }}
-                                                    style={styles.buttonMarkRead as React.CSSProperties}
                                                 >
                                                     <Check size={14} />
                                                     {t('admin.notifications.mark_read')}
@@ -481,12 +476,11 @@ const NotificationList: React.FC = () => {
                                             )}
                                             <button
                                                 type="button"
-                                                className="ui-button ui-button-ghost ui-button-danger"
+                                                className="ui-button ui-button-ghost ui-button-danger notification-btn-delete"
                                                 onClick={(event) => {
                                                     event.stopPropagation();
                                                     handleDelete(item.id);
                                                 }}
-                                                style={styles.buttonDelete as React.CSSProperties}
                                             >
                                                 <Trash2 size={14} />
                                                 {t('common.delete')}
@@ -494,15 +488,15 @@ const NotificationList: React.FC = () => {
                                         </Space>
                                     </Space>
 
-                                    <div style={styles.messageWrapper as React.CSSProperties}>
-                                        <p style={styles.messageText as React.CSSProperties}>
+                                    <div className="notification-message-wrapper">
+                                        <p className="notification-message">
                                             {item.metadata?.translation_key
                                                 ? t(item.metadata.translation_key, item.metadata.translation_params)
                                                 : item.message}
                                         </p>
                                         {renderChanges(item.metadata?.changes)}
                                         {renderExpiryInfo(item.metadata)}
-                                        <div style={styles.meta as React.CSSProperties}>
+                                        <div className="notification-meta">
                                             <span>
                                                 {new Date(item.created_at).toLocaleString(i18n.language === 'vi' ? 'vi-VN' : 'en-US', {
                                                     hour: '2-digit',
@@ -514,7 +508,7 @@ const NotificationList: React.FC = () => {
                                             </span>
                                             {item.target_name && (
                                                 <>
-                                                    <span style={styles.metaSep as React.CSSProperties}>|</span>
+                                                    <span className="notification-meta-sep">|</span>
                                                     <span>
                                                         {t('admin.notifications.target', { name: item.target_name })}
                                                     </span>

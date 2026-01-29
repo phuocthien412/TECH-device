@@ -4,7 +4,6 @@ import {
   Flame,
   Laptop,
   LayoutGrid,
-  Rocket,
   Users,
   CheckCircle,
   Clock,
@@ -200,7 +199,7 @@ const ClientDashboard: React.FC = () => {
             {t("client.dashboard.hero.description_line2")}
           </p>
 
-          <div className="client-dashboard-hero-actions animate-enter delay-200">
+          {/* <div className="client-dashboard-hero-actions animate-enter delay-200">
             <Button
               variant="secondary"
               size="large"
@@ -216,7 +215,7 @@ const ClientDashboard: React.FC = () => {
             >
               {t("client.dashboard.hero.primary_cta")}
             </Button>
-          </div>
+          </div> */}
         </div>
       </div>
 

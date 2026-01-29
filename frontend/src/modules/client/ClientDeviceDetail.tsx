@@ -13,10 +13,9 @@ import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import { saveAs } from 'file-saver';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
-
-type XlsxModule = typeof import('xlsx');
 
 type Breakpoints = {
     sm: boolean;
@@ -52,10 +51,6 @@ const useBreakpoints = (): Breakpoints => {
     }, []);
 
     return state;
-};
-
-const loadXlsx = async (): Promise<XlsxModule> => {
-    return await import('xlsx');
 };
 
 const getImageUrl = (path?: string) => {
@@ -201,7 +196,10 @@ const ClientDeviceDetail: React.FC = () => {
             content: t('client.device_detail.export_confirm', 'Export this device to Excel?'),
             onConfirm: async () => {
                 try {
-                    const XLSX = await loadXlsx();
+                    const ExcelJS = await import('exceljs');
+                    const workbook = new ExcelJS.Workbook();
+                    const overviewSheet = workbook.addWorksheet('Overview');
+
                     const headers = [
                         'Contract ID', 'Deal Name', 'End User', 'SI', 'SI PIC', 'SI Email', 'SI Phone',
                         'Distributor', 'Product Model', 'Brand', 'Category', 'Serial Number', 'Quantity',
@@ -233,11 +231,17 @@ const ClientDeviceDetail: React.FC = () => {
                         getSpec(['Note', 'note'])
                     ];
 
-                    const overviewSheet = XLSX.utils.aoa_to_sheet([headers, row]);
-                    const workbook = XLSX.utils.book_new();
-                    XLSX.utils.book_append_sheet(workbook, overviewSheet, 'Overview');
+                    overviewSheet.addRow(headers);
+                    overviewSheet.addRow(row);
+
+                    // Basic styling
+                    overviewSheet.getRow(1).font = { bold: true };
+
                     const fileSafeName = (getSpec('contract_id') || device.name || 'device').replace(/[^a-zA-Z0-9\s]/g, '_');
-                    XLSX.writeFile(workbook, `${fileSafeName}_contract.xlsx`);
+
+                    const buffer = await workbook.xlsx.writeBuffer();
+                    saveAs(new Blob([buffer]), `${fileSafeName}_contract.xlsx`);
+
                     notify('success', t('common.success'), t('client.device_detail.export_success'));
                 } catch (error) {
                     console.error('Export failed:', error);

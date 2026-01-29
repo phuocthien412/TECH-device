@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Upload, FileText, Save, CheckCircle2, Copy, Bot, FileSpreadsheet, Download } from 'lucide-react';
+import { saveAs } from 'file-saver';
 import axiosClient from '../../api/axiosClient';
 import CategorySelect from '../cmp/components/CategorySelect';
 import { useTranslation } from 'react-i18next';
@@ -16,11 +17,7 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import '../../styles/smart-import.css';
 
-type XlsxModule = typeof import('xlsx');
 
-const loadXlsx = async (): Promise<XlsxModule> => {
-    return await import('xlsx');
-};
 
 interface Brand {
     _id: string;
@@ -121,22 +118,26 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     // Generate and download sample Excel file for contract tracking
     const handleDownloadSampleExcel = async () => {
         try {
-            const XLSX = await loadXlsx();
-            const customerSheet = XLSX.utils.aoa_to_sheet([
-                ['Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone', 'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)', 'DISTRIBUTOR', 'Email (Distributor)'],
-                ['CT-0001', 'Sample Deal', 'Sample End User', 'Nguyen Van A', 'a@example.com', '0909123456', 'Sample SI', 'Tran Thi B', 'b@si.com', '0912345678', 'Distributor X', 'distributor@example.com']
-            ]);
+            const ExcelJS = await import('exceljs');
+            const workbook = new ExcelJS.Workbook();
 
-            const deviceSheet = XLSX.utils.aoa_to_sheet([
-                ['Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER', 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA', 'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'],
-                ['CT-0001', 'Sample Deal', 'Sample SI', 'Aruba 7220 (RW) Controller', 'SN123456', '1', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday', '01/01/2025', '01/01/2026', 'Demo note'],
-                ['', '', '', 'ArubaUXI-Series.11ax_EthernetSensor', 'SN654321', '2', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday', '01/01/2025', '01/01/2026', '']
-            ]);
+            // Sheet 1: Customer_Requests
+            const customerSheet = workbook.addWorksheet('Customer_Requests');
+            customerSheet.addRow(['Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone', 'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)', 'DISTRIBUTOR', 'Email (Distributor)']);
+            customerSheet.addRow(['CT-0001', 'Sample Deal', 'Sample End User', 'Nguyen Van A', 'a@example.com', '0909123456', 'Sample SI', 'Tran Thi B', 'b@si.com', '0912345678', 'Distributor X', 'distributor@example.com']);
 
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, customerSheet, 'Customer_Requests');
-            XLSX.utils.book_append_sheet(workbook, deviceSheet, 'Devices');
-            XLSX.writeFile(workbook, 'aitc-tracking-contract-sample.xlsx');
+            customerSheet.getRow(1).font = { bold: true };
+
+            // Sheet 2: Devices
+            const deviceSheet = workbook.addWorksheet('Devices');
+            deviceSheet.addRow(['Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER', 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA', 'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note']);
+            deviceSheet.addRow(['CT-0001', 'Sample Deal', 'Sample SI', 'Aruba 7220 (RW) Controller', 'SN123456', '1', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday', '01/01/2025', '01/01/2026', 'Demo note']);
+            deviceSheet.addRow(['', '', '', 'ArubaUXI-Series.11ax_EthernetSensor', 'SN654321', '2', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday', '01/01/2025', '01/01/2026', '']);
+
+            deviceSheet.getRow(1).font = { bold: true };
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            saveAs(new Blob([buffer]), 'aitc-tracking-contract-sample.xlsx');
             notify('success', t('common.success'), 'Đã tạo file mẫu (.xlsx)');
         } catch (error) {
             console.error('Unable to download sample Excel', error);

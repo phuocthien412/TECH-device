@@ -153,7 +153,7 @@ const CmpDeviceList: React.FC = () => {
 
     const columns = useMemo<ColumnType<CmpDevice>[]>(() => [
         {
-            title: (
+            title: isMobile ? '' : (
                 <input
                     type="checkbox"
                     checked={isAllSelected}
@@ -164,12 +164,15 @@ const CmpDeviceList: React.FC = () => {
             key: 'select',
             width: 40,
             render: (_val, record) => (
-                <input
-                    type="checkbox"
-                    checked={selectedDevices.includes(record._id)}
-                    onChange={() => toggleSelect(record._id)}
-                    style={{ cursor: 'pointer' }}
-                />
+                <div className={isMobile ? 'cmp-mobile-checkbox-wrapper' : ''}>
+                    <input
+                        type="checkbox"
+                        checked={selectedDevices.includes(record._id)}
+                        onChange={() => toggleSelect(record._id)}
+                        style={{ cursor: 'pointer' }}
+                        className={isMobile ? 'cmp-mobile-checkbox' : ''}
+                    />
+                </div>
             )
         },
         {
@@ -206,7 +209,7 @@ const CmpDeviceList: React.FC = () => {
                     className="device-list-name-link"
                 >
                     <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--primary-color)' }}>{record.name}</div>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {record.brand && <Tag tone="blue" style={{ fontSize: 11, padding: '0 6px' }}>{record.brand}</Tag>}
                         {record.category && <Tag tone="green" style={{ fontSize: 11, padding: '0 6px' }}>{record.category}</Tag>}
                     </div>
@@ -228,8 +231,6 @@ const CmpDeviceList: React.FC = () => {
             width: 100,
             render: (_val, record) => (
                 <div style={{ display: 'flex', gap: 8 }}>
-                    {/* View Button removed as per request, click name instead */}
-
                     <Button
                         variant="ghost"
                         size="small"
@@ -246,62 +247,95 @@ const CmpDeviceList: React.FC = () => {
                 </div>
             )
         }
-    ], [t, devices, selectedDevices, isAllSelected]);
+    ], [t, devices, selectedDevices, isAllSelected, isMobile, navigate, confirmDelete]);
 
     return (
-        <div style={{ padding: isMobile ? 12 : 24 }}>
+        <div className={isMobile ? 'cmp-device-list-container-mobile' : 'cmp-device-list-container-desktop'}>
             <Card
                 title={
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{
-                            width: 36, height: 36, borderRadius: 8,
-                            background: '#eff6ff', color: '#3b82f6',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center'
-                        }}>
-                            <Smartphone size={20} />
+                    isMobile ? (
+                        <div className="cmp-device-list-header-mobile">
+                            {/* Title Section */}
+                            <div className="cmp-device-list-title-section">
+                                <div className="cmp-device-list-icon">
+                                    <Smartphone size={20} />
+                                </div>
+                                <div className="cmp-device-list-title-text">
+                                    <h2>{t('cmp.device_list.cmp_title')}</h2>
+                                    <p>
+                                        {t('cmp.device_list.cmp_subtitle')}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Buttons Section */}
+                            <div className="cmp-device-list-buttons-mobile">
+                                {selectedDevices.length >= 2 && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={() => navigate(`/admin/cmp/matrix?ids=${selectedDevices.join(',')}`)}
+                                        className="cmp-device-list-compare-btn-mobile"
+                                    >
+                                        {t('cmp.device_list.compare_btn')} ({selectedDevices.length})
+                                    </Button>
+                                )}
+                                <div className="cmp-device-list-search-mobile">
+                                    <SearchInput
+                                        value={searchValue}
+                                        onChange={handleSearch}
+                                        placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                        size="middle"
+                                    />
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    icon={<RefreshCw size={16} />}
+                                    onClick={handleRefresh}
+                                />
+                                <CmpSmartImport onSuccess={handleRefresh} />
+                            </div>
                         </div>
-                        <div>
-                            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>{t('cmp.device_list.cmp_title')}</h2>
-                            <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>
-                                {t('cmp.device_list.cmp_subtitle')}
-                            </p>
+                    ) : (
+                        <div className="cmp-device-list-header-desktop">
+                            <div className="cmp-device-list-icon">
+                                <Smartphone size={20} />
+                            </div>
+                            <div className="cmp-device-list-title-text">
+                                <h2>{t('cmp.device_list.cmp_title')}</h2>
+                                <p>
+                                    {t('cmp.device_list.cmp_subtitle')}
+                                </p>
+                            </div>
                         </div>
-                    </div>
+                    )
                 }
                 extra={
-                    <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                        justifyContent: isMobile ? 'flex-start' : 'flex-end',
-                        width: isMobile ? '100%' : 'auto'
-                    }}>
-                        {selectedDevices.length >= 2 && (
+                    !isMobile ? (
+                        <div className="cmp-device-list-buttons-desktop">
+                            {selectedDevices.length >= 2 && (
+                                <Button
+                                    variant="primary"
+                                    onClick={() => navigate(`/admin/cmp/matrix?ids=${selectedDevices.join(',')}`)}
+                                >
+                                    {t('cmp.device_list.compare_btn')} ({selectedDevices.length})
+                                </Button>
+                            )}
+                            <div className="cmp-device-list-search-desktop">
+                                <SearchInput
+                                    value={searchValue}
+                                    onChange={handleSearch}
+                                    placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                    size="middle"
+                                />
+                            </div>
                             <Button
-                                variant="primary"
-                                onClick={() => navigate(`/admin/cmp/matrix?ids=${selectedDevices.join(',')}`)}
-                                style={{ flexGrow: isMobile ? 1 : 0 }}
-                            >
-                                {t('cmp.device_list.compare_btn')} ({selectedDevices.length})
-                            </Button>
-                        )}
-                        <div style={{ width: isMobile ? '100%' : 250, order: isMobile ? 3 : 0 }}>
-                            <SearchInput
-                                value={searchValue}
-                                onChange={handleSearch}
-                                placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                size="middle"
+                                variant="outline"
+                                icon={<RefreshCw size={16} />}
+                                onClick={handleRefresh}
                             />
+                            <CmpSmartImport onSuccess={handleRefresh} />
                         </div>
-                        <Button
-                            variant="outline"
-                            icon={<RefreshCw size={16} />}
-                            onClick={handleRefresh}
-                        />
-                        {/* Import Component integrated here */}
-                        <CmpSmartImport onSuccess={handleRefresh} />
-                    </div>
+                    ) : undefined
                 }
             >
                 <SimpleTable

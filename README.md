@@ -6,7 +6,7 @@ py -m venv venv
 
 pip install -r requirements.txt
 
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 55001
 
 # 1.2 Chạy FE
 npm install

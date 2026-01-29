@@ -1,23 +1,21 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { ArrowLeft, Trash2, Plus, RefreshCw, GitCompare } from 'lucide-react';
+import { RefreshCw, GitCompare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import axiosClient from '../../api/axiosClient';
 import { areCategoriesCompatible } from '../../utils/categoryHelper';
 import { useNotify } from '../../hooks/useNotify';
-import type { ComparisonDevice, ComparisonData, CmpDevice, RowData } from '../../types/cmp';
+import type { ComparisonData, CmpDevice } from '../../types/cmp';
 
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
-import Empty from '../../components/ui/Empty';
 import Tag from '../../components/ui/Tag';
-import Switch from '../../components/ui/Switch';
 import SearchInput from '../../components/common/SearchInput';
-import Spinner from '../../components/ui/Spinner';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import AppPagination from '../../components/common/AppPagination';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import SharedComparisonMatrix from '../../components/comparison/SharedComparisonMatrix';
 
 import '../../styles/client-comparison.css';
 import '../../styles/simple-table.css';
@@ -198,7 +196,7 @@ const ClientComparison: React.FC = () => {
     // Columns for List View
     const listColumns = useMemo<ColumnType<CmpDevice>[]>(() => [
         {
-            title: (
+            title: isMobile ? '' : (
                 <input
                     type="checkbox"
                     onChange={handleSelectAll}
@@ -207,14 +205,17 @@ const ClientComparison: React.FC = () => {
                 />
             ),
             key: 'select',
-            width: 40,
+            width: isMobile ? 0 : 40,
+            headerClassName: isMobile ? 'mobile-hide-column' : '',
             render: (_, record) => (
-                <input
-                    type="checkbox"
-                    checked={selectedIds.includes(record._id)}
-                    onChange={() => handleToggleSelect(record)}
-                    className="client-comparison-checkbox"
-                />
+                <div className={isMobile ? 'client-comparison-mobile-checkbox' : ''}>
+                    <input
+                        type="checkbox"
+                        checked={selectedIds.includes(record._id)}
+                        onChange={() => handleToggleSelect(record)}
+                        className="client-comparison-checkbox"
+                    />
+                </div>
             )
         },
         {
@@ -261,7 +262,7 @@ const ClientComparison: React.FC = () => {
                 return type ? <span className="client-comparison-table-info">{type}</span> : '-';
             }
         }
-    ], [devices, selectedIds, t, navigate, handleSelectAll, handleToggleSelect, setPreviewImage]);
+    ], [devices, selectedIds, t, navigate, handleSelectAll, handleToggleSelect, setPreviewImage, isMobile]);
 
     // -- Matrix View Logic --
     const fetchMatrix = useCallback(async (ids: string[]) => {
@@ -292,31 +293,6 @@ const ClientComparison: React.FC = () => {
             setComparisonData(null);
         }
     };
-
-    const matrixDataSource = useMemo(() => {
-        if (!comparisonData?.matrix) return [];
-        const { matrix } = comparisonData;
-        const rows: RowData[] = Object.entries(matrix).map(([feature, values]) => {
-            const row: RowData = {
-                feature: feature.includes('.') ? feature.split('.').pop() || feature : feature,
-                originalKey: feature,
-                key: feature,
-                isDifferent: false
-            };
-            const featureValues: string[] = [];
-            values.forEach((val: string, index: number) => {
-                row[`device_${index}`] = val;
-                featureValues.push(val);
-            });
-            row.isDifferent = featureValues.some(v => v !== featureValues[0]);
-            return row;
-        });
-        return rows.filter(row => !showDifferentOnly || row.isDifferent);
-    }, [comparisonData, showDifferentOnly]);
-
-
-    // Define matrix columns dynamically based on devices
-    // Note: We use manual table rendering for matrix usually, as distinct columns per device
 
     // -- Render --
 
@@ -391,136 +367,24 @@ const ClientComparison: React.FC = () => {
     }
 
     // Matrix View
-    const displayDevices = comparisonData?.devices || [];
-
     return (
-        <div className="client-comparison-root">
-            <Card
-                className="client-comparison-card"
-                title={
-                    <div className="client-comparison-card-title">
-                        <Button
-                            variant="ghost"
-                            icon={<ArrowLeft size={18} />}
-                            onClick={() => setViewMode('list')} // Back to list
-                            size={isMobile ? 'small' : 'medium'}
-                            className="client-comparison-back-btn"
-                        />
-                        <span className="client-comparison-card-title-text">
-                            {t('client.comparison.title')} - {displayDevices.length} {t('client.shared.devices')}
-                        </span>
-                    </div>
-                }
-                extra={
-                    <div className="client-comparison-card-extra" style={{ flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'stretch' : 'center' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: isMobile ? '100%' : 'auto' }}>
-                            <label className="client-comparison-switch-label">
-                                <Switch
-                                    checked={showDifferentOnly}
-                                    onChange={setShowDifferentOnly}
-                                />
-                                <span style={{ marginLeft: 8 }}>
-                                    {isMobile ? t('client.comparison.diff') : (showDifferentOnly ? t('client.comparison.different_only') : t('client.comparison.all_features'))}
-                                </span>
-                            </label>
-
-                            {isMobile && (
-                                <Button
-                                    variant="danger"
-                                    onClick={() => { setSelectedIds([]); setComparisonData(null); setViewMode('list'); }}
-                                    size="small"
-                                >
-                                    {t('client.comparison.clear')}
-                                </Button>
-                            )}
-                        </div>
-
-                        <div style={{ display: 'flex', gap: 8, marginTop: isMobile ? 8 : 0 }}>
-                            <Button
-                                variant="primary"
-                                icon={<Plus size={16} />}
-                                onClick={() => setViewMode('list')} // Add more -> List
-                                size={isMobile ? 'small' : 'medium'}
-                                disabled={selectedIds.length >= 5}
-                                style={{ flex: isMobile ? 1 : 'unset' }}
-                            >
-                                {isMobile ? t('client.shared.add') : t('client.comparison.add_device')}
-                            </Button>
-
-                            {!isMobile && (
-                                <Button
-                                    variant="danger"
-                                    onClick={() => { setSelectedIds([]); setComparisonData(null); setViewMode('list'); }}
-                                    size={isMobile ? 'small' : 'medium'}
-                                >
-                                    {t('client.comparison.clear')}
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                }
-            >
-                {
-                    loadingMatrix ? (
-                        <div className="client-comparison-empty" > <Spinner /></div>
-                    ) : displayDevices.length === 0 ? (
-                        <div className="client-comparison-empty">
-                            <Empty description={t('client.comparison.empty_description')} />
-                            <Button variant="primary" onClick={() => setViewMode('list')}>{t('client.shared.add_to_compare')}</Button>
-                        </div>
-                    ) : (
-                        <div className="comparison-table-wrapper">
-                            <table className="comparison-table">
-                                <thead>
-                                    <tr>
-                                        <th className="comparison-feature-column">
-                                            <div className="comparison-feature-header">
-                                                <span className="comparison-feature-title">{t('client.shared.feature')}</span>
-                                            </div>
-                                        </th>
-                                        {displayDevices.map((d: ComparisonDevice) => (
-                                            <th key={d.id} className="comparison-device-column">
-                                                <div className="client-comparison-device-header">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="small"
-                                                        icon={<Trash2 size={14} />}
-                                                        onClick={() => handleRemoveFromMatrix(d.id)}
-                                                        className="client-comparison-device-remove"
-                                                    />
-                                                    <span className="client-comparison-device-name" title={d.name}>
-                                                        {d.name}
-                                                    </span>
-                                                    <div className="client-comparison-device-meta">
-                                                        {d.brand && <Tag tone="blue" className="client-comparison-device-tag">{d.brand}</Tag>}
-                                                        {d.category && <Tag tone="green" className="client-comparison-device-tag">{d.category}</Tag>}
-                                                    </div>
-                                                </div>
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {matrixDataSource.map(row => (
-                                        <tr key={row.key} className={row.isDifferent ? 'comparison-different-row' : ''}>
-                                            <td className="comparison-feature-column">
-                                                <strong>{row.feature}</strong>
-                                            </td>
-                                            {displayDevices.map((_, index) => (
-                                                <td key={index} className="comparison-value-column">
-                                                    <div className={`comparison-value-cell${row.isDifferent ? ' comparison-value-cell-diff' : ''}`}>
-                                                        {row[`device_${index}`] || '-'}
-                                                    </div>
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-            </Card >
-        </div >
+        <SharedComparisonMatrix
+            comparisonData={comparisonData}
+            loading={loadingMatrix}
+            showDifferentOnly={showDifferentOnly}
+            onToggleDifferentOnly={setShowDifferentOnly}
+            onBack={() => setViewMode('list')}
+            onRemoveDevice={handleRemoveFromMatrix}
+            onAddDevice={() => setViewMode('list')}
+            onClearAll={() => {
+                setSelectedIds([]);
+                setComparisonData(null);
+                setViewMode('list');
+            }}
+            canAddMore={selectedIds.length < 5}
+            isMobile={isMobile}
+            showActions={true}
+        />
     );
 };
 

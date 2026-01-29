@@ -320,6 +320,11 @@ const DeviceList: React.FC = () => {
                     const statusTone: React.ComponentProps<typeof Tag>['tone'] =
                         days === null ? 'neutral' : days < 0 ? 'red' : days <= 90 ? 'orange' : 'green';
 
+                    // Extract additional info for mobile view
+                    const contractId = isMobile ? (getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id')) : null;
+                    const serial = isMobile ? (getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number')) : null;
+                    const slaDetail = isMobile ? (getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla')) : null;
+
                     return (
                         <div>
                             <button
@@ -337,9 +342,34 @@ const DeviceList: React.FC = () => {
                                 </div>
                             )}
                             {isMobile && (
-                                <div className="device-list-tags" style={{ marginTop: 8 }}>
-                                    <Tag tone={daysTone}>{daysLabel}</Tag>
-                                    <Tag tone={statusTone}>{statusLabel}</Tag>
+                                <div className="device-list-mobile-info">
+                                    <div className="device-list-mobile-tags">
+                                        <Tag tone={daysTone}>{daysLabel}</Tag>
+                                        <Tag tone={statusTone}>{statusLabel}</Tag>
+                                    </div>
+
+                                    {(contractId || serial || slaDetail) && (
+                                        <div className="device-list-mobile-details">
+                                            {contractId && (
+                                                <div className="device-list-mobile-detail-row">
+                                                    <span className="device-list-mobile-label">{t('cmp.device_list.contract')}:</span>
+                                                    <span className="device-list-mobile-value">{contractId}</span>
+                                                </div>
+                                            )}
+                                            {serial && (
+                                                <div className="device-list-mobile-detail-row">
+                                                    <span className="device-list-mobile-label">{t('cmp.device_list.serial')}:</span>
+                                                    <span className="device-list-mobile-value">{serial}</span>
+                                                </div>
+                                            )}
+                                            {slaDetail && (
+                                                <div className="device-list-mobile-detail-row">
+                                                    <span className="device-list-mobile-label">SLA:</span>
+                                                    <span className="device-list-mobile-value">{slaDetail}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>

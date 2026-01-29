@@ -31,16 +31,24 @@
 
 .client-comparison-card-extra-content {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    /* Changed from row to column - stack vertically */
+    align-items: stretch;
+    /* Changed from center to stretch for full width */
+    gap: 12px;
+    /* Increased gap for vertical spacing */
+    width: 100%;
+    /* Full width for vertical layout */
 }
 
 .client-comparison-search-wrapper {
-    width: 250px;
+    width: 100%;
+    /* Changed from 250px to full width for vertical layout */
 }
 
 .client-comparison-search-wrapper.mobile {
-    width: 120px;
+    width: 100%;
+    /* Already full width on mobile */
 }
 
 .client-comparison-pagination-wrapper {
@@ -139,4 +147,36 @@
     display: flex;
     justify-content: center;
     padding: 50px;
+}
+
+/* Vertical layout styles for Matrix Header */
+.client-comparison-card-extra-vertical {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    /* Gap between switch row and buttons column */
+    width: 100%;
+    margin-top: 12px;
+}
+
+.client-comparison-controls-row {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+}
+
+.client-comparison-actions-column {
+    display: flex;
+    flex-direction: column;
+    /* Stack buttons vertically */
+    gap: 12px;
+    /* Gap between buttons */
+    width: 100%;
+}
+
+.full-width-btn {
+    width: 100% !important;
+    justify-content: center;
+    display: flex;
+    align-items: center;
 }

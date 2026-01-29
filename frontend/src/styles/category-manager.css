@@ -133,7 +133,7 @@
 
 @media (max-width: 768px) {
     .category-manager-page {
-        padding: 8px;
+        padding: 12px;
     }
 
     .category-manager-upload {
@@ -147,20 +147,24 @@
     }
 
     .ui-card-extra {
-        flex-wrap: wrap;
+        flex-direction: column;
         width: 100%;
         display: flex;
         gap: 8px;
     }
 
     .ui-card-extra .ui-button {
-        flex: 1;
+        width: 100%;
         justify-content: center;
     }
 
     .category-manager-image {
         width: 40px;
         height: 40px;
+    }
+
+    .category-manager-title-wrapper {
+        width: 100%;
     }
 }
 

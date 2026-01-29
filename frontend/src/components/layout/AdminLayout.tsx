@@ -39,7 +39,18 @@ const AdminLayout: React.FC = () => {
     const [collapsed, setCollapsed] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
-    const [notifications, setNotifications] = useState<Array<{ id: string; type: 'success' | 'error' | 'warning' | 'info'; title: string; message: string; time: string }>>([]);
+    const [notifications, setNotifications] = useState<Array<{
+        id: string;
+        type: 'success' | 'error' | 'warning' | 'info';
+        title: string;
+        message: string;
+        time: string; // Keep for fallback
+        created_at?: string; // Add raw date
+        module?: string;
+        action?: string;
+        target_id?: string | number;
+        target_name?: string;
+    }>>([]);
 
     const [activeMenu, setActiveMenu] = useState<'notifications' | 'settings' | 'user' | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -127,6 +138,7 @@ const AdminLayout: React.FC = () => {
                         title: notif.title,
                         message: notif.message,
                         time: new Date(notif.created_at).toLocaleString(),
+                        created_at: notif.created_at,
                         module: notif.module,
                         action: notif.action,
                         target_id: notif.target_id,
@@ -270,32 +282,60 @@ const AdminLayout: React.FC = () => {
         }
     };
 
+    const getNotificationContent = (notif: any) => {
+        if (notif.module && notif.action) {
+            const resourceKey = `admin.notifications.module_${notif.module}`;
+            const actionKeyTitle = `admin.notifications.crud.${notif.action}_title`;
+            const actionKeyMsg = `admin.notifications.crud.${notif.action}_message`;
+
+            if (i18n.exists(resourceKey) && i18n.exists(actionKeyTitle)) {
+                const resourceName = t(resourceKey);
+                const title = t(actionKeyTitle, { resource: resourceName });
+                let message = t(actionKeyMsg, { resource: resourceName });
+
+                if (notif.target_name) {
+                    message = `${message} (${notif.target_name})`;
+                }
+
+                return { title, message };
+            }
+        }
+        return { title: notif.title, message: notif.message };
+    };
+
     const renderNotificationItems = () => {
         if (!notifications.length) {
             return <div className="admin-layout-empty">{t('admin.layout.no_notifications')}</div>;
         }
         return (
             <div className="admin-layout-notification-list">
-                {notifications.map((notif: any) => (
-                    <button
-                        key={notif.id}
-                        type="button"
-                        className="admin-layout-notification-item"
-                        onClick={() => handleNotificationClick(notif)}
-                    >
-                        <span className={`admin-layout-notification-icon ${notif.type}`}>
-                            {notif.type === 'success' && <CheckCircle2 size={16} />}
-                            {notif.type === 'error' && <AlertTriangle size={16} />}
-                            {notif.type === 'warning' && <AlertTriangle size={16} />}
-                            {notif.type === 'info' && <Info size={16} />}
-                        </span>
-                        <div>
-                            <div className="admin-layout-notification-title">{notif.title}</div>
-                            <div className="admin-layout-notification-message">{notif.message}</div>
-                            <div className="admin-layout-notification-time">{notif.time}</div>
-                        </div>
-                    </button>
-                ))}
+                {notifications.map((notif) => {
+                    const content = getNotificationContent(notif);
+                    const timeDisplay = notif.created_at
+                        ? new Date(notif.created_at).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')
+                        : notif.time;
+
+                    return (
+                        <button
+                            key={notif.id}
+                            type="button"
+                            className="admin-layout-notification-item"
+                            onClick={() => handleNotificationClick(notif)}
+                        >
+                            <span className={`admin-layout-notification-icon ${notif.type}`}>
+                                {notif.type === 'success' && <CheckCircle2 size={16} />}
+                                {notif.type === 'error' && <AlertTriangle size={16} />}
+                                {notif.type === 'warning' && <AlertTriangle size={16} />}
+                                {notif.type === 'info' && <Info size={16} />}
+                            </span>
+                            <div>
+                                <div className="admin-layout-notification-title">{content.title}</div>
+                                <div className="admin-layout-notification-message">{content.message}</div>
+                                <div className="admin-layout-notification-time">{timeDisplay}</div>
+                            </div>
+                        </button>
+                    );
+                })}
                 <button
                     type="button"
                     className="admin-layout-notification-mark"

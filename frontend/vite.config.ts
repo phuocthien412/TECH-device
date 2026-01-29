@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 const manualChunks = {
   vendor: ['react', 'react-dom', 'react-router-dom'],
   recharts: ['recharts'],
-  xlsx: ['xlsx'],
+  exceljs: ['exceljs'],
   i18n: ['react-i18next', 'i18next'],
 };
 
