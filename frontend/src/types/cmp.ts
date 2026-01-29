@@ -15,11 +15,17 @@ export interface ComparisonData {
 
 export interface CmpDevice {
     _id: string;
-    id?: string;
     name: string;
     brand?: string;
+    brand_id?: string;
     category?: string;
+    category_id?: string;
+    description?: string;
+    part_number?: string;
     image?: string;
+    is_visible?: boolean;
+    is_active?: boolean;
+    service_status?: string;
     raw_data?: {
         image?: string;
         images?: string[];

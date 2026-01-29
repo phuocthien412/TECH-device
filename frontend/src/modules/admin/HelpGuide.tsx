@@ -458,6 +458,15 @@ const HelpGuide: React.FC = () => {
                                     key: '3',
                                     label: <span className="admin-help-guide-strong">{t('admin.layout.help.system_guide.backup_title')}</span>,
                                     children: <p className="admin-help-guide-paragraph">{t('admin.layout.help.system_guide.backup_desc')}</p>
+                                },
+                                {
+                                    key: '4',
+                                    label: <span className="admin-help-guide-strong">{t('admin.layout.help.system_guide.localization_title', 'Localization (Languages)')}</span>,
+                                    children: (
+                                        <div>
+                                            <p className="admin-help-guide-paragraph">{t('admin.layout.help.system_guide.localization_desc', "To modify text or add translations, edit files in 'frontend/src/i18n/locales/'. Use 'en.json' for English and 'vi.json' for Vietnamese.")}</p>
+                                        </div>
+                                    )
                                 }
                             ]}
                         />

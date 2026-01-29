@@ -243,27 +243,36 @@
 
     .admin-contract-overview-header {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
+        /* Changed from flex-start to stretch to fill width */
         gap: 16px;
     }
 
     .admin-contract-overview-title-section {
         width: 100%;
-        justify-content: space-between;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
     }
 
     .admin-contract-overview-controls {
         width: 100%;
         flex-direction: column;
         align-items: stretch;
+        gap: 12px;
     }
 
     .admin-contract-overview-settings-wrapper {
         width: 100%;
+        order: 1;
+        /* Settings button first */
     }
 
     .admin-contract-overview-search {
         width: 100%;
+        order: 2;
+        /* Search bar second (below settings) */
     }
 
     .admin-contract-overview-settings-btn {

@@ -14,6 +14,7 @@ import Tag from '../../components/ui/Tag';
 import AppPagination from '../../components/common/AppPagination';
 import CmpSmartImport from './cmp_SmartImport';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import type { CmpDevice } from '../../types/cmp';
 import '../../styles/device-list.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -23,21 +24,6 @@ const getImageUrl = (path?: string) => {
     if (path.startsWith('http')) return path;
     return `${FILE_BASE_URL}${path}`;
 };
-
-interface CmpDevice {
-    _id: string;
-    id: string; // sometimes id vs _id
-    name: string;
-    brand?: string;
-    category?: string;
-    image?: string;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        general_info?: Record<string, any>;
-    };
-    created_at?: string;
-}
 
 const CmpDeviceList: React.FC = () => {
     const { t } = useTranslation();
@@ -220,12 +206,18 @@ const CmpDeviceList: React.FC = () => {
                 // Show Price and Description
                 const price = record.raw_data?.general_info?.['Price'];
                 const desc = record.raw_data?.general_info?.['Description'];
+                const partNumber = record.part_number;
 
                 return (
                     <div className="device-list-info-wrapper">
+                        {partNumber && (
+                            <div className="device-list-info-pn">
+                                <span className="font-semibold">{partNumber}</span>
+                            </div>
+                        )}
                         {price && <div className="device-list-info-price">{price}</div>}
                         {desc && <div className="device-list-info-desc" title={String(desc)}>{desc}</div>}
-                        {!price && !desc && '-'}
+                        {!price && !desc && !partNumber && '-'}
                     </div>
                 );
             }

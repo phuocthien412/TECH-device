@@ -12,7 +12,8 @@ import Select from '../../components/ui/Select';
 import Input from '../../components/ui/Input';
 import Tabs from '../../components/ui/Tabs';
 import Alert from '../../components/ui/Alert';
-import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
+import { SimpleTable } from '../../components/common/SimpleTable';
+import { SRL_TABLE_COLUMNS, mapSrlTableData } from '../../utils/smartImportConfig';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import '../../styles/smart-import.css';
@@ -322,44 +323,8 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         }
     }, [jsonContent, t]);
 
-    const getValue = (item: Record<string, unknown>, keys: string[]) => {
-        for (const k of keys) {
-            const direct = item[k];
-            if (direct !== undefined) return direct as string;
-            const specs = item['specs'] as Record<string, unknown> | undefined;
-            if (specs && specs[k] !== undefined) return specs[k] as string;
-        }
-        return '';
-    };
-
     const tableData = useMemo(() => {
-        return parsedPreview.map((item, idx) => {
-            const record = item as Record<string, unknown>;
-            return {
-                key: idx.toString(),
-                index: idx + 1,
-                contract_id: getValue(record, ['contract_id', 'Contract_ID', 'contract', 'Contract ID']),
-                deal_name: getValue(record, ['deal_name', 'Deal_Name', 'Deal Name']),
-                end_user: getValue(record, ['end_user', 'ENDUSER', 'End User']),
-                si: getValue(record, ['si', 'SI']),
-                si_pic: getValue(record, ['si_pic', 'SI PIC', 'NAME PIC (SI)', 'NAME PIC']),
-                si_email: getValue(record, ['si_email', 'SI Email', 'Email (SI)']),
-                si_phone: getValue(record, ['si_phone', 'SI Phone', 'Phone (SI)']),
-                distributor: getValue(record, ['distributor', 'Distributor']),
-                name: getValue(record, ['name', 'device_name', 'product_model', 'PRODUCT/MODEL', 'Product Model']),
-                product_model: getValue(record, ['product_model', 'PRODUCT/MODEL', 'Product Model']),
-                brand: getValue(record, ['brand', 'Brand']),
-                category: getValue(record, ['category', 'Category']),
-                serial_number: getValue(record, ['serial_number', 'Serial Number', 'SERIAL NUMBER', 'serial', 'Serial']),
-                sla_detail: getValue(record, ['service_level_agreement', 'Service Level Agreement']),
-                maintenance_year: getValue(record, ['maintenance_year', 'Maintenance Year', 'Year']),
-                start_date: getValue(record, ['start_date', 'START DATE (DD/MM/YYYY)', 'Start Date']),
-                end_date: getValue(record, ['end_date', 'END DATE (DD/MM/YYYY)', 'End Date']),
-                sla: getValue(record, ['SLA']),
-                note: getValue(record, ['note', 'Note']),
-                raw: record,
-            };
-        });
+        return mapSrlTableData(parsedPreview);
     }, [parsedPreview]);
 
     const summaryInfo = useMemo(() => {
@@ -378,28 +343,6 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             categories: categories.size,
         };
     }, [tableData]);
-
-    const tableColumns: ColumnType<Record<string, unknown>>[] = [
-        { title: '#', key: 'index', dataIndex: 'index', width: 60 },
-        { title: 'Contract ID', key: 'contract_id', dataIndex: 'contract_id', width: 140 },
-        { title: 'Deal Name', key: 'deal_name', dataIndex: 'deal_name', width: 180 },
-        { title: 'End User', key: 'end_user', dataIndex: 'end_user', width: 160 },
-        { title: 'SI', key: 'si', dataIndex: 'si', width: 140 },
-        { title: 'SI PIC', key: 'si_pic', dataIndex: 'si_pic', width: 180 },
-        { title: 'SI Email', key: 'si_email', dataIndex: 'si_email', width: 200 },
-        { title: 'SI Phone', key: 'si_phone', dataIndex: 'si_phone', width: 140 },
-        { title: 'Distributor', key: 'distributor', dataIndex: 'distributor', width: 200 },
-        { title: 'Product Model', key: 'product_model', dataIndex: 'product_model', width: 200 },
-        { title: 'Brand', key: 'brand', dataIndex: 'brand', width: 140 },
-        { title: 'Category', key: 'category', dataIndex: 'category', width: 160 },
-        { title: 'Serial', key: 'serial_number', dataIndex: 'serial_number', width: 140 },
-        { title: 'Service Level Agreement', key: 'sla_detail', dataIndex: 'sla_detail', width: 260 },
-        { title: 'Maintenance Year', key: 'maintenance_year', dataIndex: 'maintenance_year', width: 140 },
-        { title: 'SLA', key: 'sla', dataIndex: 'sla', width: 140 },
-        { title: 'Start Date', key: 'start_date', dataIndex: 'start_date', width: 140 },
-        { title: 'End Date', key: 'end_date', dataIndex: 'end_date', width: 140 },
-        { title: 'Note', key: 'note', dataIndex: 'note', width: 220 },
-    ];
 
     return (
         <>
@@ -690,7 +633,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                         label: t('cmp.smart_import.table_preview') || 'Table',
                                         children: (
                                             <div style={{ maxHeight: 380 }}>
-                                                <SimpleTable columns={tableColumns} dataSource={tableData} pagination={false} emptyText={t('cmp.smart_import.no_preview_data') || 'No data'} />
+                                                <SimpleTable columns={SRL_TABLE_COLUMNS} dataSource={tableData} pagination={false} emptyText={t('cmp.smart_import.no_preview_data') || 'No data'} />
                                             </div>
                                         ),
                                     },

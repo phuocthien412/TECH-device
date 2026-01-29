@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, Mail, RefreshCw, User } from 'lucide-react';
+import { Lock, Mail, User } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
 import '../../styles/auth.css';
@@ -12,7 +11,6 @@ interface RegisterFormData {
     email: string;
     password: string;
     confirm_password: string;
-    captcha: string;
 }
 
 type FormErrors = Partial<Record<keyof RegisterFormData, string>>;
@@ -23,16 +21,11 @@ const RegisterPage: React.FC = () => {
         full_name: '',
         email: '',
         password: '',
-        confirm_password: '',
-        captcha: ''
+        confirm_password: ''
     });
     const [errors, setErrors] = useState<FormErrors>({});
     const navigate = useNavigate();
     const { t } = useTranslation();
-
-    useEffect(() => {
-        loadCaptchaEnginge(6);
-    }, []);
 
     const handleFieldChange =
         (field: keyof RegisterFormData) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,21 +58,10 @@ const RegisterPage: React.FC = () => {
         if (!values.confirm_password.trim()) {
             nextErrors.confirm_password = t('register.confirm_password_required');
         }
-        if (!values.captcha.trim()) {
-            nextErrors.captcha = t('register.captcha_required');
-        }
         if (values.password && values.confirm_password && values.password !== values.confirm_password) {
             nextErrors.confirm_password = t('register.passwords_not_match');
         }
         return nextErrors;
-    };
-
-    const handleCaptchaReload = () => {
-        loadCaptchaEnginge(6);
-        setFormValues((prev) => ({
-            ...prev,
-            captcha: ''
-        }));
     };
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -88,13 +70,6 @@ const RegisterPage: React.FC = () => {
         const nextErrors = validateForm(formValues);
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
-            return;
-        }
-
-        // Validate CAPTCHA
-        if (!validateCaptcha(formValues.captcha)) {
-            notificationService.alert('Error', t('register.captcha_invalid'), 'error');
-            handleCaptchaReload();
             return;
         }
 
@@ -113,6 +88,7 @@ const RegisterPage: React.FC = () => {
             setTimeout(() => {
                 navigate('/login');
             }, 2000);
+
         } catch (error: unknown) {
             console.error('Register error:', error);
             let errorMessage = 'Something went wrong';
@@ -223,33 +199,7 @@ const RegisterPage: React.FC = () => {
                             {errors.confirm_password && <span className="auth-error">{errors.confirm_password}</span>}
                         </div>
 
-                        <div className="auth-field">
-                            <label className="auth-label" htmlFor="auth-captcha">
-                                CAPTCHA
-                            </label>
-                            <div className="auth-captcha-container">
-                                <LoadCanvasTemplate />
-                                <button
-                                    type="button"
-                                    className="auth-captcha-refresh"
-                                    onClick={handleCaptchaReload}
-                                    title="Reload CAPTCHA"
-                                >
-                                    <RefreshCw size={16} />
-                                </button>
-                            </div>
-                            <div className={`auth-input ${errors.captcha ? 'is-error' : ''}`}>
-                                <input
-                                    id="auth-captcha"
-                                    type="text"
-                                    placeholder={t('register.captcha_placeholder')}
-                                    value={formValues.captcha}
-                                    onChange={handleFieldChange('captcha')}
-                                    className="auth-input-control"
-                                />
-                            </div>
-                            {errors.captcha && <span className="auth-error">{errors.captcha}</span>}
-                        </div>
+
 
                         <button
                             type="submit"

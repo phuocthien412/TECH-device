@@ -19,6 +19,8 @@ import Tabs from '../../components/ui/Tabs';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import CategorySelect from './components/CategorySelect';
+import { SimpleTable } from '../../components/common/SimpleTable';
+import { TABLE_COLUMNS, mapTableData } from '../../utils/smartImportConfig';
 import '../../styles/smart-import.css';
 import '../../styles/cmp-smart-import.css';
 
@@ -41,6 +43,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     const [jsonContent, setJsonContent] = useState('');
     const [importMode, setImportMode] = useState<'json' | 'excel'>('json');
     const [excelFile, setExcelFile] = useState<File | null>(null);
+    const [previewTab, setPreviewTab] = useState<'json' | 'table'>('table');
 
     // AI Prompt
     const [promptModalOpen, setPromptModalOpen] = useState(false);
@@ -386,6 +389,19 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
         }
     };
 
+    const parsedPreview = useMemo(() => {
+        try {
+            const parsed = jsonContent ? JSON.parse(jsonContent) : [];
+            return Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+            return [];
+        }
+    }, [jsonContent]);
+
+    const tableData = useMemo(() => {
+        return mapTableData(parsedPreview, brandId, categoryValue, brands);
+    }, [parsedPreview, brandId, categoryValue, brands]);
+
     // Render Steps logic manually
     const renderSteps = () => (
         <div className="smart-import-steps-container">
@@ -596,12 +612,38 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                             </span>
                         </div>
 
-                        <Input
-                            multiline
-                            rows={15}
-                            value={jsonContent}
-                            onChange={(e) => setJsonContent(e.target.value)}
-                            className="smart-import-code-input"
+                        <Tabs
+                            activeKey={previewTab}
+                            onChange={(key) => setPreviewTab(key as 'json' | 'table')}
+                            items={[
+                                {
+                                    key: 'table',
+                                    label: t('cmp.smart_import.table_preview') || 'Table',
+                                    children: (
+                                        <div style={{ maxHeight: 400, overflowY: 'auto' }}>
+                                            <SimpleTable
+                                                columns={TABLE_COLUMNS}
+                                                dataSource={tableData}
+                                                pagination={false}
+                                                emptyText={t('cmp.smart_import.no_preview_data') || 'No data'}
+                                            />
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: 'json',
+                                    label: 'JSON',
+                                    children: (
+                                        <Input
+                                            multiline
+                                            rows={15}
+                                            value={jsonContent}
+                                            onChange={(e) => setJsonContent(e.target.value)}
+                                            className="smart-import-code-input"
+                                        />
+                                    )
+                                }
+                            ]}
                         />
                         <div className="smart-import-preview-actions">
                             <Button variant="outline" onClick={() => setCurrentStep(0)}>

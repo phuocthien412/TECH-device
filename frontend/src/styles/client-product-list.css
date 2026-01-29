@@ -68,9 +68,9 @@
 
 .client-product-list-table .simple-table th {
     padding: 14px 16px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-primary);
-    font-weight: 800;
+    font-weight: 600;
     text-transform: none;
     border-bottom: 1px solid var(--border-color);
 }

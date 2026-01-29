@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Lock, User, Check, Eye, EyeOff } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-// import { loadCaptchaEnginge, LoadCanvasTemplate, validateCaptcha } from 'react-simple-captcha';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
 import { useAppStore } from '../../store/useAppStore';
@@ -15,7 +14,6 @@ interface LoginFormData {
     email: string;
     password: string;
     remember_me?: boolean;
-    // captcha: string;
 }
 
 interface LoginApiResponse {
@@ -33,7 +31,6 @@ const LoginPage: React.FC = () => {
         email: '',
         password: '',
         remember_me: true,
-        // captcha: ''
     });
     const [showSuccess, setShowSuccess] = useState(false);
     const [successName, setSuccessName] = useState('');
@@ -42,9 +39,7 @@ const LoginPage: React.FC = () => {
     const { t } = useTranslation();
     const { login } = useAppStore();
 
-    // useEffect(() => {
-    //     loadCaptchaEnginge(6);
-    // }, []);
+
 
     const handleFieldChange =
         (field: keyof LoginFormData) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -72,19 +67,11 @@ const LoginPage: React.FC = () => {
         if (!values.password.trim()) {
             nextErrors.password = t('login.password_required');
         }
-        // if (!values.captcha.trim()) {
-        //     nextErrors.captcha = t('login.captcha_required');
-        // }
+
         return nextErrors;
     };
 
-    const handleCaptchaReload = () => {
-        // loadCaptchaEnginge(6);
-        // setFormValues((prev) => ({
-        //     ...prev,
-        //     captcha: ''
-        // }));
-    };
+
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -96,12 +83,7 @@ const LoginPage: React.FC = () => {
             return;
         }
 
-        // Validate CAPTCHA
-        // if (!validateCaptcha(formValues.captcha)) {
-        //     notificationService.alert('Error', t('login.captcha_invalid'), 'error');
-        //     handleCaptchaReload();
-        //     return;
-        // }
+
 
         setLoading(true);
 
@@ -172,11 +154,9 @@ const LoginPage: React.FC = () => {
             } else {
                 const errorMsg = response?.message || t('common.error') || 'Login failed';
                 await notificationService.alert('Error', errorMsg, 'error');
-                handleCaptchaReload();
             }
         } catch (error: unknown) {
             console.error('Login error:', error);
-            handleCaptchaReload();
             let errorMessage = t('common.error') || 'An unexpected error occurred';
             let isLocked = false;
 
@@ -295,33 +275,7 @@ const LoginPage: React.FC = () => {
                             <span>Remember me</span>
                         </label>
 
-                        {/* <div className="auth-field">
-                            <label className="auth-label" htmlFor="auth-captcha">
-                                CAPTCHA
-                            </label>
-                            <div className="auth-captcha-container">
-                                <LoadCanvasTemplate />
-                                <button
-                                    type="button"
-                                    className="auth-captcha-refresh"
-                                    onClick={handleCaptchaReload}
-                                    title="Reload CAPTCHA"
-                                >
-                                    <RefreshCw size={16} />
-                                </button>
-                            </div>
-                            <div className={`auth-input ${errors.captcha ? 'is-error' : ''}`}>
-                                <input
-                                    id="auth-captcha"
-                                    type="text"
-                                    placeholder={t('login.captcha_placeholder')}
-                                    value={formValues.captcha}
-                                    onChange={handleFieldChange('captcha')}
-                                    className="auth-input-control"
-                                />
-                            </div>
-                            {errors.captcha && <span className="auth-error">{errors.captcha}</span>}
-                        </div> */}
+
 
                         <button
                             type="submit"

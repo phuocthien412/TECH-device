@@ -349,13 +349,76 @@
         padding: 8px;
     }
 
+    /* Force the Card header to stack vertically (Title ... Toolbar) */
+    /* We target the flex container that holds title and extra */
+    .device-list-card>div:first-child {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 16px !important;
+        height: auto !important;
+        padding: 16px !important;
+        position: relative;
+        /* Context for absolute toggle */
+    }
+
+    /* Move toggle to top right */
+    .device-list-toggle {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: auto !important;
+        border: none;
+        background: transparent;
+        padding: 4px;
+        z-index: 10;
+        margin: 0 !important;
+    }
+
+    /* Ensure toolbar takes full width */
+    .device-list-toolbar {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0 !important;
+        /* Toggle is now absolute, so toolbar flow is just Group + Search */
+    }
+
+    /* Force search to new line by making both group and search 100% width */
+    .device-list-toolbar-group,
     .device-list-search {
         width: 100%;
+    }
+
+    /* Grid layout for the 3 buttons */
+    .device-list-toolbar-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+        order: 1;
+    }
+
+    /* Ensure SmartImport span behaves like a block/container */
+    .device-list-toolbar-group>span {
+        display: flex;
+        width: 100%;
+    }
+
+    /* Make all buttons inside group expand */
+    .device-list-toolbar-group .ui-button,
+    .device-list-toolbar-group>span .ui-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .device-list-search {
+        order: 2;
+        /* Explicitly place after buttons */
+        margin-top: 0;
     }
 
     .device-list-search-input {
         min-width: 0;
         width: 100%;
+        flex: 1;
     }
 
     .device-list-table .simple-table th,
@@ -526,6 +589,12 @@
 .device-list-info-price {
     font-weight: 500;
     color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.device-list-info-pn {
+    font-size: 12px;
+    color: var(--text-muted);
     margin-bottom: 2px;
 }
 

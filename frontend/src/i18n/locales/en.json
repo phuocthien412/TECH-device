@@ -91,9 +91,6 @@
         "email_required": "Please enter your email!",
         "email_invalid": "Email is invalid!",
         "password_required": "Please enter your password!",
-        "captcha_required": "Please enter CAPTCHA!",
-        "captcha_invalid": "CAPTCHA is incorrect!",
-        "captcha_placeholder": "Enter CAPTCHA",
         "submit": "Login",
         "default_credential": "Default: admin@example.com / YourStrongPassword123!",
         "success_msg": "Login Successful",
@@ -108,9 +105,6 @@
         "password_required": "Please enter your password!",
         "confirm_password_required": "Please confirm your password!",
         "passwords_not_match": "Passwords do not match!",
-        "captcha_required": "Please enter CAPTCHA!",
-        "captcha_invalid": "CAPTCHA is incorrect!",
-        "captcha_placeholder": "Enter CAPTCHA",
         "submit": "Register"
     },
     "hrm": {
@@ -873,7 +867,9 @@
                     "logs_title": "Viewing Logs",
                     "logs_desc": "To debug issues, view the container logs:",
                     "backup_title": "Data Backup",
-                    "backup_desc": "Database data is stored in the 'mongo_data' volume. Uploaded files are in './backend/uploads'. Ensure these are backed up regularly."
+                    "backup_desc": "Database data is stored in the 'mongo_data' volume. Uploaded files are in './backend/uploads'. Ensure these are backed up regularly.",
+                    "localization_title": "Localization (Languages)",
+                    "localization_desc": "To modify text or add translations, edit files in 'frontend/src/i18n/locales/'. Use 'en.json' for English and 'vi.json' for Vietnamese."
                 }
             }
         },

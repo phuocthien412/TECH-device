@@ -40,6 +40,10 @@
     flex-shrink: 0;
 }
 
+.client-expiring-refresh-btn {
+    margin-top: 12px;
+}
+
 .client-expiring-table {
     margin-top: 16px;
     width: 100%;

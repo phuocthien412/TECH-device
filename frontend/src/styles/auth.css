@@ -188,29 +188,7 @@
     color: #dc2626;
 }
 
-.auth-captcha-container {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border: 1px solid #d9d9d9;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.5);
-}
 
-.auth-captcha-refresh {
-    border: none;
-    background: transparent;
-    color: #64748b;
-    cursor: pointer;
-    padding: 6px;
-    border-radius: 8px;
-}
-
-.auth-captcha-refresh:hover {
-    background: rgba(24, 144, 255, 0.1);
-    color: #1890ff;
-}
 
 .auth-submit-button {
     height: 48px;

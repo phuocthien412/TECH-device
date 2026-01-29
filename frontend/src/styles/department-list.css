@@ -175,13 +175,27 @@
 
     .department-header-actions {
         width: 100%;
-        flex-direction: column;
+        display: grid;
+        /* Changed from flex col to grid */
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
     }
 
     .department-header-actions button {
         width: 100%;
         justify-content: center;
+        height: 36px;
+        font-size: 13px;
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .department-header-actions button svg {
+        width: 16px !important;
+        height: 16px !important;
+        min-width: 16px;
     }
 
     /* Table Mobile Adjustments */

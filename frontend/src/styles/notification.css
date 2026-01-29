@@ -98,6 +98,10 @@
   width: 100%;
 }
 
+.notification-actions button {
+  width: 100%;
+}
+
 .notification-filters {
   width: 100%;
 }

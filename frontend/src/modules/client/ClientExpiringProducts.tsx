@@ -188,24 +188,21 @@ const ClientExpiringProducts: React.FC = () => {
                         <div>
                             <h2>{t('client.expiring.title', 'Sản phẩm sắp hết hạn')}</h2>
                             <p>{t('client.expiring.subtitle', 'Danh sách thiết bị còn 90 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.')}</p>
+                            <button
+                                type="button"
+                                className="ui-button ui-button-outline client-expiring-refresh-btn"
+                                onClick={() =>
+                                    confirm({
+                                        title: t('common.confirm', 'Confirm'),
+                                        content: t('client.expiring.confirm_refresh', 'Refresh expiring products?'),
+                                        onConfirm: fetchDevices,
+                                    })
+                                }
+                            >
+                                <RefreshCw size={16} />
+                            </button>
                         </div>
                     </div>
-                }
-                extra={
-                    <button
-                        type="button"
-                        className="ui-button ui-button-outline"
-                        onClick={() =>
-                            confirm({
-                                title: t('common.confirm', 'Confirm'),
-                                content: t('client.expiring.confirm_refresh', 'Refresh expiring products?'),
-                                onConfirm: fetchDevices,
-                            })
-                        }
-                    >
-                        <RefreshCw size={16} />
-                        {t('common.refresh', 'Refresh')}
-                    </button>
                 }
             >
                 <SimpleTable

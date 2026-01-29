@@ -424,7 +424,9 @@
                     "logs_title": "Xem Log (Nhật ký)",
                     "logs_desc": "Để sửa lỗi, xem log của container:",
                     "backup_title": "Sao lưu Dữ liệu",
-                    "backup_desc": "Dữ liệu database được lưu trong volume 'mongo_data'. Tệp tải lên nằm trong './backend/uploads'. Hãy đảm bảo sao lưu định kỳ."
+                    "backup_desc": "Dữ liệu database được lưu trong volume 'mongo_data'. Tệp tải lên nằm trong './backend/uploads'. Hãy đảm bảo sao lưu định kỳ.",
+                    "localization_title": "Đa ngôn ngữ (Localization)",
+                    "localization_desc": "Để chỉnh sửa văn bản hoặc thêm bản dịch, hãy sửa các tệp trong 'frontend/src/i18n/locales/'. Dùng 'en.json' cho Tiếng Anh và 'vi.json' cho Tiếng Việt."
                 }
             }
         },
@@ -579,9 +581,6 @@
         "email_required": "Vui lòng nhập Email!",
         "email_invalid": "Email không hợp lệ!",
         "password_required": "Vui lòng nhập mật khẩu!",
-        "captcha_required": "Vui lòng nhập CAPTCHA!",
-        "captcha_invalid": "CAPTCHA không đúng!",
-        "captcha_placeholder": "Nhập CAPTCHA",
         "submit": "Đăng nhập",
         "default_credential": "Mặc định: admin@example.com / YourStrongPassword123!",
         "success_msg": "Đăng nhập thành công",
@@ -596,9 +595,6 @@
         "password_required": "Vui lòng nhập mật khẩu!",
         "confirm_password_required": "Vui lòng xác nhận mật khẩu!",
         "passwords_not_match": "Hai mật khẩu không khớp!",
-        "captcha_required": "Vui lòng nhập CAPTCHA!",
-        "captcha_invalid": "CAPTCHA không đúng!",
-        "captcha_placeholder": "Nhập CAPTCHA",
         "submit": "Đăng ký"
     },
     "hrm": {
