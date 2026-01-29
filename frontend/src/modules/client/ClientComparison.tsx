@@ -90,11 +90,19 @@ const ClientComparison: React.FC = () => {
             setLoadingList(true);
             const skip = (p - 1) * s;
             const res = await axiosClient.get('/cmp/devices', {
-                params: { skip, limit: s, search }
+                params: {
+                    skip,
+                    limit: s,
+                    search
+                }
             });
             const data = (res.data as CmpDevice[]) || [];
 
-            const countRes = await axiosClient.get('/cmp/devices/count', { params: { search } });
+            const countRes = await axiosClient.get('/cmp/devices/count', {
+                params: {
+                    search
+                }
+            });
             const totalCount = (countRes.data as { count: number })?.count || 0;
 
             setDevices(data);
@@ -325,13 +333,15 @@ const ClientComparison: React.FC = () => {
                                     {t('cmp.device_list.compare_btn')} ({selectedIds.length})
                                 </Button>
                             )}
-                            <div className={`client-comparison-search-wrapper ${isMobile ? 'mobile' : ''}`}>
-                                <SearchInput
-                                    value={searchValue}
-                                    onChange={(v) => { setSearchValue(v); setPage(1); }}
-                                    placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                    size="middle"
-                                />
+                            <div className={`client-comparison-filters ${isMobile ? 'mobile' : ''}`}>
+                                <div className={`client-comparison-search-wrapper ${isMobile ? 'mobile' : ''}`}>
+                                    <SearchInput
+                                        value={searchValue}
+                                        onChange={(v) => { setSearchValue(v); setPage(1); }}
+                                        placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                        size={isMobile ? 'small' : 'middle'}
+                                    />
+                                </div>
                             </div>
                         </div>
                     }

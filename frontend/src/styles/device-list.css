@@ -396,6 +396,8 @@
     justify-content: center;
     display: flex;
     align-items: center;
+    height: 40px;
+    /* Enforce height equality on mobile */
 }
 
 .cmp-device-list-title-section {
@@ -453,4 +455,40 @@
 .cmp-device-list-container-mobile .ui-card-title {
     width: 100%;
     display: block;
+}
+
+/* Desktop Header Styles */
+.cmp-device-list-header-desktop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cmp-device-list-buttons-desktop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Equal height for toolbar items on desktop */
+.cmp-device-list-buttons-desktop .ui-button,
+.cmp-device-list-buttons-desktop .cmp-device-list-search-desktop {
+    height: 40px;
+    box-sizing: border-box;
+}
+
+/* Search input wrapper specific styles */
+.cmp-device-list-search-desktop {
+    display: flex;
+    align-items: center;
+}
+
+.cmp-device-list-search-desktop .search-input {
+    height: 100%;
+    width: 100%;
+}
+
+/* Ensure inner input elements also fill the height if needed */
+.cmp-device-list-buttons-desktop .search-input input {
+    height: 100%;
 }

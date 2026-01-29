@@ -229,6 +229,35 @@
     gap: 6px;
 }
 
+/* Filters */
+.client-comparison-filters {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    flex: 1;
+}
+
+.client-comparison-filters.mobile {
+    gap: 6px;
+}
+
+.client-comparison-filters .ui-select,
+.client-comparison-filters .category-select-wrapper {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.client-comparison-filters.mobile .ui-select,
+.client-comparison-filters.mobile .category-select-wrapper {
+    min-width: 100px;
+}
+
+/* Ensure dropdowns render correctly */
+.ui-select-dropdown {
+    z-index: 1000;
+}
+
 /* Layout & wrapper styles - adapted from original */
 .client-comparison-root {
     padding: 24px;
@@ -257,6 +286,23 @@
     align-items: center;
     gap: 16px;
     /* Increased from 12px for better spacing */
+}
+
+.client-comparison-card-extra-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.client-comparison-search-wrapper {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.client-comparison-search-wrapper.mobile {
+    flex: 1 1 150px;
+    min-width: 120px;
 }
 
 .client-comparison-empty {
@@ -325,23 +371,12 @@
         display: flex !important;
         flex-direction: column !important;
         gap: 12px;
-        /* Removed !important to allow inline style override */
         width: 100% !important;
         align-items: stretch !important;
     }
 
     .client-comparison-card-extra-content.mobile {
         margin-top: 12px;
-    }
-
-    .client-comparison-search-wrapper {
-        width: 100% !important;
-        order: 2;
-        flex: none !important;
-    }
-
-    .client-comparison-search-wrapper.mobile {
-        width: 100% !important;
     }
 
     .client-comparison-card-extra-content button {
