@@ -17,6 +17,8 @@ import Modal from '../../components/ui/Modal';
 import Alert from '../../components/ui/Alert';
 import Tabs from '../../components/ui/Tabs';
 import Input from '../../components/ui/Input';
+import Select from '../../components/ui/Select';
+import CategorySelect from './components/CategorySelect';
 import '../../styles/smart-import.css';
 import '../../styles/cmp-smart-import.css';
 
@@ -32,7 +34,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
     // Form Data State
     const [brandId, setBrandId] = useState<string>('');
-    const [categoryId, setCategoryId] = useState<string>('');
+    const [categoryValue, setCategoryValue] = useState<string>('');
 
     // Content Data
     const [textData, setTextData] = useState('');
@@ -65,7 +67,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
         setCurrentStep(0);
         setJsonContent('');
         setBrandId('');
-        setCategoryId('');
+        setCategoryValue('');
         setTextData('');
         setImportMode('json');
         setExcelFile(null);
@@ -114,17 +116,32 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
         downloadExcelSample();
     };
 
-    const autoDetectMetadata = (productName: string): { brandId: string | null, categoryId: string | null } => {
-        if (!productName) return { brandId: brandId || null, categoryId: categoryId || null };
+    const autoDetectMetadata = (productName: string, explicitBrand?: string): { brandId: string | null, categoryId: string | null } => {
+        if (!productName && !explicitBrand) return { brandId: brandId || null, categoryId: categoryValue || null };
 
         let resultBrandId = brandId || null;
-        let resultCategoryId = categoryId || null;
+        let resultCategoryId = categoryValue || null;
 
         // Detect Brand
         if (!resultBrandId) {
-            const detectedBrand = detectBrandFromModel(productName);
-            if (detectedBrand) {
-                const match = brands.find(b => b.name.toLowerCase() === detectedBrand.toLowerCase());
+            // Priority 1: Check explicit brand from Excel/JSON
+            let targetBrandName = explicitBrand;
+
+            // Priority 2: Detect from model name
+            if (!targetBrandName && productName) {
+                targetBrandName = detectBrandFromModel(productName);
+            }
+
+            if (targetBrandName) {
+                // Try exact match first
+                let match = brands.find(b => b.name.toLowerCase() === targetBrandName!.toLowerCase());
+
+                // If not found, try partial match or normalized match
+                if (!match) {
+                    // Example: "Aruba Networks" -> match "Aruba"
+                    match = brands.find(b => targetBrandName!.toLowerCase().includes(b.name.toLowerCase()) || b.name.toLowerCase().includes(targetBrandName!.toLowerCase()));
+                }
+
                 if (match) {
                     setBrandId(match._id);
                     resultBrandId = match._id;
@@ -133,10 +150,10 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
         }
 
         // Detect Category
-        if (!resultCategoryId) {
+        if (!resultCategoryId && productName) {
             const detectedCategory = detectCategoryFromModel(productName);
             if (detectedCategory) {
-                setCategoryId(detectedCategory);
+                setCategoryValue(detectedCategory);
                 resultCategoryId = detectedCategory;
             }
         }
@@ -159,11 +176,12 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
             // Auto-detect metadata from first device
             let currentBrandId = brandId;
-            let currentCategoryId = categoryId;
+            let currentCategoryId = categoryValue;
 
             const firstDevice = devices.find(d => d.general_info?.Product);
             if (firstDevice?.general_info?.Product) {
-                const detected = autoDetectMetadata(firstDevice.general_info.Product);
+                const explicitBrand = firstDevice.general_info.Brand || firstDevice.general_info.brand;
+                const detected = autoDetectMetadata(firstDevice.general_info.Product, explicitBrand);
                 currentBrandId = detected.brandId || '';
                 currentCategoryId = detected.categoryId || '';
             }
@@ -274,10 +292,16 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                     firstItem?.['Product Model'];
 
                 let currentBrandId = brandId;
-                let currentCategoryId = categoryId;
+                let currentCategoryId = categoryValue;
 
                 if (productName && typeof productName === 'string') {
-                    const detected = autoDetectMetadata(productName);
+                    const explicitBrand =
+                        firstItem?.general_info?.Brand ||
+                        firstItem?.general_info?.brand ||
+                        firstItem?.Brand ||
+                        firstItem?.brand;
+
+                    const detected = autoDetectMetadata(productName, explicitBrand);
                     if (detected.brandId) currentBrandId = detected.brandId;
                     if (detected.categoryId) currentCategoryId = detected.categoryId;
                 }
@@ -337,13 +361,13 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                 payload = parsedJson.map(item => ({
                     ...item as Record<string, unknown>,
                     brand_id: brandId,
-                    category_id: categoryId
+                    category_id: categoryValue
                 }));
             } else {
                 payload = {
                     ...parsedJson as Record<string, unknown>,
                     brand_id: brandId,
-                    category_id: categoryId
+                    category_id: categoryValue
                 };
             }
 
@@ -405,6 +429,41 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
             >
                 {renderSteps()}
 
+                {/* Common Fields: Brand & Category Selection */}
+                <div className="smart-import-form-row">
+                    <div className="smart-import-field">
+                        <label className="smart-import-label">
+                            {t('cmp.smart_import.brand')}
+                        </label>
+                        <div className="smart-import-input-wrapper">
+                            <Select
+                                placeholder={t('cmp.smart_import.select_brand')}
+                                value={brandId}
+                                allowClear
+                                showSearch
+                                onChange={(val) => setBrandId(val)}
+                                options={brands.map(b => ({ label: b.name, value: b._id }))}
+                                size="medium"
+                                bordered
+                            />
+                        </div>
+                    </div>
+                    <div className="smart-import-field">
+                        <label className="smart-import-label">
+                            {t('cmp.smart_import.category')}
+                        </label>
+                        <div className="smart-import-input-wrapper">
+                            <CategorySelect
+                                placeholder={t('cmp.smart_import.select_category')}
+                                value={categoryValue}
+                                onChange={setCategoryValue}
+                                size="medium"
+                                bordered
+                            />
+                        </div>
+                    </div>
+                </div>
+
                 {/* Step 0: Input */}
                 {currentStep === 0 && (
                     <div>
@@ -412,7 +471,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                             tone="info"
                             message={t('cmp.smart_import.guide_title')}
                             description={t('cmp.smart_import.guide_description')}
-                            style={{ marginBottom: 24 }}
+                            className="smart-import-alert-box"
                         />
 
                         <Tabs
@@ -421,7 +480,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                             items={[
                                 {
                                     key: 'json',
-                                    label: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileText size={14} /> JSON</span>,
+                                    label: <span className="smart-import-tab-label"><FileText size={14} /> JSON</span>,
                                     children: (
                                         <div className="smart-import-json-section">
                                             <div className="smart-import-json-section">
@@ -462,23 +521,23 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                 },
                                 {
                                     key: 'excel',
-                                    label: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileSpreadsheet size={14} /> Excel</span>,
+                                    label: <span className="smart-import-tab-label"><FileSpreadsheet size={14} /> Excel</span>,
                                     children: (
                                         <div className="smart-import-json-section">
                                             <Alert
                                                 tone="info"
                                                 message="Định dạng file Excel theo chuẩn JSON"
                                                 description={
-                                                    <div style={{ fontSize: 13 }}>
+                                                    <div className="smart-import-description-text">
                                                         <p><strong>Cột A:</strong> Tên field theo chuẩn JSON (Product, Part Number, ...)</p>
                                                         <p><strong>Cột B, C...:</strong> Từng model thiết bị</p>
                                                         <p><strong>Categories:</strong> Dòng không có dấu cách đầu = general_info</p>
                                                     </div>
                                                 }
-                                                style={{ marginBottom: 24 }}
+                                                className="smart-import-alert-box"
                                             />
 
-                                            <div style={{ marginBottom: 24, textAlign: 'right' }}>
+                                            <div className="smart-import-download-wrapper">
                                                 <Button
                                                     variant="secondary"
                                                     icon={<Download size={16} />}
@@ -493,12 +552,12 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                                                     type="file"
                                                     accept=".xlsx,.xls"
                                                     onChange={handleFileSelect}
-                                                    style={{ display: 'none' }}
+                                                    className="smart-import-hidden-input"
                                                     id="excel-upload"
                                                 />
-                                                <label htmlFor="excel-upload" style={{ cursor: 'pointer' }}>
+                                                <label htmlFor="excel-upload" className="smart-import-upload-label">
                                                     <div className="smart-import-excel-icon">
-                                                        <FileSpreadsheet size={32} style={{ margin: '0 auto' }} />
+                                                        <FileSpreadsheet size={32} className="smart-import-icon-center" />
                                                     </div>
                                                     <Button variant="outline" onClick={() => document.getElementById('excel-upload')?.click()}>
                                                         Chọn file Excel
@@ -527,7 +586,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                             tone="info"
                             message={t('cmp.smart_import.preview_title')}
                             description={t('cmp.smart_import.preview_description')}
-                            style={{ marginBottom: 24 }}
+                            className="smart-import-alert-box"
                         />
 
                         <div className="smart-import-stats-bar">

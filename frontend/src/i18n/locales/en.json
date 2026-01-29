@@ -276,7 +276,7 @@
             },
             "placeholders": {
                 "name": "Device name",
-                "brand": "Cisco, Aruba...",
+                "brand": "Aruba...",
                 "category": "Switch, Access Point...",
                 "service_status": "Choose status",
                 "contract_id": "Contract code",

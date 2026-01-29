@@ -597,3 +597,13 @@
         margin-bottom: 8px;
     }
 }
+
+.device-edit-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.device-edit-select-full {
+    width: 100%;
+}

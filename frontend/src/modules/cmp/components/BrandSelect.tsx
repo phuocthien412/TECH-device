@@ -8,9 +8,10 @@ interface BrandSelectProps {
     onChange?: (value: string) => void;
     placeholder?: string;
     style?: React.CSSProperties;
+    className?: string;
 }
 
-const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder = "Select Brand", style }) => {
+const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder = "Select Brand", style, className }) => {
     const [brands, setBrands] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -33,6 +34,7 @@ const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder 
     return (
         <Select
             style={style}
+            className={className}
             placeholder={placeholder}
             value={value}
             onChange={onChange}

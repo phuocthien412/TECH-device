@@ -465,3 +465,18 @@
         transform: scale(1.02);
     }
 }
+
+.cmp-device-detail-site-link {
+    color: var(--primary-color);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.cmp-device-detail-site-link:hover {
+    text-decoration: underline;
+    opacity: 0.9;
+}
+
+.cmp-device-detail-section-card {
+    margin-bottom: 16px;
+}

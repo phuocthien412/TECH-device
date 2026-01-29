@@ -238,7 +238,7 @@ async def get_standard_prompt(
         from pathlib import Path
         
         base_dir = Path(__file__).resolve().parent.parent
-        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD.txt"
+        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD_3.txt"
         
         if not prompt_path.exists():
              raise HTTPException(status_code=404, detail="Standard prompt file not found")
@@ -520,49 +520,44 @@ async def compare_devices(
         return keys
     
     def extract_all_features(device):
-        """Extract all features from device including general_info, specifications, and specs"""
+        """Extract all features from device using flat specs"""
         features = {}
         
         # 1. Add basic device info
-        features["Device Name"] = device.get("name", "N/A")
         features["Brand"] = device.get("brand", "N/A")
         features["Category"] = device.get("category", "N/A")
         features["Created At"] = device.get("created_at", "N/A")
         features["Updated At"] = device.get("updated_at", "N/A")
         
-        # 2. Add from raw_data.general_info
-        raw_data = device.get("raw_data", {})
-        if raw_data.get("general_info"):
-            general_info = raw_data["general_info"]
-            for key, value in general_info.items():
-                # Skip Product name as we already have Device Name
-                if key != "Product":
-                    features[f"General.{key}"] = str(value) if value is not None else "N/A"
-        
-        # 3. Add from raw_data.specifications
-        if raw_data.get("specifications") and isinstance(raw_data["specifications"], list):
-            for spec_category in raw_data["specifications"]:
-                category_name = spec_category.get("category", "Unknown")
-                attributes = spec_category.get("attributes", [])
-                for attr in attributes:
-                    key = attr.get("key")
-                    value = attr.get("value")
-                    if key:
-                        features[f"{category_name}.{key}"] = str(value) if value is not None else "N/A"
-        
-        # 4. Add from flat specs (for legacy devices or additional data)
+        # 2. Add from flat specs (This is the Single Source of Truth for comparison now)
+        # specs is already flattened from headers/general_info/specifications during import
         specs = device.get("specs", {})
-        def add_specs(spec_dict, prefix="Specs"):
+        
+        def add_specs(spec_dict, prefix=""):
             for k, v in spec_dict.items():
                 if isinstance(v, dict):
-                    add_specs(v, f"{prefix}.{k}")
+                     # If nested (shouldn't be for standard imports, but legacy might), flatten it
+                    add_specs(v, f"{prefix}{k}.")
                 else:
-                    # Avoid duplicates from raw_data.specifications
-                    feature_key = f"{prefix}.{k}"
-                    if feature_key not in features:
-                        features[feature_key] = str(v) if v is not None else "N/A"
+                    # Use key directly, no prefixes unless nested
+                    feature_key = f"{prefix}{k}"
+                    
+                    # Case-insensitive duplicate check to prevent "Brand" and "brand" both appearing
+                    existing_keys_lower = {key.lower(): key for key in features.keys()}
+                    feature_key_lower = feature_key.lower()
+                    
+                    if feature_key_lower in existing_keys_lower:
+                        # Skip this key as we already have it (case-insensitive match)
+                        continue
+                    
+                    features[feature_key] = str(v) if v is not None else "N/A"
         
         add_specs(specs)
+        
+        # Note: We INTENTIONALLY ignore raw_data crawling here to prevent 
+        # duplicate fields (e.g. "Price" vs "General.Price").
+        # The user wants a clean structure based on the imported columns.
+        
         return features
 
     # Extract features from all devices
@@ -574,29 +569,67 @@ async def compare_devices(
     
     # Sort features logically
     def sort_features(features):
-        """Sort features with logical grouping"""
-        basic_info = []
-        general_info = []
-        specifications = []
-        specs = []
+        """Sort features with logical grouping and custom priority"""
+        # Define priority order for specific keys (using suffix only or full key match)
+        # We check if feature ends with these keys to handle category prefixes
+        priority_order = [
+            "Category",
+            "Type",
+            "Brand",
+            "Price",
+            "Description",
+            "Number of Radios",
+            "MIMO + Spatial Streams",
+            "Spatial Streams",
+            "Ports",
+            "Wi-fi Alliance Certification",
+            "Memory and Processor",
+            "MAC Address Table Size",
+            "Maximum Power Rating",
+            "Power Inputs",
+            "Antenna Connector",
+            "Antenna",
+            "Number of Internal Antennas",
+            "Number of External Antennas",
+            "Dimensions",
+            "Weight",
+            "Site"
+        ]
+
+        def get_priority_index(feature):
+            # Check full match first (Case insensitive check might be safer but keys are usually standardized)
+            if feature in priority_order:
+                return priority_order.index(feature)
+            
+            # Check suffix match (e.g. "Ports.Ports" matches "Ports")
+            suffix = feature.split(".")[-1] if "." in feature else feature
+            if suffix in priority_order:
+                return priority_order.index(suffix)
+                
+            # Handle strict lower case check for Site/Brand/etc if variance exists
+            for i, p in enumerate(priority_order):
+                if p.lower() == feature.lower() or p.lower() == suffix.lower():
+                    return i
+            
+            return 9999 # Low priority
+
+        prioritized_features = []
         
         for feature in features:
-            if feature in ["Device Name", "Brand", "Category", "Created At", "Updated At"]:
-                basic_info.append(feature)
-            elif feature.startswith("General."):
-                general_info.append(feature)
-            elif feature.startswith("Specs."):
-                specs.append(feature)
-            else:
-                specifications.append(feature)
+            index = get_priority_index(feature)
+            if index < 9999:
+                prioritized_features.append((index, feature))
+            elif feature == "Category": # Keep Category as it's useful context
+                 prioritized_features.append((1.5, feature)) # Slot after Product
         
-        # Sort each group
-        basic_info.sort(key=lambda x: ["Device Name", "Brand", "Category", "Created At", "Updated At"].index(x))
-        general_info.sort()
-        specifications.sort()
-        specs.sort()
+        # Sort prioritized
+        prioritized_features.sort(key=lambda x: x[0])
+        sorted_prioritized = [x[1] for x in prioritized_features]
         
-        return basic_info + general_info + specifications + specs
+        # STRICT FILTERING: Only return fields in the priority list ( + Category)
+        # created_at, updated_at, etc are REMOVED.
+        
+        return sorted_prioritized
     
     sorted_features = sort_features(all_features)
     

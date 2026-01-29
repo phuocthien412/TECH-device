@@ -233,7 +233,7 @@ const CmpDeviceEdit: React.FC = () => {
 
     if (loading && !device) {
         return (
-            <div style={{ padding: 50, display: 'flex', justifyContent: 'center' }}>
+            <div className="device-detail-loading">
                 <Spinner size={36} />
             </div>
         );
@@ -278,7 +278,7 @@ const CmpDeviceEdit: React.FC = () => {
             </div>
 
             <Card title={
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="device-edit-title-wrapper">
                     <Pencil size={18} />
                     <span>{t('cmp.device_list.edit')} {device.name}</span>
                 </div>
@@ -300,7 +300,7 @@ const CmpDeviceEdit: React.FC = () => {
                         <BrandSelect
                             value={device.brand}
                             onChange={(val) => setDevice({ ...device, brand: val })}
-                            style={{ width: '100%' }}
+                            className="device-edit-select-full"
                         />
                     </div>
                     <div className="device-edit-field">
@@ -308,7 +308,7 @@ const CmpDeviceEdit: React.FC = () => {
                         <CategorySelect
                             value={device.category}
                             onChange={(val) => setDevice({ ...device, category: val })}
-                            style={{ width: '100%' }}
+                            className="device-edit-select-full"
                         />
                     </div>
                 </div>

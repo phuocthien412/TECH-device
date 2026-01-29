@@ -99,12 +99,39 @@ const ClientCmpDeviceDetail: React.FC = () => {
     // Attempt to render general info dynamically
     const renderGeneralInfo = () => {
         const info = device.raw_data?.general_info || {};
-        return Object.entries(info).map(([key, val]) => (
-            <div key={key} className="cmp-device-detail-info-item">
-                <div className="cmp-device-detail-info-label">{key}</div>
-                <div className="cmp-device-detail-info-value">{String(val)}</div>
-            </div>
-        ));
+        const priorityKeys = ['Product', 'Category', 'Price', 'Description', 'Site'];
+
+        // Helper to find key case-insensitively
+        const getValue = (targetKey: string) => {
+            const exact = info[targetKey];
+            if (exact) return exact;
+            const foundKey = Object.keys(info).find(k => k.toLowerCase() === targetKey.toLowerCase());
+            return foundKey ? info[foundKey] : undefined;
+        };
+
+        return priorityKeys.map(key => {
+            let val = getValue(key);
+
+            // Fallback for Category if not in general_info (it's usually top-level)
+            if (key === 'Category' && !val) {
+                val = device.category;
+            }
+
+            if (!val) return null;
+
+            // Handle Site as Link
+            let displayVal: React.ReactNode = String(val);
+            if (key === 'Site' && (String(val).startsWith('http'))) {
+                displayVal = <a href={String(val)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-color)' }}>{val}</a>;
+            }
+
+            return (
+                <div key={key} className="cmp-device-detail-info-item">
+                    <div className="cmp-device-detail-info-label">{key}</div>
+                    <div className="cmp-device-detail-info-value">{displayVal}</div>
+                </div>
+            );
+        });
     };
 
     // Attempt to render specifications dynamically if structured

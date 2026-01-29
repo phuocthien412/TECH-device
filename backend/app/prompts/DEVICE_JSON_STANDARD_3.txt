@@ -1,0 +1,142 @@
+# DEVICE JSON STANDARD (Single Source of Truth) - v3
+
+This document defines the strict JSON structure for all devices in the Nexus Core system.
+Any AI agent generating device data MUST follow this structure exactly.
+This structure corresponds directly to the `raw_data` field in MongoDB.
+
+## JSON Structure
+
+```json
+{
+  "general_info": {
+    "Product": "AP-503 (Required)",
+    "Category": "AP",
+    "Type": "Indoor",
+    "Brand": "Hpe Aruba",
+    "Price": "$633 - $6,328",
+    "Description": "Brief description (Optional)",
+    "Site": "Official Website URL (Optional)"
+  },
+  "specifications": [
+    {
+      "category": "Wireless",
+      "attributes": [
+        {
+          "key": "Number of Radios",
+          "value": "2"
+        },
+        {
+          "key": "MIMO + Spatial Streams",
+          "value": "5GHz 802.11ax 2x2:2 MIMO\n2.4GHz 802.11ax 2x2:2 MIMO"
+        },
+        {
+          "key": "Spatial Streams",
+          "value": "2"
+        },
+        {
+          "key": "Wi-fi Alliance Certification",
+          "value": "Wi-Fi Alliance (WFA):\nWi-Fi CERTIFIED a, b, g, n, ac\nWi-Fi CERTIFIED 6\nWPA, WPA2 and WPA3"
+        }
+      ]
+    },
+    {
+      "category": "Ports",
+      "attributes": [
+        {
+          "key": "Ports",
+          "value": "1× 10/100/1000BASE-T"
+        }
+      ]
+    },
+    {
+      "category": "Hardware",
+      "attributes": [
+        {
+          "key": "Memory and Processor",
+          "value": "N/A"
+        },
+        {
+          "key": "MAC Address Table Size",
+          "value": "N/A"
+        }
+      ]
+    },
+    {
+      "category": "Power",
+      "attributes": [
+        {
+          "key": "Maximum Power Rating",
+          "value": "DC: 10.9W (11.6W)\n802.3at: 10.9W (11.6W)\nClass 0-3"
+        },
+        {
+          "key": "Power Inputs",
+          "value": "DC: 10.9W (11.6W)\n802.3at: 10.9W (11.6W)"
+        }
+      ]
+    },
+    {
+      "category": "Antenna",
+      "attributes": [
+        {
+          "key": "Antenna Connector",
+          "value": "N/A"
+        },
+        {
+          "key": "Antenna",
+          "value": "Integrated downtilt omni-directional antennas"
+        },
+        {
+          "key": "Number of Internal Antennas",
+          "value": "Integrated downtilt omni-directional antennas"
+        },
+        {
+          "key": "Number of External Antennas",
+          "value": "N/A"
+        }
+      ]
+    },
+    {
+      "category": "Physical Properties",
+      "attributes": [
+        {
+          "key": "Dimensions",
+          "value": "145mm (W) x 145mm (D) x 35mm (H)"
+        },
+        {
+          "key": "Weight",
+          "value": "255 g"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Rules
+1.  **`general_info`**:
+    *   Must be a flat object of key-value pairs.
+    *   **"Product"** key is MANDATORY.
+    *   **"Category"**, **"Type"**, **"Brand"**, **"Price"** should be prioritized and extracted first.
+    *   **"Description"** and **"Site"** (URL) are optional.
+    *   Values should be strings or numbers (for Number of Radios, Spatial Streams).
+2.  **`specifications`**:
+    *   Must be an array of objects.
+    *   Each object must have `category` (string) and `attributes` (array).
+    *   `attributes` must contain objects with `key` and `value`.
+    *   **Categories and their fields**:
+        - **Wireless**: Number of Radios, MIMO + Spatial Streams, Spatial Streams, Wi-fi Alliance Certification
+        - **Ports**: Ports
+        - **Hardware**: Memory and Processor, MAC Address Table Size
+        - **Power**: Maximum Power Rating, Power Inputs
+        - **Antenna**: Antenna Connector, Antenna, Number of Internal Antennas, Number of External Antennas
+        - **Physical Properties**: Dimensions, Weight
+    *   **Do NOT** use nested objects inside `value`. Convert them to string representations or separate keys.
+    *   Use "N/A" for fields that are not applicable or not available.
+3.  **`_id`**:
+    *   Do NOT include `_id` in the prompt output. The backend/frontend will generate it automatically for UI handling.
+
+## Usage
+*   **Prompting**: When asking an AI to extract data from a datasheet, provide this structure as the target format.
+*   **Database**: This JSON is stored in the `raw_data` field of the `cmp_devices` collection.
+*   **Frontend**: The Visual Editor consumes this structure directly.
+*   **Excel Import**: This structure maps directly to the Excel columns for Smart Import feature.

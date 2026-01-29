@@ -4,18 +4,21 @@
 export const minSample = [
     {
         "general_info": {
-            "Product": "Aruba 2930F 48G PoE+ 4SFP Switch",
-            "Part Number": "JL262A",
-            "Switch Type": "Fixed Port",
-            "Routing / Switching": "L3 Lite",
+            "Product": "Aruba Instant On AP11",
+            "Price": "$80.00",
             "Brand": "Aruba"
         },
         "specifications": [
             {
-                "category": "Port Types",
+                "category": "Ports",
                 "attributes": [
-                    { "key": "LAN Ports", "value": "48x 10/100/1000" },
-                    { "key": "SFP Ports", "value": "4x SFP" }
+                    { "key": "Ports", "value": "1x Gigabit Ethernet" }
+                ]
+            },
+            {
+                "category": "Wireless",
+                "attributes": [
+                    { "key": "Wi-fi Alliance Certification", "value": "Wi-Fi 5 (802.11ac)" }
                 ]
             }
         ]
@@ -26,20 +29,48 @@ export const fullSample = [
     {
         "general_info": {
             "Product": "Aruba 2930F 48G PoE+ 4SFP Switch",
-            "Part Number": "JL262A",
-            "Switch Type": "Fixed Port",
-            "Routing / Switching": "Layer 3 Lite",
+            "Price": "$1,500.00",
             "Description": "Aruba 2930F Series Switches",
-            "Product Type": "Switch",
             "Brand": "Aruba",
-            "Price": "$1,500.00"
+            "Site": "indoor",
+            "Part Number": "JL262A",
+            "Product Type": "Switch"
         },
         "specifications": [
             {
-                "category": "Management",
+                "category": "Ports",
                 "attributes": [
-                    { "key": "Management", "value": "Aruba AirWave, Central, CLI, SNMP" },
-                    { "key": "Included Accessories", "value": "Mounting Kit" }
+                    { "key": "Ports", "value": "48x 10/100/1000 PoE+, 4x SFP+" },
+                    { "key": "Antenna Connector", "value": "N/A" }
+                ]
+            },
+            {
+                "category": "Wireless",
+                "attributes": [
+                    { "key": "Wi-fi Alliance Certification", "value": "N/A" },
+                    { "key": "Spatial Streams", "value": "N/A" }
+                ]
+            },
+            {
+                "category": "Hardware",
+                "attributes": [
+                    { "key": "Memory and Processor", "value": "Dual Core ARM Coretex A9 @ 1016 MHz" },
+                    { "key": "MAC Address Table Size", "value": "32768 entries" }
+                ]
+            },
+            {
+                "category": "Power",
+                "attributes": [
+                    { "key": "Maximum Power Rating", "value": "459 W" },
+                    { "key": "Power Inputs", "value": "AC 100-240V" }
+                ]
+            },
+            {
+                "category": "Antenna",
+                "attributes": [
+                    { "key": "Antenna", "value": "N/A" },
+                    { "key": "Number of Internal Antennas", "value": "0" },
+                    { "key": "Number of External Antennas", "value": "0" }
                 ]
             },
             {
@@ -47,42 +78,6 @@ export const fullSample = [
                 "attributes": [
                     { "key": "Dimensions", "value": "4.39 x 44.25 x 30.42 cm" },
                     { "key": "Weight", "value": "4.46 kg" }
-                ]
-            },
-            {
-                "category": "Port Types",
-                "attributes": [
-                    { "key": "LAN Ports", "value": "48x 10/100/1000 PoE+" },
-                    { "key": "SFP+ Ports", "value": "4x SFP+" },
-                    { "key": "Console Port", "value": "1x RJ45 Console" }
-                ]
-            },
-            {
-                "category": "Power Supplies",
-                "attributes": [
-                    { "key": "Power supply slots", "value": "1x Fixed PSU" },
-                    { "key": "Power supply requirements", "value": "AC 100-240V" }
-                ]
-            },
-            {
-                "category": "Memory and Processor",
-                "attributes": [
-                    { "key": "Memory and Processor", "value": "Dual Core ARM Coretex A9 @ 1016 MHz" }
-                ]
-            },
-            {
-                "category": "Performance",
-                "attributes": [
-                    { "key": "Throughput", "value": "77.4 Mpps" },
-                    { "key": "Switching Capacity", "value": "104 Gbps" },
-                    { "key": "MAC Address Table Size", "value": "32768 entries" }
-                ]
-            },
-            {
-                "category": "Electrical Characteristics",
-                "attributes": [
-                    { "key": "Maximum Power Consumption", "value": "459 W" },
-                    { "key": "PoE power", "value": "370 W" }
                 ]
             }
         ]

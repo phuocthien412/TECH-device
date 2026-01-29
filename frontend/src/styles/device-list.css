@@ -492,3 +492,57 @@
 .cmp-device-list-buttons-desktop .search-input input {
     height: 100%;
 }
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.device-list-image-cursor {
+    cursor: pointer;
+}
+
+.device-list-item-name {
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--primary-color);
+}
+
+.device-list-item-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.device-list-item-tag {
+    font-size: 11px;
+    padding: 0 6px;
+}
+
+.device-list-info-wrapper {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.device-list-info-price {
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.device-list-info-desc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+.device-list-actions-wrapper {
+    display: flex;
+    gap: 8px;
+}
+
+.device-list-pagination-wrapper {
+    margin-top: 16px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+}

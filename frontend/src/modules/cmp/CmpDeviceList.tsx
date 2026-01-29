@@ -158,7 +158,7 @@ const CmpDeviceList: React.FC = () => {
                     type="checkbox"
                     checked={isAllSelected}
                     onChange={handleSelectAll}
-                    style={{ cursor: 'pointer' }}
+                    className="cursor-pointer"
                 />
             ),
             key: 'select',
@@ -169,8 +169,7 @@ const CmpDeviceList: React.FC = () => {
                         type="checkbox"
                         checked={selectedDevices.includes(record._id)}
                         onChange={() => toggleSelect(record._id)}
-                        style={{ cursor: 'pointer' }}
-                        className={isMobile ? 'cmp-mobile-checkbox' : ''}
+                        className={`cursor-pointer ${isMobile ? 'cmp-mobile-checkbox' : ''}`}
                     />
                 </div>
             )
@@ -186,8 +185,7 @@ const CmpDeviceList: React.FC = () => {
                     <img
                         src={imgSrc}
                         alt={record.name}
-                        className={`device-list-image-preview ${isMobile ? 'mobile' : 'desktop'}`}
-                        style={{ cursor: 'pointer' }}
+                        className={`device-list-image-preview ${isMobile ? 'mobile' : 'desktop'} device-list-image-cursor`}
                         onClick={() => setPreviewImage(imgSrc)}
                         onError={(e) => {
                             const target = e.target as HTMLImageElement;
@@ -205,13 +203,12 @@ const CmpDeviceList: React.FC = () => {
             render: (_text, record) => (
                 <div
                     onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
-                    style={{ cursor: 'pointer' }}
-                    className="device-list-name-link"
+                    className="device-list-name-link cursor-pointer"
                 >
-                    <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--primary-color)' }}>{record.name}</div>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {record.brand && <Tag tone="blue" style={{ fontSize: 11, padding: '0 6px' }}>{record.brand}</Tag>}
-                        {record.category && <Tag tone="green" style={{ fontSize: 11, padding: '0 6px' }}>{record.category}</Tag>}
+                    <div className="device-list-item-name">{record.name}</div>
+                    <div className="device-list-item-tags">
+                        {record.brand && <Tag tone="blue" className="device-list-item-tag">{record.brand}</Tag>}
+                        {record.category && <Tag tone="green" className="device-list-item-tag">{record.category}</Tag>}
                     </div>
                 </div>
             )
@@ -220,9 +217,17 @@ const CmpDeviceList: React.FC = () => {
             title: t('cmp.device_list.information'),
             key: 'info',
             render: (_val, record) => {
-                // Try to show some generic info if available
-                const productType = record.raw_data?.general_info?.['Product Type'];
-                return productType ? <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{productType}</span> : '-';
+                // Show Price and Description
+                const price = record.raw_data?.general_info?.['Price'];
+                const desc = record.raw_data?.general_info?.['Description'];
+
+                return (
+                    <div className="device-list-info-wrapper">
+                        {price && <div className="device-list-info-price">{price}</div>}
+                        {desc && <div className="device-list-info-desc" title={String(desc)}>{desc}</div>}
+                        {!price && !desc && '-'}
+                    </div>
+                );
             }
         },
         {
@@ -230,7 +235,7 @@ const CmpDeviceList: React.FC = () => {
             key: 'actions',
             width: 100,
             render: (_val, record) => (
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="device-list-actions-wrapper">
                     <Button
                         variant="ghost"
                         size="small"
@@ -347,7 +352,7 @@ const CmpDeviceList: React.FC = () => {
                     emptyText={t('cmp.device_list.empty_text_cmp')}
                 />
 
-                <div style={{ marginTop: 16, borderTop: '1px solid var(--border-color)', paddingTop: 16 }}>
+                <div className="device-list-pagination-wrapper">
                     <AppPagination
                         current={pagination.current}
                         pageSize={pagination.pageSize}

@@ -1,11 +1,11 @@
 /* Client comparison table styles */
 
 .comparison-different-row {
-    background-color: #fffbe6;
+    background-color: #e0f2fe;
 }
 
 .comparison-different-row:hover {
-    background-color: #fff1b8;
+    background-color: #bae6fd;
 }
 
 /* Custom Table Styles replacing Antd Table */
@@ -179,15 +179,17 @@
 }
 
 .comparison-value-cell-diff {
-    background-color: #fff7e6;
-    color: #d46b08;
-    border: 1px solid #ffe7ba;
+    background-color: #dbeafe;
+    color: #0f172a;
+    font-weight: 500;
+    border: 1px solid #93c5fd;
 }
 
 [data-theme="dark"] .comparison-value-cell-diff {
-    background-color: rgba(212, 107, 8, 0.1);
-    color: #fdba74;
-    border-color: rgba(212, 107, 8, 0.2);
+    background-color: rgba(30, 64, 175, 0.15);
+    color: #e0f2fe;
+    font-weight: 500;
+    border-color: rgba(59, 130, 246, 0.3);
 }
 
 /* Search List Item */

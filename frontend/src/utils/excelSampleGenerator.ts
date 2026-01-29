@@ -21,68 +21,175 @@ interface CategoryData {
   }>;
 }
 
-/**
- * Device sample data following JSON Standard structure
- */
 const SAMPLE_DEVICES: SampleDevice[] = [
   {
-    name: 'Aruba Switch Example',
+    name: 'Aruba Switch Sample',
     fields: {
-      'Product': 'Aruba 2530 24G PoE+ Switch',
-      'Part Number': 'J9773A\nJ9774A',
-      'Switch Type': 'L2 Switch',
-      'Network OS': 'ArubaOS-Switch',
-      'Routing / Switching': 'Layer 2',
-      'Description': 'Managed PoE+ switch with web interface',
-      'Product Type': 'Switch',
+      'Product': 'Aruba 2930F 48G PoE+ 4SFP Switch',
+      'Category': 'Switch',
+      'Type': 'Access Switch',
       'Brand': 'Aruba',
-      'Price': '$500 - $700'
+      'Price': '$1,800.00',
+      'Description': 'Layer 3 Access Switch with 48x 1GbE PoE+ ports and 4x SFP uplinks.',
+      'Site': 'https://www.arubanetworks.com/products/switches/access/2930f/'
     }
   },
   {
-    name: 'Aruba Switch Example',
+    name: 'Aruba AP Sample',
     fields: {
-      'Product': 'Aruba Catalyst 9300L-24T-4G',
-      'Part Number': 'C9300L-24T-4G-A',
-      'Switch Type': 'L3 Switch',
-      'Network OS': 'Aruba IOS XE',
-      'Routing / Switching': 'Layer 2/3',
-      'Description': '24-port gigabit stackable switch',
-      'Product Type': 'Switch',
+      'Product': 'Aruba AP-535 (US) Campus Access Point',
+      'Category': 'AP',
+      'Type': 'Indoor',
       'Brand': 'Aruba',
-      'Price': '$800 - $1200'
+      'Price': '$950.00',
+      'Description': 'High-performance Wi-Fi 6 (802.11ax) AP for ultra-high density environments.',
+      'Site': 'https://www.arubanetworks.com/products/wireless/access-points/indoor-access-points/530-series/'
     }
   },
   {
-    name: 'UniFi AP Example',
+    name: 'Aruba CX Switch Sample',
     fields: {
-      'Product': 'UniFi Access Point WiFi 6 Pro',
-      'Part Number': 'U6-Pro\nUA-Pro',
-      'Switch Type': '',
-      'Network OS': 'UniFi OS',
-      'Routing / Switching': '',
-      'Description': 'Wi-Fi 6 dual-band access point',
-      'Product Type': 'Access Point',
-      'Brand': 'Unifi',
-      'Price': '$180 - $220'
+      'Product': 'Aruba CX 6300M 24-port SFP+ Switch',
+      'Category': 'Switch',
+      'Type': 'Core Switch',
+      'Brand': 'Aruba',
+      'Price': '$4,200.00',
+      'Description': 'Next-gen stackable Layer 3 switch with 24x 1/10/25/50GbE SFP+ ports.',
+      'Site': 'https://www.arubanetworks.com/products/switches/core-and-aggregation/6300/'
     }
   }
 ];
 
 /**
- * Specification categories with sample data
+ * Specification categories with sample data - Strict V3 Standard
  */
 const SPECIFICATION_CATEGORIES: CategoryData[] = [
   {
-    name: 'Management',
+    name: 'Ports',
     fields: [
       {
-        key: 'Management',
-        values: ['Web GUI, CLI, SNMP', 'Web GUI, CLI, NETCONF, RESTCONF', 'UniFi Network Controller']
+        key: 'Ports',
+        values: [
+          '48x 10/100/1000 PoE+ ports, 4x 1GbE SFP',     // Device 1
+          '1x HPE SmartRate port (5Gbps), 1x 1GbE',      // Device 2
+          '24x 1/10/25/50GbE SFP+ ports, 4x 50GbE Uplink' // Device 3
+        ]
+      }
+    ]
+  },
+  {
+    name: 'Wireless',
+    fields: [
+      {
+        key: 'Number of Radios',
+        values: [
+          'N/A',
+          '2',
+          'N/A'
+        ]
       },
       {
-        key: 'Included Accessories',
-        values: ['Power cord, rack mount kit', 'Power cord, rack mount brackets', 'PoE injector, mounting kit']
+        key: 'MIMO + Spatial Streams',
+        values: [
+          'N/A',
+          '5GHz 802.11ax 4x4:4 MIMO\n2.4GHz 802.11ax 4x4:4 MIMO',
+          'N/A'
+        ]
+      },
+      {
+        key: 'Spatial Streams',
+        values: [
+          'N/A',
+          '4',
+          'N/A'
+        ]
+      },
+      {
+        key: 'Wi-fi Alliance Certification',
+        values: [
+          'N/A',
+          'Wi-Fi 6 Certified (Release 2), WPA3',
+          'N/A'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'Hardware',
+    fields: [
+      {
+        key: 'Memory and Processor',
+        values: [
+          'Dual Core ARM Coretex A9 @ 1016 MHz, 1 GB DDR3 SDRAM',
+          'Quad-core processor, 2GB RAM',
+          'Quad Core ARM Cortex™ A72 @ 1.8GHz, 8 GB DDR4'
+        ]
+      },
+      {
+        key: 'MAC Address Table Size',
+        values: [
+          '32,768 entries',
+          'N/A',
+          '32,768 entries'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'Power',
+    fields: [
+      {
+        key: 'Maximum Power Rating',
+        values: [
+          '459 W',
+          '30W (DC), 26.4W (PoE)',
+          '200 W (System only)'
+        ]
+      },
+      {
+        key: 'Power Inputs',
+        values: [
+          '100-127 / 200-240 VAC',
+          'PoE (802.3at/bt) or 48V DC',
+          '100-240 VAC'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'Antenna',
+    fields: [
+      {
+        key: 'Antenna Connector',
+        values: [
+          'N/A',
+          'N/A',
+          'N/A'
+        ]
+      },
+      {
+        key: 'Antenna',
+        values: [
+          'N/A',
+          'Internal downtilt omni-directional antennas',
+          'N/A'
+        ]
+      },
+      {
+        key: 'Number of Internal Antennas',
+        values: [
+          '0',
+          '4',
+          '0'
+        ]
+      },
+      {
+        key: 'Number of External Antennas',
+        values: [
+          '0',
+          '0',
+          '0'
+        ]
       }
     ]
   },
@@ -91,145 +198,19 @@ const SPECIFICATION_CATEGORIES: CategoryData[] = [
     fields: [
       {
         key: 'Dimensions',
-        values: ['440 x 260 x 44 mm', '445 x 280 x 44 mm', '196 x 196 x 35 mm']
+        values: [
+          '4.39 x 44.25 x 30.42 cm',
+          '240mm x 240mm x 57mm',
+          '4.4 x 44.2 x 38.5 cm'
+        ]
       },
       {
         key: 'Weight',
-        values: ['3.2 kg', '4.1 kg', '700 g']
-      }
-    ]
-  },
-  {
-    name: 'Port Types',
-    fields: [
-      {
-        key: 'LAN Ports',
-        values: ['24x 1GbE', '24x 1GbE', '']
-      },
-      {
-        key: 'Dual Personality Ports',
-        values: ['', '4x SFP+/10GBASE-T', '']
-      },
-      {
-        key: '1/2.5/5/10GbE',
-        values: ['', '', '']
-      },
-      {
-        key: 'SFP Ports',
-        values: ['', '4x SFP+', '']
-      },
-      {
-        key: 'SFP+ Ports',
-        values: ['4x SFP+', '4x SFP+', '']
-      },
-      {
-        key: 'Console Port',
-        values: ['1x RJ45 Console', '1x USB-C Console', '']
-      }
-    ]
-  },
-  {
-    name: 'Power Supplies',
-    fields: [
-      {
-        key: 'Power supply slots',
-        values: ['', '', '']
-      },
-      {
-        key: 'Power supply requirements',
-        values: ['AC 100-240V, 50-60Hz', 'AC 100-240V, 50-60Hz', 'PoE+ 48V DC']
-      }
-    ]
-  },
-  {
-    name: 'Memory and Processor',
-    fields: [
-      {
-        key: 'Memory and Processor',
-        values: ['ARM Cortex A9, 512MB RAM', 'MIPS 1004Kc, 1GB RAM', 'ARM Cortex A53, 1GB RAM']
-      },
-      {
-        key: 'Gigabit Module',
-        values: ['Built-in gigabit switching', 'Built-in gigabit switching', '']
-      },
-      {
-        key: 'Management Module',
-        values: ['Integrated management processor', 'Integrated management processor', 'Integrated WiFi management']
-      }
-    ]
-  },
-  {
-    name: 'Mounting',
-    fields: [
-      {
-        key: 'Mounting',
-        values: ['19-inch rack mount, desktop', '19-inch rack mount', 'Ceiling/wall mount']
-      }
-    ]
-  },
-  {
-    name: 'Performance',
-    fields: [
-      {
-        key: '1000 Mb Latency',
-        values: ['< 5 microseconds', '< 4 microseconds', '']
-      },
-      {
-        key: '10 Gbps Latency',
-        values: ['< 3 microseconds', '< 2 microseconds', '']
-      },
-      {
-        key: 'Throughput',
-        values: ['48 Gbps non-blocking', '128 Gbps non-blocking', '']
-      },
-      {
-        key: 'Switching Capacity',
-        values: ['56 Gbps', '176 Gbps', '']
-      },
-      {
-        key: 'MAC Address Table Size',
-        values: ['16K entries', '32K entries', '']
-      },
-      {
-        key: 'MACsec Capable Hardware',
-        values: ['No', 'Yes, hardware-accelerated', '']
-      }
-    ]
-  },
-  {
-    name: 'Electrical Characteristics',
-    fields: [
-      {
-        key: 'Description',
-        values: ['AC/DC Power specifications', 'AC/DC Power specifications', 'PoE power requirements']
-      },
-      {
-        key: 'Voltage',
-        values: ['AC 100-240V', 'AC 100-240V', '48V DC']
-      },
-      {
-        key: 'Current',
-        values: ['2.1A @ 120V', '3.5A @ 120V', '0.35A @ 48V']
-      },
-      {
-        key: 'Frequency',
-        values: ['50-60Hz', '50-60Hz', '']
-      },
-      {
-        key: 'Maximum Power Consumption',
-        values: ['185W', '215W', '16W']
-      },
-      {
-        key: 'Maximum Heat Dissipation',
-        values: ['631 BTU/hr', '734 BTU/hr', '55 BTU/hr']
-      },
-      {
-        key: 'PoE power',
-        values: ['185W PoE+ budget', '240W PoE+ budget', 'Powered by PoE+']
-      },
-      {
-        key: 'Notes',
-        values: ['Power varies with PoE load', 'Power consumption includes PoE', 'Requires 48V PoE+ injector']
+        values: [
+          '4.46 kg',
+          '1.27 kg',
+          '5.8 kg'
+        ]
       }
     ]
   }

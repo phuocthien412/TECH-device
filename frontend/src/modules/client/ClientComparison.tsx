@@ -142,11 +142,6 @@ const ClientComparison: React.FC = () => {
             // If it's on current page:
             let firstDevice = devices.find(d => d._id === selectedIds[0]);
 
-            // If not on current page, we might skip check or fetch. 
-            // To be robust: fetch if missing. But that's slow.
-            // Let's implement a quick check: if we have the device in current view, check. 
-            // If not, maybe just warn? Or maybe we fetch the comparison list on mount to know categories?
-
             if (!firstDevice) {
                 // Try to fetch it?
                 try {
@@ -266,8 +261,15 @@ const ClientComparison: React.FC = () => {
             title: t('cmp.device_list.information'),
             key: 'info',
             render: (_, record) => {
-                const type = record.raw_data?.general_info?.['Product Type'];
-                return type ? <span className="client-comparison-table-info">{type}</span> : '-';
+                const price = record.raw_data?.general_info?.['Price'];
+                const desc = record.raw_data?.general_info?.['Description'];
+                return (
+                    <div className="client-comparison-table-info">
+                        {price && <div style={{ fontWeight: 500, marginBottom: 2 }}>{price}</div>}
+                        {desc && <div className="client-comparison-table-desc" title={String(desc)}>{desc}</div>}
+                        {!price && !desc && '-'}
+                    </div>
+                );
             }
         }
     ], [devices, selectedIds, t, navigate, handleSelectAll, handleToggleSelect, setPreviewImage, isMobile]);

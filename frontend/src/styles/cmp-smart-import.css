@@ -148,3 +148,34 @@
     font-family: monospace;
     font-size: 12px;
 }
+
+.smart-import-alert-box {
+    margin-bottom: 24px;
+}
+
+.smart-import-tab-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.smart-import-description-text {
+    font-size: 13px;
+}
+
+.smart-import-download-wrapper {
+    margin-bottom: 24px;
+    text-align: right;
+}
+
+.smart-import-hidden-input {
+    display: none;
+}
+
+.smart-import-upload-label {
+    cursor: pointer;
+}
+
+.smart-import-icon-center {
+    margin: 0 auto;
+}

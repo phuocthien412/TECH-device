@@ -461,9 +461,7 @@ function convertRowsToDeviceV2(
     let currentAttributes: Array<{ key: string; value: string }> = [];
 
     const generalInfoFields = [
-        'product', 'part number', 'switch type', 'network os',
-        'routing / switching', 'description', 'product type',
-        'brand', 'price'
+        'product', 'category', 'type', 'brand', 'price', 'description', 'site'
     ];
 
     const categoryPatterns = [
@@ -471,7 +469,12 @@ function convertRowsToDeviceV2(
         /^dimensions$/i,
         /^weight$/i,
         /^management$/i,
+        /^ports?$/i,
         /^port types?$/i,
+        /^wireless$/i,
+        /^hardware$/i,
+        /^antenna$/i,
+        /^power$/i,
         /^power supplies?$/i,
         /^memory and processor$/i,
         /^mounting$/i,
@@ -480,10 +483,24 @@ function convertRowsToDeviceV2(
         /^specifications?$/i
     ];
 
+    // Strict Whitelist based on user request - Updated to match DEVICE_JSON_STANDARD_3.txt
+    const ALLOWED_FIELDS = new Set([
+        'product', 'category', 'type', 'brand', 'price', 'description', 'site',
+        'number of radios', 'mimo + spatial streams', 'spatial streams',
+        'ports', 'wi-fi alliance certification',
+        'memory and processor', 'mac address table size',
+        'maximum power rating', 'power inputs',
+        'antenna connector', 'antenna',
+        'number of internal antennas', 'number of external antennas',
+        'dimensions', 'weight'
+    ]);
+
     for (const row of rows) {
         const key = row.key;
         const value = String(row.values[deviceIndex] || '').trim();
+        const keyLower = key.toLowerCase();
 
+        // Always identify categories to maintain structure
         const isKnownCategory = categoryPatterns.some(pattern => pattern.test(key));
         const isCategory = (row.keyHasNoSpaces || isKnownCategory) && !value;
 
@@ -497,7 +514,12 @@ function convertRowsToDeviceV2(
             currentCategory = key;
             currentAttributes = [];
         } else if (value) {
-            const keyLower = key.toLowerCase();
+            // STRICT FILTERING: Only allow keys in the whitelist
+            // 'Product' is special, handled at the end if missing, but should be allowed here if found
+            if (!ALLOWED_FIELDS.has(keyLower)) {
+                continue;
+            }
+
             const isGeneralInfo = generalInfoFields.some(field =>
                 keyLower.includes(field.toLowerCase())
             );

@@ -1,6 +1,3 @@
-// src/modules/cmp/utils/jsonSampleData.ts
-// JSON Sample Data for Smart Import based on Device JSON Standard
-
 export const JSON_SAMPLE_STRUCTURE = {
   "name": "Aruba 7220 (RW) Controller - CW0003106ARB",
   "brand": "Aruba",

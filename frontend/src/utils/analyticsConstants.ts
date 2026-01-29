@@ -12,6 +12,7 @@ export const detectBrandFromModel = (value?: string): string | undefined => {
     const lower = value.toLowerCase();
     if (lower.startsWith('aruba')) return 'Aruba';
     if (lower.startsWith('hpe') || lower.startsWith('hewlett')) return 'HPE';
+    if (lower.startsWith('hpe aruba')) return 'Hpe Aruba';
     if (lower.startsWith('cisco')) return 'Cisco';
     if (lower.startsWith('dell')) return 'Dell';
     if (lower.startsWith('juniper')) return 'Juniper';

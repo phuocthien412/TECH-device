@@ -13,6 +13,7 @@ import Empty from '../../components/ui/Empty';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 import '../../styles/cmp-device-detail.css';
+import '../../styles/admin-device-detail.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -99,35 +100,69 @@ const CmpDeviceDetail: React.FC = () => {
     // Attempt to render general info dynamically
     const renderGeneralInfo = () => {
         const info = device.raw_data?.general_info || {};
-        return Object.entries(info).map(([key, val]) => (
-            <div key={key} className="cmp-device-detail-info-item">
-                <div className="cmp-device-detail-info-label">{key}</div>
-                <div className="cmp-device-detail-info-value">{String(val)}</div>
-            </div>
-        ));
+        const priorityKeys = ['Product', 'Category', 'Price', 'Description', 'Site'];
+
+        // Helper to find key case-insensitively
+        const getValue = (targetKey: string) => {
+            const exact = info[targetKey];
+            if (exact) return exact;
+            const foundKey = Object.keys(info).find(k => k.toLowerCase() === targetKey.toLowerCase());
+            return foundKey ? info[foundKey] : undefined;
+        };
+
+        return priorityKeys.map(key => {
+            let val = getValue(key);
+
+            // Fallback for Category if not in general_info (it's usually top-level)
+            if (key === 'Category' && !val) {
+                val = device.category;
+            }
+
+            if (!val) return null;
+
+            // Handle Site as Link
+            let displayVal: React.ReactNode = String(val);
+            if (key === 'Site' && (String(val).startsWith('http'))) {
+                displayVal = <a href={String(val)} target="_blank" rel="noopener noreferrer" className="cmp-device-detail-site-link">{val}</a>;
+            }
+
+            return (
+                <div key={key} className="cmp-device-detail-info-item">
+                    <div className="cmp-device-detail-info-label">{key}</div>
+                    <div className="cmp-device-detail-info-value">{displayVal}</div>
+                </div>
+            );
+        });
     };
 
     // Attempt to render specifications dynamically if structured
     const renderSpecs = () => {
         const specs = device.raw_data?.specifications;
         if (Array.isArray(specs)) {
-            return specs.map((cat: any, idx: number) => (
-                <Card key={idx} title={cat.category || `Section ${idx + 1}`} style={{ marginBottom: 16 }}>
-                    <div className={`cmp-device-detail-specs-grid ${isMobile ? 'mobile' : ''}`}>
-                        {(cat.attributes || []).map((attr: any, aIdx: number) => (
-                            <div key={aIdx} className="cmp-device-detail-spec-item">
-                                <div className="cmp-device-detail-spec-key">{attr.key}</div>
-                                <div className="cmp-device-detail-spec-value">{attr.value}</div>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
-            ));
+            return specs.map((cat: any, idx: number) => {
+                const rows = (cat.attributes || []).map((attr: any) => ({
+                    label: attr.key,
+                    value: attr.value
+                }));
+
+                return (
+                    <Card key={idx} title={cat.category || `Section ${idx + 1}`} className="device-detail-card cmp-device-detail-section-card">
+                        <div className="device-detail-spec-list">
+                            {rows.map((row: any, rIdx: number) => (
+                                <div key={`${idx}-${rIdx}`} className="device-detail-spec-row">
+                                    <div className="device-detail-spec-label">{row.label}</div>
+                                    <div className="device-detail-spec-value">{row.value}</div>
+                                </div>
+                            ))}
+                        </div>
+                    </Card>
+                );
+            });
         }
 
         // Fallback or other structure
         return (
-            <Card title="Raw Data">
+            <Card title="Raw Data" className="device-detail-card">
                 <pre className="cmp-device-detail-raw-data">
                     {JSON.stringify(device.raw_data, null, 2)}
                 </pre>

@@ -333,7 +333,7 @@ const CustomerInsights: React.FC = () => {
                 <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
                     <div className="ui-modal customer-insights-modal">
                         <div className="ui-modal-header">
-                            <h3 className="ui-modal-title" style={{ fontSize: '20px', fontWeight: 700, textAlign: 'center', width: '100%' }}>
+                            <h3 className="ui-modal-title">
                                 {selectedData?.customer || t('cmp.customers.title')}
                             </h3>
                             <button type="button" className="ui-modal-close" onClick={() => setDetailVisible(false)}>
