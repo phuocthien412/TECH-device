@@ -15,6 +15,7 @@ import AppPagination from '../../components/common/AppPagination';
 import CmpSmartImport from './cmp_SmartImport';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import type { CmpDevice } from '../../types/cmp';
+import { detectBrandFromModel } from '../../utils/analyticsConstants';
 import '../../styles/device-list.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -193,7 +194,11 @@ const CmpDeviceList: React.FC = () => {
                 >
                     <div className="device-list-item-name">{record.name}</div>
                     <div className="device-list-item-tags">
-                        {record.brand && <Tag tone="blue" className="device-list-item-tag">{record.brand}</Tag>}
+                        {record.brand && (
+                            <Tag tone="blue" className="device-list-item-tag">
+                                {detectBrandFromModel(record.brand) || record.brand}
+                            </Tag>
+                        )}
                         {record.category && <Tag tone="green" className="device-list-item-tag">{record.category}</Tag>}
                     </div>
                 </div>

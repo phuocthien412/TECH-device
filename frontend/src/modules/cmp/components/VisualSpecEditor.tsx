@@ -312,6 +312,8 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         return (
             normalized === 'note' ||
             normalized === 'status' ||
+            normalized === 'brand' ||
+            normalized === 'category' ||
             normalized === 'service start date' ||
             normalized === 'service end date' ||
             normalized === 'service_start_date' ||
@@ -348,53 +350,55 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange }) =
         <div>
             <Card title="General Information" tone="borderless" className="visual-spec-card">
                 <div className="visual-spec-general">
-                    {Object.entries(data.general_info || {}).map(([key, value]) => (
-                        <div key={key} className="visual-spec-general-row">
-                            <input
-                                className="visual-spec-input visual-spec-key"
-                                value={key}
-                                onChange={(e) => {
-                                    const newInfo = { ...data.general_info };
-                                    const val = newInfo[key];
-                                    delete newInfo[key];
-                                    newInfo[e.target.value] = val;
-                                    handleGeneralInfoChange(null, newInfo);
-                                }}
-                                placeholder="Field Name"
-                            />
-                            <textarea
-                                className="visual-spec-textarea"
-                                value={value as string}
-                                onChange={(e) => {
-                                    const newInfo = { ...data.general_info };
-                                    newInfo[key] = e.target.value;
-                                    handleGeneralInfoChange(null, newInfo);
-                                }}
-                                placeholder="Value"
-                                rows={1}
-                            />
-                            <button
-                                type="button"
-                                className="ui-button ui-button-ghost ui-button-danger"
-                                onClick={() => {
-                                    confirmDelete({
-                                        title: t('common.confirm_delete', 'Delete Confirmation'),
-                                        content: t('cmp.editor.delete_field_confirm', {
-                                            name: key,
-                                            defaultValue: `Are you sure you want to delete the field "${key}"?`,
-                                        }),
-                                        onConfirm: () => {
-                                            const newInfo = { ...data.general_info };
-                                            delete newInfo[key];
-                                            handleGeneralInfoChange(null, newInfo);
-                                        },
-                                    });
-                                }}
-                            >
-                                <Trash2 size={16} />
-                            </button>
-                        </div>
-                    ))}
+                    {Object.entries(data.general_info || {})
+                        .filter(([key]) => !['brand', 'category'].includes(key.toLowerCase()))
+                        .map(([key, value]) => (
+                            <div key={key} className="visual-spec-general-row">
+                                <input
+                                    className="visual-spec-input visual-spec-key"
+                                    value={key}
+                                    onChange={(e) => {
+                                        const newInfo = { ...data.general_info };
+                                        const val = newInfo[key];
+                                        delete newInfo[key];
+                                        newInfo[e.target.value] = val;
+                                        handleGeneralInfoChange(null, newInfo);
+                                    }}
+                                    placeholder="Field Name"
+                                />
+                                <textarea
+                                    className="visual-spec-textarea"
+                                    value={value as string}
+                                    onChange={(e) => {
+                                        const newInfo = { ...data.general_info };
+                                        newInfo[key] = e.target.value;
+                                        handleGeneralInfoChange(null, newInfo);
+                                    }}
+                                    placeholder="Value"
+                                    rows={1}
+                                />
+                                <button
+                                    type="button"
+                                    className="ui-button ui-button-ghost ui-button-danger"
+                                    onClick={() => {
+                                        confirmDelete({
+                                            title: t('common.confirm_delete', 'Delete Confirmation'),
+                                            content: t('cmp.editor.delete_field_confirm', {
+                                                name: key,
+                                                defaultValue: `Are you sure you want to delete the field "${key}"?`,
+                                            }),
+                                            onConfirm: () => {
+                                                const newInfo = { ...data.general_info };
+                                                delete newInfo[key];
+                                                handleGeneralInfoChange(null, newInfo);
+                                            },
+                                        });
+                                    }}
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+                        ))}
                     <button
                         type="button"
                         className="ui-button ui-button-outline visual-spec-add"

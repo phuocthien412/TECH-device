@@ -113,23 +113,7 @@ const DeviceDetail: React.FC = () => {
         return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     };
 
-    const formatDateValue = (value: string): string => {
-        if (!value) return '';
-        if (!Number.isNaN(Number(value))) {
-            const serial = Number(value);
-            const excelEpoch = Date.UTC(1899, 11, 30);
-            const date = new Date(excelEpoch + serial * 24 * 60 * 60 * 1000);
-            if (!Number.isNaN(date.getTime())) {
-                return date.toISOString().slice(0, 10);
-            }
-        }
 
-        const parsed = new Date(value);
-        if (!Number.isNaN(parsed.getTime())) {
-            return parsed.toISOString().slice(0, 10);
-        }
-        return value;
-    };
 
     const getSpec = (keys: string | string[]) => {
         if (!device?.specs) return '';
@@ -391,44 +375,7 @@ const DeviceDetail: React.FC = () => {
                 </div>
 
                 <div className="device-detail-right">
-                    <Card title={t('client.device_detail.general_information')} className="device-detail-card">
-                        <div className={`device-detail-info-grid ${isMobile ? 'single' : 'double'}`}>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">{t('common.brand')}</div>
-                                <div className="device-detail-info-value">{device.brand}</div>
-                            </div>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">{t('common.category')}</div>
-                                <div className="device-detail-info-value">{device.category}</div>
-                            </div>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">Serial Number</div>
-                                <div className="device-detail-info-value">{getSpec(['Serial Number', 'serial_number'])}</div>
-                            </div>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">SLA</div>
-                                <div className="device-detail-info-value">
-                                    {getSpec(['SLA', 'sla', 'Service Level Agreement', 'service_level_agreement'])}
-                                </div>
-                            </div>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">Start Date</div>
-                                <div className="device-detail-info-value">
-                                    {formatDateValue(getSpec(['Start Date', 'start_date'])) || '-'}
-                                </div>
-                            </div>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">End Date</div>
-                                <div className="device-detail-info-value">
-                                    {formatDateValue(getSpec(['End Date', 'end_date'])) || '-'}
-                                </div>
-                            </div>
-                            <div className="device-detail-info-item span-2">
-                                <div className="device-detail-info-label">Note</div>
-                                <div className="device-detail-info-value">{getSpec(['Note', 'note']) || '-'}</div>
-                            </div>
-                        </div>
-                    </Card>
+
 
                     {renderSpecs()}
                 </div>

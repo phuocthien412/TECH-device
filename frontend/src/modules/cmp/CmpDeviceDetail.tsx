@@ -11,6 +11,7 @@ import Spinner from '../../components/ui/Spinner';
 import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import { detectBrandFromModel } from '../../utils/analyticsConstants';
 
 import '../../styles/cmp-device-detail.css';
 import '../../styles/admin-device-detail.css';
@@ -184,7 +185,11 @@ const CmpDeviceDetail: React.FC = () => {
                     <div>
                         <h1 className="cmp-device-detail-title">{device.name}</h1>
                         <div className="cmp-device-detail-tags">
-                            {device.brand && <Tag tone="blue">{device.brand}</Tag>}
+                            {device.brand && (
+                                <Tag tone="blue">
+                                    {detectBrandFromModel(device.brand) || device.brand}
+                                </Tag>
+                            )}
                             {device.category && <Tag tone="green">{device.category}</Tag>}
                         </div>
                     </div>

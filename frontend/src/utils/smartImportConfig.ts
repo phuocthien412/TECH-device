@@ -1,5 +1,6 @@
 import type { ColumnType } from '../components/common/SimpleTable';
 import type { Brand } from '../types/cmp';
+import { detectBrandFromModel } from './analyticsConstants';
 
 // ==========================================
 // CMP CONFIGURATION
@@ -63,13 +64,18 @@ export const mapTableData = (
         const raw = record.raw_data as Record<string, unknown> || {};
         const generalInfo = raw.general_info as Record<string, unknown> || {};
 
+        const rawBrand = brandId ? brands.find(b => b._id === brandId)?.name : getValue(record, ['Brand']);
+
+        // Normalize Brand using common mechanism
+        const normalizedBrand = detectBrandFromModel(rawBrand) || rawBrand;
+
         return {
             key: idx.toString(),
             index: idx + 1,
             name: record.name || generalInfo.Product || 'Unknown',
             category: categoryValue || getValue(record, ['Category']),
             type: getValue(record, ['Type']),
-            brand: brandId ? brands.find(b => b._id === brandId)?.name : getValue(record, ['Brand']),
+            brand: normalizedBrand,
             price: getValue(record, ['Price']),
             num_radios: getValue(record, ['Number of Radios']),
             mimo: getValue(record, ['MIMO + Spatial Streams', 'MIMO', 'Spatial Streams']),
@@ -129,6 +135,8 @@ export const SRL_TABLE_COLUMNS: ColumnType<Record<string, unknown>>[] = [
 export const mapSrlTableData = (parsedPreview: any[]) => {
     return parsedPreview.map((item, idx) => {
         const record = item as Record<string, unknown>;
+        const rawBrand = getSrlValue(record, ['brand', 'Brand']);
+
         return {
             key: idx.toString(),
             index: idx + 1,
@@ -142,7 +150,7 @@ export const mapSrlTableData = (parsedPreview: any[]) => {
             distributor: getSrlValue(record, ['distributor', 'Distributor']),
             name: getSrlValue(record, ['name', 'device_name', 'product_model', 'PRODUCT/MODEL', 'Product Model']),
             product_model: getSrlValue(record, ['product_model', 'PRODUCT/MODEL', 'Product Model']),
-            brand: getSrlValue(record, ['brand', 'Brand']),
+            brand: detectBrandFromModel(rawBrand) || rawBrand,
             category: getSrlValue(record, ['category', 'Category']),
             serial_number: getSrlValue(record, ['serial_number', 'Serial Number', 'SERIAL NUMBER', 'serial', 'Serial']),
             sla_detail: getSrlValue(record, ['service_level_agreement', 'Service Level Agreement']),
