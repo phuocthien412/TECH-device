@@ -152,7 +152,7 @@
                 "update_title": "Cập nhật {{resource}}",
                 "update_message": "{{resource}} đã được cập nhật thành công",
                 "delete_title": "Xóa {{resource}}",
-                "delete_message": "{{resource}} đã bị xóa thành công",
+                "delete_message": "{{resource}} đã xóa thành công",
                 "status_change_title": "Thay đổi trạng thái {{resource}}",
                 "status_change_message": "Trạng thái {{resource}} đã thay đổi thành công"
             }

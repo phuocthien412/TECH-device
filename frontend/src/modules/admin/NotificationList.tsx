@@ -313,8 +313,9 @@ const NotificationList: React.FC = () => {
                         </div>
                         <div className="notification-actions">
                             <Space
-                                direction="vertical"
+                                direction={screens.sm ? 'horizontal' : 'vertical'}
                                 size="middle"
+                                wrap
                             >
                                 <button
                                     type="button"

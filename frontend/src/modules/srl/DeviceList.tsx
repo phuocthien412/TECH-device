@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Edit3, Plus, RefreshCw, Search, Trash2, Upload, X, Monitor } from 'lucide-react';
+import { ChevronDown, ChevronUp, Edit3, Plus, RefreshCw, Search, Trash2, Upload, X, Monitor, Settings } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -13,10 +13,12 @@ import Tag from '../../components/ui/Tag';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import '../../styles/simple-table.css';
 import '../../styles/device-list.css';
+import '../../styles/admin-contract-overview.css';
 import type { Device, ApiResponse } from '../../types/device';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+const STORAGE_KEY_VISIBLE_COLUMNS = 'device_list_visible_columns';
 
 type Breakpoints = {
     sm: boolean;
@@ -110,12 +112,64 @@ const DeviceList: React.FC = () => {
     const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
     const [showActions, setShowActions] = useState(false);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
+    const [showColumnMenu, setShowColumnMenu] = useState(false);
+    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
+        const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
+        if (saved) {
+            try {
+                return new Set(JSON.parse(saved));
+            } catch {
+                return new Set();
+            }
+        }
+        return new Set();
+    });
+
     const screens = useBreakpoints();
     const isMobile = !screens.md;
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { confirm, confirmDelete } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
+
+    const handleColumnVisibilityChange = (columnKey: string, checked: boolean) => {
+        const newVisibleColumns = new Set(visibleColumns);
+        if (checked) {
+            newVisibleColumns.add(columnKey);
+        } else {
+            newVisibleColumns.delete(columnKey);
+        }
+        setVisibleColumns(newVisibleColumns);
+        localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify(Array.from(newVisibleColumns)));
+    };
+
+    const handleSelectAll = (allKeys: string[]) => {
+        const newSet = new Set(allKeys);
+        setVisibleColumns(newSet);
+        localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify(Array.from(newSet)));
+    };
+
+    const handleDeselectAll = () => {
+        setVisibleColumns(new Set());
+        localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify([]));
+    };
+
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            if (!target.closest('.column-menu-container') && !target.closest('.column-menu-trigger')) {
+                setShowColumnMenu(false);
+            }
+        };
+
+        if (showColumnMenu) {
+            document.addEventListener('click', handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener('click', handleClickOutside);
+        };
+    }, [showColumnMenu]);
 
     const fetchDevices = async (
         page = 1,
@@ -266,7 +320,7 @@ const DeviceList: React.FC = () => {
 
     const totalLabel = t('client.product_list.items') || 'items';
 
-    const columns = useMemo<ColumnType<Device>[]>(() => {
+    const generatedColumns = useMemo<ColumnType<Device>[]>(() => {
         const baseColumns: ColumnType<Device>[] = [
             {
                 title: t('cmp.device_list.image'),
@@ -533,6 +587,25 @@ const DeviceList: React.FC = () => {
         return baseColumns;
     }, [isMobile, showActions, t, navigate, confirmDelete, sortState.order]);
 
+    useEffect(() => {
+        if (visibleColumns.size === 0 && generatedColumns.length > 0) {
+            // Filter out 'actions' from default persistence if desired, or include all
+            const allKeys = generatedColumns
+                .filter(c => c.key !== 'actions') // Exclude actions from storage/generic visibility
+                .map(c => c.key as string);
+
+            setVisibleColumns(new Set(allKeys));
+        }
+    }, [generatedColumns, visibleColumns.size]);
+
+    const columns = useMemo(() => {
+        if (isMobile) return generatedColumns;
+        return generatedColumns.filter(col => {
+            if (col.key === 'actions') return true; // Always show actions if generated
+            return visibleColumns.has(col.key as string);
+        });
+    }, [generatedColumns, visibleColumns, isMobile]);
+
     return (
         <div className={`device-list-container ${isMobile ? 'is-mobile' : ''}`}>
             {contextHolder}
@@ -586,6 +659,60 @@ const DeviceList: React.FC = () => {
                                         </button>
                                     }
                                 />
+                            </div>
+                        )}
+                        {!isMobile && (
+                            <div className="admin-contract-overview-settings-wrapper" style={{ marginRight: 8 }}>
+                                <button
+                                    type="button"
+                                    className={`ui-button ui-button-outline column-menu-trigger`}
+                                    onClick={() => setShowColumnMenu(!showColumnMenu)}
+                                    title={t('common.column_settings', 'Column Settings')}
+                                >
+                                    <Settings size={16} />
+                                </button>
+
+                                {showColumnMenu && (
+                                    <div className="admin-contract-dropdown">
+                                        <div className="admin-contract-dropdown-header">
+                                            <span className="admin-contract-dropdown-title">{t('common.columns', 'Columns')}</span>
+                                            <div className="admin-contract-dropdown-actions">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectAll(generatedColumns.filter(c => c.key !== 'actions').map(c => c.key as string))}
+                                                    className="admin-contract-dropdown-action-btn is-select"
+                                                >
+                                                    {t('common.select_all', 'Select All')}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleDeselectAll}
+                                                    className="admin-contract-dropdown-action-btn is-deselect"
+                                                >
+                                                    {t('common.deselect_all', 'Deselect All')}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="admin-contract-dropdown-list">
+                                            {generatedColumns
+                                                .filter(col => col.key !== 'actions')
+                                                .map(col => (
+                                                    <label
+                                                        key={col.key}
+                                                        className="admin-contract-dropdown-item"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={visibleColumns.has(col.key as string)}
+                                                            onChange={(e) => handleColumnVisibilityChange(col.key as string, e.target.checked)}
+                                                            style={{ cursor: 'pointer', accentColor: 'var(--accent)' }}
+                                                        />
+                                                        {col.title}
+                                                    </label>
+                                                ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
                         <div className="device-list-search">

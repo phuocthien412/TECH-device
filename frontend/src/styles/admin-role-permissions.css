@@ -244,15 +244,7 @@
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
 }
 
-.role-list-item.selected::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: #2563eb;
-}
+
 
 [data-theme="dark"] .role-list-item.selected {
     background-color: rgba(37, 99, 235, 0.15);

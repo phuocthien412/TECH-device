@@ -405,6 +405,10 @@
     width: auto;
   }
 
+  .notification-actions button {
+    width: auto;
+  }
+
   .notification-item {
     padding: 20px 24px;
   }
