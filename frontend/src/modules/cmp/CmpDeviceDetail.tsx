@@ -101,14 +101,28 @@ const CmpDeviceDetail: React.FC = () => {
     // Attempt to render general info dynamically
     const renderGeneralInfo = () => {
         const info = device.raw_data?.general_info || {};
-        const priorityKeys = ['Product', 'Category', 'Price', 'Description', 'Site'];
+        const priorityKeys = ['Product', 'Category', 'Type', 'Price', 'Description', 'Site'];
 
-        // Helper to find key case-insensitively
+        // Helper to find key case-insensitively with fallback
         const getValue = (targetKey: string) => {
-            const exact = info[targetKey];
-            if (exact) return exact;
-            const foundKey = Object.keys(info).find(k => k.toLowerCase() === targetKey.toLowerCase());
-            return foundKey ? info[foundKey] : undefined;
+            // 1. Check general_info
+            let val = info[targetKey];
+            if (val) return val;
+
+            // 2. Case-insensitive in general_info
+            let foundKey = Object.keys(info).find(k => k.toLowerCase() === targetKey.toLowerCase());
+            if (foundKey) return info[foundKey];
+
+            // 3. Check raw_data root (e.g. Type might be here)
+            if (device.raw_data && device.raw_data[targetKey]) return device.raw_data[targetKey];
+
+            // 4. Case-insensitive in raw_data root
+            if (device.raw_data) {
+                foundKey = Object.keys(device.raw_data).find(k => k.toLowerCase() === targetKey.toLowerCase());
+                if (foundKey) return device.raw_data[foundKey];
+            }
+
+            return undefined;
         };
 
         return priorityKeys.map(key => {

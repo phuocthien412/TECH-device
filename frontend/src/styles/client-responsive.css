@@ -5,20 +5,20 @@
   .client-responsive {
     padding: 12px !important;
   }
-  
+
   .client-responsive .ant-table-cell {
     padding: 6px 4px !important;
     font-size: 11px !important;
   }
-  
+
   .client-responsive .ant-btn {
     font-size: 12px !important;
   }
-  
+
   .client-responsive .ant-typography {
     font-size: 14px !important;
   }
-  
+
   .client-responsive .ant-modal {
     margin: 16px !important;
   }
@@ -58,19 +58,19 @@
   .mobile-hide {
     display: none !important;
   }
-  
+
   .mobile-show {
     display: block !important;
   }
-  
+
   .mobile-stack {
     flex-direction: column !important;
   }
-  
+
   .mobile-center {
     text-align: center !important;
   }
-  
+
   .mobile-full {
     width: 100% !important;
   }
@@ -91,5 +91,51 @@
   .responsive-table .ant-table-cell {
     min-width: 80px;
     word-break: break-word;
+  }
+}
+
+/* Header Optimization Breakdown */
+
+.client-nav-link {
+  transition: all 0.2s;
+}
+
+.nav-label-responsive {
+  display: inline-block;
+}
+
+/* Search Container Defaults */
+.desktop-search-container {
+  width: 250px;
+  transition: width 0.3s ease;
+}
+
+/* Tablet / Small Desktop Optimizations */
+@media (max-width: 1200px) {
+  .desktop-search-container {
+    width: 200px;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  /* Hide Navbar Labels to save space */
+  .nav-label-responsive {
+    display: none;
+  }
+
+  .client-nav-link {
+    gap: 0 !important;
+    padding: 8px 12px !important;
+  }
+
+  .client-actions-desktop {
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 992px) {
+  .desktop-search-container {
+    width: 160px;
   }
 }

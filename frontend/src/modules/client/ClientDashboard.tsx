@@ -125,13 +125,16 @@ const ClientDashboard: React.FC = () => {
 
   const fetchStats = async () => {
     try {
-      const [devicesRes, categoriesRes, brandsRes] = await Promise.all([
-        axiosClient.get<ApiResponse<ClientDevice[]>>("/srl/devices"),
-        axiosClient.get<ApiResponse<CategoryOption[]>>("/categories"),
-        axiosClient.get<ApiResponse<BrandOption[]>>("/brands"),
+      const [devicesCountRes, categoriesRes, brandsRes] = await Promise.all([
+        axiosClient.get<ApiResponse<{ count: number }>>("/srl/devices/count"),
+        axiosClient.get<ApiResponse<CategoryOption[]>>("/categories?limit=1000"),
+        axiosClient.get<ApiResponse<BrandOption[]>>("/brands?limit=1000"),
       ]);
+
+      const countData = (devicesCountRes as unknown as ApiResponse<{ count: number }>).data;
+
       setStats({
-        totalDevices: (devicesRes as unknown as ApiResponse<ClientDevice[]>).data?.length || 0,
+        totalDevices: countData?.count || 0,
         categories: (categoriesRes as unknown as ApiResponse<CategoryOption[]>).data?.length || 0,
         brands: (brandsRes as unknown as ApiResponse<BrandOption[]>).data?.length || 0,
       });
@@ -198,24 +201,6 @@ const ClientDashboard: React.FC = () => {
             <br />
             {t("client.dashboard.hero.description_line2")}
           </p>
-
-          {/* <div className="client-dashboard-hero-actions animate-enter delay-200">
-            <Button
-              variant="secondary"
-              size="large"
-              icon={<Rocket size={18} />}
-              className="client-dashboard-hero-primary-btn"
-              onClick={() =>
-                confirm({
-                  title: t("common.confirm", "Confirm"),
-                  content: t("client.dashboard.hero.confirm_view", "View products now?"),
-                  onConfirm: () => navigate("/client/products"),
-                })
-              }
-            >
-              {t("client.dashboard.hero.primary_cta")}
-            </Button>
-          </div> */}
         </div>
       </div>
 

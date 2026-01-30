@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Lock, User, Check, Eye, EyeOff } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
@@ -290,10 +290,10 @@ const LoginPage: React.FC = () => {
                             <span className="auth-footer-credential">
                                 {t('login.default_credential')}
                             </span>
-                            <div>
+                            {/* <div>
                                 <span>Don't have an account? </span>
                                 <Link to="/register" className="auth-link">Register now</Link>
-                            </div>
+                            </div> */}
                         </div>
                     </form>
                 </div>

@@ -242,22 +242,23 @@ const ClientLayout: React.FC = () => {
                                 key={item.key}
                                 to={item.key}
                                 className={`client-nav-link ${location.pathname === item.key ? 'active' : ''}`}
+                                title={item.label}
                             >
                                 {item.icon}
-                                <span>{item.label}</span>
+                                <span className="nav-label-responsive">{item.label}</span>
                                 {item.badge && <span className="nav-badge-dot" />}
                             </Link>
                         ))}
                     </nav>
 
                     {/* Desktop Search */}
-                    <div className="desktop-search" style={{ marginRight: 16 }}>
+                    <div className="desktop-search desktop-search-container" style={{ marginRight: 16 }}>
                         <SearchInput
                             placeholder={t('client.layout.search_placeholder')}
                             value={searchText}
                             onChange={setSearchText}
                             onSearch={handleSearch}
-                            style={{ width: 250 }}
+                            style={{ width: '100%' }}
                             allowClear
                         />
                     </div>
