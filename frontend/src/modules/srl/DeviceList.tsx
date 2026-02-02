@@ -16,6 +16,7 @@ import '../../styles/device-list.css';
 import '../../styles/admin-contract-overview.css';
 import type { Device, ApiResponse } from '../../types/device';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import DeviceFilter from '../../components/common/DeviceFilter';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 const STORAGE_KEY_VISIBLE_COLUMNS = 'device_list_visible_columns';
@@ -112,6 +113,7 @@ const DeviceList: React.FC = () => {
     const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
     const [showActions, setShowActions] = useState(false);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
+    const [filterState, setFilterState] = useState<Record<string, string[]>>({});
     const [showColumnMenu, setShowColumnMenu] = useState(false);
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
@@ -280,27 +282,42 @@ const DeviceList: React.FC = () => {
         }
     };
 
+    const filteredDevices = useMemo(() => {
+        let result = devices;
+        // Filter by Brand
+        if (filterState['brand'] && filterState['brand'].length > 0) {
+            result = result.filter(d => filterState['brand'].includes(d.brand || ''));
+        }
+        // Filter by Category (if available in attributes or root)
+        // Note: SRL devices might not have 'category' at root, check types.
+        // Assuming 'category' exists or is mapped.
+        if (filterState['category'] && filterState['category'].length > 0) {
+            result = result.filter(d => filterState['category'].includes(d.category || ''));
+        }
+        return result;
+    }, [devices, filterState]);
+
     const sortedDevices = useMemo(() => {
-        if (!useClientPagination) return devices;
-        if (sortState.columnKey !== 'days_remaining' || !sortState.order) return devices;
-        const copy = [...devices];
+        if (!useClientPagination) return filteredDevices;
+        if (sortState.columnKey !== 'days_remaining' || !sortState.order) return filteredDevices;
+        const copy = [...filteredDevices];
         copy.sort((a, b) => {
             const endA = getSpecValue(a, 'End Date') || getSpecValue(a, 'end_date');
             const endB = getSpecValue(b, 'End Date') || getSpecValue(b, 'end_date');
             const daysA = getDaysRemaining(endA);
             const daysB = getDaysRemaining(endB);
-            const normalizedA = daysA === null ? Number.POSITIVE_INFINITY : daysA;
-            const normalizedB = daysB === null ? Number.POSITIVE_INFINITY : daysB;
-            return sortState.order === 'descend' ? normalizedB - normalizedA : normalizedA - normalizedB;
+            const daysAVal = daysA === null ? Number.POSITIVE_INFINITY : daysA;
+            const daysBVal = daysB === null ? Number.POSITIVE_INFINITY : daysB;
+            return sortState.order === 'descend' ? daysBVal - daysAVal : daysAVal - daysBVal;
         });
         return copy;
-    }, [devices, sortState, useClientPagination]);
+    }, [filteredDevices, sortState, useClientPagination]);
 
     const pagedDevices = useMemo(() => {
-        if (!useClientPagination) return devices;
+        if (!useClientPagination) return filteredDevices;
         const start = (pagination.current - 1) * pagination.pageSize;
         return sortedDevices.slice(start, start + pagination.pageSize);
-    }, [devices, pagination.current, pagination.pageSize, sortedDevices, useClientPagination]);
+    }, [filteredDevices, pagination.current, pagination.pageSize, sortedDevices, useClientPagination]);
 
 
 
@@ -764,6 +781,38 @@ const DeviceList: React.FC = () => {
                     </div>
                 }
             >
+                <div className="px-5 pb-2">
+                    <DeviceFilter
+                        filterGroups={[
+                            {
+                                key: 'brand',
+                                label: t('common.brand', 'Thương hiệu'),
+                                type: 'select',
+                                options: Array.from(new Set(devices.map(d => d.brand).filter(Boolean))).map(b => ({
+                                    label: b || 'Unknown',
+                                    value: b || ''
+                                }))
+                            },
+                            {
+                                key: 'category',
+                                label: t('common.category', 'Danh mục'),
+                                type: 'select',
+                                options: Array.from(new Set(devices.map(d => d.category).filter(Boolean))).map(c => ({
+                                    label: c || 'Unknown',
+                                    value: c || ''
+                                }))
+                            }
+                        ]}
+                        selectedFilters={filterState}
+                        onFilterChange={(key, values) => {
+                            setFilterState(prev => ({ ...prev, [key]: values }));
+                        }}
+                        onClearFilters={() => {
+                            setFilterState({});
+                        }}
+                    />
+                </div>
+
                 <SimpleTable
                     columns={columns}
                     dataSource={pagedDevices}

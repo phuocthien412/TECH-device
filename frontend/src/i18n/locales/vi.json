@@ -571,7 +571,15 @@
         "confirm": "Xác nhận",
         "close": "Đóng",
         "cancel_confirm": "Hủy bỏ thay đổi",
-        "create": "Tạo mới"
+        "create": "Tạo mới",
+        "filter_btn": "Bộ lọc",
+        "clear_filter": "Bỏ chọn tất cả",
+        "filtering_by": "Đang lọc theo",
+        "service_status": "Tình trạng xử lý",
+        "expiring_soon": "Sắp hết hạn",
+        "reset": "Thiết lập lại",
+        "view_result": "Xem kết quả",
+        "close_btn": "Đóng"
     },
     "login": {
         "title": "Đăng nhập hệ thống",
@@ -762,7 +770,7 @@
             },
             "placeholders": {
                 "name": "Tên thiết bị",
-                "brand": "Hpe Aruba...",
+                "brand": "HPE Aruba...",
                 "category": "Switch, Access Point...",
                 "service_status": "Chon tinh trang",
                 "contract_id": "Mã hợp đồng",

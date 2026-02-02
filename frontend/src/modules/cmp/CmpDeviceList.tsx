@@ -13,6 +13,7 @@ import { SimpleTable, type ColumnType } from '../../components/common/SimpleTabl
 import Tag from '../../components/ui/Tag';
 import AppPagination from '../../components/common/AppPagination';
 import CmpSmartImport from './cmp_SmartImport';
+import DeviceFilter from '../../components/common/DeviceFilter';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import type { CmpDevice } from '../../types/cmp';
 import { detectBrandFromModel } from '../../utils/analyticsConstants';
@@ -36,6 +37,10 @@ const CmpDeviceList: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [searchValue, setSearchValue] = useState('');
     const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
+
+    // Filter State
+    const [filterState, setFilterState] = useState<Record<string, string[]>>({});
+
     const [total, setTotal] = useState(0);
     const [pagination, setPagination] = useState({
         current: 1,
@@ -137,6 +142,25 @@ const CmpDeviceList: React.FC = () => {
     };
 
     const isAllSelected = devices.length > 0 && devices.every(d => selectedDevices.includes(d._id));
+
+    // Client-side filtering logic for the CURRENT PAGE
+    const filteredDevices = useMemo(() => {
+        let result = devices;
+
+        // Filter by Brand
+        if (filterState['brand'] && filterState['brand'].length > 0) {
+            result = result.filter(d => filterState['brand'].includes(d.brand || ''));
+        }
+
+        // Filter by Category
+        if (filterState['category'] && filterState['category'].length > 0) {
+            result = result.filter(d => filterState['category'].includes(d.category || ''));
+        }
+
+        // Add more filters here if needed (e.g. Price, Status)
+
+        return result;
+    }, [devices, filterState]);
 
     const columns = useMemo<ColumnType<CmpDevice>[]>(() => [
         {
@@ -340,9 +364,42 @@ const CmpDeviceList: React.FC = () => {
                     ) : undefined
                 }
             >
+                {/* Filter Section */}
+                <div className="px-5 pb-2">
+                    <DeviceFilter
+                        filterGroups={[
+                            {
+                                key: 'brand',
+                                label: t('common.brand'),
+                                type: 'select',
+                                options: Array.from(new Set(devices.map(d => d.brand).filter(Boolean))).map(b => ({
+                                    label: detectBrandFromModel(b || '') || b || 'Unknown',
+                                    value: b || ''
+                                }))
+                            },
+                            {
+                                key: 'category',
+                                label: t('common.category'),
+                                type: 'select',
+                                options: Array.from(new Set(devices.map(d => d.category).filter(Boolean))).map(c => ({
+                                    label: c || 'Unknown',
+                                    value: c || ''
+                                }))
+                            }
+                        ]}
+                        selectedFilters={filterState}
+                        onFilterChange={(key, values) => {
+                            setFilterState(prev => ({ ...prev, [key]: values }));
+                        }}
+                        onClearFilters={() => {
+                            setFilterState({});
+                        }}
+                    />
+                </div>
+
                 <SimpleTable
                     columns={columns}
-                    dataSource={devices}
+                    dataSource={filteredDevices}
                     loading={loading}
                     rowKey="_id"
                     pagination={false}
