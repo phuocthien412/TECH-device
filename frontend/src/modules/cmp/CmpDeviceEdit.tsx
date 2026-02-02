@@ -28,12 +28,10 @@ const CmpDeviceEdit: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<CmpDevice | null>(null);
 
-    // Editor state
-    const [editorData, setEditorData] = useState<any | null>(null); // raw_data structure
+
     const [displayData, setDisplayData] = useState<Record<string, any>>({});
     const [filterData, setFilterData] = useState<Record<string, any>>({});
 
-    const [originalData, setOriginalData] = useState<any | null>(null); // raw_data
     const [originalDisplay, setOriginalDisplay] = useState<Record<string, any>>({});
     const [originalFilter, setOriginalFilter] = useState<Record<string, any>>({});
     const [originalDevice, setOriginalDevice] = useState<CmpDevice | null>(null);
@@ -57,27 +55,15 @@ const CmpDeviceEdit: React.FC = () => {
             const dev = res.data as CmpDevice;
             setDevice(dev);
 
-            // Prepare raw_data for editor
-            const initialData = dev.raw_data || {};
-            if (!initialData.specifications) {
-                initialData.specifications = [];
-            }
-
             // Sync images
             const existingImages: string[] = [];
-            if (initialData.images && Array.isArray(initialData.images)) {
-                existingImages.push(...initialData.images);
-            } else if (initialData.image) {
-                existingImages.push(initialData.image);
+            if (dev.images && Array.isArray(dev.images)) {
+                existingImages.push(...dev.images);
             } else if (dev.image) {
                 existingImages.push(dev.image);
             }
             const uniqueImages = Array.from(new Set(existingImages));
             setLocalImages(uniqueImages);
-            initialData.images = uniqueImages;
-
-            setEditorData(JSON.parse(JSON.stringify(initialData)));
-            setOriginalData(JSON.parse(JSON.stringify(initialData)));
 
             const initialDisplay = dev.display || {};
             setDisplayData(JSON.parse(JSON.stringify(initialDisplay)));
@@ -106,8 +92,9 @@ const CmpDeviceEdit: React.FC = () => {
     };
 
     const hasImagesChanged = useMemo(() => {
-        if (!originalData) return false;
-        const originalImgs = originalData.images || (originalData.image ? [originalData.image] : []);
+        if (!originalDevice) return false;
+        // Compare localImages with originalDevice.images
+        const originalImgs = originalDevice.images || (originalDevice.image ? [originalDevice.image] : []);
 
         if (localImages.length !== originalImgs.length) return true;
 
@@ -117,27 +104,23 @@ const CmpDeviceEdit: React.FC = () => {
             if (img !== originalImgs[i]) return true;
         }
         return false;
-    }, [localImages, originalData]);
+    }, [localImages, originalDevice]);
 
     const hasChanges = useMemo(() => {
-        if (!device || !originalDevice || !editorData || !originalData) return false;
+        if (!device || !originalDevice) return false;
 
         if (device.name !== originalDevice.name) return true;
         if (device.brand !== originalDevice.brand) return true;
         if (device.category !== originalDevice.category) return true;
 
-        const editorJson = JSON.stringify({ ...editorData, images: [] });
-        const originalJson = JSON.stringify({ ...originalData, images: [] });
-        if (editorJson !== originalJson) return true;
-
         if (JSON.stringify(displayData) !== JSON.stringify(originalDisplay)) return true;
         if (JSON.stringify(filterData) !== JSON.stringify(originalFilter)) return true;
 
         return hasImagesChanged;
-    }, [device, originalDevice, editorData, originalData, displayData, originalDisplay, filterData, originalFilter, hasImagesChanged]);
+    }, [device, originalDevice, displayData, originalDisplay, filterData, originalFilter, hasImagesChanged]);
 
     const handleSave = async () => {
-        if (!device || !editorData) return;
+        if (!device) return;
 
         confirm({
             title: t('common.confirm'),
@@ -171,42 +154,28 @@ const CmpDeviceEdit: React.FC = () => {
                     }
 
                     // 2. Prepare payload
-                    const updatedRawData = { ...editorData };
-                    updatedRawData.images = finalImageUrls;
-                    if (finalImageUrls.length > 0) {
-                        updatedRawData.image = finalImageUrls[0];
-                    } else {
-                        delete updatedRawData.image;
-                    }
-
-                    // Legacy specs flattening (optional if we rely on display)
-                    const flatSpecs: Record<string, string> = {};
-                    if (updatedRawData.specifications && Array.isArray(updatedRawData.specifications)) {
-                        updatedRawData.specifications.forEach((cat: any) => {
-                            if (cat.attributes && Array.isArray(cat.attributes)) {
-                                cat.attributes.forEach((attr: any) => {
-                                    if (attr.key) flatSpecs[attr.key] = String(attr.value || '');
-                                });
-                            }
-                        });
-                    }
-
                     const payload = {
                         name: device.name,
                         brand: device.brand,
                         category: device.category,
                         image: finalImageUrls.length > 0 ? finalImageUrls[0] : null,
-                        specs: flatSpecs,
-                        raw_data: updatedRawData, // Saving legacy structure
-                        display: displayData,     // Saving new structure
-                        filter: filterData        // Saving new structure
+                        images: finalImageUrls,
+                        display: displayData,
+                        filter: filterData,
+                        spec_order: Object.keys(displayData) // Save order based on display keys
                     };
 
                     await axiosClient.put(`/cmp/devices/${id}`, payload);
 
                     notify('success', t('common.success'), 'Device updated successfully');
+                    // Update original states
+                    setOriginalDisplay(JSON.parse(JSON.stringify(displayData)));
+                    setOriginalFilter(JSON.parse(JSON.stringify(filterData)));
+                    setOriginalDevice(JSON.parse(JSON.stringify({ ...device, ...payload })));
+
+                    // No need to full fetch if we update local state properly, but safer to fetch
                     fetchDevice();
-                    navigate(`/admin/cmp/devices/${id}`);
+                    // navigate(`/admin/cmp/devices/${id}`); // Stay on edit or go back? Usually stay or go back. User code had navigate.
 
                 } catch (error) {
                     console.error('Update failed', error);

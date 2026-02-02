@@ -92,12 +92,13 @@ def parse_csv_to_json(file_content: str) -> Dict[str, Any]:
     
     # Remove Product from specs if we want to separate it, or keep it.
     # Let's keep a clean specs dict.
-    specs = full_data.copy()
-    if "Product" in specs:
-        del specs["Product"]
+    # Remove Product from display if we want to separate it
+    display = full_data.copy()
+    if "Product" in display:
+        del display["Product"]
         
     return {
         "name": product_name,
-        "specs": specs,
-        "raw_data": full_data
+        "display": display,
+        "spec_order": list(display.keys())
     }

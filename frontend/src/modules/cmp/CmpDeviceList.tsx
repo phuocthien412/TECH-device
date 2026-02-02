@@ -207,7 +207,7 @@ const CmpDeviceList: React.FC = () => {
             key: 'image',
             width: 80,
             render: (_val, record) => {
-                const img = record.image || record.raw_data?.image || (record.raw_data?.images?.[0]);
+                const img = record.image || (record.images && record.images.length > 0 ? record.images[0] : null);
                 const imgSrc = img ? getImageUrl(img) : '/images/customer-logo.png';
                 return (
                     <img
@@ -250,12 +250,8 @@ const CmpDeviceList: React.FC = () => {
             key: 'info',
             render: (_val, record) => {
                 // Show Price and Description
-                const price =
-                    (record.display && (record.display['Price'] as string | undefined)) ||
-                    record.raw_data?.general_info?.['Price'];
-                const desc =
-                    (record.display && (record.display['Description'] as string | undefined)) ||
-                    record.raw_data?.general_info?.['Description'];
+                const price = record.display && (record.display['Price'] as string | undefined);
+                const desc = record.display && (record.display['Description'] as string | undefined);
                 const partNumber = record.part_number;
 
                 return (

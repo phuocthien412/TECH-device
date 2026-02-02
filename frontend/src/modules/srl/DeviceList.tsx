@@ -64,7 +64,8 @@ const getImageUrl = (path?: string): string => {
 };
 
 const getSpecValue = (record: Device, key: string): string => {
-    const rawValue = record.specs?.[key];
+    // Use display as primary source
+    const rawValue = record.display?.[key];
     if (rawValue === null || rawValue === undefined) return '';
     if (typeof rawValue === 'string') return rawValue;
     if (typeof rawValue === 'number') return String(rawValue);
@@ -249,13 +250,8 @@ const DeviceList: React.FC = () => {
     };
 
     const extractImages = (record: Device): string[] => {
-        if (!record.raw_data) return [];
-        if (Array.isArray(record.raw_data.images)) {
-            return record.raw_data.images.filter((img): img is string => Boolean(img));
-        }
-        if (record.raw_data.image) {
-            return [record.raw_data.image].filter(Boolean);
-        }
+        if (record.images && record.images.length > 0) return record.images;
+        if (record.image) return [record.image];
         return [];
     };
 

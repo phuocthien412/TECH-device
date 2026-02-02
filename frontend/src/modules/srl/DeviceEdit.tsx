@@ -262,28 +262,43 @@ const DeviceEdit: React.FC = () => {
             const dev = response.data;
             setDevice(dev);
 
-            let initialData: DeviceRawData | undefined = dev.raw_data ? JSON.parse(JSON.stringify(dev.raw_data)) : undefined;
+            let initialData: DeviceRawData | undefined = undefined;
 
-            if (!initialData || (!initialData.general_info && !initialData.specifications)) {
-                const specEntries = Object.entries(dev.specs || {});
-                const attributes: SpecAttribute[] = specEntries.map(([key, value]) => ({
-                    key,
-                    value: String(value ?? ''),
-                }));
+            /* 
+               Adapt display/spec_order to DeviceRawData structure for the editor.
+               We put all display items into a "General" category or "Specifications" 
+               since we lost the category nesting.
+            */
+            const displayData = dev.display || {};
+            const specOrder = dev.spec_order || Object.keys(displayData);
 
-                initialData = {
-                    ...initialData,
-                    general_info: {
-                        Product: dev.name,
-                    },
-                    specifications: [
-                        {
-                            category: 'General',
-                            attributes,
-                        },
-                    ],
+            // Construct attributes list based on spec_order
+            const attributes: SpecAttribute[] = specOrder.map(key => {
+                // Ensure key exists in displayData (or maybe it was just in order?)
+                return {
+                    key: key,
+                    value: String(displayData[key] ?? '')
                 };
-            }
+            });
+
+            // Add any keys from displayData not in spec_order?
+            Object.keys(displayData).forEach(key => {
+                if (!specOrder.includes(key)) {
+                    attributes.push({ key, value: String(displayData[key]) });
+                }
+            });
+
+            initialData = {
+                general_info: { Product: dev.name },
+                specifications: [
+                    {
+                        category: 'Specifications',
+                        attributes: attributes,
+                    },
+                ],
+                images: (dev.images && dev.images.length > 0) ? dev.images : (dev.image ? [dev.image] : []),
+                image: dev.image,
+            };
 
             if (initialData?.image && !initialData.images) {
                 initialData.images = [initialData.image];
@@ -417,10 +432,13 @@ const DeviceEdit: React.FC = () => {
                     }
 
                     const flatSpecs: Record<string, string> = {};
+                    const specOrder: string[] = [];
+
                     editorData.specifications?.forEach((cat: { category: string; attributes?: SpecAttribute[] }) => {
                         cat.attributes?.forEach((attr: SpecAttribute) => {
                             if (attr.key) {
                                 flatSpecs[attr.key] = attr.value;
+                                specOrder.push(attr.key);
                             }
                         });
                     });
@@ -430,8 +448,9 @@ const DeviceEdit: React.FC = () => {
                         brand: device.brand,
                         category: device.category,
                         service_status: device.service_status,
-                        specs: flatSpecs,
-                        raw_data: updatedRawData, // Use the data with updated images
+                        display: flatSpecs,
+                        spec_order: specOrder,
+                        images: uniqueImages,
                     };
 
                     await axiosClient.put(`/srl/devices/${id}`, payload);
@@ -524,7 +543,7 @@ const DeviceEdit: React.FC = () => {
                     <div className="device-detail-title-wrapper">
                         {t('cmp.device_detail.edit_device')}: <span className="device-detail-title-product">{device?.name}</span>
                         {(() => {
-                            const end = String(device?.specs?.end_date || device?.specs?.['End Date'] || '');
+                            const end = String(device?.display?.end_date || device?.display?.['End Date'] || '');
                             const days = getDaysRemaining(end);
                             if (days === null) return <Tag className="device-detail-status-tag">{t('cmp.device_list.status_unknown')}</Tag>;
                             if (days < 0) return <Tag tone="red" className="device-detail-status-tag">{t('cmp.device_list.expired')}</Tag>;

@@ -91,7 +91,7 @@ const ClientProductList: React.FC = () => {
     }, [devices, pagination.current, pagination.pageSize]);
 
     const getSpecValue = (record: ClientDevice, key: string): string => {
-        const rawValue = record.specs?.[key];
+        const rawValue = record.display?.[key];
         if (rawValue === null || rawValue === undefined) return '';
         if (typeof rawValue === 'string') return rawValue;
         if (typeof rawValue === 'number') return String(rawValue);
@@ -158,12 +158,10 @@ const ClientProductList: React.FC = () => {
                             ) : (
                                 pagedDevices.map((record) => {
                                     const images: string[] = [];
-                                    if (record.raw_data?.images && Array.isArray(record.raw_data.images)) {
-                                        record.raw_data.images.forEach((img: string) => {
+                                    if (record.images && Array.isArray(record.images)) {
+                                        record.images.forEach((img: string) => {
                                             if (img) images.push(getImageUrl(img));
                                         });
-                                    } else if (record.raw_data?.image) {
-                                        images.push(getImageUrl(record.raw_data.image));
                                     } else if (record.image) {
                                         images.push(getImageUrl(record.image));
                                     }

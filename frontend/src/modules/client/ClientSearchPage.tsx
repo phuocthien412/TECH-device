@@ -137,33 +137,18 @@ const ClientSearchPage: React.FC = () => {
                 result = result.filter(device => {
                     return searchTerms.every(term => {
                         // 1. Check General Info & Searchable Fields
+                        // Combine basic fields + display fields
+                        const displayFields = device.display ? Object.values(device.display).map(v => String(v || '').toLowerCase()) : [];
                         const searchableFields = [
                             device.name?.toLowerCase() || '',
                             device.brand?.toLowerCase() || '',
                             device.category?.toLowerCase() || '',
-                            device.raw_data?.general_info?.Brand?.toString().toLowerCase() || '',
-                            device.raw_data?.general_info?.Product?.toString().toLowerCase() || '',
-                            device.raw_data?.general_info?.['Product Type']?.toString().toLowerCase() || '',
-                            device.raw_data?.general_info?.['Switch Type']?.toString().toLowerCase() || '',
-                            device.raw_data?.general_info?.Description?.toString().toLowerCase() || '',
-                            device.raw_data?.general_info?.['Part Number']?.toString().toLowerCase() || ''
+                            ...displayFields
                         ];
 
                         if (searchableFields.some(field => field.includes(term))) return true;
 
-                        // 2. Check Specs
-                        return (
-                            (device.specs && Object.entries(device.specs).some(([key, value]) =>
-                                key.toLowerCase().includes(term) ||
-                                (value && String(value).toLowerCase().includes(term))
-                            )) ||
-                            (device.raw_data?.specifications && device.raw_data.specifications.some(cat =>
-                                cat.attributes.some(attr =>
-                                    attr.key.toLowerCase().includes(term) ||
-                                    attr.value.toLowerCase().includes(term)
-                                )
-                            ))
-                        );
+                        return false;
                     });
                 });
             }
@@ -174,7 +159,7 @@ const ClientSearchPage: React.FC = () => {
             const brand = filters.brand.toLowerCase();
             result = result.filter(d =>
                 (d.brand && d.brand.toLowerCase() === brand) ||
-                (d.raw_data?.general_info?.Brand && (d.raw_data.general_info.Brand as string).toLowerCase() === brand)
+                (d.display?.Brand && String(d.display.Brand).toLowerCase() === brand)
             );
         }
 
@@ -345,12 +330,10 @@ const ClientSearchPage: React.FC = () => {
                             <div className="client-search-results-grid">
                                 {paginatedDevices.map((device) => {
                                     const images: string[] = [];
-                                    if (device.raw_data?.images && Array.isArray(device.raw_data.images)) {
-                                        device.raw_data.images.forEach((img: string) => {
+                                    if (device.images && Array.isArray(device.images)) {
+                                        device.images.forEach((img: string) => {
                                             if (img) images.push(getImageUrl(img));
                                         });
-                                    } else if (device.raw_data?.image) {
-                                        images.push(getImageUrl(device.raw_data.image));
                                     } else if (device.image) {
                                         images.push(getImageUrl(device.image));
                                     }

@@ -42,10 +42,8 @@ export interface DeviceSummary {
     service_status?: string;
     created_at?: string;
     updated_at?: string;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-    };
+    image?: string;
+    images?: string[];
 }
 
 // Roles

@@ -62,13 +62,11 @@ const ClientCmpDeviceDetail: React.FC = () => {
 
     const images = useMemo(() => {
         if (!device) return [];
-        const raw = device.raw_data;
         const imgs: string[] = [];
 
         if (device.image) imgs.push(getImageUrl(device.image));
-        if (raw?.image) imgs.push(getImageUrl(raw.image));
-        if (raw?.images && Array.isArray(raw.images)) {
-            raw.images.forEach(img => img && imgs.push(getImageUrl(img)));
+        if (device.images && Array.isArray(device.images)) {
+            device.images.forEach(img => img && imgs.push(getImageUrl(img)));
         }
 
         return Array.from(new Set(imgs)); // unique
@@ -96,15 +94,16 @@ const ClientCmpDeviceDetail: React.FC = () => {
         );
     }
 
-    // Attempt to render general info dynamically
+    // Use display for general info
     const renderGeneralInfo = () => {
-        const info = device.raw_data?.general_info || {};
+        const info = device.display || {};
         const priorityKeys = ['Product', 'Category', 'Price', 'Description', 'Site'];
 
         // Helper to find key case-insensitively
         const getValue = (targetKey: string) => {
-            const exact = info[targetKey];
-            if (exact) return exact;
+            // Direct lookup first
+            if (info[targetKey]) return info[targetKey];
+            // Case insensitive
             const foundKey = Object.keys(info).find(k => k.toLowerCase() === targetKey.toLowerCase());
             return foundKey ? info[foundKey] : undefined;
         };
@@ -112,7 +111,7 @@ const ClientCmpDeviceDetail: React.FC = () => {
         return priorityKeys.map(key => {
             let val = getValue(key);
 
-            // Fallback for Category if not in general_info (it's usually top-level)
+            // Fallback for Category
             if (key === 'Category' && !val) {
                 val = device.category;
             }
@@ -125,6 +124,9 @@ const ClientCmpDeviceDetail: React.FC = () => {
                 displayVal = <a href={String(val)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-color)' }}>{val}</a>;
             }
 
+            // Don't show complex objects here
+            if (typeof val === 'object') return null;
+
             return (
                 <div key={key} className="cmp-device-detail-info-item">
                     <div className="cmp-device-detail-info-label">{key}</div>
@@ -134,30 +136,38 @@ const ClientCmpDeviceDetail: React.FC = () => {
         });
     };
 
-    // Attempt to render specifications dynamically if structured
+    // Render specifications from display and spec_order
     const renderSpecs = () => {
-        const specs = device.raw_data?.specifications;
-        if (Array.isArray(specs)) {
-            return specs.map((cat: any, idx: number) => (
-                <Card key={idx} title={cat.category || `Section ${idx + 1}`} style={{ marginBottom: 16 }}>
-                    <div className={`cmp-device-detail-specs-grid ${isMobile ? 'mobile' : ''}`}>
-                        {(cat.attributes || []).map((attr: any, aIdx: number) => (
-                            <div key={aIdx} className="cmp-device-detail-spec-item">
-                                <div className="cmp-device-detail-spec-key">{attr.key}</div>
-                                <div className="cmp-device-detail-spec-value">{attr.value}</div>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
-            ));
-        }
+        const displayData = device.display || {};
+        const specOrder = device.spec_order || Object.keys(displayData);
 
-        // Fallback or other structure
+        // Filter out keys already shown in General Info to avoid duplication?
+        // Or just show everything in 'Specifications' section.
+        // Let's create a single "Specifications" card for flat data.
+
+        // Exclude general info keys if desired, but user might want them in specs too.
+        // We'll exclude 'image', 'images' if they leaked into display.
+
+        const validKeys = specOrder.filter(key =>
+            key !== 'image' &&
+            key !== 'images' &&
+            displayData[key] !== undefined &&
+            displayData[key] !== null &&
+            String(displayData[key]).trim() !== ''
+        );
+
+        if (validKeys.length === 0) return <Empty description="No specifications available" />;
+
         return (
-            <Card title="Raw Data">
-                <pre className="cmp-device-detail-raw-data">
-                    {JSON.stringify(device.raw_data, null, 2)}
-                </pre>
+            <Card title={t('client.device_detail.specifications') || "Specifications"}>
+                <div className={`cmp-device-detail-specs-grid ${isMobile ? 'mobile' : ''}`}>
+                    {validKeys.map((key) => (
+                        <div key={key} className="cmp-device-detail-spec-item">
+                            <div className="cmp-device-detail-spec-key">{key}</div>
+                            <div className="cmp-device-detail-spec-value">{String(displayData[key])}</div>
+                        </div>
+                    ))}
+                </div>
             </Card>
         );
     };

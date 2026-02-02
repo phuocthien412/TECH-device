@@ -51,7 +51,7 @@ const ExpiringDevices: React.FC = () => {
             const apiResponse = resp as unknown as ApiResponse<Device[]>;
             const data = (apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : [];
             const mapped = data.map((d: Device) => {
-                const end = (d.specs?.['End Date'] as string) || (d.specs?.['end_date'] as string) || '';
+                const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
                 return {
                     ...d,
                     endDateValue: end,

@@ -293,7 +293,7 @@ const ClientDashboard: React.FC = () => {
           ) : (
             <div className="client-dashboard-device-grid">
               {featuredDevices.map((device, index) => {
-                const imgPath = device.raw_data?.image || device.image;
+                const imgPath = device.image || (device.images && device.images.length > 0 ? device.images[0] : null);
                 const imgUrl = imgPath
                   ? imgPath.startsWith("http")
                     ? imgPath
@@ -342,9 +342,9 @@ const ClientDashboard: React.FC = () => {
                           )}
                         </div>
 
-                        {device.specs && Object.keys(device.specs).length > 0 && (
+                        {device.display && Object.keys(device.display).length > 0 && (
                           <div className="client-dashboard-device-specs">
-                            {Object.entries(device.specs)
+                            {Object.entries(device.display)
                               .slice(0, 3)
                               .map(([k, v]) => (
                                 <div key={k} className="client-dashboard-device-spec">

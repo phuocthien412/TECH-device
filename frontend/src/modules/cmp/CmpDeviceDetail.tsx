@@ -66,13 +66,11 @@ const CmpDeviceDetail: React.FC = () => {
 
     const images = useMemo(() => {
         if (!device) return [];
-        const raw = device.raw_data;
         const imgs: string[] = [];
 
         if (device.image) imgs.push(getImageUrl(device.image));
-        if (raw?.image) imgs.push(getImageUrl(raw.image));
-        if (raw?.images && Array.isArray(raw.images)) {
-            raw.images.forEach(img => img && imgs.push(getImageUrl(img)));
+        if (device.images && Array.isArray(device.images)) {
+            device.images.forEach(img => img && imgs.push(getImageUrl(img)));
         }
 
         return Array.from(new Set(imgs)); // unique
@@ -102,38 +100,25 @@ const CmpDeviceDetail: React.FC = () => {
 
     // Attempt to render general info dynamically từ cấu trúc mới `display`
     const renderGeneralInfo = () => {
-        const info = device.display || device.raw_data?.general_info || {};
+        const info = device.display || {};
         const priorityKeys = ['Product', 'Category', 'Type', 'Price', 'Description', 'Site'];
 
-        // Helper to find key case-insensitively với fallback sang dữ liệu cũ
+        // Helper to find key case-insensitively directly in display
         const getValue = (targetKey: string) => {
-            // 1. Check display / general_info trực tiếp
+            // 1. Check display directly
             let val = (info as Record<string, unknown>)[targetKey];
             if (val !== undefined && val !== null) return val;
 
-            // 2. Case-insensitive trong display / general_info
+            // 2. Case-insensitive search
             const infoObj = info as Record<string, unknown>;
-            let foundKey = Object.keys(infoObj).find(k => k.toLowerCase() === targetKey.toLowerCase());
-            if (foundKey) return infoObj[foundKey];
-
-            // 3. Fallback legacy: raw_data root
-            if (device.raw_data && device.raw_data[targetKey as keyof typeof device.raw_data]) {
-                return device.raw_data[targetKey as keyof typeof device.raw_data];
-            }
-
-            if (device.raw_data) {
-                const rawObj = device.raw_data as Record<string, unknown>;
-                foundKey = Object.keys(rawObj).find(k => k.toLowerCase() === targetKey.toLowerCase());
-                if (foundKey) return rawObj[foundKey];
-            }
-
-            return undefined;
+            const foundKey = Object.keys(infoObj).find(k => k.toLowerCase() === targetKey.toLowerCase());
+            return foundKey ? infoObj[foundKey] : undefined;
         };
 
         return priorityKeys.map(key => {
             let val = getValue(key);
 
-            // Fallback for Category nếu không nằm trong display
+            // Fallback for Category if not in display
             if (key === 'Category' && !val) {
                 val = device.category;
             }
@@ -150,7 +135,7 @@ const CmpDeviceDetail: React.FC = () => {
                         rel="noopener noreferrer"
                         className="cmp-device-detail-site-link"
                     >
-                        {val}
+                        {String(val)}
                     </a>
                 );
             }
@@ -194,41 +179,7 @@ const CmpDeviceDetail: React.FC = () => {
             );
         }
 
-        // Fallback legacy: dùng raw_data.specifications hoặc toàn bộ raw_data
-        const legacySpecs = device.raw_data?.specifications;
-        if (Array.isArray(legacySpecs)) {
-            return legacySpecs.map((cat: any, idx: number) => {
-                const rows = (cat.attributes || []).map((attr: any) => ({
-                    label: attr.key,
-                    value: attr.value,
-                }));
-
-                return (
-                    <Card
-                        key={idx}
-                        title={cat.category || `Section ${idx + 1}`}
-                        className="device-detail-card cmp-device-detail-section-card"
-                    >
-                        <div className="device-detail-spec-list">
-                            {rows.map((row: any, rIdx: number) => (
-                                <div key={`${idx}-${rIdx}`} className="device-detail-spec-row">
-                                    <div className="device-detail-spec-label">{row.label}</div>
-                                    <div className="device-detail-spec-value">{row.value}</div>
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-                );
-            });
-        }
-
-        return (
-            <Card title="Raw Data" className="device-detail-card">
-                <pre className="cmp-device-detail-raw-data">
-                    {JSON.stringify(device.raw_data, null, 2)}
-                </pre>
-            </Card>
-        );
+        return <Empty description={t('common.no_data')} />;
     };
 
     return (

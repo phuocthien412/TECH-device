@@ -213,6 +213,12 @@ const ManualDeviceForm: React.FC = () => {
                     const selectedBrand = brands.find((b) => b._id === form.brand);
                     const selectedCategory = categories.find((c) => c._id === form.category);
 
+                    const specKeys = [
+                        'end_user', 'contract_id', 'deal_name', 'product_model', 'serial_number',
+                        'quantity', 'start_date', 'end_date', 'service_level_agreement',
+                        'maintenance_year', 'note'
+                    ];
+
                     const payload = {
                         name: form.name,
                         brand_id: selectedBrand?._id,
@@ -220,7 +226,7 @@ const ManualDeviceForm: React.FC = () => {
                         category_id: selectedCategory?._id,
                         category: selectedCategory?.name || undefined,
                         service_status: form.service_status || undefined,
-                        specs: {
+                        display: {
                             end_user: form.end_user,
                             contract_id: form.contract_id,
                             deal_name: form.deal_name,
@@ -233,10 +239,8 @@ const ManualDeviceForm: React.FC = () => {
                             maintenance_year: form.maintenance_year,
                             note: form.note,
                         },
-                        raw_data: {
-                            images: finalImages,
-                            image: finalImages.length > 0 ? finalImages[0] : undefined,
-                        },
+                        spec_order: specKeys,
+                        images: finalImages,
                     };
 
                     await axiosClient.post<ApiResponse<Device[]>>('/srl/import/save', [payload]);

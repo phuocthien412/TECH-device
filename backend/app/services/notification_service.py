@@ -135,11 +135,11 @@ async def ensure_expiry_notifications(devices: List[Dict[str, Any]]) -> None:
     milestones = [10, 40, 90]
 
     for device in devices:
-        specs = device.get("specs") or {}
-        if not isinstance(specs, dict):
+        display = device.get("display") or {}
+        if not isinstance(display, dict):
             continue
 
-        end_date_value = specs.get("End Date") or specs.get("end_date")
+        end_date_value = display.get("End Date") or display.get("end_date")
         if not end_date_value:
             continue
 
@@ -173,7 +173,7 @@ async def ensure_expiry_notifications(devices: List[Dict[str, Any]]) -> None:
         if existing:
             continue
 
-        name = device.get("name") or specs.get("Product Model") or "Thiết bị"
+        name = device.get("name") or display.get("Product Model") or display.get("Product") or "Thiết bị"
         
         # Determine notification type based on severity
         notif_type = NotificationType.WARNING

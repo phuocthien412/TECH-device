@@ -1,0 +1,94 @@
+[{
+  "display": {
+    "Product": "AP-505",
+    "Category": "AP ",
+    "Type": "Indoor",
+    "Brand": "Hpe Aruba",
+    "Price": "$633 - $6,328",
+    "Number of Radios": "2",
+    "MIMO + Spatial Streams": "5GHz 802.11ax 2x2:2 MIMO\n2.4GHz 802.11ax 2x2:2 MIMO",
+    "Ports": "1× 10/100/1000BASE-T",
+    "Wi-fi Alliance Certification": "Wi-Fi Alliance (WFA):\nWi-Fi CERTIFIED a, b, g, n, ac\nWi-Fi CERTIFIED 6\n...",
+    "Memory and Processor": null,
+    "MAC Address Table Size": null,
+    "Maximum Power Rating": "DC: 10.9W (11.6W)\n802.3at: 10.9W (11.6W)\nClass 0-3",
+    "Power Inputs": "DC: 10.9W (11.6W)\n802.3at: 10.9W (11.6W)",
+    "Antenna Connector": null,
+    "Antenna": "Integrated downtilt omni-directional antennas",
+    "Number of Internal Antennas": "Integrated downtilt omni-directional antennas",
+    "Number of External Antennas": null,
+    "Dimensions": "145mm (W) x 145mm (D) x 35mm (H)",
+    "Weight": "255 g",
+    "Spatial Streams": "2"
+  },
+  "spec_order": [
+    "Product",
+    "Category",
+    "Type",
+    "Brand",
+    "Price",
+    "Number of Radios",
+    "MIMO + Spatial Streams",
+    "Ports",
+    "Wi-fi Alliance Certification",
+    "Memory and Processor",
+    "MAC Address Table Size",
+    "Maximum Power Rating",
+    "Power Inputs",
+    "Antenna Connector",
+    "Antenna",
+    "Number of Internal Antennas",
+    "Number of External Antennas",
+    "Dimensions",
+    "Weight",
+    "Spatial Streams"
+  ],
+  "Filter": {
+    "Category": "AP",
+    "Brand": "HPE Aruba",
+    "Power ": {
+      "Unit": "Watt",
+      "DC": {
+        "Normal": 10.9,
+        "Maximum": 11.6
+      },
+      "802.3at": {
+        "Normal": 10.9,
+        "Maximum": 11.6
+      },
+      "802.3af": {
+        "Normal": null,
+        "Maximum": null
+      },
+      "802.3bt, Type 3": {
+        "Normal": null,
+        "Maximum": null
+      },
+      "802.3bt, Type 4": {
+        "Normal": null,
+        "Maximum": null
+      },
+      "Class": [
+        0,
+        3
+      ]
+    },
+    "Price": {
+      "Min": {
+        "$numberLong": "633"
+      },
+      "Max": {
+        "$numberLong": "6328"
+      },
+      "Unit": "Dollar"
+    },
+    "Type": "Indoor",
+    "Wifi 6": true,
+    "Wifi 6E": false,
+    "Wifi 7": false,
+    "External Antenna": false,
+    "Internal Antenna": true,
+    "MIMO": "2x2",
+    "Spatial Streams": 2
+  }
+}]

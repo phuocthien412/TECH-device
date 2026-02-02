@@ -466,7 +466,7 @@ const Dashboard: React.FC = () => {
                                         shape="square"
                                         size={48}
                                         className="admin-dashboard-recent-device-avatar"
-                                        src={item.raw_data?.image ? getImageUrl(item.raw_data.image) : item.raw_data?.images?.length ? getImageUrl(item.raw_data.images[0]) : undefined}
+                                        src={item.image ? getImageUrl(item.image) : (item.images && item.images.length > 0 ? getImageUrl(item.images[0]) : undefined)}
                                         fallback={item.name.substring(0, 2).toUpperCase()}
                                         alt={item.name}
                                     />

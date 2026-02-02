@@ -53,10 +53,6 @@ class DeviceInDB(MongoBaseModel):
     description: Optional[str] = None
     image: Optional[str] = None
     is_visible: bool = True
-    
-    # CORE LOGIC: Schemaless Specs
-    # Lưu trữ dạng Dictionary lồng nhau. 
-    # Ví dụ: {"Performance": {"Max Speed": "1Gbps"}, "Physical": {"Weight": "500g"}}
     specs: Dict[str, Any] = Field(default_factory=dict)
     
     created_at: datetime = Field(default_factory=datetime.now)

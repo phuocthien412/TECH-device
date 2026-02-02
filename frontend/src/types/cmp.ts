@@ -23,6 +23,7 @@ export interface CmpDevice {
     description?: string;
     part_number?: string;
     image?: string;
+    images?: string[];
     is_visible?: boolean;
     is_active?: boolean;
     service_status?: string;
@@ -38,16 +39,8 @@ export interface CmpDevice {
      * New minimal structure: precomputed filter info.
      */
     filter?: Record<string, any>;
-    /**
-     * Legacy fields (dữ liệu cũ trong DB) - hạn chế dùng cho code mới.
-     */
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        general_info?: Record<string, any>;
-        specifications?: any[];
-        [key: string]: any;
-    };
+
+    // raw_data removed
     specs?: Record<string, any>;
     created_at?: string;
     updated_at?: string;

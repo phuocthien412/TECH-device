@@ -25,5 +25,7 @@ export interface Device {
     brand?: string;
     category?: string;
     service_status?: string;
-    specs: Record<string, unknown>;
+    display?: Record<string, unknown>;
+    image?: string;
+    images?: string[];
 }

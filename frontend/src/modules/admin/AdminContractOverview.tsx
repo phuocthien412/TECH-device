@@ -10,7 +10,7 @@ const AdminContractOverview: React.FC = () => {
     const { t } = useTranslation();
 
     const getSpecValue = (record: Device, key: string): string => {
-        const raw = record.specs?.[key];
+        const raw = record.display?.[key];
         if (raw === null || raw === undefined) return '';
         if (typeof raw === 'string') return raw;
         if (typeof raw === 'number') return String(raw);

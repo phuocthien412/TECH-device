@@ -247,16 +247,20 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             }
 
             const applyBrandCategory = (item: Record<string, unknown>): Record<string, unknown> => {
-                const specs = (item.specs || {}) as Record<string, unknown>;
-                const detectedBrand = (specs['brand'] as string) || (specs['Brand'] as string);
-                const detectedCategory = (specs['category'] as string) || (specs['Category'] as string);
+                // Map specs to display if present
+                const display = (item.display || item.specs || {}) as Record<string, unknown>;
+                const detectedBrand = (display['brand'] as string) || (display['Brand'] as string);
+                const detectedCategory = (display['category'] as string) || (display['Category'] as string);
 
                 const merged: Record<string, unknown> = {
                     ...item,
+                    display: display,
+                    spec_order: item.spec_order || Object.keys(display),
                 };
                 if (brandId) {
                     (merged as Record<string, unknown>)['brand_id'] = brandId;
                     delete (merged as Record<string, unknown>)['brand'];
+                    delete (merged as Record<string, unknown>)['Brand'];
                 } else {
                     (merged as Record<string, unknown>)['brand'] = (item as Record<string, unknown>)['brand'] || detectedBrand;
                 }
@@ -264,6 +268,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                 if (categoryValue) {
                     (merged as Record<string, unknown>)['category'] = categoryValue;
                     delete (merged as Record<string, unknown>)['category_id'];
+                    delete (merged as Record<string, unknown>)['Category'];
                 } else {
                     (merged as Record<string, unknown>)['category'] = (item as Record<string, unknown>)['category'] || detectedCategory;
                 }
@@ -273,7 +278,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             // Build payload
             const payload = Array.isArray(parsedJson)
                 ? parsedJson.map(item => applyBrandCategory(item as Record<string, unknown>))
-                : applyBrandCategory(parsedJson as Record<string, unknown>);
+                : [applyBrandCategory(parsedJson as Record<string, unknown>)];
 
             // Confirm before saving
             confirm({

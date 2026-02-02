@@ -58,25 +58,33 @@ async def save_import(
             
         device_doc = {
             "name": device_name,
-            "specs": item.get("specs", {}),
-            "raw_data": item.get("raw_data", {}),
+            "display": item.get("display", item.get("specs", {})),
+            "spec_order": item.get("spec_order", []),
+            "images": item.get("images", []),
+            "image": item.get("image") or (item.get("images")[0] if item.get("images") else None),
             "updated_at": datetime.now()
         }
 
         # Validate dates
-        specs = device_doc.get("specs", {})
-        if specs:
-            today_str = datetime.now().strftime("%Y-%m-%d")
-            start_date = specs.get("start_date")
-            end_date = specs.get("end_date")
+        display_data = device_doc.get("display", {})
+        if display_data:
+            start_date_raw = display_data.get("start_date") or display_data.get("Start Date")
+            end_date_raw = display_data.get("end_date") or display_data.get("End Date")
             
-            if start_date and start_date < today_str:
-                 raise HTTPException(status_code=400, detail=f"Device '{device_name}': Start date cannot be in the past")
-            
-            if end_date and end_date < today_str:
-                 raise HTTPException(status_code=400, detail=f"Device '{device_name}': End date cannot be in the past")
-                 
-            if start_date and end_date and end_date < start_date:
+            def parse_date(d_str):
+                if not d_str: return None
+                for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"):
+                    try:
+                        return datetime.strptime(str(d_str), fmt)
+                    except ValueError:
+                        continue
+                return None
+
+            s_date = parse_date(start_date_raw)
+            e_date = parse_date(end_date_raw)
+
+            # Validating only logical consistency (End > Start), allowing past dates for imports
+            if s_date and e_date and e_date < s_date:
                  raise HTTPException(status_code=400, detail=f"Device '{device_name}': End date must be after start date")
 
         service_status = item.get("service_status")
@@ -273,10 +281,14 @@ async def preview_import(
                             # Given "Single Source of Trust" comment, let's just use the key.
                             specs[key] = val
                             
+                            specs[key] = val
+                            
             return {
                 "name": name,
-                "specs": specs,
-                "raw_data": data # Keep original structure
+                "display": specs,
+                "spec_order": list(specs.keys()),
+                "image": data.get("image"),
+                "images": data.get("images", [])
             }
         return data
 
@@ -293,8 +305,8 @@ async def preview_import(
                 # Basic Validation
                 if "name" not in transformed_item:
                     transformed_item["name"] = "Unknown Device"
-                if "specs" not in transformed_item:
-                    transformed_item["specs"] = {}
+                if "display" not in transformed_item:
+                    transformed_item["display"] = {}
                 
                 transformed_list.append(transformed_item)
             parsed_data = transformed_list
@@ -305,8 +317,8 @@ async def preview_import(
             
             if "name" not in parsed_data:
                 parsed_data["name"] = "Unknown Device"
-            if "specs" not in parsed_data:
-                parsed_data["specs"] = {}
+            if "display" not in parsed_data:
+                parsed_data["display"] = {}
                 
     except json.JSONDecodeError:
         # Fallback to CSV parsing (Single Device)
@@ -367,11 +379,11 @@ async def get_devices(
                     {"name": {"$regex": term, "$options": "i"}},
                     {"brand": {"$regex": term, "$options": "i"}},
                     {"category": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Switch Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}}
+                    {"display.Brand": {"$regex": term, "$options": "i"}},
+                    {"display.Product": {"$regex": term, "$options": "i"}},
+                    {"display.Product Type": {"$regex": term, "$options": "i"}},
+                    {"display.Switch Type": {"$regex": term, "$options": "i"}},
+                    {"display.Description": {"$regex": term, "$options": "i"}}
                 ]
                 search_conditions.append({"$or": term_conditions})
             
@@ -425,11 +437,11 @@ async def get_devices_count(
                     {"name": {"$regex": term, "$options": "i"}},
                     {"brand": {"$regex": term, "$options": "i"}},
                     {"category": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Switch Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}}
+                    {"display.Brand": {"$regex": term, "$options": "i"}},
+                    {"display.Product": {"$regex": term, "$options": "i"}},
+                    {"display.Product Type": {"$regex": term, "$options": "i"}},
+                    {"display.Switch Type": {"$regex": term, "$options": "i"}},
+                    {"display.Description": {"$regex": term, "$options": "i"}}
                 ]
                 search_conditions.append({"$or": term_conditions})
             
@@ -491,6 +503,14 @@ async def update_device(
             # If not valid ObjectId, remove brand_id and use brand field instead
             brand_name = update_data.pop("brand_id")
             update_data["brand"] = brand_name
+    
+    # Auto-sync 'image' if 'images' is being updated
+    if "images" in update_data:
+        images = update_data["images"]
+        if isinstance(images, list) and len(images) > 0:
+            update_data["image"] = images[0]
+        elif images == []: # Explicitly cleared
+            update_data["image"] = None
             
     if "category_id" in update_data and update_data["category_id"]:
         if is_valid_objectid(update_data["category_id"]):
@@ -525,10 +545,11 @@ async def update_device(
                     "to": normalize_value(update_data.get(field))
                 })
 
-        if "specs" in update_data and isinstance(update_data["specs"], dict):
-            old_specs = existing_device.get("specs") or {}
-            for key, new_val in update_data["specs"].items():
-                old_val = old_specs.get(key)
+
+        if "display" in update_data and isinstance(update_data["display"], dict):
+            old_display = existing_device.get("display") or {}
+            for key, new_val in update_data["display"].items():
+                old_val = old_display.get(key)
                 if old_val != new_val:
                     changes.append({
                         "field": str(key),

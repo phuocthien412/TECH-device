@@ -110,10 +110,10 @@ const ClientDeviceDetail: React.FC = () => {
     };
 
     const getSpec = (keys: string | string[]): string => {
-        if (!device?.specs) return '';
+        if (!device?.display) return '';
         const list = Array.isArray(keys) ? keys : [keys];
         for (const key of list) {
-            const val = (device.specs as Record<string, unknown>)[key];
+            const val = (device.display as Record<string, unknown>)[key];
             if (val !== undefined && val !== null) {
                 if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return String(val);
                 if (Array.isArray(val)) return val.join(', ');
@@ -254,7 +254,7 @@ const ClientDeviceDetail: React.FC = () => {
     const renderSpecs = () => {
         if (!device) return null;
 
-        const specs = device.specs || {};
+        const display = device.display || {};
         const statusLabel = getStatusLabel();
         const serviceStatusLabel = getServiceStatusLabel();
 
@@ -269,40 +269,7 @@ const ClientDeviceDetail: React.FC = () => {
             </div>
         );
 
-        if (device.raw_data?.specifications) {
-            return device.raw_data.specifications.map((cat, index) => {
-                const entries = cat.attributes.map((attr) => {
-                    const keyText = String(attr.key || '');
-                    const normalizedKey = keyText.trim().toLowerCase();
-                    if (normalizedKey === 'status') {
-                        return { key: keyText, value: statusLabel };
-                    }
-                    if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                        return { key: keyText, value: serviceStatusLabel || String(attr.value) };
-                    }
-                    return { key: keyText, value: String(attr.value) };
-                });
-
-                if (index === 0 && serviceStatusLabel && !cat.attributes.some((attr) => {
-                    const normalizedKey = String(attr.key || '').trim().toLowerCase();
-                    return normalizedKey === 'service status' || normalizedKey === 'service_status';
-                })) {
-                    entries.push({ key: 'Service Status', value: serviceStatusLabel });
-                }
-
-                return (
-                    <Card
-                        key={index}
-                        title={cat.category}
-                        className="device-detail-card"
-                    >
-                        {buildRows(entries)}
-                    </Card>
-                );
-            });
-        }
-
-        const entries = Object.entries(specs).map(([key, value]) => {
+        const entries = Object.entries(display).map(([key, value]) => {
             const normalizedKey = key.trim().toLowerCase();
             if (normalizedKey === 'status') {
                 return { key, value: statusLabel };
@@ -313,7 +280,7 @@ const ClientDeviceDetail: React.FC = () => {
             return { key, value: String(value) };
         });
 
-        if (serviceStatusLabel && !Object.keys(specs).some((key) => {
+        if (serviceStatusLabel && !Object.keys(display).some((key) => {
             const normalizedKey = key.trim().toLowerCase();
             return normalizedKey === 'service status' || normalizedKey === 'service_status';
         })) {
@@ -333,12 +300,10 @@ const ClientDeviceDetail: React.FC = () => {
     const images = useMemo(() => {
         if (!device) return [];
         const list: string[] = [];
-        if (device.raw_data?.images && Array.isArray(device.raw_data.images)) {
-            device.raw_data.images.forEach((img: string) => {
+        if (device.images && Array.isArray(device.images)) {
+            device.images.forEach((img: string) => {
                 if (img) list.push(getImageUrl(img));
             });
-        } else if (device.raw_data?.image) {
-            list.push(getImageUrl(device.raw_data.image));
         } else if (device.image) {
             list.push(getImageUrl(device.image));
         }

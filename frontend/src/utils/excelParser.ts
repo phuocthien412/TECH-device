@@ -552,8 +552,6 @@ function convertRowsToDeviceV2(
         /^electrical characteristics$/i,
         /^specifications?$/i
     ];
-
-    // Strict Whitelist based on user request - Updated to match DEVICE_JSON_STANDARD_3.txt
     const ALLOWED_FIELDS = new Set([
         'product', 'category', 'type', 'brand', 'price', 'description', 'site',
         'number of radios', 'mimo + spatial streams', 'spatial streams',

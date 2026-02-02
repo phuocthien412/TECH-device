@@ -103,7 +103,7 @@ const ClientLayout: React.FC = () => {
     };
 
     const getSpecValue = (record: Device, key: string): string => {
-        const rawValue = record.specs?.[key];
+        const rawValue = record.display?.[key];
         if (rawValue === null || rawValue === undefined) return '';
         if (typeof rawValue === 'string') return rawValue;
         if (typeof rawValue === 'number') return String(rawValue);

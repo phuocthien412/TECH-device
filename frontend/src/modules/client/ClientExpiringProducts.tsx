@@ -77,7 +77,7 @@ const ClientExpiringProducts: React.FC = () => {
     const expiringDevices = useMemo(() => {
         return devices
             .map((d) => {
-                const end = (d.specs?.['End Date'] as string) || (d.specs?.['end_date'] as string) || '';
+                const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
                 const days = getDaysRemaining(end);
                 return { ...d, daysRemaining: days, endDateValue: end };
             })
@@ -95,12 +95,10 @@ const ClientExpiringProducts: React.FC = () => {
             key: 'product',
             render: (_: any, record) => {
                 const images: string[] = [];
-                if (record.raw_data?.images && Array.isArray(record.raw_data.images)) {
-                    record.raw_data.images.forEach((img: string) => {
+                if (record.images && Array.isArray(record.images)) {
+                    record.images.forEach((img: string) => {
                         if (img) images.push(getImageUrl(img));
                     });
-                } else if (record.raw_data?.image) {
-                    images.push(getImageUrl(record.raw_data.image));
                 } else if (record.image) {
                     images.push(getImageUrl(record.image));
                 }

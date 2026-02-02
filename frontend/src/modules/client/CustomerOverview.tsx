@@ -45,7 +45,7 @@ const CustomerOverview: React.FC = () => {
     );
 
     const getSpecValue = (device: Device, key: string): string => {
-        const raw = device.specs?.[key];
+        const raw = device.display?.[key];
         if (raw === null || raw === undefined) return '';
         if (typeof raw === 'string') return raw.trim();
         if (typeof raw === 'number') return String(raw);

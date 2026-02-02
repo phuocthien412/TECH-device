@@ -13,15 +13,11 @@ class DeviceBase(BaseModel):
     category_id: Optional[PyObjectId] = None
     brand: Optional[str] = None  # Keep for backward compatibility or display name
     category: Optional[str] = None  # Keep for backward compatibility or display name
-
-    # CMP minimal structure (Primary)
-    display: Dict[str, Any] = Field(default_factory=dict, description="Flat display specifications (replacing specs)")
-    spec_order: List[str] = Field(default_factory=list, description="Display field order (replacing raw_data)")
+    display: Dict[str, Any] = Field(default_factory=dict, description="Flat display specifications")
+    spec_order: List[str] = Field(default_factory=list, description="Display field order (List of keys)")
+    image: Optional[str] = None
+    images: List[str] = Field(default_factory=list)
     filter: Dict[str, Any] = Field(default_factory=dict, description="Precomputed filter metadata")
-
-    # Legacy / generic dynamic fields
-    specs: Optional[Dict[str, Any]] = Field(default_factory=dict, description="DEPRECATED: Nested dynamic specifications")
-    raw_data: Optional[Dict[str, Any]] = Field(default_factory=dict, description="DEPRECATED: Backup of flat parsed data")
     service_status: Optional[str] = None
 
 class DeviceCreate(DeviceBase):
@@ -36,11 +32,9 @@ class DeviceUpdate(BaseModel):
     # CMP minimal structure (optional)
     display: Optional[Dict[str, Any]] = None
     spec_order: Optional[List[str]] = None
+    image: Optional[str] = None
+    images: Optional[List[str]] = None
     filter: Optional[Dict[str, Any]] = None
-
-    # Legacy / generic
-    specs: Optional[Dict[str, Any]] = None
-    raw_data: Optional[Dict[str, Any]] = None
     service_status: Optional[str] = None
 
 class DeviceResponse(DeviceBase):

@@ -42,16 +42,13 @@ export interface ClientDevice {
     category_id?: string;
     service_status?: string;
     image?: string;
-    specs?: Record<string, unknown>;
+    images?: string[];
+    // raw_data removed
+    display?: Record<string, any>;
+    spec_order?: string[];
+    filter?: Record<string, any>;
+
+    specs?: Record<string, unknown>; // Legacy, kept for compatibility if needed, but display is preferred
     created_at?: string;
     updated_at?: string;
-    raw_data?: {
-        image?: string;
-        images?: string[];
-        general_info?: Record<string, unknown>;
-        specifications?: Array<{
-            category: string;
-            attributes: Array<{ key: string; value: string }>;
-        }>;
-    };
 }

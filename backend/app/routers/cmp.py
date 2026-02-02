@@ -42,57 +42,31 @@ async def save_import(
         if not device_name:
             continue  # Skip invalid items
 
-        # -----------------------------
-        # Chuẩn hoá cấu trúc payload
-        # -----------------------------
-        # Hỗ trợ cả format cũ:
-        #   { name, specs, raw_data, ... }
-        # và format mới tối giản:
-        #   { name?, display, spec_order, Filter/filter, ... }
-
-        legacy_specs = item.get("specs")
-        legacy_raw = item.get("raw_data") or {}
-
         display_block = item.get("display")
         display: Dict[str, Any] = {}
 
-        # 1. Ưu tiên display (format mới)
         if isinstance(display_block, dict):
             display = dict(display_block)
-
-        # 2. Nếu chưa có display mà có specs (format cũ) thì dùng specs
-        if not display and isinstance(legacy_specs, dict):
-            display = dict(legacy_specs)
-
-        # 3. Nếu vẫn chưa có, thử lấy từ raw_data.general_info (format rất cũ)
-        if not display and isinstance(legacy_raw, dict):
-            general_info = legacy_raw.get("general_info")
-            if isinstance(general_info, dict):
-                display = dict(general_info)
-
-        # Đảm bảo luôn có dict để lưu
+        
+        # Ensure display is never None
         if display is None:
             display = {}
 
-        # Tự derive name từ display.Product nếu client không gửi name
+        # Derive name from display.Product if missing
         if (not device_name) and isinstance(display.get("Product"), str):
             product_name = display.get("Product") or ""
             if product_name.strip():
                 device_name = product_name.split("\n")[0].strip()
 
-        # spec_order: nếu không có thì sinh theo thứ tự key trong display
+        # spec_order
         spec_order = item.get("spec_order")
-        if not spec_order and display:
-            try:
-                # Nếu client gửi spec_order không đúng kiểu thì bỏ qua
-                if isinstance(spec_order, list):
-                    spec_order = spec_order
-                else:
-                    spec_order = list(display.keys())
-            except Exception:
-                spec_order = list(display.keys())
-        elif not spec_order:
-            spec_order = []
+        if not spec_order:
+             # Generate from display keys if missing
+             spec_order = list(display.keys()) if display else []
+        elif isinstance(spec_order, list):
+             pass # Use provided list
+        else:
+             spec_order = list(display.keys()) if display else []
 
         # filter: lấy từ Filter / filter (format mới)
         filter_block = item.get("Filter") or item.get("filter")
@@ -101,6 +75,7 @@ async def save_import(
             "name": device_name,
             "display": display,
             "spec_order": spec_order,
+            "images": item.get("images", []),
             "updated_at": datetime.now(),
         }
 
@@ -237,16 +212,15 @@ async def preview_import(
                         key = attr.get("key")
                         val = attr.get("value")
                         if key:
-                            # Option: Prefix with category? e.g. "Performance - Memory"
-                            # For now, keep flat to match existing simple comparison, 
-                            # or maybe the user WANTS category context.
+                            specs[key] = val
+                            
                             # Given "Single Source of Trust" comment, let's just use the key.
                             specs[key] = val
                             
             return {
                 "name": name,
-                "specs": specs,
-                "raw_data": data # Keep original structure
+                "display": specs, # Renamed from specs
+                "spec_order": list(specs.keys()), # Added spec_order
             }
         return data
 
@@ -263,8 +237,8 @@ async def preview_import(
                 # Basic Validation
                 if "name" not in transformed_item:
                     transformed_item["name"] = "Unknown Device"
-                if "specs" not in transformed_item:
-                    transformed_item["specs"] = {}
+                if "display" not in transformed_item:
+                    transformed_item["display"] = {}
                 
                 transformed_list.append(transformed_item)
             parsed_data = transformed_list
@@ -275,8 +249,8 @@ async def preview_import(
             
             if "name" not in parsed_data:
                 parsed_data["name"] = "Unknown Device"
-            if "specs" not in parsed_data:
-                parsed_data["specs"] = {}
+            if "display" not in parsed_data:
+                parsed_data["display"] = {}
                 
     except json.JSONDecodeError:
         # Fallback to CSV parsing (Single Device)
@@ -296,7 +270,7 @@ async def get_standard_prompt(
         from pathlib import Path
         
         base_dir = Path(__file__).resolve().parent.parent
-        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD_3.txt"
+        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD_4.txt"
         
         if not prompt_path.exists():
              raise HTTPException(status_code=404, detail="Standard prompt file not found")
@@ -359,9 +333,6 @@ async def get_devices(
                     # Fallback to other fields
                     {"brand": {"$regex": term, "$options": "i"}},
                     {"category": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}},
                 ]
                 search_conditions.append({"$or": term_conditions})
             and_conditions.append({"$and": search_conditions})
@@ -469,9 +440,6 @@ async def get_devices_count(
                     {"display.Product": {"$regex": term, "$options": "i"}},
                     {"display.Type": {"$regex": term, "$options": "i"}},
                     {"display.Description": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}},
                 ]
                 search_conditions.append({"$or": term_conditions})
             and_conditions.append({"$and": search_conditions})
@@ -581,6 +549,10 @@ async def update_device(
             category_name = update_data.pop("category_id")
             update_data["category"] = category_name
         
+    # Auto-sync 'image' from 'images' - REMOVED as per user request to only use images
+    # If images is updated, we rely on images[0] in frontend
+
+
     update_data["updated_at"] = datetime.now()
     
     # Construct Update Operation
@@ -661,10 +633,6 @@ async def compare_devices(
 ) -> Any:
     # Check permissions manually: Admin/Staff need 'cmp.comparison.manage', Clients need 'client.comparison.view'
     db = get_database()
-    
-    # optimize: admin role bypass check in get_role_permissions/has_permissions usually, 
-    # but here we do manual check. "admin" role usually has everything, so we can check role directly 
-    # or just check permissions.
     if current_user.role != "admin":
         perms = await get_role_permissions(db, current_user.role)
         if "cmp.comparison.manage" not in perms and "client.comparison.view" not in perms:
@@ -709,14 +677,14 @@ async def compare_devices(
         features["Updated At"] = device.get("updated_at", "N/A")
         
         # 2. Add from flat specs (This is the Single Source of Truth for comparison now)
-        # Ưu tiên cấu trúc mới "display", fallback sang "specs" cũ
-        specs = device.get("display") or device.get("specs", {})
+        # Supports only "display"
+        specs = device.get("display") or {}
         
         def add_specs(spec_dict, prefix=""):
             for k, v in spec_dict.items():
                 if isinstance(v, dict):
                      # If nested (shouldn't be for standard imports, but legacy might), flatten it
-                    add_specs(v, f"{prefix}{k}.")
+                    add_(v, f"{prefix}{k}.")
                 else:
                     # Use key directly, no prefixes unless nested
                     feature_key = f"{prefix}{k}"
@@ -733,10 +701,6 @@ async def compare_devices(
         
         add_specs(specs)
         
-        # Note: We INTENTIONALLY ignore raw_data crawling here to prevent 
-        # duplicate fields (e.g. "Price" vs "General.Price").
-        # The user wants a clean structure based on the imported columns.
-        
         return features
 
     # Extract features from all devices
@@ -749,8 +713,6 @@ async def compare_devices(
     # Sort features logically
     def sort_features(features):
         """Sort features with logical grouping and custom priority"""
-        # Define priority order for specific keys (using suffix only or full key match)
-        # We check if feature ends with these keys to handle category prefixes
         priority_order = [
             "Category",
             "Type",
@@ -826,10 +788,11 @@ async def compare_devices(
             "devices": [
                 {
                     "id": str(d["_id"]), 
-                    "name": d["name"],
+                    "name": d.get("name") or (d.get("display", {}).get("Product")) or "Unknown Device",
                     "category": d.get("category"),
                     "brand": d.get("brand"),
-                    "image": d.get("raw_data", {}).get("image") or d.get("image")
+                    "image": d.get("image") or (d.get("images") or [None])[0],
+                    "display": d.get("display", {})
                 } 
                 for d in devices
             ],

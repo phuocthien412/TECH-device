@@ -22,8 +22,12 @@ export interface DeviceRecord {
     brand?: string;
     category?: string;
     service_status?: 'normal' | 'replaced' | 'exchanged' | 'repaired' | 'active';
-    raw_data?: DeviceRawData;
-    specs?: Record<string, string | number | string[] | null | undefined>;
+    image?: string;
+    images?: string[];
+    // Replaces raw_data: simplified list of keys for order
+    spec_order?: string[];
+    // Replaces specs: flat dictionary of specifications
+    display?: Record<string, any>;
     created_at?: string;
     updated_at?: string;
 }

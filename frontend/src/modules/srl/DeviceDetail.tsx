@@ -116,14 +116,19 @@ const DeviceDetail: React.FC = () => {
 
 
     const getSpec = (keys: string | string[]) => {
-        if (!device?.specs) return '';
         const list = Array.isArray(keys) ? keys : [keys];
-        for (const key of list) {
-            const val = (device.specs as Record<string, unknown>)[key];
-            if (val !== undefined && val !== null) {
-                if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return String(val);
-                if (Array.isArray(val)) return val.join(', ');
-                return String(val);
+        // Check display first
+        const sources = [device?.display];
+
+        for (const source of sources) {
+            if (!source) continue;
+            for (const key of list) {
+                const val = (source as Record<string, unknown>)[key];
+                if (val !== undefined && val !== null) {
+                    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return String(val);
+                    if (Array.isArray(val)) return val.join(', ');
+                    return String(val);
+                }
             }
         }
         return '';
@@ -203,54 +208,22 @@ const DeviceDetail: React.FC = () => {
     const renderSpecs = () => {
         if (!device) return null;
 
-        const specs = device.specs || {};
         const statusLabel = getStatusLabel();
         const serviceStatusLabel = getServiceStatusLabel();
         type SpecRow = { label: string; value: string };
 
-        if (device.raw_data?.specifications) {
-            return device.raw_data.specifications.map((cat: any, idx: number) => {
-                const rows: SpecRow[] = (cat.attributes || []).map((attr: any) => {
-                    const keyText = String(attr.key || '');
-                    const normalizedKey = keyText.trim().toLowerCase();
-                    if (normalizedKey === 'status') {
-                        return { label: keyText, value: statusLabel };
-                    }
-                    if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                        return { label: keyText, value: serviceStatusLabel || String(attr.value) };
-                    }
-                    return { label: keyText, value: String(attr.value) };
-                });
+        const displayData = device.display;
+        if (!displayData) return null;
 
-                if (
-                    idx === 0 &&
-                    serviceStatusLabel &&
-                    !cat.attributes?.some((attr: any) => {
-                        const normalizedKey = String(attr.key || '').trim().toLowerCase();
-                        return normalizedKey === 'service status' || normalizedKey === 'service_status';
-                    })
-                ) {
-                    rows.push({ label: 'Service Status', value: serviceStatusLabel });
-                }
+        // Determine order
+        const order = device.spec_order || Object.keys(displayData);
+        // Deduplicate order
+        const uniqueOrder = Array.from(new Set(order));
 
-                return (
-                    <Card key={idx} title={cat.category} className="device-detail-card">
-                        <div className="device-detail-spec-list">
-                            {rows.map((row, rowIdx) => (
-                                <div key={`${row.label}-${rowIdx}`} className="device-detail-spec-row">
-                                    <div className="device-detail-spec-label">{row.label}</div>
-                                    <div className="device-detail-spec-value">{row.value}</div>
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-                );
-            });
-        }
+        const rows: SpecRow[] = uniqueOrder.map(key => {
+            const val = displayData[key];
+            if (val === undefined) return null;
 
-        if (!device.specs) return null;
-
-        const rows: SpecRow[] = Object.entries(specs).map(([key, val]) => {
             const normalizedKey = key.trim().toLowerCase();
             if (normalizedKey === 'status') {
                 return { label: key, value: statusLabel };
@@ -259,17 +232,12 @@ const DeviceDetail: React.FC = () => {
                 return { label: key, value: serviceStatusLabel || String(val) };
             }
             return { label: key, value: String(val) };
-        });
+        }).filter((r): r is SpecRow => r !== null);
 
-        if (
-            serviceStatusLabel &&
-            !Object.keys(specs).some((key) => {
-                const normalizedKey = key.trim().toLowerCase();
-                return normalizedKey === 'service status' || normalizedKey === 'service_status';
-            })
-        ) {
-            rows.push({ label: 'Service Status', value: serviceStatusLabel });
-        }
+        // Append any keys not in spec_order? 
+        // For now, let's just show what we have. 
+        // If spec_order is missing, Object.keys covers all.
+        // If spec_order exists but missing some keys, those keys are hidden (feature).
 
         return (
             <Card title={t('client.device_detail.specifications')} className="device-detail-card">
@@ -283,14 +251,17 @@ const DeviceDetail: React.FC = () => {
                 </div>
             </Card>
         );
+
+
+
     };
 
     const images = useMemo(() => {
         const output: string[] = [];
-        if (device?.raw_data?.images && Array.isArray(device.raw_data.images)) {
-            device.raw_data.images.forEach((img) => img && output.push(getImageUrl(img)));
-        } else if (device?.raw_data?.image) {
-            output.push(getImageUrl(device.raw_data.image));
+        if (device?.images && device.images.length > 0) {
+            output.push(...device.images.map(getImageUrl));
+        } else if (device?.image) {
+            output.push(getImageUrl(device.image));
         }
         return Array.from(new Set(output));
     }, [device]);

@@ -204,28 +204,27 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
             const convertedDevices = devices.map(device => {
                 const productName = device.general_info?.Product || 'Unknown Device';
                 const name = productName.split('\n')[0].trim();
-                const specs: Record<string, unknown> = {};
+                const display: Record<string, unknown> = {};
 
+                // Merge general_info and specifications into display
                 if (device.general_info) {
                     Object.entries(device.general_info).forEach(([key, value]) => {
-                        if (key !== 'Product') {
-                            specs[key] = value;
-                        }
+                        display[key] = value;
                     });
                 }
 
                 if (device.specifications) {
                     device.specifications.forEach(spec => {
                         spec.attributes.forEach(attr => {
-                            specs[attr.key] = attr.value;
+                            display[attr.key] = attr.value;
                         });
                     });
                 }
 
                 return {
                     name,
-                    specs,
-                    raw_data: device
+                    display,
+                    spec_order: Object.keys(display)
                 };
             });
 
@@ -369,16 +368,9 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
                 // 1. Construct Display (Flat specs) if missing
                 let display = record.display || {};
                 if (Object.keys(display).length === 0) {
-                    // Fallback: Merge general_info and specs for legacy/excel data
-                    const raw = record.raw_data || {};
-                    const general = raw.general_info || {};
+                    // Fallback: Use specs for legacy data
                     const specs = record.specs || {};
-
-                    // Exclude raw objects if any, keep simple values
-                    display = { ...general, ...specs };
-
-                    // Remove 'Product' from display if it's the name, to act like 'specs'
-                    // But for display, keeping it is fine as per user preference
+                    display = { ...specs };
                 }
 
                 // 2. Generate Filter if missing

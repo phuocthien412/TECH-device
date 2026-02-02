@@ -226,7 +226,7 @@ const ClientComparison: React.FC = () => {
             key: 'image',
             width: 80,
             render: (_, record) => {
-                const img = record.image || record.raw_data?.image || (record.raw_data?.images?.[0]);
+                const img = record.image || (record.images && record.images.length > 0 ? record.images[0] : null);
                 const imgSrc = img ? getImageUrl(img) : '/images/customer-logo.png';
                 return (
                     <img
@@ -261,8 +261,8 @@ const ClientComparison: React.FC = () => {
             title: t('cmp.device_list.information'),
             key: 'info',
             render: (_, record) => {
-                const price = record.raw_data?.general_info?.['Price'];
-                const desc = record.raw_data?.general_info?.['Description'];
+                const price = record.display?.['Price'];
+                const desc = record.display?.['Description'];
                 return (
                     <div className="client-comparison-table-info">
                         {price && <div style={{ fontWeight: 500, marginBottom: 2 }}>{price}</div>}
