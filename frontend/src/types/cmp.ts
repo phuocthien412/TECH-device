@@ -26,6 +26,21 @@ export interface CmpDevice {
     is_visible?: boolean;
     is_active?: boolean;
     service_status?: string;
+    /**
+     * New minimal structure: flattened specs for display/comparison.
+     */
+    display?: Record<string, any>;
+    /**
+     * New minimal structure: order of fields in `display`.
+     */
+    spec_order?: string[];
+    /**
+     * New minimal structure: precomputed filter info.
+     */
+    filter?: Record<string, any>;
+    /**
+     * Legacy fields (dữ liệu cũ trong DB) - hạn chế dùng cho code mới.
+     */
     raw_data?: {
         image?: string;
         images?: string[];

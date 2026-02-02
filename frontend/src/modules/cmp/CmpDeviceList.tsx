@@ -60,20 +60,55 @@ const CmpDeviceList: React.FC = () => {
         try {
             setLoading(true);
             const skip = (page - 1) * pageSize;
+
+            // Build Server-Side Filter Params
+            const params: any = {
+                skip,
+                limit: pageSize,
+                search,
+            };
+
+            // Map FilterState to Backend Params
+            if (filterState['brand']?.length > 0) params.brands = filterState['brand'];
+            if (filterState['category']?.length > 0) params.categories = filterState['category'];
+
+            // Wifi Standard Grouping
+            const wifiStandards = filterState['wifi_standard'] || [];
+            if (wifiStandards.includes('Wifi 6')) params.wifi6 = true;
+            if (wifiStandards.includes('Wifi 6E')) params.wifi6e = true;
+            if (wifiStandards.includes('Wifi 7')) params.wifi7 = true;
+
+            if (filterState['mimo']?.length > 0) params.mimo = filterState['mimo'];
+
+            if (filterState['device_type']?.length > 0) params.device_type = filterState['device_type'][0];
+
+            if (filterState['spatial_streams']?.length > 0) {
+                params.spatial_streams = parseInt(filterState['spatial_streams'][0]);
+            }
+
+            // Power Sources
+            if (filterState['power_source']?.length > 0) {
+                params.power_sources = filterState['power_source'];
+            }
+
+            // Antenna Type Logic (Client UI is Select but backend is 2 booleans)
+            const antenna = filterState['antenna_type'] || [];
+            if (antenna.includes('Internal')) params.internal_antenna = true;
+            if (antenna.includes('External')) params.external_antenna = true;
+
             const res = await axiosClient.get('/cmp/devices', {
-                params: {
-                    skip,
-                    limit: pageSize,
-                    search
+                params,
+                paramsSerializer: {
+                    indexes: null
                 }
             });
 
-            // Backend returns { data: [...], message: "..." }
             const data = (res.data as CmpDevice[]) || [];
-
-            // Get Total Count
             const countRes = await axiosClient.get('/cmp/devices/count', {
-                params: { search }
+                params,
+                paramsSerializer: {
+                    indexes: null
+                }
             });
             const totalCount = (countRes.data as { count: number })?.count || 0;
 
@@ -88,9 +123,10 @@ const CmpDeviceList: React.FC = () => {
         }
     };
 
+    // Trigger fetch on params change
     useEffect(() => {
         fetchDevices(pagination.current, pagination.pageSize, searchValue);
-    }, []);
+    }, [pagination.current, pagination.pageSize, searchValue, filterState]);
 
     const handleRefresh = () => {
         fetchDevices(pagination.current, pagination.pageSize, searchValue);
@@ -98,7 +134,7 @@ const CmpDeviceList: React.FC = () => {
 
     const handleSearch = (value: string) => {
         setSearchValue(value);
-        fetchDevices(1, pagination.pageSize, value);
+        setPagination(prev => ({ ...prev, current: 1 })); // Reset to page 1
     };
 
     const handleDelete = async (id: string) => {
@@ -142,25 +178,6 @@ const CmpDeviceList: React.FC = () => {
     };
 
     const isAllSelected = devices.length > 0 && devices.every(d => selectedDevices.includes(d._id));
-
-    // Client-side filtering logic for the CURRENT PAGE
-    const filteredDevices = useMemo(() => {
-        let result = devices;
-
-        // Filter by Brand
-        if (filterState['brand'] && filterState['brand'].length > 0) {
-            result = result.filter(d => filterState['brand'].includes(d.brand || ''));
-        }
-
-        // Filter by Category
-        if (filterState['category'] && filterState['category'].length > 0) {
-            result = result.filter(d => filterState['category'].includes(d.category || ''));
-        }
-
-        // Add more filters here if needed (e.g. Price, Status)
-
-        return result;
-    }, [devices, filterState]);
 
     const columns = useMemo<ColumnType<CmpDevice>[]>(() => [
         {
@@ -233,8 +250,12 @@ const CmpDeviceList: React.FC = () => {
             key: 'info',
             render: (_val, record) => {
                 // Show Price and Description
-                const price = record.raw_data?.general_info?.['Price'];
-                const desc = record.raw_data?.general_info?.['Description'];
+                const price =
+                    (record.display && (record.display['Price'] as string | undefined)) ||
+                    record.raw_data?.general_info?.['Price'];
+                const desc =
+                    (record.display && (record.display['Description'] as string | undefined)) ||
+                    record.raw_data?.general_info?.['Description'];
                 const partNumber = record.part_number;
 
                 return (
@@ -371,7 +392,7 @@ const CmpDeviceList: React.FC = () => {
                             {
                                 key: 'brand',
                                 label: t('common.brand'),
-                                type: 'select',
+                                type: 'multiple',
                                 options: Array.from(new Set(devices.map(d => d.brand).filter(Boolean))).map(b => ({
                                     label: detectBrandFromModel(b || '') || b || 'Unknown',
                                     value: b || ''
@@ -380,26 +401,77 @@ const CmpDeviceList: React.FC = () => {
                             {
                                 key: 'category',
                                 label: t('common.category'),
-                                type: 'select',
+                                type: 'multiple',
                                 options: Array.from(new Set(devices.map(d => d.category).filter(Boolean))).map(c => ({
                                     label: c || 'Unknown',
                                     value: c || ''
                                 }))
+                            },
+                            {
+                                key: 'device_type',
+                                label: 'Type',
+                                type: 'select',
+                                options: ['Indoor', 'Outdoor', 'Industrial', 'Ruggedized'].map(t => ({ label: t, value: t }))
+                            },
+                            {
+                                key: 'wifi_standard',
+                                label: 'Wifi Standard',
+                                type: 'multiple',
+                                options: [
+                                    { label: 'Wifi 6', value: 'Wifi 6' },
+                                    { label: 'Wifi 6E', value: 'Wifi 6E' },
+                                    { label: 'Wifi 7', value: 'Wifi 7' }
+                                ]
+                            },
+                            {
+                                key: 'mimo',
+                                label: 'MIMO',
+                                type: 'multiple',
+                                options: ['2x2', '3x3', '4x4', '8x8'].map(v => ({ label: v, value: v }))
+                            },
+                            {
+                                key: 'antenna_type',
+                                label: 'Antenna',
+                                type: 'select',
+                                options: [
+                                    { label: 'Internal', value: 'Internal' },
+                                    { label: 'External', value: 'External' }
+                                ]
+                            },
+                            {
+                                key: 'spatial_streams',
+                                label: 'Spatial Streams',
+                                type: 'select',
+                                options: ['1', '2', '3', '4', '8'].map(v => ({ label: v, value: v }))
+                            },
+                            {
+                                key: 'power_source',
+                                label: 'Power Source',
+                                type: 'multiple',
+                                options: [
+                                    { label: 'DC', value: 'DC' },
+                                    { label: '802.3af (PoE)', value: '802.3af' },
+                                    { label: '802.3at (PoE+)', value: '802.3at' },
+                                    { label: '802.3bt (Type 3)', value: '802.3bt, Type 3' },
+                                    { label: '802.3bt (Type 4)', value: '802.3bt, Type 4' }
+                                ]
                             }
                         ]}
                         selectedFilters={filterState}
                         onFilterChange={(key, values) => {
                             setFilterState(prev => ({ ...prev, [key]: values }));
+                            setPagination(prev => ({ ...prev, current: 1 })); // Reset pagination on filter
                         }}
                         onClearFilters={() => {
                             setFilterState({});
+                            setPagination(prev => ({ ...prev, current: 1 }));
                         }}
                     />
                 </div>
 
                 <SimpleTable
                     columns={columns}
-                    dataSource={filteredDevices}
+                    dataSource={devices}
                     loading={loading}
                     rowKey="_id"
                     pagination={false}
@@ -413,7 +485,6 @@ const CmpDeviceList: React.FC = () => {
                         total={total}
                         onChange={(p, s) => {
                             setPagination({ current: p, pageSize: s || 10 });
-                            fetchDevices(p, s || 10, searchValue);
                         }}
                         align="right"
                     />

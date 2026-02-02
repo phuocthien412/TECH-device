@@ -40,14 +40,72 @@ async def save_import(
     for item in items:
         device_name = item.get("name")
         if not device_name:
-            continue # Skip invalid items
-            
-        device_doc = {
+            continue  # Skip invalid items
+
+        # -----------------------------
+        # Chuẩn hoá cấu trúc payload
+        # -----------------------------
+        # Hỗ trợ cả format cũ:
+        #   { name, specs, raw_data, ... }
+        # và format mới tối giản:
+        #   { name?, display, spec_order, Filter/filter, ... }
+
+        legacy_specs = item.get("specs")
+        legacy_raw = item.get("raw_data") or {}
+
+        display_block = item.get("display")
+        display: Dict[str, Any] = {}
+
+        # 1. Ưu tiên display (format mới)
+        if isinstance(display_block, dict):
+            display = dict(display_block)
+
+        # 2. Nếu chưa có display mà có specs (format cũ) thì dùng specs
+        if not display and isinstance(legacy_specs, dict):
+            display = dict(legacy_specs)
+
+        # 3. Nếu vẫn chưa có, thử lấy từ raw_data.general_info (format rất cũ)
+        if not display and isinstance(legacy_raw, dict):
+            general_info = legacy_raw.get("general_info")
+            if isinstance(general_info, dict):
+                display = dict(general_info)
+
+        # Đảm bảo luôn có dict để lưu
+        if display is None:
+            display = {}
+
+        # Tự derive name từ display.Product nếu client không gửi name
+        if (not device_name) and isinstance(display.get("Product"), str):
+            product_name = display.get("Product") or ""
+            if product_name.strip():
+                device_name = product_name.split("\n")[0].strip()
+
+        # spec_order: nếu không có thì sinh theo thứ tự key trong display
+        spec_order = item.get("spec_order")
+        if not spec_order and display:
+            try:
+                # Nếu client gửi spec_order không đúng kiểu thì bỏ qua
+                if isinstance(spec_order, list):
+                    spec_order = spec_order
+                else:
+                    spec_order = list(display.keys())
+            except Exception:
+                spec_order = list(display.keys())
+        elif not spec_order:
+            spec_order = []
+
+        # filter: lấy từ Filter / filter (format mới)
+        filter_block = item.get("Filter") or item.get("filter")
+
+        device_doc: Dict[str, Any] = {
             "name": device_name,
-            "specs": item.get("specs", {}),
-            "raw_data": item.get("raw_data", {}),
-            "updated_at": datetime.now()
+            "display": display,
+            "spec_order": spec_order,
+            "updated_at": datetime.now(),
         }
+
+        if filter_block is not None:
+            device_doc["filter"] = filter_block
         
         # Handle brand - could be ID or name
         brand_value = item.get("brand_id") or item.get("brand")
@@ -252,60 +310,129 @@ async def get_standard_prompt(
 
 
 @router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
+@router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
 async def get_devices(
     skip: int = 0,
     limit: int = 100,
     search: Optional[str] = None,
+    # Standard Filters
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
+    brands: Optional[List[str]] = Query(None),
+    categories: Optional[List[str]] = Query(None),
+    # Advanced Filters
+    wifi6: Optional[bool] = None,
+    wifi6e: Optional[bool] = None,
+    wifi7: Optional[bool] = None,
+    mimo: Optional[List[str]] = Query(None),
+    device_type: Optional[str] = None,
+    internal_antenna: Optional[bool] = None,
+    external_antenna: Optional[bool] = None,
+    spatial_streams: Optional[int] = None,
+    power_sources: Optional[List[str]] = Query(None), # New
     current_user = Depends(require_permissions(["cmp.devices.manage"]))
 ) -> Any:
     db = get_database()
-    query = {}
+    
+    # Main AND container for all top-level logic
+    and_conditions = []
     
     def is_valid_objectid(id_string: str) -> bool:
-        """Check if string is a valid ObjectId format"""
         try:
             ObjectId(id_string)
             return True
         except:
             return False
     
+    # 1. Search Logic
     if search:
-        # Multi-field search: split search terms and search across multiple fields
         search_terms = search.strip().split()
         if search_terms:
             search_conditions = []
             for term in search_terms:
                 term_conditions = [
-                    {"name": {"$regex": term, "$options": "i"}},
+                    # Prioritize display.Product
+                    {"display.Product": {"$regex": term, "$options": "i"}},
+                    {"display.Brand": {"$regex": term, "$options": "i"}},
+                    {"display.Type": {"$regex": term, "$options": "i"}},
+                    {"display.Description": {"$regex": term, "$options": "i"}},
+                    # Fallback to other fields
                     {"brand": {"$regex": term, "$options": "i"}},
                     {"category": {"$regex": term, "$options": "i"}},
                     {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
                     {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Switch Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}}
+                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}},
                 ]
                 search_conditions.append({"$or": term_conditions})
-            
-            # All search terms must match (AND logic between terms, OR logic within each term's fields)
-            query["$and"] = search_conditions
-        
+            and_conditions.append({"$and": search_conditions})
+    
+    # 2. Brand Filter
+    brand_conditions = []
     if brand_id:
-        if is_valid_objectid(brand_id):
-            query["brand_id"] = ObjectId(brand_id)
-        else:
-            query["brand"] = {"$regex": brand_id, "$options": "i"}
-        
+        if is_valid_objectid(brand_id): brand_conditions.append({"brand_id": ObjectId(brand_id)})
+        else: brand_conditions.append({"brand": {"$regex": brand_id, "$options": "i"}})
+    if brands: brand_conditions.append({"brand": {"$in": brands}})
+    
+    if brand_conditions:
+        if len(brand_conditions) > 1: and_conditions.append({"$or": brand_conditions})
+        else: and_conditions.append(brand_conditions[0])
+
+    # 3. Category Filter
+    category_conditions = []
     if category_id:
-        if is_valid_objectid(category_id):
-            query["category_id"] = ObjectId(category_id)
-        else:
-            query["category"] = {"$regex": category_id, "$options": "i"}
+        if is_valid_objectid(category_id): category_conditions.append({"category_id": ObjectId(category_id)})
+        else: category_conditions.append({"category": {"$regex": category_id, "$options": "i"}})
+    if categories: category_conditions.append({"category": {"$in": categories}})
+
+    if category_conditions:
+        if len(category_conditions) > 1: and_conditions.append({"$or": category_conditions})
+        else: and_conditions.append(category_conditions[0])
+
+    # 4. Advanced Filters
+    if wifi6 is not None: and_conditions.append({"filter.Wifi 6": wifi6})
+    if wifi6e is not None: and_conditions.append({"filter.Wifi 6E": wifi6e})
+    if wifi7 is not None: and_conditions.append({"filter.Wifi 7": wifi7})
+    if mimo: and_conditions.append({"filter.MIMO": {"$in": mimo}})
+    
+    if device_type:
+        and_conditions.append({"filter.Type": {"$regex": device_type, "$options": "i"}})
+        
+    if internal_antenna is not None: and_conditions.append({"filter.Internal Antenna": internal_antenna})
+    if external_antenna is not None: and_conditions.append({"filter.External Antenna": external_antenna})
+
+    if spatial_streams is not None:
+         and_conditions.append({"filter.Spatial Streams": spatial_streams})
+
+    # 5. Power Source Filter
+    if power_sources:
+        power_or_conditions = []
+        for src in power_sources:
+            # Check for non-null/exists in filter.Power.<src>.Normal
+            power_or_conditions.append({f"filter.Power.{src}.Normal": {"$ne": None}})
+        
+        if power_or_conditions:
+            and_conditions.append({"$or": power_or_conditions})
+    
+    # Final Query Construction
+    query = {}
+    if and_conditions:
+        query["$and"] = and_conditions
         
     cursor = db["cmp_devices"].find(query).skip(skip).limit(limit)
     devices = await cursor.to_list(length=limit)
+
+    # Enforce Name from display.Product
+    for d in devices:
+        display = d.get("display") or {}
+        product_name = display.get("Product")
+        
+        if isinstance(product_name, str) and product_name.strip():
+            d["name"] = product_name.strip()
+        else:
+            # Fallback only if Display Product is missing
+            if not d.get("name"):
+                 d["name"] = "Unknown Device"
+
     return success(data=devices, message="Lấy danh sách thiết bị thành công")
 
 @router.get("/devices/count", response_model=APIResponse[Dict[str, int]])
@@ -313,22 +440,23 @@ async def get_devices_count(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
+    brands: Optional[List[str]] = Query(None),
+    categories: Optional[List[str]] = Query(None),
+    wifi6: Optional[bool] = None,
+    wifi6e: Optional[bool] = None,
+    wifi7: Optional[bool] = None,
+    mimo: Optional[List[str]] = Query(None),
+    device_type: Optional[str] = None,
+    internal_antenna: Optional[bool] = None,
+    external_antenna: Optional[bool] = None,
+    spatial_streams: Optional[int] = None,
+    power_sources: Optional[List[str]] = Query(None), # New
     current_user = Depends(require_permissions(["cmp.devices.manage"]))
 ) -> Any:
-    """Get total count of devices with optional filters"""
     db = get_database()
-    query = {}
-    
-    def is_valid_objectid(id_string: str) -> bool:
-        """Check if string is a valid ObjectId format"""
-        try:
-            ObjectId(id_string)
-            return True
-        except:
-            return False
+    and_conditions = []
     
     if search:
-        # Multi-field search: split search terms and search across multiple fields
         search_terms = search.strip().split()
         if search_terms:
             search_conditions = []
@@ -337,29 +465,54 @@ async def get_devices_count(
                     {"name": {"$regex": term, "$options": "i"}},
                     {"brand": {"$regex": term, "$options": "i"}},
                     {"category": {"$regex": term, "$options": "i"}},
+                    {"display.Brand": {"$regex": term, "$options": "i"}},
+                    {"display.Product": {"$regex": term, "$options": "i"}},
+                    {"display.Type": {"$regex": term, "$options": "i"}},
+                    {"display.Description": {"$regex": term, "$options": "i"}},
                     {"raw_data.general_info.Brand": {"$regex": term, "$options": "i"}},
                     {"raw_data.general_info.Product": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Product Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Switch Type": {"$regex": term, "$options": "i"}},
-                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}}
+                    {"raw_data.general_info.Description": {"$regex": term, "$options": "i"}},
                 ]
                 search_conditions.append({"$or": term_conditions})
+            and_conditions.append({"$and": search_conditions})
             
-            # All search terms must match (AND logic between terms, OR logic within each term's fields)
-            query["$and"] = search_conditions
-        
-    if brand_id:
-        if is_valid_objectid(brand_id):
-            query["brand_id"] = ObjectId(brand_id)
-        else:
-            query["brand"] = {"$regex": brand_id, "$options": "i"}
-        
-    if category_id:
-        if is_valid_objectid(category_id):
-            query["category_id"] = ObjectId(category_id)
-        else:
-            query["category"] = {"$regex": category_id, "$options": "i"}
+    # Brand
+    brand_conditions = []
+    if brand_id: brand_conditions.append({"brand": {"$regex": brand_id, "$options": "i"}})
+    if brands: brand_conditions.append({"brand": {"$in": brands}})
+    if brand_conditions:
+        if len(brand_conditions) > 1: and_conditions.append({"$or": brand_conditions})
+        else: and_conditions.append(brand_conditions[0])
+
+    # Category
+    category_conditions = []
+    if category_id: category_conditions.append({"category": {"$regex": category_id, "$options": "i"}})
+    if categories: category_conditions.append({"category": {"$in": categories}})
+    if category_conditions:
+        if len(category_conditions) > 1: and_conditions.append({"$or": category_conditions})
+        else: and_conditions.append(category_conditions[0])
+
+    # Advanced
+    if wifi6 is not None: and_conditions.append({"filter.Wifi 6": wifi6})
+    if wifi6e is not None: and_conditions.append({"filter.Wifi 6E": wifi6e})
+    if wifi7 is not None: and_conditions.append({"filter.Wifi 7": wifi7})
+    if mimo: and_conditions.append({"filter.MIMO": {"$in": mimo}})
+    if device_type: and_conditions.append({"filter.Type": {"$regex": device_type, "$options": "i"}})
+    if internal_antenna is not None: and_conditions.append({"filter.Internal Antenna": internal_antenna})
+    if external_antenna is not None: and_conditions.append({"filter.External Antenna": external_antenna})
+    if spatial_streams is not None: and_conditions.append({"filter.Spatial Streams": spatial_streams})
     
+    if power_sources:
+        power_or = []
+        for src in power_sources:
+            power_or.append({f"filter.Power.{src}.Normal": {"$ne": None}})
+        if power_or:
+            and_conditions.append({"$or": power_or})
+    
+    query = {}
+    if and_conditions:
+        query["$and"] = and_conditions
+            
     count = await db["cmp_devices"].count_documents(query)
     return success(data={"count": count}, message="Lấy số lượng thiết bị thành công")
 
@@ -372,6 +525,18 @@ async def get_device_detail(
     device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
+
+    # Enforce Name from display.Product
+    display = device.get("display") or {}
+    product_name = display.get("Product")
+    
+    if isinstance(product_name, str) and product_name.strip():
+        device["name"] = product_name.strip()
+    else:
+        # Fallback only if Display Product is missing
+        if not device.get("name"):
+            device["name"] = "Unknown Device"
+
     return success(data=device, message="Get device detail success")
 
 @router.put("/devices/{device_id}", response_model=APIResponse[dict])
@@ -386,6 +551,11 @@ async def update_device(
     if not update_data:
         return success(message="No changes")
     
+    # Do NOT update 'name' at root level. 
+    # If it is in update_data, remove it.
+    if "name" in update_data:
+        update_data.pop("name")
+
     def is_valid_objectid(id_string: str) -> bool:
         """Check if string is a valid ObjectId format"""
         try:
@@ -413,17 +583,26 @@ async def update_device(
         
     update_data["updated_at"] = datetime.now()
     
+    # Construct Update Operation
+    update_ops = {
+        "$set": update_data,
+        "$unset": {"name": ""} # Remove 'name' field from DB
+    }
+    
     result = await db["cmp_devices"].update_one(
         {"_id": ObjectId(device_id)},
-        {"$set": update_data}
+        update_ops
     )
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Device not found")
     
-    # Get device name for notification
+    # Get device name for notification (from new display data or DB)
     device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
-    device_name = device.get("name", "Device") if device else "Device"
+    
+    display = device.get("display") or {}
+    product_name = display.get("Product")
+    device_name = product_name if product_name else "Device"
     
     # Create notification
     user_id = None
@@ -530,8 +709,8 @@ async def compare_devices(
         features["Updated At"] = device.get("updated_at", "N/A")
         
         # 2. Add from flat specs (This is the Single Source of Truth for comparison now)
-        # specs is already flattened from headers/general_info/specifications during import
-        specs = device.get("specs", {})
+        # Ưu tiên cấu trúc mới "display", fallback sang "specs" cũ
+        specs = device.get("display") or device.get("specs", {})
         
         def add_specs(spec_dict, prefix=""):
             for k, v in spec_dict.items():

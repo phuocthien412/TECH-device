@@ -30,7 +30,12 @@ const CmpDeviceEdit: React.FC = () => {
 
     // Editor state
     const [editorData, setEditorData] = useState<any | null>(null); // raw_data structure
-    const [originalData, setOriginalData] = useState<any | null>(null);
+    const [displayData, setDisplayData] = useState<Record<string, any>>({});
+    const [filterData, setFilterData] = useState<Record<string, any>>({});
+
+    const [originalData, setOriginalData] = useState<any | null>(null); // raw_data
+    const [originalDisplay, setOriginalDisplay] = useState<Record<string, any>>({});
+    const [originalFilter, setOriginalFilter] = useState<Record<string, any>>({});
     const [originalDevice, setOriginalDevice] = useState<CmpDevice | null>(null);
 
     const [activeTab, setActiveTab] = useState<'visual' | 'json'>('visual');
@@ -53,16 +58,12 @@ const CmpDeviceEdit: React.FC = () => {
             setDevice(dev);
 
             // Prepare raw_data for editor
-            // If raw_data is empty but we have specs/general_info, we might want to construct it
-            // For now assume raw_data is the source of truth for the editor
             const initialData = dev.raw_data || {};
-
-            // Ensure specifications array exists if empty
             if (!initialData.specifications) {
                 initialData.specifications = [];
             }
 
-            // Sync images from raw_data or root image
+            // Sync images
             const existingImages: string[] = [];
             if (initialData.images && Array.isArray(initialData.images)) {
                 existingImages.push(...initialData.images);
@@ -71,16 +72,21 @@ const CmpDeviceEdit: React.FC = () => {
             } else if (dev.image) {
                 existingImages.push(dev.image);
             }
-
-            // Deduplicate
             const uniqueImages = Array.from(new Set(existingImages));
             setLocalImages(uniqueImages);
-
-            // Add images to initialData for consistency in editor logic if needed
             initialData.images = uniqueImages;
 
             setEditorData(JSON.parse(JSON.stringify(initialData)));
             setOriginalData(JSON.parse(JSON.stringify(initialData)));
+
+            const initialDisplay = dev.display || {};
+            setDisplayData(JSON.parse(JSON.stringify(initialDisplay)));
+            setOriginalDisplay(JSON.parse(JSON.stringify(initialDisplay)));
+
+            const initialFilter = dev.filter || {};
+            setFilterData(JSON.parse(JSON.stringify(initialFilter)));
+            setOriginalFilter(JSON.parse(JSON.stringify(initialFilter)));
+
             setOriginalDevice(JSON.parse(JSON.stringify(dev)));
 
         } catch (error) {
@@ -95,10 +101,6 @@ const CmpDeviceEdit: React.FC = () => {
         if (id) fetchDevice();
     }, [id, fetchDevice]);
 
-    const handleDataChange = (newData: any) => {
-        setEditorData(newData);
-    };
-
     const updateImages = (images: (string | File)[]) => {
         setLocalImages(images);
     };
@@ -111,8 +113,8 @@ const CmpDeviceEdit: React.FC = () => {
 
         for (let i = 0; i < localImages.length; i++) {
             const img = localImages[i];
-            if (img instanceof File) return true; // New file added
-            if (img !== originalImgs[i]) return true; // URL changed or reordered
+            if (img instanceof File) return true;
+            if (img !== originalImgs[i]) return true;
         }
         return false;
     }, [localImages, originalData]);
@@ -124,15 +126,15 @@ const CmpDeviceEdit: React.FC = () => {
         if (device.brand !== originalDevice.brand) return true;
         if (device.category !== originalDevice.category) return true;
 
-        // Deep compare editorData (raw_data) excluding images for now, as images are tracked separately
-        // effectively, but simpler to just compare JSON string
         const editorJson = JSON.stringify({ ...editorData, images: [] });
         const originalJson = JSON.stringify({ ...originalData, images: [] });
-
         if (editorJson !== originalJson) return true;
 
+        if (JSON.stringify(displayData) !== JSON.stringify(originalDisplay)) return true;
+        if (JSON.stringify(filterData) !== JSON.stringify(originalFilter)) return true;
+
         return hasImagesChanged;
-    }, [device, originalDevice, editorData, originalData, hasImagesChanged]);
+    }, [device, originalDevice, editorData, originalData, displayData, originalDisplay, filterData, originalFilter, hasImagesChanged]);
 
     const handleSave = async () => {
         if (!device || !editorData) return;
@@ -144,7 +146,7 @@ const CmpDeviceEdit: React.FC = () => {
                 try {
                     setLoading(true);
 
-                    // 1. Upload new images
+                    // 1. Upload images
                     const finalImageUrls: string[] = [];
                     for (const img of localImages) {
                         if (img instanceof File) {
@@ -154,8 +156,7 @@ const CmpDeviceEdit: React.FC = () => {
                                 const response = await axiosClient.post('/uploads/images', formData, {
                                     headers: { 'Content-Type': 'multipart/form-data' },
                                 });
-                                // Assuming response structure { data: { url: ... } }
-                                const data = response.data as any; // Adjust typed response if needed
+                                const data = response.data as any;
                                 if (data?.url) finalImageUrls.push(data.url);
                                 else if (data?.data?.url) finalImageUrls.push(data.data.url);
                             } catch (uploadErr) {
@@ -175,11 +176,10 @@ const CmpDeviceEdit: React.FC = () => {
                     if (finalImageUrls.length > 0) {
                         updatedRawData.image = finalImageUrls[0];
                     } else {
-                        delete updatedRawData.image; // Remove if no images
+                        delete updatedRawData.image;
                     }
 
-                    // Flatten specs for easier search/filtering if needed (backend might use this)
-                    // This mirrors logic in DeviceEdit.tsx
+                    // Legacy specs flattening (optional if we rely on display)
                     const flatSpecs: Record<string, string> = {};
                     if (updatedRawData.specifications && Array.isArray(updatedRawData.specifications)) {
                         updatedRawData.specifications.forEach((cat: any) => {
@@ -197,14 +197,14 @@ const CmpDeviceEdit: React.FC = () => {
                         category: device.category,
                         image: finalImageUrls.length > 0 ? finalImageUrls[0] : null,
                         specs: flatSpecs,
-                        raw_data: updatedRawData
+                        raw_data: updatedRawData, // Saving legacy structure
+                        display: displayData,     // Saving new structure
+                        filter: filterData        // Saving new structure
                     };
 
                     await axiosClient.put(`/cmp/devices/${id}`, payload);
 
                     notify('success', t('common.success'), 'Device updated successfully');
-
-                    // Refresh
                     fetchDevice();
                     navigate(`/admin/cmp/devices/${id}`);
 
@@ -245,7 +245,6 @@ const CmpDeviceEdit: React.FC = () => {
         <div className={`device-detail-container ${isMobile ? 'mobile' : ''}`}>
             {contextHolder}
 
-            {/* Header */}
             <div className={`device-detail-header ${isMobile ? 'mobile' : 'desktop'}`}>
                 <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>
                     <Button
@@ -280,7 +279,7 @@ const CmpDeviceEdit: React.FC = () => {
             <Card title={
                 <div className="device-edit-title-wrapper">
                     <Pencil size={18} />
-                    <span>{t('cmp.device_list.edit')} {device.name}</span>
+                    <span>{t('cmp.device_list.edit')} {displayData?.Product || device.name}</span>
                 </div>
             }>
                 <div className="device-edit-grid device-detail-mb-24">
@@ -288,8 +287,14 @@ const CmpDeviceEdit: React.FC = () => {
                         <div className="device-detail-label">{t('cmp.device_list.device_name')}</div>
                         <input
                             className="device-edit-input"
-                            value={device.name}
-                            onChange={(e) => setDevice({ ...device, name: e.target.value })}
+                            value={displayData?.Product || ''}
+                            onChange={(e) => {
+                                const newVal = e.target.value;
+                                setDisplayData(prev => ({ ...prev, Product: newVal }));
+                                // Optional: Update device.name locally for immediate UI feedback in title if needed
+                                // setDevice(prev => ({ ...prev, name: newVal } as CmpDevice)); 
+                            }}
+                            placeholder="Device Name (Product)"
                         />
                     </div>
                 </div>
@@ -344,9 +349,30 @@ const CmpDeviceEdit: React.FC = () => {
 
                 <div className="device-edit-tab-panel">
                     {activeTab === 'visual' ? (
-                        <VisualSpecEditor data={editorData || {}} onChange={handleDataChange} />
+                        <VisualSpecEditor
+                            data={{
+                                general_info: displayData || {},
+                                specifications: []
+                            }}
+                            onChange={(newData: any) => {
+                                if (newData.general_info) {
+                                    setDisplayData(newData.general_info);
+                                }
+                            }}
+                            mode="flat"
+                        />
                     ) : (
-                        <JsonSpecEditor data={editorData || {}} onChange={handleDataChange} />
+                        <JsonSpecEditor
+                            data={{
+                                display: displayData || {},
+                                filter: filterData || {}
+                            }}
+                            onChange={(newData: any) => {
+                                // Decompose and update states
+                                if (newData.display) setDisplayData(newData.display);
+                                if (newData.filter) setFilterData(newData.filter);
+                            }}
+                        />
                     )}
                 </div>
 

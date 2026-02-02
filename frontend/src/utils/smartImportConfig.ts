@@ -7,17 +7,24 @@ import { detectBrandFromModel } from './analyticsConstants';
 // ==========================================
 
 export const getValue = (item: Record<string, unknown>, keys: string[]) => {
-    const raw = item.raw_data as Record<string, unknown> || {};
-    const generalInfo = raw.general_info as Record<string, unknown> || {};
-    const specs = item.specs as Record<string, unknown> || {};
+    const raw = (item.raw_data as Record<string, unknown>) || {};
+    const generalInfo = (raw.general_info as Record<string, unknown>) || {};
+    const specs = (item.specs as Record<string, unknown>) || {};
+    const display = (item.display as Record<string, unknown>) || {};
 
     for (const k of keys) {
         // Check top level
         if (item[k] !== undefined) return String(item[k]);
+        // Check new "display" block (minimal JSON format)
+        if (display[k] !== undefined) return String(display[k]);
         // Check general_info
         if (generalInfo[k] !== undefined) return String(generalInfo[k]);
         // Check specs
         if (specs[k] !== undefined) return String(specs[k]);
+
+        // Case-insensitive check in display
+        const foundDisplayKey = Object.keys(display).find(dKey => dKey.toLowerCase() === k.toLowerCase());
+        if (foundDisplayKey) return String(display[foundDisplayKey]);
 
         // Case-insensitive check in general_info
         const foundGenKey = Object.keys(generalInfo).find(gKey => gKey.toLowerCase() === k.toLowerCase());
@@ -28,6 +35,107 @@ export const getValue = (item: Record<string, unknown>, keys: string[]) => {
         if (foundSpecKey) return String(specs[foundSpecKey]);
     }
     return '';
+};
+
+// HELPER: Generate Filter Object
+export const generateFilter = (display: Record<string, any>) => {
+    const filter: Record<string, any> = {};
+
+    // 1. Basic Fields
+    if (display['Category']) filter['Category'] = display['Category'];
+    if (display['Brand']) filter['Brand'] = display['Brand'];
+    if (display['Type']) filter['Type'] = display['Type'];
+
+    // 2. Price Parsing ($633 - $6,328)
+    const priceRaw = String(display['Price'] || '');
+    if (priceRaw) {
+        const prices = priceRaw.match(/\$([\d,]+)/g)?.map(p => parseInt(p.replace(/[$,]/g, '')));
+        if (prices && prices.length > 0) {
+            filter['Price'] = {
+                Min: { $numberLong: String(Math.min(...prices)) },
+                Max: { $numberLong: String(Math.max(...prices)) },
+                Unit: 'Dollar'
+            };
+        }
+    }
+
+    // 3. Power Parsing
+    // "DC: 10.9W (11.6W)" -> filter.Power.DC = { Normal: 10.9, Maximum: 11.6 }
+    // User JSON input suggests specific structure: { Normal: val, Maximum: val }
+    // which our logic produces.
+    // If input is "Object\nNormal\n..." it means import raw text is broken.
+    // Assuming effective string input like: "Power Inputs: DC: 10.9W..."
+    const powerRaw = String(display['Power Inputs'] || display['Maximum Power Rating'] || '');
+    if (powerRaw) {
+        const powerFilter: any = { Unit: 'Watt' };
+
+        // Helper to extract Normal/Max
+        const extractPower = (text: string, key: string) => {
+            // Regex matches "Key: 10.9W (11.6W)" or "Key: 10.9W"
+            // Escape special chars in key like "."
+            const escapedKey = key.replace('.', '\\.');
+            const regex = new RegExp(`${escapedKey}[:\\s]+([\\d\\.]+)[^\\(]*\\(?([\\d\\.]*)`, 'i');
+            const match = text.match(regex);
+
+            if (match) {
+                const normal = parseFloat(match[1]);
+                const max = match[2] ? parseFloat(match[2]) : normal;
+                return { Normal: normal, Maximum: max };
+            }
+            return { Normal: null, Maximum: null };
+        };
+
+        powerFilter['DC'] = extractPower(powerRaw, 'DC');
+        powerFilter['802.3at'] = extractPower(powerRaw, '802.3at');
+        powerFilter['802.3af'] = extractPower(powerRaw, '802.3af');
+        powerFilter['802.3bt, Type 3'] = extractPower(powerRaw, '802.3bt, Type 3');
+        powerFilter['802.3bt, Type 4'] = extractPower(powerRaw, '802.3bt, Type 4');
+
+        // Class 0-3
+        const classMatch = powerRaw.match(/Class\s*(\d+)(?:-(\d+))?/i);
+        if (classMatch) {
+            const minClass = parseInt(classMatch[1]);
+            const maxClass = classMatch[2] ? parseInt(classMatch[2]) : minClass;
+            powerFilter['Class'] = [minClass, maxClass];
+        }
+
+        filter['Power'] = powerFilter;
+    }
+
+    // 4. WiFi / Wireless
+    const wifiCert = String(display['Wi-fi Alliance Certification'] || '');
+    const mimo = String(display['MIMO + Spatial Streams'] || '' + display['MIMO'] || '');
+
+    // Check flags
+    filter['Wifi 6'] = /Wi-Fi CERTIFIED 6\b|802\.11ax/i.test(wifiCert) || /802\.11ax/i.test(mimo);
+    filter['Wifi 6E'] = /Wi-Fi CERTIFIED 6E/i.test(wifiCert) || /6GHz/i.test(mimo);
+    filter['Wifi 7'] = /Wi-Fi CERTIFIED 7|802\.11be/i.test(wifiCert) || /802\.11be/i.test(mimo);
+
+    // 5. Antenna
+    const antenna = String(display['Antenna'] || display['Number of Internal Antennas'] || '');
+    const extAntenna = String(display['Antenna Connector'] || display['Number of External Antennas'] || '');
+
+    filter['Internal Antenna'] = /Integrated|Internal|downtilt/i.test(antenna);
+    filter['External Antenna'] = /Connector|External|RP-SMA/i.test(extAntenna) || /Connector|External/i.test(antenna);
+
+    // 6. MIMO & Spatial Streams
+    // "5GHz 802.11ax 2x2:2 MIMO" -> 2x2
+    const mimoMatch = mimo.match(/(\d+x\d+)/);
+    if (mimoMatch) {
+        filter['MIMO'] = mimoMatch[1];
+    }
+
+    // Spatial Streams
+    // Explicit field or derive from MIMO (2x2:2 -> 2)
+    const streamsRaw = String(display['Spatial Streams'] || '');
+    if (streamsRaw && !isNaN(parseInt(streamsRaw))) {
+        filter['Spatial Streams'] = parseInt(streamsRaw);
+    } else {
+        const streamMatch = mimo.match(/\d+x\d+:(\d+)/);
+        if (streamMatch) filter['Spatial Streams'] = parseInt(streamMatch[1]);
+    }
+
+    return filter;
 };
 
 export const TABLE_COLUMNS: ColumnType<Record<string, unknown>>[] = [
@@ -61,18 +169,33 @@ export const mapTableData = (
 ) => {
     return parsedPreview.map((item, idx) => {
         const record = item as Record<string, unknown>;
-        const raw = record.raw_data as Record<string, unknown> || {};
-        const generalInfo = raw.general_info as Record<string, unknown> || {};
+        const raw = (record.raw_data as Record<string, unknown>) || {};
+        const generalInfo = (raw.general_info as Record<string, unknown>) || {};
+        const display = (record.display as Record<string, unknown>) || {};
 
         const rawBrand = brandId ? brands.find(b => b._id === brandId)?.name : getValue(record, ['Brand']);
 
         // Normalize Brand using common mechanism
         const normalizedBrand = detectBrandFromModel(rawBrand) || rawBrand;
 
+        // Generate Filter automatically if not present
+        let filter = record.filter || record.Filter;
+        if (!filter && (Object.keys(display).length > 0)) {
+            filter = generateFilter(display);
+        }
+
+        // Ensure display is populated even if coming from legacy
+        const finalDisplay = { ...display };
+        if (Object.keys(finalDisplay).length === 0) {
+            // Try to populate display from flattened legacy if needed, 
+            // but user seems to imply input is already in new format or we are transforming it.
+            // If this is called after backend preview, backend might have normalized it.
+        }
+
         return {
             key: idx.toString(),
             index: idx + 1,
-            name: record.name || generalInfo.Product || 'Unknown',
+            name: record.name || (generalInfo.Product as string) || (display.Product as string) || 'Unknown',
             category: categoryValue || getValue(record, ['Category']),
             type: getValue(record, ['Type']),
             brand: normalizedBrand,
@@ -92,6 +215,10 @@ export const mapTableData = (
             dimensions: getValue(record, ['Dimensions']),
             weight: getValue(record, ['Weight']),
             spatial_streams: getValue(record, ['Spatial Streams']),
+            // Return full objects for payload construction
+            display: display,
+            spec_order: Object.keys(display), // Simple default
+            filter: filter
         };
     });
 };

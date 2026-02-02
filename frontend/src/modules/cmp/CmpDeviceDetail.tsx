@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import type { CmpDevice } from '../../types/cmp';
+import type { ApiResponse } from '../../types/client';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
@@ -52,8 +53,9 @@ const CmpDeviceDetail: React.FC = () => {
     const fetchDevice = async () => {
         try {
             setLoading(true);
-            const res = await axiosClient.get(`/cmp/devices/${id}`);
-            setDevice(res.data);
+            const res = await axiosClient.get<ApiResponse<CmpDevice>>(`/cmp/devices/${id}`);
+            const apiResponse = res as unknown as ApiResponse<CmpDevice>;
+            setDevice(apiResponse.data || null);
         } catch (error) {
             console.error(error);
             notify('error', t('common.error'), 'Failed to fetch device details');
@@ -98,28 +100,31 @@ const CmpDeviceDetail: React.FC = () => {
         );
     }
 
-    // Attempt to render general info dynamically
+    // Attempt to render general info dynamically từ cấu trúc mới `display`
     const renderGeneralInfo = () => {
-        const info = device.raw_data?.general_info || {};
+        const info = device.display || device.raw_data?.general_info || {};
         const priorityKeys = ['Product', 'Category', 'Type', 'Price', 'Description', 'Site'];
 
-        // Helper to find key case-insensitively with fallback
+        // Helper to find key case-insensitively với fallback sang dữ liệu cũ
         const getValue = (targetKey: string) => {
-            // 1. Check general_info
-            let val = info[targetKey];
-            if (val) return val;
+            // 1. Check display / general_info trực tiếp
+            let val = (info as Record<string, unknown>)[targetKey];
+            if (val !== undefined && val !== null) return val;
 
-            // 2. Case-insensitive in general_info
-            let foundKey = Object.keys(info).find(k => k.toLowerCase() === targetKey.toLowerCase());
-            if (foundKey) return info[foundKey];
+            // 2. Case-insensitive trong display / general_info
+            const infoObj = info as Record<string, unknown>;
+            let foundKey = Object.keys(infoObj).find(k => k.toLowerCase() === targetKey.toLowerCase());
+            if (foundKey) return infoObj[foundKey];
 
-            // 3. Check raw_data root (e.g. Type might be here)
-            if (device.raw_data && device.raw_data[targetKey]) return device.raw_data[targetKey];
+            // 3. Fallback legacy: raw_data root
+            if (device.raw_data && device.raw_data[targetKey as keyof typeof device.raw_data]) {
+                return device.raw_data[targetKey as keyof typeof device.raw_data];
+            }
 
-            // 4. Case-insensitive in raw_data root
             if (device.raw_data) {
-                foundKey = Object.keys(device.raw_data).find(k => k.toLowerCase() === targetKey.toLowerCase());
-                if (foundKey) return device.raw_data[foundKey];
+                const rawObj = device.raw_data as Record<string, unknown>;
+                foundKey = Object.keys(rawObj).find(k => k.toLowerCase() === targetKey.toLowerCase());
+                if (foundKey) return rawObj[foundKey];
             }
 
             return undefined;
@@ -128,17 +133,26 @@ const CmpDeviceDetail: React.FC = () => {
         return priorityKeys.map(key => {
             let val = getValue(key);
 
-            // Fallback for Category if not in general_info (it's usually top-level)
+            // Fallback for Category nếu không nằm trong display
             if (key === 'Category' && !val) {
                 val = device.category;
             }
 
-            if (!val) return null;
+            if (val === undefined || val === null || val === '') return null;
 
             // Handle Site as Link
             let displayVal: React.ReactNode = String(val);
             if (key === 'Site' && (String(val).startsWith('http'))) {
-                displayVal = <a href={String(val)} target="_blank" rel="noopener noreferrer" className="cmp-device-detail-site-link">{val}</a>;
+                displayVal = (
+                    <a
+                        href={String(val)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="cmp-device-detail-site-link"
+                    >
+                        {val}
+                    </a>
+                );
             }
 
             return (
@@ -150,18 +164,51 @@ const CmpDeviceDetail: React.FC = () => {
         });
     };
 
-    // Attempt to render specifications dynamically if structured
+    // Render specs từ cấu trúc tối giản: ưu tiên `display` + `spec_order`
     const renderSpecs = () => {
-        const specs = device.raw_data?.specifications;
-        if (Array.isArray(specs)) {
-            return specs.map((cat: any, idx: number) => {
+        const display = device.display as Record<string, unknown> | undefined;
+        const order = Array.isArray(device.spec_order) ? device.spec_order : undefined;
+
+        if (display && Object.keys(display).length > 0) {
+            const keys = order && order.length > 0 ? order : Object.keys(display);
+            const rows = keys
+                .filter((k) => k !== 'Product') // Product đã hiển thị ở general info
+                .map((key) => ({
+                    label: key,
+                    value: display[key],
+                }));
+
+            return (
+                <Card title={t('client.device_detail.specifications')} className="device-detail-card cmp-device-detail-section-card">
+                    <div className="device-detail-spec-list">
+                        {rows.map((row, idx) => (
+                            <div key={`${row.label}-${idx}`} className="device-detail-spec-row">
+                                <div className="device-detail-spec-label">{row.label}</div>
+                                <div className="device-detail-spec-value">
+                                    {String(row.value ?? '')}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            );
+        }
+
+        // Fallback legacy: dùng raw_data.specifications hoặc toàn bộ raw_data
+        const legacySpecs = device.raw_data?.specifications;
+        if (Array.isArray(legacySpecs)) {
+            return legacySpecs.map((cat: any, idx: number) => {
                 const rows = (cat.attributes || []).map((attr: any) => ({
                     label: attr.key,
-                    value: attr.value
+                    value: attr.value,
                 }));
 
                 return (
-                    <Card key={idx} title={cat.category || `Section ${idx + 1}`} className="device-detail-card cmp-device-detail-section-card">
+                    <Card
+                        key={idx}
+                        title={cat.category || `Section ${idx + 1}`}
+                        className="device-detail-card cmp-device-detail-section-card"
+                    >
                         <div className="device-detail-spec-list">
                             {rows.map((row: any, rIdx: number) => (
                                 <div key={`${idx}-${rIdx}`} className="device-detail-spec-row">
@@ -175,7 +222,6 @@ const CmpDeviceDetail: React.FC = () => {
             });
         }
 
-        // Fallback or other structure
         return (
             <Card title="Raw Data" className="device-detail-card">
                 <pre className="cmp-device-detail-raw-data">

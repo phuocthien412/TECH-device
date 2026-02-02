@@ -20,7 +20,7 @@ import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import CategorySelect from './components/CategorySelect';
 import { SimpleTable } from '../../components/common/SimpleTable';
-import { TABLE_COLUMNS, mapTableData } from '../../utils/smartImportConfig';
+import { TABLE_COLUMNS, mapTableData, generateFilter } from '../../utils/smartImportConfig';
 import '../../styles/smart-import.css';
 import '../../styles/cmp-smart-import.css';
 
@@ -352,6 +352,9 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
             let parsedJson: unknown;
             try {
                 parsedJson = JSON.parse(jsonContent);
+                if (!Array.isArray(parsedJson)) {
+                    parsedJson = [parsedJson];
+                }
             } catch {
                 notify('error', t('cmp.smart_import.invalid_json'));
                 return;
@@ -359,20 +362,47 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
             setLoading(true);
 
-            let payload: unknown;
-            if (Array.isArray(parsedJson)) {
-                payload = parsedJson.map(item => ({
-                    ...item as Record<string, unknown>,
-                    brand_id: brandId,
-                    category_id: categoryValue
-                }));
-            } else {
-                payload = {
-                    ...parsedJson as Record<string, unknown>,
+            // Process items to ensure new structure (display, filter, spec_order) exists
+            const payload = (parsedJson as any[]).map((item) => {
+                const record = item as Record<string, any>;
+
+                // 1. Construct Display (Flat specs) if missing
+                let display = record.display || {};
+                if (Object.keys(display).length === 0) {
+                    // Fallback: Merge general_info and specs for legacy/excel data
+                    const raw = record.raw_data || {};
+                    const general = raw.general_info || {};
+                    const specs = record.specs || {};
+
+                    // Exclude raw objects if any, keep simple values
+                    display = { ...general, ...specs };
+
+                    // Remove 'Product' from display if it's the name, to act like 'specs'
+                    // But for display, keeping it is fine as per user preference
+                }
+
+                // 2. Generate Filter if missing
+                let filter = record.filter || record.Filter;
+                if (!filter || Object.keys(filter).length === 0) {
+                    // Import generateFilter dynamically or ensure it is imported
+                    filter = generateFilter(display);
+                }
+
+                // 3. Spec Order
+                let spec_order = record.spec_order;
+                if (!spec_order || !Array.isArray(spec_order)) {
+                    spec_order = Object.keys(display);
+                }
+
+                return {
+                    ...record,
+                    display,
+                    spec_order,
+                    filter,
                     brand_id: brandId,
                     category_id: categoryValue
                 };
-            }
+            });
 
             await axiosClient.post('/cmp/import/save', payload);
 
