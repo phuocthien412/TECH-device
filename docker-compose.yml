@@ -25,8 +25,9 @@ services:
       - "55001:8000"
     volumes:
       - ./backend/static:/app/static
-      - ./backend/uploads:/app/uploads
+      - ./backend_data/uploads:/app/data/uploads
     environment:
+      - UPLOAD_DIR=/app/data/uploads
       - MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
     networks:
       - app_network

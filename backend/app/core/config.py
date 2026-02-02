@@ -20,15 +20,18 @@ class Settings(BaseSettings):
     # Security
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     
     # CORS
-    VITE_BASE_URL: str = "http://localhost:5174"
+    VITE_BASE_URL: str
     BACKEND_CORS_ORIGINS: List[str] = []
 
     @model_validator(mode='after')
     def set_cors_origins(self):
-        self.BACKEND_CORS_ORIGINS = [self.VITE_BASE_URL]
+        # Nếu VITE_BASE_URL chưa có trong list origins thì thêm vào
+        if self.VITE_BASE_URL and self.VITE_BASE_URL not in self.BACKEND_CORS_ORIGINS:
+            self.BACKEND_CORS_ORIGINS.append(self.VITE_BASE_URL)
         return self
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")

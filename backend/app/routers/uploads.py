@@ -1,21 +1,25 @@
 # app/routers/uploads.py
 # Version: 2.1 - Professional Naming + Log DB
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Request
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
 import shutil
-import os
 from pathlib import Path
 import uuid
 import time
 from datetime import datetime
 import re
+import os
+from app.core.config import settings
 
 router = APIRouter()
 
-BASE_UPLOAD_DIR = Path("uploads")
+# Lấy đường dẫn upload từ env hoặc dùng mặc định
+# Trong Docker, nên mount volume vào đây, ví dụ: /app/uploads
+UPLOAD_DIR_ENV = os.getenv("UPLOAD_DIR", "uploads")
+BASE_UPLOAD_DIR = Path(UPLOAD_DIR_ENV)
 BASE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 def slugify(text: str) -> str:
@@ -27,6 +31,7 @@ def slugify(text: str) -> str:
 
 @router.post("/images", response_model=APIResponse[dict])
 async def upload_image(
+    request: Request,
     file: UploadFile = File(...),
     current_user = Depends(get_current_user) # Bắt buộc đăng nhập để log
 ):
@@ -88,7 +93,14 @@ async def upload_image(
         
         # 5. Log vào Database
         db = get_database()
-        img_check_url = "http://localhost:8000" + url
+        
+        # Lấy Base URL từ request (thông minh hơn hardcode)
+        # Nếu VITE_BASE_URL có trong settings thì dùng nó (để đúng với public domain)
+        # hoặc dùng request.base_url nếu muốn lấy IP nội bộ container/server
+        base_url = str(request.base_url).rstrip("/")
+        # Nếu muốn chính xác domain public từ frontend config, dùng settings.VITE_BASE_URL (nhưng FE gọi API backend trực tiếp nên base_url của backend cũng ok)
+        
+        img_check_url = f"{base_url}{url}"
 
         file_doc = {
             "filename": new_filename,

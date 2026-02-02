@@ -59,3 +59,17 @@ pnpm-debug.log*
 coverage/
 .nyc_output/
 .eslintcache
+
+# --- Project Data & Secrets (Dữ liệu & Bảo mật) ---
+# Tách biệt dữ liệu người dùng
+backend_data/
+backend/uploads/
+# Nếu chạy local mà không config UPLOAD_DIR thì nó tạo uploads/ ở root code
+backend/static/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env

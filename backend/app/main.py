@@ -57,7 +57,8 @@ if not os.path.exists(static_dir):
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 # Uploads - Separate from static
-upload_dir = "uploads"
+# Uploads - Separate from static
+upload_dir = os.getenv("UPLOAD_DIR", "uploads")
 if not os.path.exists(upload_dir):
     os.makedirs(upload_dir)
 app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
