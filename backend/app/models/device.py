@@ -3,22 +3,25 @@
 # Description: Database model for devices in the Comparison (CMP) module.
 
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from datetime import datetime
 
 class DeviceInDB(BaseModel):
     """
     Represents a device in the database.
-    This model is designed to be schemaless for device specifications.
+    Uses flat display structure for device specifications.
     """
     name: str = Field(..., index=True)
     brand: Optional[str] = Field(None, index=True)
     category: Optional[str] = Field(None, index=True)
     
-    # Dynamic attributes for device specifications (e.g., "RAM", "CPU", "Screen Size")
-    # This allows for a flexible, schemaless design.
-    specs: Dict[str, Any] = Field(default_factory=dict)
+    # Flat display structure (should also include Brand and Category for consistency)
+    display: Dict[str, Any] = Field(default_factory=dict)
+    spec_order: List[str] = Field(default_factory=list)
+    filter: Dict[str, Any] = Field(default_factory=dict)
     
+    image: Optional[str] = None
+    images: List[str] = Field(default_factory=list)
     service_status: Optional[str] = None
 
     is_active: bool = True

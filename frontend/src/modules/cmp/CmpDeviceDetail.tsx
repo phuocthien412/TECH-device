@@ -158,10 +158,16 @@ const CmpDeviceDetail: React.FC = () => {
             const keys = order && order.length > 0 ? order : Object.keys(display);
             const rows = keys
                 .filter((k) => k !== 'Product') // Product đã hiển thị ở general info
-                .map((key) => ({
-                    label: key,
-                    value: display[key],
-                }));
+                .map((key) => {
+                    const val = display[key];
+                    const strVal = String(val ?? '');
+                    const displayValue = (!val || strVal.trim() === '' || strVal === 'null' || strVal === 'undefined') ? 'N/A' : strVal;
+                    
+                    return {
+                        label: key,
+                        value: displayValue,
+                    };
+                });
 
             return (
                 <Card title={t('client.device_detail.specifications')} className="device-detail-card cmp-device-detail-section-card">
@@ -170,7 +176,7 @@ const CmpDeviceDetail: React.FC = () => {
                             <div key={`${row.label}-${idx}`} className="device-detail-spec-row">
                                 <div className="device-detail-spec-label">{row.label}</div>
                                 <div className="device-detail-spec-value">
-                                    {String(row.value ?? '')}
+                                    {row.value}
                                 </div>
                             </div>
                         ))}

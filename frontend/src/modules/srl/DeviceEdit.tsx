@@ -448,8 +448,18 @@ const DeviceEdit: React.FC = () => {
                         brand: device.brand,
                         category: device.category,
                         service_status: device.service_status,
-                        display: flatSpecs,
-                        spec_order: specOrder,
+                        display: {
+                            ...flatSpecs,
+                            // Sync brand and category into display
+                            ...(device.brand && { Brand: device.brand }),
+                            ...(device.category && { Category: device.category }),
+                        },
+                        spec_order: [
+                            // Add Brand and Category to the beginning if they exist
+                            ...(device.brand ? ['Brand'] : []),
+                            ...(device.category ? ['Category'] : []),
+                            ...specOrder.filter(key => key !== 'Brand' && key !== 'Category'),
+                        ],
                         images: uniqueImages,
                     };
 
@@ -480,8 +490,12 @@ const DeviceEdit: React.FC = () => {
                     }
 
                     notify('success', t('common.success'), t('cmp.device_detail.update_success'));
-                    navigate('/admin/srl/devices');
+                    // Use setTimeout to ensure state updates and popup closing handle correctly before navigation
+                    setTimeout(() => {
+                        navigate(`/admin/srl/devices/${id}`);
+                    }, 100);
                 } catch (error) {
+                    console.error('Update error:', error);
                     notify('error', t('common.error'), t('cmp.device_detail.update_failed'));
                 } finally {
                     setLoading(false);

@@ -16,9 +16,9 @@ export interface ComparisonData {
 export interface CmpDevice {
     _id: string;
     name: string;
-    brand?: string;
+    brand?: string;  // Should sync with display.Brand
     brand_id?: string;
-    category?: string;
+    category?: string;  // Should sync with display.Category
     category_id?: string;
     description?: string;
     part_number?: string;
@@ -29,6 +29,7 @@ export interface CmpDevice {
     service_status?: string;
     /**
      * New minimal structure: flattened specs for display/comparison.
+     * Should include Brand and Category for consistency.
      */
     display?: Record<string, any>;
     /**
@@ -40,7 +41,7 @@ export interface CmpDevice {
      */
     filter?: Record<string, any>;
 
-    // raw_data removed
+    // Legacy field (deprecated)
     specs?: Record<string, any>;
     created_at?: string;
     updated_at?: string;

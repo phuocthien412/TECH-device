@@ -52,8 +52,13 @@ class DeviceInDB(MongoBaseModel):
     part_number: Optional[str] = None
     description: Optional[str] = None
     image: Optional[str] = None
+    images: List[str] = Field(default_factory=list)
     is_visible: bool = True
-    specs: Dict[str, Any] = Field(default_factory=dict)
+    
+    # New structure - flat display
+    display: Dict[str, Any] = Field(default_factory=dict)
+    spec_order: List[str] = Field(default_factory=list)
+    filter: Dict[str, Any] = Field(default_factory=dict)
     
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)

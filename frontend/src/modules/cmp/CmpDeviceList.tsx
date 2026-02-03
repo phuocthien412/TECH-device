@@ -422,8 +422,11 @@ const CmpDeviceList: React.FC = () => {
                             {
                                 key: 'mimo',
                                 label: 'MIMO',
-                                type: 'multiple',
-                                options: ['2x2', '3x3', '4x4', '8x8'].map(v => ({ label: v, value: v }))
+                                type: 'dual_input' as const,
+                                inputType: 'number' as const, // Usually mimo uses numbers like 2,4
+                                labels: ['Tx', 'Rx'],
+                                separator: 'x',
+                                options: []
                             },
                             {
                                 key: 'antenna_type',
@@ -437,8 +440,10 @@ const CmpDeviceList: React.FC = () => {
                             {
                                 key: 'spatial_streams',
                                 label: 'Spatial Streams',
-                                type: 'select',
-                                options: ['1', '2', '3', '4', '8'].map(v => ({ label: v, value: v }))
+                                type: 'input' as const,
+                                inputType: 'number' as const,
+                                placeholder: 'Nhập giá trị (VD: 4)',
+                                options: []
                             },
                             {
                                 key: 'power_source',

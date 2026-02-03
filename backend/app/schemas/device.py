@@ -11,9 +11,9 @@ class DeviceBase(BaseModel):
     name: str = Field(..., description="Device Name (e.g., AP-503H)")
     brand_id: Optional[PyObjectId] = None
     category_id: Optional[PyObjectId] = None
-    brand: Optional[str] = None  # Keep for backward compatibility or display name
-    category: Optional[str] = None  # Keep for backward compatibility or display name
-    display: Dict[str, Any] = Field(default_factory=dict, description="Flat display specifications")
+    brand: Optional[str] = None  # Display name, should sync with display.Brand
+    category: Optional[str] = None  # Display name, should sync with display.Category
+    display: Dict[str, Any] = Field(default_factory=dict, description="Flat display specifications (includes Brand, Category)")
     spec_order: List[str] = Field(default_factory=list, description="Display field order (List of keys)")
     image: Optional[str] = None
     images: List[str] = Field(default_factory=list)
@@ -27,9 +27,8 @@ class DeviceUpdate(BaseModel):
     name: Optional[str] = None
     brand_id: Optional[PyObjectId] = None
     category_id: Optional[PyObjectId] = None
-    brand: Optional[str] = None
-    category: Optional[str] = None
-    # CMP minimal structure (optional)
+    brand: Optional[str] = None  # Should sync with display.Brand
+    category: Optional[str] = None  # Should sync with display.Category
     display: Optional[Dict[str, Any]] = None
     spec_order: Optional[List[str]] = None
     image: Optional[str] = None

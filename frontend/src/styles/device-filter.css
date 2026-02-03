@@ -118,6 +118,7 @@
 }
 
 /* Small Popup Styles */
+/* Small Popup Styles */
 .device-filter-popup {
     position: absolute;
     top: calc(100% + 6px);
@@ -127,13 +128,20 @@
     border-radius: 12px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     z-index: 50;
-    min-width: 280px;
-    /* Slightly wider for the pills and buttons */
+    min-width: 320px;
+    /* Balanced width */
     padding: 16px;
     animation: fadeIn 0.1s ease-out;
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+/* Smart Positioning: Prevent overflow for right-most filters */
+.device-filter-group-wrapper:last-child .device-filter-popup,
+.device-filter-group-wrapper:nth-last-child(2) .device-filter-popup {
+    left: auto;
+    right: 0;
 }
 
 @keyframes fadeIn {
@@ -146,6 +154,17 @@
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+/* Helper to hide number spinners in Webkit/Moz */
+.device-filter-input::-webkit-outer-spin-button,
+.device-filter-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.device-filter-input[type=number] {
+    -moz-appearance: textfield;
 }
 
 .device-filter-popup-header {
@@ -175,8 +194,71 @@
     gap: 12px;
     max-height: 240px;
     overflow-y: auto;
+    overflow-x: hidden;
+    /* Hide horizontal scrollbar */
+    padding: 2px;
 }
 
+.device-filter-input {
+    width: 100%;
+    padding: 6px 8px;
+    /* Compact padding */
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #374151;
+    background-color: #fff;
+    transition: all 0.2s;
+}
+
+.device-filter-input:focus {
+    outline: none;
+    border-color: #e11d48;
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1);
+}
+
+.device-filter-input::placeholder {
+    color: #9ca3af;
+}
+
+/* Dual Input Wrapper */
+/* Dual Input Wrapper */
+.device-filter-dual-input-wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    /* Moderate gap to separate inputs */
+    width: 100%;
+}
+
+.device-filter-dual-input-wrapper .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    /* Equal width */
+    min-width: 0;
+    /* Prevent flex item overflow */
+}
+
+.device-filter-dual-input-wrapper .input-label {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+    margin-bottom: 2px;
+}
+
+.device-filter-dual-input-wrapper .separator {
+    display: none;
+    /* Hide separator as requested */
+}
+
+/* Center text in dual inputs and ensure proper sizing */
+.device-filter-dual-input-wrapper .device-filter-input {
+    text-align: center;
+    width: 100%;
+    box-sizing: border-box;
+}
 
 /* Footer in Small Popup */
 .device-filter-popup-footer {

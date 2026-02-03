@@ -169,6 +169,8 @@
         "created_at": "Created At",
         "updated_at": "Updated At",
         "employees": "employees",
+        "create_success": "Employee created successfully",
+        "update_success": "Employee updated successfully",
         "departments": {
             "title": "Department Management",
             "list_title": "Department List",
@@ -302,6 +304,7 @@
         },
         "device_detail": {
             "back_to_list": "Back to List",
+            "display_attributes": "Display Attributes",
             "reset": "Reset",
             "save_changes": "Save Changes",
             "edit_device": "Edit Device",
@@ -318,7 +321,8 @@
             "update_success": "Device updated successfully",
             "update_failed": "Failed to update device",
             "fetch_failed": "Failed to fetch device details",
-            "no_images": "No images uploaded yet."
+            "no_images": "No images uploaded yet.",
+            "confirm_edit": "Are you sure you want to edit this device?"
         },
         "editor": {
             "delete_field_confirm": "Are you sure you want to delete the field \"{{name}}\"?",

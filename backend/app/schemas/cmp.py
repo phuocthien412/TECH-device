@@ -30,7 +30,8 @@ class DeviceBase(BaseModel):
     description: Optional[str] = None
     image: Optional[str] = None
     is_visible: bool = True
-    specs: Dict[str, Any] = {}
+    display: Dict[str, Any] = Field(default_factory=dict)
+    spec_order: List[str] = Field(default_factory=list)
 
 # --- Request Schemas (Create/Update) ---
 class BrandCreate(BrandBase):
@@ -57,7 +58,8 @@ class DeviceCreate(DeviceBase):
 class DeviceUpdate(BaseModel):
     name: Optional[str] = None
     part_number: Optional[str] = None
-    specs: Optional[Dict[str, Any]] = None
+    display: Optional[Dict[str, Any]] = None
+    spec_order: Optional[List[str]] = None
     is_visible: Optional[bool] = None
 
 # --- Response Schemas ---

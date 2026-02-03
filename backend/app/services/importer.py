@@ -39,11 +39,12 @@ def parse_vertical_spec_file(content: bytes, filename: str) -> Dict[str, Any]:
         "name": "Unknown Device",
         "part_numbers": [],
         "description": "",
-        "specs": {}
+        "display": {},
+        "spec_order": []
     }
 
     current_group = "General" # Nhóm mặc định
-    parsed_data["specs"][current_group] = {}
+    parsed_data["display"][current_group] = {}
 
     # Duyệt qua từng dòng
     for index, row in df.iterrows():
@@ -64,8 +65,8 @@ def parse_vertical_spec_file(content: bytes, filename: str) -> Dict[str, Any]:
         # Ví dụ: "Performance" ở cột 1, cột 2 trống -> Đây là tên nhóm
         if key and not val and pd.isna(raw_val):
             current_group = key
-            if current_group not in parsed_data["specs"]:
-                parsed_data["specs"][current_group] = {}
+            if current_group not in parsed_data["display"]:
+                parsed_data["display"][current_group] = {}
             continue
         
         # Nếu key rỗng mà value có -> bỏ qua hoặc nối vào dòng trước (tạm bỏ qua)
@@ -79,7 +80,9 @@ def parse_vertical_spec_file(content: bytes, filename: str) -> Dict[str, Any]:
             # Value mẫu: "AP-503H\n$715 - $860"
             # Lấy dòng đầu tiên làm tên
             parsed_data["name"] = val.split('\n')[0].strip()
-            # Có thể trích xuất giá ở đây nếu cần
+            # Thêm vào display
+            parsed_data["display"]["Product"] = val
+            parsed_data["spec_order"].append("Product")
             continue
 
         if "part number" in key_lower:
@@ -90,18 +93,17 @@ def parse_vertical_spec_file(content: bytes, filename: str) -> Dict[str, Any]:
 
         if "description" in key_lower:
             parsed_data["description"] = val
+            parsed_data["display"]["Description"] = val
+            parsed_data["spec_order"].append("Description")
             continue
 
         # 3. Xử lý Specs (Các trường còn lại)
         # Nếu value có xuống dòng, giữ nguyên hoặc chuyển thành list tùy nhu cầu.
         # Ở đây ta giữ nguyên chuỗi (có \n) để hiển thị xuống dòng trên UI.
         
-        # Logic phân cấp đơn giản: 
-        # Nếu không có Group Header rõ ràng trong file, ta dồn hết vào "General" hoặc 
-        # tách theo logic thụt đầu dòng (nếu pandas đọc được).
-        # Với file CSV mẫu, có vẻ không có group rõ ràng, ta cứ đưa vào group hiện tại.
-        
-        parsed_data["specs"][current_group][key] = val
+        # Flatten structure - không dùng nested groups
+        parsed_data["display"][key] = val
+        parsed_data["spec_order"].append(key)
 
     return parsed_data
 

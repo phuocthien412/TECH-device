@@ -231,7 +231,12 @@ const DeviceDetail: React.FC = () => {
             if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
                 return { label: key, value: serviceStatusLabel || String(val) };
             }
-            return { label: key, value: String(val) };
+            
+            // Format value: show N/A if null, undefined, or empty
+            const strVal = String(val);
+            const displayValue = (!val || strVal.trim() === '' || strVal === 'null' || strVal === 'undefined') ? 'N/A' : strVal;
+            
+            return { label: key, value: displayValue };
         }).filter((r): r is SpecRow => r !== null);
 
         // Append any keys not in spec_order? 

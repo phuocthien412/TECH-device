@@ -7,7 +7,6 @@ import { useNotify } from '../../hooks/useNotify';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import type { CmpDevice } from '../../types/cmp';
 import Card from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
 import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import ImageUploader from '../../components/common/ImageUploader';
@@ -160,14 +159,24 @@ const CmpDeviceEdit: React.FC = () => {
                         category: device.category,
                         image: finalImageUrls.length > 0 ? finalImageUrls[0] : null,
                         images: finalImageUrls,
-                        display: displayData,
+                        display: {
+                            ...displayData,
+                            // Sync brand and category into display
+                            ...(device.brand && { Brand: device.brand }),
+                            ...(device.category && { Category: device.category }),
+                        },
                         filter: filterData,
-                        spec_order: Object.keys(displayData) // Save order based on display keys
+                        spec_order: [
+                            // Add Brand and Category to the beginning if they exist
+                            ...(device.brand ? ['Brand'] : []),
+                            ...(device.category ? ['Category'] : []),
+                            ...Object.keys(displayData).filter(key => key !== 'Brand' && key !== 'Category'),
+                        ]
                     };
 
                     await axiosClient.put(`/cmp/devices/${id}`, payload);
 
-                    notify('success', t('common.success'), 'Device updated successfully');
+                    notify('success', t('common.success'), t('cmp.device_detail.update_success'));
                     // Update original states
                     setOriginalDisplay(JSON.parse(JSON.stringify(displayData)));
                     setOriginalFilter(JSON.parse(JSON.stringify(filterData)));
@@ -175,7 +184,10 @@ const CmpDeviceEdit: React.FC = () => {
 
                     // No need to full fetch if we update local state properly, but safer to fetch
                     fetchDevice();
-                    // navigate(`/admin/cmp/devices/${id}`); // Stay on edit or go back? Usually stay or go back. User code had navigate.
+                    // navigate(`/admin/cmp/devices/${id}`); 
+                    setTimeout(() => {
+                        navigate(`/admin/cmp/devices/${id}`);
+                    }, 100);
 
                 } catch (error) {
                     console.error('Update failed', error);
@@ -216,39 +228,39 @@ const CmpDeviceEdit: React.FC = () => {
 
             <div className={`device-detail-header ${isMobile ? 'mobile' : 'desktop'}`}>
                 <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>
-                    <Button
-                        variant="ghost"
-                        icon={<ArrowLeft size={16} />}
-                        onClick={handleBack}
-                    >
+                    <button type="button" className="ui-button ui-button-outline" onClick={handleBack}>
+                        <ArrowLeft size={16} />
                         {t('common.cancel')}
-                    </Button>
+                    </button>
 
-                    <div className="device-edit-header-actions">
-                        <Button
-                            variant="outline"
-                            icon={<RefreshCw size={16} />}
-                            onClick={() => fetchDevice()}
-                            disabled={loading}
-                        >
-                            {t('common.refresh')}
-                        </Button>
-                        <Button
-                            variant="primary"
-                            icon={<Save size={16} />}
-                            onClick={handleSave}
-                            disabled={loading || !hasChanges}
-                        >
-                            {t('common.save')}
-                        </Button>
+                    <div className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
+                        <div className="device-edit-header-actions">
+                            <button
+                                type="button"
+                                className="ui-button ui-button-outline"
+                                onClick={() => fetchDevice()}
+                                disabled={loading}
+                            >
+                                <RefreshCw size={16} />
+                                {t('common.refresh')}
+                            </button>
+                            <button
+                                type="button"
+                                className="ui-button ui-button-primary"
+                                onClick={handleSave}
+                                disabled={loading || !hasChanges}
+                            >
+                                <Save size={16} />
+                                {t('common.save')}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <Card title={
-                <div className="device-edit-title-wrapper">
-                    <Pencil size={18} />
-                    <span>{t('cmp.device_list.edit')} {displayData?.Product || device.name}</span>
+                <div className="device-detail-title-wrapper">
+                    {t('cmp.device_list.edit')}: <span className="device-detail-title-product">{displayData?.Product || device.name}</span>
                 </div>
             }>
                 <div className="device-edit-grid device-detail-mb-24">
@@ -297,6 +309,8 @@ const CmpDeviceEdit: React.FC = () => {
                     />
                 </div>
 
+                <div className="device-detail-mb-24" />
+
                 <div className="device-edit-tabs">
                     <button
                         type="button"
@@ -316,21 +330,21 @@ const CmpDeviceEdit: React.FC = () => {
                     </button>
                 </div>
 
-                <div className="device-edit-tab-panel">
-                    {activeTab === 'visual' ? (
-                        <VisualSpecEditor
-                            data={{
-                                general_info: displayData || {},
-                                specifications: []
-                            }}
-                            onChange={(newData: any) => {
-                                if (newData.general_info) {
-                                    setDisplayData(newData.general_info);
-                                }
-                            }}
-                            mode="flat"
-                        />
-                    ) : (
+                {activeTab === 'visual' ? (
+                    <VisualSpecEditor
+                        data={{
+                            general_info: displayData || {},
+                            specifications: []
+                        }}
+                        onChange={(newData: any) => {
+                            if (newData.general_info) {
+                                setDisplayData(newData.general_info);
+                            }
+                        }}
+                        mode="flat"
+                    />
+                ) : (
+                    <Card className="json-editor-card">
                         <JsonSpecEditor
                             data={{
                                 display: displayData || {},
@@ -342,8 +356,8 @@ const CmpDeviceEdit: React.FC = () => {
                                 if (newData.filter) setFilterData(newData.filter);
                             }}
                         />
-                    )}
-                </div>
+                    </Card>
+                )}
 
             </Card>
         </div>

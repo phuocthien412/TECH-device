@@ -454,9 +454,7 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
     return (
         <>
-            <Button icon={<Upload size={16} />} onClick={() => setIsModalOpen(true)}>
-                {t('cmp.smart_import.title')}
-            </Button>
+            <Button icon={<Upload size={16} />} onClick={() => setIsModalOpen(true)} title={t('cmp.smart_import.title')} />
 
             <Modal
                 title={t('cmp.smart_import.modal_title')}

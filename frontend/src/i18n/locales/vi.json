@@ -660,6 +660,8 @@
         "created_at": "Ngày tạo",
         "updated_at": "Ngày cập nhật",
         "employees": "nhân viên",
+        "create_success": "Tạo nhân viên thành công",
+        "update_success": "Cập nhật nhân viên thành công",
         "department_subtitle": "Quản lý phòng ban và cơ cấu tổ chức",
         "departments": {
             "title": "Quản lý Phòng ban",
@@ -794,6 +796,7 @@
         },
         "device_detail": {
             "back_to_list": "Quay lại danh sách",
+            "display_attributes": "Hiển thị thuộc tính",
             "reset": "Đặt lại",
             "save_changes": "Lưu thay đổi",
             "edit_device": "Chỉnh sửa thiết bị",
@@ -811,7 +814,8 @@
             "update_failed": "Cập nhật thiết bị thất bại",
             "fetch_failed": "Không thể tải thông tin thiết bị",
             "no_images": "Chưa có ảnh nào được tải lên.",
-            "no_images_default_shown": "Hiển thị logo mặc định do không có ảnh"
+            "no_images_default_shown": "Hiển thị logo mặc định do không có ảnh",
+            "confirm_edit": "Bạn có chắc chắn muốn chỉnh sửa thiết bị này?"
         },
         "editor": {
             "delete_field_confirm": "Bạn có chắc chắn muốn xóa trường \"{{name}}\"?",
