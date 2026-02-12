@@ -231,7 +231,7 @@ const ClientLayout: React.FC = () => {
             <div className="client-layout">
                 {/* Header */}
                 <header className="client-header">
-                    <div className="client-logo">
+                    <div className="client-logo" onClick={() => navigate('/client/dashboard')} style={{ cursor: 'pointer' }}>
                         <img src="/images/customer-logo.png" alt="Customer Logo" />
                     </div>
 

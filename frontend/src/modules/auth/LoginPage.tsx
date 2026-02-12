@@ -1,12 +1,12 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Lock, User, Check, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
 import { useAppStore } from '../../store/useAppStore';
-import { setUserRole, hasAdminAccess, type UserRole } from '../../utils/auth';
+import { setUserRole, type UserRole } from '../../utils/auth';
 import type { AuthResponse } from '../../types/auth';
 import '../../styles/auth.css';
 
@@ -37,7 +37,14 @@ const LoginPage: React.FC = () => {
     const [errors, setErrors] = useState<FormErrors>({});
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { login } = useAppStore();
+    const { login, user } = useAppStore();
+    // Redirect if already logged in
+    useEffect(() => {
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        if (isLoggedIn && user) {
+            navigate('/client/dashboard', { replace: true });
+        }
+    }, [navigate, user]);
 
 
 
@@ -146,7 +153,7 @@ const LoginPage: React.FC = () => {
                 setShowSuccess(true);
 
                 // Navigate based on role - clients go to client dashboard, others to admin
-                const target = hasAdminAccess(role as UserRole) ? '/admin/dashboard' : '/client/dashboard';
+                const target = '/client/dashboard';
 
                 setTimeout(() => {
                     navigate(target);
