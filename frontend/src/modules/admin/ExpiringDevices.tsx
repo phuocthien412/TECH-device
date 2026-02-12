@@ -46,7 +46,7 @@ const ExpiringDevices: React.FC = () => {
         setLoading(true);
         try {
             const resp = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                params: { limit: 1000 }
+                params: { limit: 10000 }
             });
             const apiResponse = resp as unknown as ApiResponse<Device[]>;
             const data = (apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : [];

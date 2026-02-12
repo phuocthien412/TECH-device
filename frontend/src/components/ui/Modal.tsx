@@ -13,6 +13,7 @@ interface ModalProps {
     className?: string;
     width?: number | string;
     footer?: React.ReactNode;
+    disableConfirm?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -27,7 +28,8 @@ const Modal: React.FC<ModalProps> = ({
     loading = false,
     className = '',
     width,
-    footer
+    footer,
+    disableConfirm,
 }) => {
     const visible = open || isOpen;
     if (!visible) return null;
@@ -57,7 +59,7 @@ const Modal: React.FC<ModalProps> = ({
                                 type="button"
                                 className="ui-button ui-button-primary"
                                 onClick={onConfirm}
-                                disabled={loading}
+                                disabled={loading || disableConfirm}
                             >
                                 {loading && <span className="auth-loading-spinner" />}
                                 {confirmText}

@@ -50,7 +50,7 @@ async def read_user_me(
 @router.get("/", response_model=APIResponse[List[UserResponse]])
 async def read_users(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 10000,
     current_user: Any = Depends(require_permissions(["users.manage"]))  # Only admin/manager can list users
     # permission: users.manage
 ) -> Any:

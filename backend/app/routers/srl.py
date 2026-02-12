@@ -352,7 +352,7 @@ async def get_standard_prompt(
 @router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
 async def get_devices(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 10000,
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,

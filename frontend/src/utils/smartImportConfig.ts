@@ -65,9 +65,14 @@ export const generateFilter = (display: Record<string, any>) => {
     // which our logic produces.
     // If input is "Object\nNormal\n..." it means import raw text is broken.
     // Assuming effective string input like: "Power Inputs: DC: 10.9W..."
-    const powerRaw = String(display['Power Inputs'] || display['Maximum Power Rating'] || '');
+    const powerRaw = (String(display['Power Inputs'] || '') + ' ' + String(display['Maximum Power Rating'] || '')).trim();
+    const powerFilter: any = {};
+    let hasPowerData = false;
+
+    // A. Parse Power Specs (if available)
     if (powerRaw) {
-        const powerFilter: any = { Unit: 'Watt' };
+        powerFilter.Unit = 'Watt';
+        hasPowerData = true;
 
         // Helper to extract Normal/Max
         const extractPower = (text: string, key: string) => {
@@ -90,15 +95,40 @@ export const generateFilter = (display: Record<string, any>) => {
         powerFilter['802.3af'] = extractPower(powerRaw, '802.3af');
         powerFilter['802.3bt, Type 3'] = extractPower(powerRaw, '802.3bt, Type 3');
         powerFilter['802.3bt, Type 4'] = extractPower(powerRaw, '802.3bt, Type 4');
+    }
 
-        // Class 0-3
+    // B. Parse Class (Independent of Power Raw)
+    let classValues: number[] = [];
+    // Case-insensitive lookup for Class or PoE Class
+    const classKey = Object.keys(display).find(k => /^class$/i.test(k) || /^poe class$/i.test(k));
+    const classRaw = String(classKey ? display[classKey] : '');
+
+    if (classRaw) {
+        // Handle "0, 3" etc.
+        const matches = classRaw.match(/\d+/g);
+        if (matches) classValues = matches.map(n => parseInt(n));
+    }
+
+    // Fallback to extraction from powerRaw if explicit class missing
+    if (classValues.length === 0 && powerRaw) {
         const classMatch = powerRaw.match(/Class\s*(\d+)(?:-(\d+))?/i);
         if (classMatch) {
             const minClass = parseInt(classMatch[1]);
             const maxClass = classMatch[2] ? parseInt(classMatch[2]) : minClass;
-            powerFilter['Class'] = [minClass, maxClass];
+            if (maxClass !== minClass) {
+                classValues = [minClass, maxClass];
+            } else {
+                classValues = [minClass];
+            }
         }
+    }
 
+    if (classValues.length > 0) {
+        hasPowerData = true;
+        powerFilter['Class'] = Array.from(new Set(classValues)).sort((a, b) => a - b);
+    }
+
+    if (hasPowerData) {
         filter['Power'] = powerFilter;
     }
 

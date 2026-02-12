@@ -377,6 +377,21 @@ const EmployeeList: React.FC = () => {
         return cols;
     }, [t, screens, roleNames, isManagerUser, FILE_BASE_URL]);
 
+    const nextEmployeeCode = useMemo(() => {
+        const codes = employees
+            .map((e) => e.employee_code)
+            .filter((code) => code && /^NV\d+$/.test(code));
+
+        if (codes.length === 0) return 'NV001';
+
+        const maxId = codes.reduce((max, code) => {
+            const num = parseInt(code.replace('NV', ''), 10);
+            return num > max ? num : max;
+        }, 0);
+
+        return `NV${String(maxId + 1).padStart(3, '0')}`;
+    }, [employees]);
+
     return (
         <div
             className={
@@ -466,6 +481,7 @@ const EmployeeList: React.FC = () => {
                 onSubmit={handleSubmit}
                 initialValues={editingEmployee}
                 loading={submitting}
+                nextEmployeeCode={nextEmployeeCode}
             />
 
             <EmployeeDetail

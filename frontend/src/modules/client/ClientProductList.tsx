@@ -71,7 +71,9 @@ const ClientProductList: React.FC = () => {
     const fetchDevices = async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices');
+            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', {
+                params: { limit: 10000 }
+            });
             const apiResponse = response as unknown as ApiResponse<ClientDevice[]>;
             setDevices((apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : []);
         } catch {

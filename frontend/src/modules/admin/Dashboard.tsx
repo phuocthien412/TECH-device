@@ -67,7 +67,7 @@ const Dashboard: React.FC = () => {
             const [brandRes, categoryRes, deviceRes] = await Promise.all([
                 axiosClient.get<any, ApiResponse<BrandSummary[]>>('/brands'),
                 axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
-                axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=500')
+                axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=10000')
             ]);
 
             if (brandRes?.data) setBrands(brandRes.data || []);

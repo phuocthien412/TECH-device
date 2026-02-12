@@ -127,8 +127,8 @@ const ClientDashboard: React.FC = () => {
     try {
       const [devicesCountRes, categoriesRes, brandsRes] = await Promise.all([
         axiosClient.get<ApiResponse<{ count: number }>>("/srl/devices/count"),
-        axiosClient.get<ApiResponse<CategoryOption[]>>("/categories?limit=1000"),
-        axiosClient.get<ApiResponse<BrandOption[]>>("/brands?limit=1000"),
+        axiosClient.get<ApiResponse<CategoryOption[]>>("/categories?limit=10000"),
+        axiosClient.get<ApiResponse<BrandOption[]>>("/brands?limit=10000"),
       ]);
 
       const countData = (devicesCountRes as unknown as ApiResponse<{ count: number }>).data;

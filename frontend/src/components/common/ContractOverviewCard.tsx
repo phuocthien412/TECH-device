@@ -65,7 +65,7 @@ const ContractOverviewCard = <T extends BaseRow>({
         setLoading(true);
         try {
             const resp = await axiosClient.get<ApiResp<T[]>>(fetchUrl, {
-                params: { limit: 1000, ...fetchParams }
+                params: { limit: 10000, ...fetchParams }
             });
             const fetched = (resp as unknown as ApiResp<T[]>).data;
             setData(fetched || []);

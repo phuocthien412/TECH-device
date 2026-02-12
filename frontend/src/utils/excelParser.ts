@@ -560,7 +560,8 @@ function convertRowsToDeviceV2(
         'maximum power rating', 'power inputs',
         'antenna connector', 'antenna',
         'number of internal antennas', 'number of external antennas',
-        'dimensions', 'weight'
+        'dimensions', 'weight',
+        'class', 'poe class'
     ]);
 
     for (const row of rows) {

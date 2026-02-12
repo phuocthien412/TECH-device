@@ -217,11 +217,19 @@ async def preview_import(
                             # Given "Single Source of Trust" comment, let's just use the key.
                             specs[key] = val
                             
-            return {
+            # Preserve filter if exists
+            filter_data = data.get("filter") or data.get("Filter")
+            
+            result = {
                 "name": name,
                 "display": specs, # Renamed from specs
                 "spec_order": list(specs.keys()), # Added spec_order
             }
+            
+            if filter_data:
+                result["filter"] = filter_data
+                
+            return result
         return data
 
     try:
@@ -287,7 +295,7 @@ async def get_standard_prompt(
 @router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
 async def get_devices(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 10000,
     search: Optional[str] = None,
     # Standard Filters
     brand_id: Optional[str] = None,
@@ -667,39 +675,128 @@ async def compare_devices(
         return keys
     
     def extract_all_features(device):
-        """Extract all features from device using flat specs"""
+        """Extract all features from device using structured filter field"""
         features = {}
         
         # 1. Add basic device info
         features["Brand"] = device.get("brand", "N/A")
         features["Category"] = device.get("category", "N/A")
-        features["Created At"] = device.get("created_at", "N/A")
-        features["Updated At"] = device.get("updated_at", "N/A")
         
-        # 2. Add from flat specs (This is the Single Source of Truth for comparison now)
-        # Supports only "display"
-        specs = device.get("display") or {}
+        # 2. Add from structured filter (Single Source of Truth for comparison)
+        filter_data = device.get("filter") or {}
         
-        def add_specs(spec_dict, prefix=""):
-            for k, v in spec_dict.items():
-                if isinstance(v, dict):
-                     # If nested (shouldn't be for standard imports, but legacy might), flatten it
-                    add_(v, f"{prefix}{k}.")
+        def flatten_value(value):
+            """Convert complex values to display strings"""
+            if value is None:
+                return "N/A"
+            elif isinstance(value, bool):
+                return "Yes" if value else "No"
+            elif isinstance(value, (int, float)):
+                return str(value)
+            elif isinstance(value, dict):
+                # Check if it's a MongoDB number type first
+                if '$numberLong' in value:
+                    return str(int(value['$numberLong']))
+                elif '$numberInt' in value:
+                    return str(int(value['$numberInt']))
+                elif '$numberDouble' in value:
+                    return str(float(value['$numberDouble']))
+                
+                # For regular objects, create a formatted string
+                parts = []
+                
+                # Sort keys to ensure Class appears last
+                sorted_keys = sorted(value.keys(), key=lambda k: (k == "Class", k))
+                
+                for k in sorted_keys:
+                    v = value[k]
+                    if isinstance(v, list):
+                        # Handle arrays within objects (e.g., Class in Power)
+                        array_str = ", ".join(str(item) for item in v)
+                        parts.append(f"{k}: {array_str}")
+                    elif isinstance(v, dict):
+                        # Check for MongoDB types in nested values
+                        if '$numberLong' in v:
+                            v = int(v['$numberLong'])
+                        elif '$numberInt' in v:
+                            v = int(v['$numberInt'])
+                        elif '$numberDouble' in v:
+                            v = float(v['$numberDouble'])
+                        
+                        if isinstance(v, dict):
+                            # Still a nested object (e.g., Power.DC.Normal)
+                            sub_parts = []
+                            for sk, sv in v.items():
+                                if isinstance(sv, dict) and '$numberLong' in sv:
+                                    sv = int(sv['$numberLong'])
+                                elif isinstance(sv, dict) and '$numberInt' in sv:
+                                    sv = int(sv['$numberInt'])
+                                elif isinstance(sv, dict) and '$numberDouble' in sv:
+                                    sv = float(sv['$numberDouble'])
+                                if sv is not None:
+                                    sub_parts.append(f"{sk}: {sv}")
+                            if sub_parts:
+                                parts.append(f"{k} ({', '.join(sub_parts)})")
+                        elif v is not None:
+                            parts.append(f"{k}: {v}")
+                    elif v is not None:
+                        parts.append(f"{k}: {v}")
+                return " ".join(parts) if parts else "N/A"
+            elif isinstance(value, list):
+                # For arrays, join elements
+                return ", ".join(str(item) for item in value)
+            else:
+                return str(value)
+        
+        def add_filter_fields(data, prefix=""):
+            """Recursively add filter fields with proper formatting"""
+            for key, value in data.items():
+                full_key = f"{prefix}{key}" if prefix else key
+                
+                # Skip if already exists (case-insensitive)
+                existing_keys_lower = {k.lower(): k for k in features.keys()}
+                if full_key.lower() in existing_keys_lower:
+                    continue
+                
+                # Handle nested objects specially for certain fields
+                if isinstance(value, dict) and key in ["DC", "802.3at", "802.3af", "802.3bt, Type 3", "802.3bt, Type 4"]:
+                    # For Power and its sub-objects, flatten one level
+                    features[full_key] = flatten_value(value)
+                elif isinstance(value, dict) and key == "Price":
+                    # Special handling for Price object
+                    # Extract numeric values from potential MongoDB types
+                    def extract_number(val):
+                        if val is None:
+                            return None
+                        if isinstance(val, (int, float)):
+                            return val
+                        if isinstance(val, dict):
+                            # Handle MongoDB $numberLong, $numberInt, $numberDouble
+                            if '$numberLong' in val:
+                                return int(val['$numberLong'])
+                            elif '$numberInt' in val:
+                                return int(val['$numberInt'])
+                            elif '$numberDouble' in val:
+                                return float(val['$numberDouble'])
+                        return val
+                    
+                    price_parts = []
+                    min_val = extract_number(value.get("Min"))
+                    max_val = extract_number(value.get("Max"))
+                    
+                    if min_val is not None:
+                        price_parts.append(f"${min_val}")
+                    if max_val is not None:
+                        price_parts.append(f"${max_val}")
+                    features[full_key] = " - ".join(price_parts) if price_parts else "N/A"
+                elif isinstance(value, dict):
+                    # For other nested objects, add them with dot notation
+                    add_filter_fields(value, f"{full_key}.")
                 else:
-                    # Use key directly, no prefixes unless nested
-                    feature_key = f"{prefix}{k}"
-                    
-                    # Case-insensitive duplicate check to prevent "Brand" and "brand" both appearing
-                    existing_keys_lower = {key.lower(): key for key in features.keys()}
-                    feature_key_lower = feature_key.lower()
-                    
-                    if feature_key_lower in existing_keys_lower:
-                        # Skip this key as we already have it (case-insensitive match)
-                        continue
-                    
-                    features[feature_key] = str(v) if v is not None else "N/A"
+                    # Primitive values, arrays, booleans
+                    features[full_key] = flatten_value(value)
         
-        add_specs(specs)
+        add_filter_fields(filter_data)
         
         return features
 
@@ -715,39 +812,36 @@ async def compare_devices(
         """Sort features with logical grouping and custom priority"""
         priority_order = [
             "Category",
-            "Type",
             "Brand",
+            "Type",
             "Price",
-            "Description",
-            "Number of Radios",
-            "MIMO + Spatial Streams",
+            "Wifi 6",
+            "Wifi 6E",
+            "Wifi 7",
+            "Internal Antenna",
+            "External Antenna",
+            "MIMO",
             "Spatial Streams",
-            "Ports",
-            "Wi-fi Alliance Certification",
-            "Memory and Processor",
-            "MAC Address Table Size",
-            "Maximum Power Rating",
-            "Power Inputs",
-            "Antenna Connector",
-            "Antenna",
-            "Number of Internal Antennas",
-            "Number of External Antennas",
-            "Dimensions",
-            "Weight",
-            "Site"
+            "Power",
+            "DC",
+            "802.3at",
+            "802.3af",
+            "802.3bt, Type 3",
+            "802.3bt, Type 4",
+            "Class"
         ]
 
         def get_priority_index(feature):
-            # Check full match first (Case insensitive check might be safer but keys are usually standardized)
+            # Check full match first
             if feature in priority_order:
                 return priority_order.index(feature)
             
-            # Check suffix match (e.g. "Ports.Ports" matches "Ports")
+            # Check suffix match (e.g. "Power.DC" matches "DC")
             suffix = feature.split(".")[-1] if "." in feature else feature
             if suffix in priority_order:
                 return priority_order.index(suffix)
                 
-            # Handle strict lower case check for Site/Brand/etc if variance exists
+            # Handle case-insensitive match
             for i, p in enumerate(priority_order):
                 if p.lower() == feature.lower() or p.lower() == suffix.lower():
                     return i
@@ -758,17 +852,11 @@ async def compare_devices(
         
         for feature in features:
             index = get_priority_index(feature)
-            if index < 9999:
-                prioritized_features.append((index, feature))
-            elif feature == "Category": # Keep Category as it's useful context
-                 prioritized_features.append((1.5, feature)) # Slot after Product
+            prioritized_features.append((index, feature))
         
-        # Sort prioritized
-        prioritized_features.sort(key=lambda x: x[0])
+        # Sort by priority index, then alphabetically for same priority
+        prioritized_features.sort(key=lambda x: (x[0], x[1]))
         sorted_prioritized = [x[1] for x in prioritized_features]
-        
-        # STRICT FILTERING: Only return fields in the priority list ( + Category)
-        # created_at, updated_at, etc are REMOVED.
         
         return sorted_prioritized
     

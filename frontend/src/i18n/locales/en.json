@@ -1197,6 +1197,14 @@
             "note": "Note"
         },
         "client": {
+            "product_list": {
+                "title": "Product Catalog",
+                "subtitle": "Discover and compare network devices",
+                "advanced_search": "Advanced Search",
+                "search_confirm": "Go to advanced search?",
+                "empty_state": "No products found",
+                "items": "products"
+            },
             "layout": {
                 "logout": "Logout",
                 "menu_dashboard": "Dashboard",

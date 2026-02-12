@@ -1226,6 +1226,14 @@
             "note": "Ghi chú"
         },
         "client": {
+            "product_list": {
+                "title": "Danh mục sản phẩm",
+                "subtitle": "Khám phá và so sánh thiết bị mạng",
+                "advanced_search": "Tìm kiếm nâng cao",
+                "search_confirm": "Chuyển đến tìm kiếm nâng cao?",
+                "empty_state": "Không có sản phẩm",
+                "items": "sản phẩm"
+            },
             "layout": {
                 "logout": "Đăng xuất",
                 "menu_dashboard": "Bảng điều khiển",

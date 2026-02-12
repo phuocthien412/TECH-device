@@ -69,7 +69,7 @@ async def stream_notifications(
 @router.get("", response_model=APIResponse[List[NotificationResponse]])
 async def get_notifications(
     skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100, ge=1, le=10000),
     is_read: Optional[bool] = None,
     module: Optional[NotificationModule] = None,
     current_user: Any = Depends(get_current_user)

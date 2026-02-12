@@ -114,7 +114,7 @@ const ClientLayout: React.FC = () => {
     const fetchExpiringCount = async () => {
         try {
             const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                params: { skip: 0, limit: 1000 }
+                params: { skip: 0, limit: 10000 }
             });
             const apiResponse = response as unknown as ApiResponse<Device[]>;
             if (apiResponse.success && Array.isArray(apiResponse.data)) {

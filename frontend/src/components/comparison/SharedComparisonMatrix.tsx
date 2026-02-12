@@ -47,8 +47,20 @@ const SharedComparisonMatrix: React.FC<SharedComparisonMatrixProps> = ({
         if (!comparisonData?.matrix) return [];
         const { matrix } = comparisonData;
         const rows: RowData[] = Object.entries(matrix).map(([feature, values]) => {
+            // Smart label extraction: preserve 802.x standards by not splitting them
+            let displayFeature = feature;
+            if (feature.includes('.')) {
+                const parts = feature.split('.');
+                const index802 = parts.findIndex(p => p.startsWith('802'));
+                if (index802 !== -1) {
+                    displayFeature = parts.slice(index802).join('.');
+                } else {
+                    displayFeature = parts.pop() || feature;
+                }
+            }
+
             const row: RowData = {
-                feature: feature.includes('.') ? feature.split('.').pop() || feature : feature,
+                feature: displayFeature,
                 originalKey: feature,
                 key: feature,
                 isDifferent: false

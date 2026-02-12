@@ -143,7 +143,7 @@ const CmpDeviceDetail: React.FC = () => {
             return (
                 <div key={key} className="cmp-device-detail-info-item">
                     <div className="cmp-device-detail-info-label">{key}</div>
-                    <div className="cmp-device-detail-info-value">{displayVal}</div>
+                    <div className="cmp-device-detail-info-value" style={{ whiteSpace: 'pre-wrap' }}>{displayVal}</div>
                 </div>
             );
         });
@@ -162,7 +162,7 @@ const CmpDeviceDetail: React.FC = () => {
                     const val = display[key];
                     const strVal = String(val ?? '');
                     const displayValue = (!val || strVal.trim() === '' || strVal === 'null' || strVal === 'undefined') ? 'N/A' : strVal;
-                    
+
                     return {
                         label: key,
                         value: displayValue,
@@ -175,7 +175,7 @@ const CmpDeviceDetail: React.FC = () => {
                         {rows.map((row, idx) => (
                             <div key={`${row.label}-${idx}`} className="device-detail-spec-row">
                                 <div className="device-detail-spec-label">{row.label}</div>
-                                <div className="device-detail-spec-value">
+                                <div className="device-detail-spec-value" style={{ whiteSpace: 'pre-wrap' }}>
                                     {row.value}
                                 </div>
                             </div>

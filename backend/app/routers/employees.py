@@ -99,7 +99,7 @@ async def create_employee(
 @router.get("", response_model=APIResponse[List[EmployeeResponse]])
 async def get_employees(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 10000,
     current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employees
 ) -> Any:
     db = get_database()

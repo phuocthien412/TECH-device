@@ -97,7 +97,7 @@ const NotificationList: React.FC = () => {
         try {
             setLoading(true);
             const data = await notificationApi.getNotifications({
-                limit: 100,
+                limit: 10000,
                 ...filter
             });
             setNotifications(data || []);

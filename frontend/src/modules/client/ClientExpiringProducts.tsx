@@ -58,7 +58,7 @@ const ClientExpiringProducts: React.FC = () => {
         setLoading(true);
         try {
             const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', {
-                params: { limit: 1000 },
+                params: { limit: 10000 },
             });
             const apiResponse = response as unknown as ApiResponse<ClientDevice[]>;
             setDevices(apiResponse.data || []);

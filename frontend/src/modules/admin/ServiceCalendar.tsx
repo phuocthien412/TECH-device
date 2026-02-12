@@ -71,7 +71,7 @@ const ServiceCalendar: React.FC = () => {
     const fetchDevices = useCallback(async () => {
         try {
             const res = await axiosClient.get<ApiResponse<DeviceRecord[]>>('/srl/devices', {
-                params: { limit: 500 }
+                params: { limit: 10000 }
             });
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const api = res as unknown as ApiResponse<DeviceRecord[]>;

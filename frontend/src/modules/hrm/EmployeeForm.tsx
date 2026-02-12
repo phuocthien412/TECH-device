@@ -25,6 +25,7 @@ interface EmployeeFormProps {
     onSubmit: (values: EmployeeFormValues) => void;
     initialValues?: Employee | null;
     loading?: boolean;
+    nextEmployeeCode?: string;
 }
 
 type FormState = {
@@ -49,6 +50,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     onSubmit,
     initialValues,
     loading,
+    nextEmployeeCode,
 }) => {
     const isEdit = !!initialValues;
     const { t } = useTranslation();
@@ -145,7 +147,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                 });
             } else {
                 setFormValues({
-                    employee_code: '',
+                    employee_code: nextEmployeeCode || '',
                     full_name: '',
                     email: '',
                     phone: '',
@@ -165,7 +167,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             setShowConfirmPassword(false);
             setShowCurrentPassword(false);
         }
-    }, [visible, initialValues, t]);
+    }, [visible, initialValues, t, nextEmployeeCode]);
 
     const availableRoles = useMemo(() => {
         let list = roles;
@@ -204,6 +206,9 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             nextErrors.email = t('hrm.email_required');
         } else if (!/^\S+@\S+\.\S+$/.test(formValues.email)) {
             nextErrors.email = t('hrm.email_invalid');
+        }
+        if (!formValues.department) {
+            nextErrors.department = t('hrm.department_required', 'Department is required');
         }
         if (!formValues.role) {
             nextErrors.role = t('hrm.role_required');
@@ -306,7 +311,6 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                                 placeholder={t('hrm.code_placeholder')}
                                 value={formValues.employee_code}
                                 onChange={(event) => updateField('employee_code', event.target.value)}
-                                disabled={isEdit}
                             />
                             {errors.employee_code && <span className="hrm-employee-form-error">{errors.employee_code}</span>}
                         </div>
@@ -341,7 +345,6 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                                 placeholder={t('hrm.email_placeholder')}
                                 value={formValues.email}
                                 onChange={(event) => updateField('email', event.target.value)}
-                                disabled={isEdit}
                             />
                             {errors.email && <span className="hrm-employee-form-error">{errors.email}</span>}
                         </div>
@@ -364,7 +367,10 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     <div className="hrm-employee-form-section-title">{t('hrm.work_info')}</div>
                     <div className="hrm-employee-form-grid">
                         <div className="hrm-employee-form-field">
-                            <label>{t('hrm.department')}</label>
+                            <label>
+                                {t('hrm.department')}
+                                <span style={{ color: 'red', marginLeft: 4 }}>*</span>
+                            </label>
                             <Select
                                 bordered
                                 value={formValues.department || ''}
@@ -372,6 +378,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                                 placeholder={t('hrm.department_placeholder')}
                                 options={departments.map(d => ({ label: d.name, value: d.name }))}
                             />
+                            {errors.department && <span className="hrm-employee-form-error">{errors.department}</span>}
                         </div>
                         <div className="hrm-employee-form-field">
                             <label>
@@ -550,6 +557,35 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         'status',
     ];
 
+    const hasChanges = useMemo(() => {
+        if (!isEdit || !initialValues) return true;
+
+        if (avatarFile) return true;
+        if (formValues.password) return true;
+
+        if (formValues.employee_code !== initialValues.employee_code) return true;
+        if (formValues.full_name !== initialValues.full_name) return true;
+        if (formValues.email !== initialValues.email) return true;
+
+        const initialPhone = initialValues.phone || '';
+        const currentPhone = formValues.phone || '';
+        if (currentPhone !== initialPhone) return true;
+
+        const initialDept = initialValues.department || '';
+        const currentDept = formValues.department || '';
+        if (currentDept !== initialDept) return true;
+
+        if (formValues.role !== initialValues.role) return true;
+        if (formValues.is_active !== (initialValues.is_active ?? true)) return true;
+
+        const initialAvatar = initialValues.avatar || '';
+        const currentAvatar = formValues.avatar || '';
+        if (currentAvatar !== initialAvatar) return true;
+
+        return false;
+    }, [formValues, initialValues, isEdit, avatarFile]);
+
+
     return (
         <>
             {contextHolder}
@@ -563,6 +599,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                 loading={loading}
                 width={isMobile ? 360 : 720}
                 className="hrm-employee-form-modal"
+                disableConfirm={!hasChanges && isEdit}
             >
                 <div className="hrm-employee-form">
                     <div className="hrm-employee-form-avatar">
