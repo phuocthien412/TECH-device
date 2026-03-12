@@ -130,3 +130,12 @@ Quản lý nhân sự: danh sách nhân viên, phòng ban.
 | Day.js | Xử lý ngày giờ |
 | SweetAlert2 | Alerts & modals |
 | TailwindCSS | Utility-first CSS |
+
+## Kiểm thử (Testing)
+
+Hiện tại Front-end chủ yếu được kiểm thử thủ công và thông qua API logs.
+
+- **Authentication**: Kiểm tra mã `access_token` và `refresh_token` trong Cookie.
+- **RBAC**: Kiểm tra UI visibility dựa trên permissions.
+
+Xem chi tiết tại [Hướng dẫn Kiểm thử](testing.md).

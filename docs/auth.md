@@ -43,8 +43,15 @@ POST /api/v1/auth/logout
 
 | Loại | Thời hạn | Lưu ở |
 |------|----------|-------|
-| Access Token | Ngắn (15-60 phút) | Cookie HttpOnly |
-| Refresh Token | Dài (7-30 ngày) | Cookie HttpOnly |
+| Access Token | 30m - 1d | Cookie HttpOnly |
+| Refresh Token | 7 ngày | Cookie HttpOnly |
+
+> [!NOTE]
+> Thời hạn của **Access Token** phụ thuộc vào tùy chọn **"Remember Me"** khi đăng nhập:
+> - Không chọn: 30 phút.
+> - Có chọn: 1 ngày (24 giờ).
+>
+> Xem chi tiết tại [Hướng dẫn Kiểm thử](testing.md).
 
 Cookie dùng `HttpOnly` → không thể đọc bằng JavaScript (bảo vệ XSS).
 

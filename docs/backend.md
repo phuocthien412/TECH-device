@@ -119,7 +119,14 @@ python-multipart   # File upload
 
 ## Conventions
 
-- Tất cả DB operations đều là `async/await`
-- Response luôn qua `core/response.py` wrapper: `{"success": true, "data": ...}`
-- Auth dùng HTTP Cookie (không phải Authorization header)
 - ObjectId MongoDB được serialize sang string khi trả về JSON
+
+## Kiểm thử (Testing)
+
+Hệ thống cung cấp bộ test suite tự động và các script kiểm tra thủ công.
+
+- **Vị trí**: `backend/test/`
+- **Bộ Test Suite (Pytest)**: Kiểm tra Auth, Users, Brands, Categories, và các modules khác.
+- **Script Smoke Test**: `test/portable_smoke_test.py` dùng để kiểm tra nhanh các endpoint core.
+
+Xem chi tiết hướng dẫn tại [Hướng dẫn Kiểm thử](testing.md).
