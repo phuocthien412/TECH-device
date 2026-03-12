@@ -341,3 +341,33 @@
         font-size: 18px;
     }
 }
+/* Refactor additions */
+.admin-profile-password-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.admin-profile-submit-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+}
+
+.admin-profile-unsaved {
+    color: #eab308;
+    font-size: 0.875rem;
+    text-align: center;
+    margin-top: 4px;
+}
+
+.admin-password-toggle {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0 8px;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+}

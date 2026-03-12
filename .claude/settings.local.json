@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc -l c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/*.tsx)",
+      "Bash(echo \"export { default } from ''./AdminProfile/index'';\")",
+      "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/AdminProfile.tsx\")",
+      "Bash(echo \"export { default } from ''./RolePermissions/index'';\")",
+      "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/RolePermissions.tsx\")",
+      "Bash(echo \"export { default } from ''./Dashboard/index'';\")",
+      "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/Dashboard.tsx\")",
+      "Bash(echo \"export { default } from ''./NotificationList/index'';\")",
+      "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/NotificationList.tsx\")"
+    ]
+  }
+}
