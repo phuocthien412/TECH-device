@@ -1,0 +1,25 @@
+# TECH-device — Tài liệu Dự án
+
+Thư mục này chứa tài liệu thiết kế và kiến trúc tổng thể của dự án TECH-device.
+
+## Danh sách tài liệu
+
+| File | Nội dung |
+|------|----------|
+| [overview.md](overview.md) | Tổng quan dự án, tech stack, triển khai |
+| [backend.md](backend.md) | Kiến trúc Backend (FastAPI + MongoDB) |
+| [frontend.md](frontend.md) | Kiến trúc Frontend (React + Vite + TypeScript) |
+| [database.md](database.md) | Schema MongoDB, collections, quan hệ dữ liệu |
+| [api.md](api.md) | Danh sách API endpoints |
+| [auth.md](auth.md) | Hệ thống xác thực & phân quyền |
+
+## Cấu trúc thư mục gốc
+
+```
+TECH-device/
+├── backend/          # Python FastAPI REST API
+├── frontend/         # React + Vite + TypeScript
+├── docs/             # Tài liệu dự án (thư mục này)
+├── docker-compose.yml
+└── README.md
+```

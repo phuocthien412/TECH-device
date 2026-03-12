@@ -281,7 +281,7 @@ const BrandManager: React.FC = () => {
                         onClick={() => {
                             confirmDelete({
                                 title: t('common.confirm_delete'),
-                                content: `This will delete ${brand.name || 'this brand'}.`,
+                                content: t('common.confirm_delete_content', { name: brand.name || t('common.brand') }),
                                 onConfirm: () => handleDelete(brand._id),
                             });
                         }}

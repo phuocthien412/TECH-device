@@ -318,7 +318,7 @@ const CategoryManager: React.FC = () => {
                         onClick={() => {
                             confirmDelete({
                                 title: t('common.confirm_delete'),
-                                content: `This will delete ${record.name || 'this category'}.`,
+                                content: t('common.confirm_delete_content', { name: record.name || t('common.category') }),
                                 onConfirm: () => handleDelete(record._id),
                             });
                         }}

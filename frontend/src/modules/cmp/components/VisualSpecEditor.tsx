@@ -382,10 +382,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
                                     className="ui-button ui-button-ghost ui-button-danger"
                                     onClick={() => {
                                         confirmDelete({
-                                            title: t('common.confirm_delete', 'Delete Confirmation'),
+                                            title: t('common.confirm_delete_title'),
                                             content: t('cmp.editor.delete_field_confirm', {
                                                 name: key,
-                                                defaultValue: `Are you sure you want to delete the field "${key}"?`,
                                             }),
                                             onConfirm: () => {
                                                 const newInfo = { ...data.general_info };
@@ -507,10 +506,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
                                                     className="ui-button ui-button-ghost ui-button-danger"
                                                     onClick={() => {
                                                         confirmDelete({
-                                                            title: t('common.confirm_delete', 'Delete Confirmation'),
+                                                            title: t('common.confirm_delete_title'),
                                                             content: t('cmp.editor.delete_category_confirm', {
                                                                 name: spec.category,
-                                                                defaultValue: `Are you sure you want to delete the category "${spec.category}" and all its attributes?`,
                                                             }),
                                                             onConfirm: () => {
                                                                 const newSpecs = data.specifications.filter((_: any, i: number) => i !== index);
@@ -568,10 +566,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
                                                                         className="ui-button ui-button-ghost ui-button-danger"
                                                                         onClick={() => {
                                                                             confirmDelete({
-                                                                                title: t('common.confirm_delete', 'Delete Confirmation'),
+                                                                                title: t('common.confirm_delete_title'),
                                                                                 content: t('cmp.editor.delete_attribute_confirm', {
                                                                                     name: attr.key,
-                                                                                    defaultValue: `Are you sure you want to delete the attribute "${attr.key}"?`,
                                                                                 }),
                                                                                 onConfirm: () => {
                                                                                     const newSpecs = [...data.specifications];

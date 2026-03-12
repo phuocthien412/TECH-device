@@ -102,6 +102,7 @@ const AdminLayout: React.FC = () => {
     const handleLogout = async () => {
         try {
             await axiosClient.post('/auth/logout');
+            localStorage.removeItem('isLoggedIn');
             clearUserRole();
             notify('success', t('common.success'), t('common.logout'));
             setTimeout(() => navigate('/login'), 500);

@@ -30,7 +30,7 @@ const LoginPage: React.FC = () => {
     const [formValues, setFormValues] = useState<LoginFormData>({
         email: '',
         password: '',
-        remember_me: true,
+        remember_me: false,
     });
     const [showSuccess, setShowSuccess] = useState(false);
     const [successName, setSuccessName] = useState('');
@@ -38,13 +38,13 @@ const LoginPage: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { login, user } = useAppStore();
-    // Redirect if already logged in
+    // Redirect if already logged in (but not if we just finished logging in and are showing success)
     useEffect(() => {
         const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-        if (isLoggedIn && user) {
+        if (isLoggedIn && user && !showSuccess) {
             navigate('/client/dashboard', { replace: true });
         }
-    }, [navigate, user]);
+    }, [navigate, user, showSuccess]);
 
 
 
@@ -166,6 +166,7 @@ const LoginPage: React.FC = () => {
             console.error('Login error:', error);
             let errorMessage = t('common.error') || 'An unexpected error occurred';
             let isLocked = false;
+            let detailText = '';
 
             if (error && typeof error === 'object' && 'response' in error) {
                 const axiosError = error as { response?: { data?: { detail?: string; message?: string }; }; message?: string; };
@@ -173,26 +174,29 @@ const LoginPage: React.FC = () => {
                     axiosError.response?.data?.message ||
                     axiosError.message ||
                     errorMessage;
-                const detailText = axiosError.response?.data?.detail || '';
-                isLocked = /khA3a/i.test(detailText) || /locked/i.test(detailText);
+                detailText = axiosError.response?.data?.detail || '';
+                isLocked = /tạm khóa/i.test(detailText) || /khóa/i.test(detailText) || /locked/i.test(detailText);
             } else if (error instanceof Error) {
                 errorMessage = error.message;
             } else if (typeof error === 'string') {
                 errorMessage = error;
             }
 
+            // Ensure loading is false before showing alerts
+            setLoading(false);
+
             try {
                 if (isLocked) {
-                    await notificationService.accountLocked(formValues.email);
+                    await notificationService.alert('Tài khoản bị tạm khóa', errorMessage, 'error');
                 } else {
-                    await notificationService.alert('Error', errorMessage, 'error');
+                    await notificationService.alert('Lỗi đăng nhập', errorMessage, 'error');
                 }
             } catch (notificationError) {
                 console.error('Failed to show notification:', notificationError);
                 alert(`Login Error: ${errorMessage}`);
             }
         } finally {
-            setLoading(false);
+            // setLoading(false) is already handled in try/catch for specific timing
         }
     };
 
@@ -309,12 +313,16 @@ const LoginPage: React.FC = () => {
                 AITC Ac2025
             </footer>
 
-            {/* Success Overlay */}
+            {/* Success Overlay - High-end modern version */}
             {showSuccess && (
                 <div className="auth-success-overlay">
+                    <div className="auth-success-particle" />
+                    <div className="auth-success-particle" />
+                    <div className="auth-success-particle" />
+
                     <div className="auth-success-content">
                         <div className="auth-success-icon-container">
-                            <Check size={48} color="#ffffff" strokeWidth={3} />
+                            <Check size={54} color="#ffffff" strokeWidth={3.5} />
                         </div>
                         <h2 className="auth-success-title">
                             {t('login.welcome_back', 'Welcome back!')}
@@ -322,9 +330,14 @@ const LoginPage: React.FC = () => {
                         <p className="auth-success-sub">
                             {successName}
                         </p>
-                        <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#64748b', fontSize: 13 }}>
-                            <span className="auth-loading-spinner" style={{ borderColor: '#64748b', borderTopColor: 'transparent' }} />
-                            Redirecting...
+
+                        <div className="auth-redirect-bar">
+                            <div className="auth-redirect-progress" />
+                        </div>
+
+                        <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, color: '#64748b', fontSize: 13, fontWeight: 500 }}>
+                            <span className="auth-loading-spinner" style={{ width: 14, height: 14, borderWidth: 2, borderColor: '#cbd5e1', borderTopColor: '#1890ff' }} />
+                            <span>Redirecting to Dashboard...</span>
                         </div>
                     </div>
                 </div>

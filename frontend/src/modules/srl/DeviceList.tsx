@@ -584,7 +584,7 @@ const DeviceList: React.FC = () => {
                             onClick={() =>
                                 confirmDelete({
                                     title: t('common.confirm_delete'),
-                                    content: t('cmp.device_list.delete_confirm', { name: record.name, defaultValue: `Delete ${record.name}?` }),
+                                    content: t('common.confirm_delete_content', { name: record.name }),
                                     onConfirm: () => handleDelete(record._id),
                                 })
                             }

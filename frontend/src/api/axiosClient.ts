@@ -10,6 +10,19 @@ const axiosClient = axios.create({
     withCredentials: true, // BẮT BUỘC: Để gửi/nhận Cookie HttpOnly
 });
 
+// Variables to handle singleton refresh
+let isRefreshing = false;
+let refreshSubscribers: ((token?: string) => void)[] = [];
+
+const onRefreshed = () => {
+    refreshSubscribers.map(cb => cb());
+    refreshSubscribers = [];
+};
+
+const addRefreshSubscriber = (cb: () => void) => {
+    refreshSubscribers.push(cb);
+};
+
 // Interceptor: Xử lý Response & Lỗi toàn cục
 axiosClient.interceptors.response.use(
     (response) => {
@@ -19,25 +32,55 @@ axiosClient.interceptors.response.use(
     async (error) => {
         const originalRequest = error.config;
 
-        // Bỏ qua nếu là request logout hoặc request check auth ban đầu để tránh loop
-        if (originalRequest.url.includes('/auth/logout')) {
+        // Bỏ qua nếu là request logout, refresh, hoặc login để tránh loop
+        if (
+            originalRequest.url.includes('/auth/logout') ||
+            originalRequest.url.includes('/auth/refresh') ||
+            originalRequest.url.includes('/auth/login')
+        ) {
             return Promise.reject(error);
         }
 
         // Xử lý lỗi 401 (Unauthorized)
         if (error.response?.status === 401 && !originalRequest._retry) {
-            originalRequest._retry = true; // Đánh dấu đã retry
+            // Check if user is already logged out (e.g. from another tab or previous failed refresh)
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                // If not logged in, don't try to refresh, just go to login
+                if (window.location.pathname !== '/login') {
+                    window.location.href = '/login';
+                }
+                return Promise.reject(error);
+            }
+
+            if (isRefreshing) {
+                // Wait for the current refresh to complete
+                return new Promise(resolve => {
+                    addRefreshSubscriber(() => {
+                        resolve(axiosClient(originalRequest));
+                    });
+                });
+            }
+
+            originalRequest._retry = true;
+            isRefreshing = true;
 
             try {
                 // Gọi API Refresh Token
                 await axiosClient.post('/auth/refresh');
+                isRefreshing = false;
+                onRefreshed();
                 // Nếu thành công, gọi lại request ban đầu
                 return axiosClient(originalRequest);
             } catch (refreshError) {
+                isRefreshing = false;
                 // Nếu refresh thất bại -> Logout thật
                 console.error('Refresh token failed:', refreshError);
                 localStorage.removeItem('isLoggedIn');
-                window.location.href = '/login';
+                localStorage.removeItem('userRole'); // Clear role too
+                if (window.location.pathname !== '/login') {
+                    window.location.href = '/login';
+                }
                 return Promise.reject(refreshError);
             }
         }

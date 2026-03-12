@@ -217,7 +217,7 @@ const ServiceCalendar: React.FC = () => {
     const handleDelete = (actionId: string) => {
         confirmPopup.confirmDelete({
             title: 'Delete Service Action',
-            content: 'Are you sure you want to delete this service action? This cannot be undone.',
+            content: t('common.confirm_delete_content_generic'),
             onConfirm: async () => {
                 try {
                     await axiosClient.delete(`/srl/service-actions/${actionId}`);
