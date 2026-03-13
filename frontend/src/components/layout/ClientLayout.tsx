@@ -16,7 +16,8 @@ import {
     Moon,
     Sun,
     Settings,
-    GitCompare
+    GitCompare,
+    MoreHorizontal
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -58,6 +59,7 @@ const ClientLayout: React.FC = () => {
     const [searchText, setSearchText] = useState('');
     const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
     const [settingsDropdownVisible, setSettingsDropdownVisible] = useState(false);
+    const [moreDropdownVisible, setMoreDropdownVisible] = useState(false);
     const [expiringCount, setExpiringCount] = useState(0);
     const [expiringBadgeHidden, setExpiringBadgeHidden] = useState(false);
 
@@ -198,7 +200,7 @@ const ClientLayout: React.FC = () => {
         }] : []),
         ...(canSeeComparison ? [{
             key: '/client/comparison',
-            label: t('client.layout.menu_comparison', 'So sánh'),
+            label: t('client.layout.menu_compare', 'So sánh'),
             icon: <GitCompare size={18} />,
         }] : []),
         ...(canSeeCustomers ? [{
@@ -237,18 +239,76 @@ const ClientLayout: React.FC = () => {
 
                     {/* Desktop Nav */}
                     <nav className="client-nav">
-                        {menuItems.map(item => (
-                            <Link
-                                key={item.key}
-                                to={item.key}
-                                className={`client-nav-link ${location.pathname === item.key ? 'active' : ''}`}
-                                title={item.label}
-                            >
-                                {item.icon}
-                                <span className="nav-label-responsive">{item.label}</span>
-                                {item.badge && <span className="nav-badge-dot" />}
-                            </Link>
-                        ))}
+                        {menuItems.map((item, index) => {
+                            // On smaller desktop (e.g. tablet mode in CSS), we might want to limit visible items
+                            // The CSS handles display: none for .client-nav on mobile (< 1200px it changes)
+                            // Let's implement a "More" logic for when between 769px and 1200px
+                            
+                            // For simplicity, let's always show first 4 and put others in "More" if screen is small
+                            // But better yet, let's use a CSS-based approach or a fixed limit for now.
+                            // The user specifically asked for "..." for longer header.
+                            
+                            const visibleLimit = 3;
+                            if (index < visibleLimit) {
+                                return (
+                                    <Link
+                                        key={item.key}
+                                        to={item.key}
+                                        className={`client-nav-link ${location.pathname === item.key ? 'active' : ''}`}
+                                        title={item.label}
+                                    >
+                                        {item.icon}
+                                        <span className="nav-label-responsive">{item.label}</span>
+                                        {item.badge && <span className="nav-badge-dot" />}
+                                    </Link>
+                                );
+                            }
+                            return null;
+                        })}
+
+                        {menuItems.length > 3 && (
+                            <div style={{ position: 'relative' }}>
+                                <button
+                                    className={`client-nav-more-btn ${moreDropdownVisible ? 'active' : ''}`}
+                                    onClick={() => setMoreDropdownVisible(!moreDropdownVisible)}
+                                    title={t('common.more')}
+                                >
+                                    <MoreHorizontal size={18} />
+                                    <span className="nav-label-responsive">{t('common.more')}</span>
+                                </button>
+
+                                {moreDropdownVisible && (
+                                    <div className="language-dropdown more-menu-dropdown" style={{ width: 220 }}>
+                                        {menuItems.slice(3).map(item => (
+                                            <Link
+                                                key={item.key}
+                                                to={item.key}
+                                                className={`dropdown-nav-item ${location.pathname === item.key ? 'active' : ''}`}
+                                                onClick={() => setMoreDropdownVisible(false)}
+                                            >
+                                                {item.icon}
+                                                <span>{item.label}</span>
+                                                {item.badge && <span className="nav-badge-dot" style={{ position: 'static', marginLeft: 8 }} />}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {moreDropdownVisible && (
+                                    <div
+                                        style={{
+                                            position: 'fixed',
+                                            top: 0,
+                                            left: 0,
+                                            right: 0,
+                                            bottom: 0,
+                                            zIndex: 999,
+                                        }}
+                                        onClick={() => setMoreDropdownVisible(false)}
+                                    />
+                                )}
+                            </div>
+                        )}
                     </nav>
 
                     {/* Desktop Search */}
@@ -270,9 +330,10 @@ const ClientLayout: React.FC = () => {
                             <div style={{ position: 'relative' }}>
                                 <Button
                                     variant="text"
+                                    className="hide-on-tablet"
                                     icon={<Settings size={20} />}
                                     onClick={() => setSettingsDropdownVisible(!settingsDropdownVisible)}
-                                    title={t('common.settings', 'Settings')}
+                                    title={t('common.settings')}
                                 />
 
                                 {settingsDropdownVisible && (
@@ -333,7 +394,7 @@ const ClientLayout: React.FC = () => {
                                                     }}
                                                     onClick={() => setClientTheme('light')}
                                                 >
-                                                    <Sun size={14} /> Light
+                                                    <Sun size={14} /> {t('common.light')}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -353,7 +414,7 @@ const ClientLayout: React.FC = () => {
                                                     }}
                                                     onClick={() => setClientTheme('dark')}
                                                 >
-                                                    <Moon size={14} /> Dark
+                                                    <Moon size={14} /> {t('common.dark')}
                                                 </button>
                                             </div>
                                         </div>
@@ -384,6 +445,7 @@ const ClientLayout: React.FC = () => {
                             {canSeeAdmin && (
                                 <Button
                                     variant="primary"
+                                    className="hide-on-tablet"
                                     size="small"
                                     icon={<Rocket size={16} />}
                                     onClick={() => navigate('/admin/dashboard')}
@@ -456,7 +518,7 @@ const ClientLayout: React.FC = () => {
                 />
                 <div className={`client-drawer ${mobileMenuVisible ? 'open' : ''}`}>
                     <div className="client-drawer-header">
-                        <span>Menu</span>
+                        <span>{t('common.menu')}</span>
                         <Button
                             variant="text"
                             icon={<X size={24} />}
@@ -480,13 +542,13 @@ const ClientLayout: React.FC = () => {
                         </div>
 
                         {/* Mobile Actions in Drawer */}
-                        <div className="mobile-show" style={{ marginTop: 16, borderTop: '1px solid #f3f4f6', paddingTop: 16 }}>
+                        <div style={{ marginTop: 16, borderTop: '1px solid #f3f4f6', paddingTop: 16 }}>
                             <div
                                 className="client-drawer-link"
                                 onClick={() => handleMobileLinkClick('/client/profile')}
                             >
                                 <User size={18} />
-                                <span>{t('client.profile.title', 'Hồ sơ cá nhân')}</span>
+                                <span>{t('client.profile.title')}</span>
                             </div>
 
                             {canSeeAdmin && (
@@ -518,7 +580,7 @@ const ClientLayout: React.FC = () => {
                                         }}
                                         onClick={() => changeLanguage('vi')}
                                     >
-                                        🇻🇳 Tiếng Việt
+                                        🇻🇳 {t('common.vietnamese')}
                                     </button>
                                     <button
                                         type="button"
@@ -534,7 +596,7 @@ const ClientLayout: React.FC = () => {
                                         }}
                                         onClick={() => changeLanguage('en')}
                                     >
-                                        🇺🇸 English
+                                        🇺🇸 {t('common.english')}
                                     </button>
                                 </div>
                             </div>
@@ -563,7 +625,7 @@ const ClientLayout: React.FC = () => {
                                     }}
                                     onClick={() => setClientTheme('light')}
                                 >
-                                    <Sun size={14} /> Light
+                                    <Sun size={14} /> {t('common.light')}
                                 </button>
                                 <button
                                     type="button"
@@ -583,7 +645,7 @@ const ClientLayout: React.FC = () => {
                                     }}
                                     onClick={() => setClientTheme('dark')}
                                 >
-                                    <Moon size={14} /> Dark
+                                    <Moon size={14} /> {t('common.dark')}
                                 </button>
                             </div>
                         </div>

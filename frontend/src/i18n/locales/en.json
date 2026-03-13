@@ -92,7 +92,9 @@
         "confirm": "Confirm",
         "users": "Users",
         "customers": "Customers",
-        "cmp_devices": "CMP Devices"
+        "cmp_devices": "CMP Devices",
+        "more": "More",
+        "menu": "Menu"
     },
     "login": {
         "title": "System Login",

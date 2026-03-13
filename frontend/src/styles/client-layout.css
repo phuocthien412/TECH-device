@@ -40,12 +40,8 @@
     display: none;
     flex: 1;
     align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE/Edge */
+    gap: 4px;
+    margin: 0 12px;
 }
 
 .client-nav::-webkit-scrollbar {
@@ -74,6 +70,33 @@
 }
 
 .client-nav-link.active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+}
+
+.client-nav-more-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    height: 64px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 14px;
+    transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    background: none;
+    border: none;
+    outline: none;
+}
+
+.client-nav-more-btn:hover {
+    color: #2563eb;
+    background-color: var(--hover-bg);
+}
+
+.client-nav-more-btn.active {
     color: #2563eb;
     border-bottom-color: #2563eb;
 }
@@ -227,6 +250,50 @@
 .client-drawer-link.active {
     background-color: #eff6ff;
     color: #2563eb;
+}
+
+/* More Menu Styles */
+.more-menu-dropdown {
+    position: absolute;
+    top: calc(100% - 4px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 4px;
+    z-index: 10001;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    min-width: 200px;
+}
+
+.dropdown-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.2s;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.dropdown-nav-item:hover {
+    background-color: var(--hover-bg);
+    color: var(--text-primary);
+}
+
+.dropdown-nav-item.active {
+    background-color: #eff6ff;
+    color: #2563eb;
+}
+
+.dropdown-nav-item svg {
+    color: inherit;
 }
 
 /* Expiring Badge */

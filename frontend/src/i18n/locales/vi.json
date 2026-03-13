@@ -460,6 +460,8 @@
         "logout": "Đăng xuất",
         "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
         "dashboard": "Bảng điều khiển",
+        "more": "Thêm",
+        "menu": "Menu",
         "toast": {
             "create_success": "Tạo mới thành công",
             "update_success": "Cập nhật thành công",
@@ -948,7 +950,7 @@
             "menu_search": "Tìm kiếm",
             "menu_profile": "Hồ sơ",
             "menu_compare": "So sánh",
-            "search_placeholder": "Tìm kiếm sản phẩm... (Nhấn Enter)",
+            "search_placeholder": "Tìm kiếm sản phẩm",
             "search_hint": "Đa trường",
             "admin_portal": "Cổng Admin",
             "logout": "Đăng xuất",
@@ -1258,7 +1260,9 @@
                 "admin_portal": "Cổng Admin"
             },
             "common": {
-                "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?"
+                "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
+                "more": "Thêm",
+                "menu": "Menu"
             },
             "profile": {
                 "title": "Hồ sơ cá nhân",
