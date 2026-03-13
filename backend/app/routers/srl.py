@@ -1,6 +1,7 @@
 # app/routers/cmp.py
 # Version: 3.2 - CMP Module with Notifications
 from typing import Any, List, Optional, Dict
+import re
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body
 from app.core.response import success, APIResponse
 from app.core.database import get_database
@@ -15,6 +16,10 @@ from datetime import datetime, date
 from bson import ObjectId
 
 router = APIRouter()
+
+
+def build_slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9-]", "", re.sub(r"\s+", "-", value.strip().lower()))
 
 # Helper to normalize date into datetime (midnight UTC)
 def to_datetime(value: date) -> datetime:
@@ -40,8 +45,8 @@ async def save_import(
     
     items = payload if isinstance(payload, list) else [payload]
     results = []
-    brand_cache: Dict[str, Optional[str]] = {}
-    category_cache: Dict[str, Optional[str]] = {}
+    brand_cache: Dict[str, Dict[str, str]] = {}
+    category_cache: Dict[str, Dict[str, str]] = {}
     
     def is_valid_objectid(id_string: str) -> bool:
         """Check if string is a valid ObjectId format"""
@@ -50,6 +55,82 @@ async def save_import(
             return True
         except:
             return False
+
+    async def ensure_category(category_name: str) -> Optional[Dict[str, str]]:
+        normalized_name = str(category_name).strip()
+        if not normalized_name:
+            return None
+
+        cached = category_cache.get(normalized_name)
+        if cached:
+            return cached
+
+        slug = build_slug(normalized_name)
+        existing = await db["cmp_categories"].find_one(
+            {
+                "$or": [
+                    {"slug": slug},
+                    {"name": {"$regex": f"^{re.escape(normalized_name)}$", "$options": "i"}},
+                ]
+            },
+            {"name": 1}
+        )
+
+        if existing:
+            result = {"id": str(existing["_id"]), "name": existing.get("name") or normalized_name}
+            category_cache[normalized_name] = result
+            return result
+
+        now = datetime.now()
+        doc = {
+            "name": normalized_name,
+            "slug": slug or build_slug(f"category-{normalized_name}"),
+            "is_active": True,
+            "created_at": now,
+            "updated_at": now,
+        }
+        inserted = await db["cmp_categories"].insert_one(doc)
+        result = {"id": str(inserted.inserted_id), "name": normalized_name}
+        category_cache[normalized_name] = result
+        return result
+
+    async def ensure_brand(brand_name: str) -> Optional[Dict[str, str]]:
+        normalized_name = str(brand_name).strip()
+        if not normalized_name:
+            return None
+
+        cached = brand_cache.get(normalized_name)
+        if cached:
+            return cached
+
+        slug = build_slug(normalized_name)
+        existing = await db["cmp_brands"].find_one(
+            {
+                "$or": [
+                    {"slug": slug},
+                    {"name": {"$regex": f"^{re.escape(normalized_name)}$", "$options": "i"}},
+                ]
+            },
+            {"name": 1}
+        )
+
+        if existing:
+            result = {"id": str(existing["_id"]), "name": existing.get("name") or normalized_name}
+            brand_cache[normalized_name] = result
+            return result
+
+        now = datetime.now()
+        doc = {
+            "name": normalized_name,
+            "slug": slug or build_slug(f"brand-{normalized_name}"),
+            "is_active": True,
+            "created_at": now,
+            "updated_at": now,
+        }
+        inserted = await db["cmp_brands"].insert_one(doc)
+        result = {"id": str(inserted.inserted_id), "name": normalized_name}
+        brand_cache[normalized_name] = result
+        return result
     
     for item in items:
         device_name = item.get("name")
@@ -97,13 +178,14 @@ async def save_import(
             if is_valid_objectid(brand_value):
                 brand_obj_id = ObjectId(brand_value)
                 device_doc["brand_id"] = brand_obj_id
-                if brand_value not in brand_cache:
-                    brand_doc = await db["cmp_brands"].find_one({"_id": brand_obj_id}, {"name": 1})
-                    brand_cache[brand_value] = brand_doc.get("name") if brand_doc else None
-                if brand_cache.get(brand_value):
-                    device_doc["brand"] = brand_cache[brand_value]
+                brand_doc = await db["cmp_brands"].find_one({"_id": brand_obj_id}, {"name": 1})
+                if brand_doc:
+                    device_doc["brand"] = brand_doc.get("name")
             else:
-                device_doc["brand"] = brand_value
+                ensured_brand = await ensure_brand(str(brand_value))
+                if ensured_brand:
+                    device_doc["brand"] = ensured_brand["name"]
+                    device_doc["brand_id"] = ObjectId(ensured_brand["id"])
             
         # Handle category - could be ID or name
         category_value = item.get("category_id") or item.get("category")
@@ -111,58 +193,14 @@ async def save_import(
             if is_valid_objectid(category_value):
                 category_obj_id = ObjectId(category_value)
                 device_doc["category_id"] = category_obj_id
-                if category_value not in category_cache:
-                    category_doc = await db["cmp_categories"].find_one({"_id": category_obj_id}, {"name": 1})
-                    category_cache[category_value] = category_doc.get("name") if category_doc else None
-                if category_cache.get(category_value):
-                    device_doc["category"] = category_cache[category_value]
+                category_doc = await db["cmp_categories"].find_one({"_id": category_obj_id}, {"name": 1})
+                if category_doc:
+                    device_doc["category"] = category_doc.get("name")
             else:
-                device_doc["category"] = category_value
-        
-        existing = await db["srl_devices"].find_one({"name": device_name})
-        
-        if existing:
-            await db["srl_devices"].update_one(
-                {"_id": existing["_id"]},
-                {"$set": device_doc}
-            )
-            action = "Updated"
-        else:
-            device_doc["created_at"] = datetime.now()
-            await db["srl_devices"].insert_one(device_doc)
-            action = "Created"
-            
-        results.append({"name": device_name, "action": action})
-    
-    # Create notification for bulk import
-        
-        # Handle brand - could be ID or name
-        brand_value = item.get("brand_id") or item.get("brand")
-        if brand_value:
-            if is_valid_objectid(brand_value):
-                brand_obj_id = ObjectId(brand_value)
-                device_doc["brand_id"] = brand_obj_id
-                if brand_value not in brand_cache:
-                    brand_doc = await db["cmp_brands"].find_one({"_id": brand_obj_id}, {"name": 1})
-                    brand_cache[brand_value] = brand_doc.get("name") if brand_doc else None
-                if brand_cache.get(brand_value):
-                    device_doc["brand"] = brand_cache[brand_value]
-            else:
-                device_doc["brand"] = brand_value
-            
-        # Handle category - could be ID or name
-        category_value = item.get("category_id") or item.get("category")
-        if category_value:
-            if is_valid_objectid(category_value):
-                category_obj_id = ObjectId(category_value)
-                device_doc["category_id"] = category_obj_id
-                if category_value not in category_cache:
-                    category_doc = await db["cmp_categories"].find_one({"_id": category_obj_id}, {"name": 1})
-                    category_cache[category_value] = category_doc.get("name") if category_doc else None
-                if category_cache.get(category_value):
-                    device_doc["category"] = category_cache[category_value]
-            else:
-                device_doc["category"] = category_value
+                ensured_category = await ensure_category(str(category_value))
+                if ensured_category:
+                    device_doc["category"] = ensured_category["name"]
+                    device_doc["category_id"] = ObjectId(ensured_category["id"])
         
         existing = await db["srl_devices"].find_one({"name": device_name})
         

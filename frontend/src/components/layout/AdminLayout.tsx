@@ -15,6 +15,7 @@ import {
     Menu,
     Moon,
     Sun,
+    BarChart3,
 } from 'lucide-react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -492,6 +493,17 @@ const AdminLayout: React.FC = () => {
                                             onChange={(checked) => setTheme(checked ? 'dark' : 'light')}
                                         />
                                     </div>
+                                    <button
+                                        type="button"
+                                        className="admin-layout-setting-row admin-layout-setting-link"
+                                        onClick={() => {
+                                            setActiveMenu(null);
+                                            navigate('/admin/settings/reports');
+                                        }}
+                                    >
+                                        <BarChart3 size={16} />
+                                        <span>{t('admin.reports.menu', 'Báo cáo tổng hợp')}</span>
+                                    </button>
                                 </div>
                             )}
                         </div>

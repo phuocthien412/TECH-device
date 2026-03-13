@@ -11,11 +11,11 @@ export const detectBrandFromModel = (value?: string): string | undefined => {
     if (!value) return undefined;
     const lower = value.toLowerCase();
     if (lower.startsWith('aruba') || lower.startsWith('hpe') || lower.startsWith('hewlett')) return 'HPE Aruba';
-    if (lower.startsWith('cisco')) return 'Cisco';
+    if (lower.startsWith('cisco') || lower.startsWith('csico')) return 'Cisco';
     if (lower.startsWith('dell')) return 'Dell';
     if (lower.startsWith('juniper')) return 'Juniper';
     if (lower.startsWith('fortinet') || lower.startsWith('fortigate')) return 'Fortinet';
-    if (lower.startsWith('palo alto') || lower.startsWith('pa-')) return 'Palo Alto Networks';
+    if (lower.startsWith('palo alto') || lower.startsWith('pa-') || lower.startsWith('Palo Alto') || lower.startsWith('Palo Alto Networks')) return 'Palo Alto Networks';
     if (lower.startsWith('mikrotik')) return 'MikroTik';
     if (lower.startsWith('unifi') || lower.startsWith('ubiquiti')) return 'Ubiquiti';
     if (lower.startsWith('huawei')) return 'Huawei';

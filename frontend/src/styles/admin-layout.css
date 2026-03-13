@@ -1,3 +1,7 @@
+/* ============================================================
+   Admin Layout — Polished Design
+   ============================================================ */
+
 .admin-layout {
     display: flex;
     min-height: 100vh;
@@ -11,37 +15,48 @@
     min-width: 0;
 }
 
+/* ── Header ─────────────────────────────────────────────── */
 .admin-layout-header {
-    height: 64px;
+    height: 60px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24px 0 8px;
+    padding: 0 20px 0 8px;
     position: sticky;
     top: 0;
     z-index: 50;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .admin-layout-toggle {
-    min-width: 48px;
-    height: 48px;
+    min-width: 44px;
+    height: 44px;
 }
 
 .admin-layout-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 4px;
     position: relative;
 }
 
 .admin-layout-icon-button {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    border-radius: 10px;
+    color: var(--text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-layout-icon-button:hover {
+    background: var(--hover-bg);
+    color: var(--text-primary);
 }
 
 .admin-layout-badge {
@@ -52,58 +67,90 @@
     position: relative;
 }
 
+/* ── Dropdown ────────────────────────────────────────────── */
 .admin-layout-dropdown {
     position: absolute;
     right: 0;
-    top: calc(100% + 8px);
+    top: calc(100% + 10px);
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    box-shadow: var(--menu-shadow);
-    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.06);
+    border-radius: 14px;
     min-width: 320px;
     z-index: 1000;
-    padding: 12px;
+    padding: 14px;
+    animation: dropdown-appear 0.18s ease both;
+}
+
+@keyframes dropdown-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 .admin-layout-dropdown-title {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+    letter-spacing: 0.1px;
 }
 
+/* ── Notification List ───────────────────────────────────── */
 .admin-layout-notification-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     max-height: 360px;
     overflow-y: auto;
-    padding-right: 4px;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+.admin-layout-notification-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.admin-layout-notification-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.admin-layout-notification-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
 }
 
 .admin-layout-notification-item {
     border: 1px solid var(--border-color);
-    background: var(--bg-surface);
+    background: transparent;
     border-radius: 10px;
-    padding: 10px;
+    padding: 10px 12px;
     display: flex;
     gap: 10px;
     text-align: left;
     cursor: pointer;
-    transition: all 0.15s ease;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    width: 100%;
 }
 
 .admin-layout-notification-item:hover {
     background: var(--hover-bg);
-    border-color: var(--border-color);
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    border-color: transparent;
 }
 
 .admin-layout-notification-icon {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border-radius: 8px;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -112,23 +159,23 @@
 }
 
 .admin-layout-notification-icon.success {
-    background: var(--notif-success-bg);
-    color: var(--notif-success-fg);
+    background: var(--notif-success-bg, rgba(16, 185, 129, 0.1));
+    color: var(--notif-success-fg, #059669);
 }
 
 .admin-layout-notification-icon.error {
-    background: var(--notif-error-bg);
-    color: var(--notif-error-fg);
+    background: var(--notif-error-bg, rgba(239, 68, 68, 0.1));
+    color: var(--notif-error-fg, #dc2626);
 }
 
 .admin-layout-notification-icon.warning {
-    background: var(--notif-warning-bg);
-    color: var(--notif-warning-fg);
+    background: var(--notif-warning-bg, rgba(245, 158, 11, 0.1));
+    color: var(--notif-warning-fg, #d97706);
 }
 
 .admin-layout-notification-icon.info {
-    background: var(--notif-info-bg);
-    color: var(--notif-info-fg);
+    background: var(--notif-info-bg, rgba(59, 130, 246, 0.1));
+    color: var(--notif-info-fg, #2563eb);
 }
 
 .admin-layout-notification-title {
@@ -136,45 +183,56 @@
     font-weight: 600;
     color: var(--text-primary);
     margin-bottom: 2px;
+    line-height: 1.3;
 }
 
 .admin-layout-notification-message {
     font-size: 12px;
     color: var(--text-secondary);
+    line-height: 1.4;
 }
 
 .admin-layout-notification-time {
     font-size: 11px;
     color: var(--text-muted);
-    margin-top: 4px;
+    margin-top: 5px;
 }
 
 .admin-layout-notification-mark {
     border: none;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent, #2563eb);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    padding: 8px 4px;
-    margin-top: 4px;
+    padding: 9px 4px 4px;
+    margin-top: 6px;
     border-top: 1px solid var(--border-color);
     text-align: center;
+    width: 100%;
+    transition: color 0.15s ease;
 }
 
+.admin-layout-notification-mark:hover {
+    color: var(--accent-hover, #1d4ed8);
+}
+
+/* ── Settings Dropdown ───────────────────────────────────── */
 .admin-layout-setting-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
+    gap: 10px;
+    padding: 9px 6px;
     font-size: 13px;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: color 0.2s ease;
+    border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .admin-layout-setting-row:hover {
+    background: var(--hover-bg);
     color: var(--text-primary);
 }
 
@@ -182,13 +240,22 @@
     flex: 1;
 }
 
-/* Segmented control for language (VI/EN) */
+.admin-layout-setting-link {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+}
+
+/* ── Segmented control (VI/EN) ───────────────────────────── */
 .admin-layout-segment {
     display: inline-flex;
     border: 1px solid var(--border-color);
-    border-radius: 999px;
+    border-radius: 8px;
     overflow: hidden;
     background: var(--hover-bg);
+    padding: 2px;
+    gap: 2px;
 }
 
 .admin-layout-segment .seg-item {
@@ -197,23 +264,33 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
-    padding: 6px 10px;
+    padding: 4px 10px;
     cursor: pointer;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .admin-layout-segment .seg-item.is-active {
     background: var(--bg-surface);
     color: var(--text-primary);
-    box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.06);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
+/* ── Avatar button ───────────────────────────────────────── */
 .admin-layout-avatar {
     border: none;
     background: transparent;
     cursor: pointer;
-    padding: 0;
+    padding: 2px;
+    border-radius: 50%;
+    transition: box-shadow 0.15s ease;
 }
 
+.admin-layout-avatar:hover {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* ── User menu items ─────────────────────────────────────── */
 .admin-layout-menu-item {
     border: none;
     background: transparent;
@@ -221,37 +298,46 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 6px;
+    padding: 9px 8px;
     font-size: 13px;
     color: var(--text-secondary);
     cursor: pointer;
     border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .admin-layout-menu-item:hover {
     background: var(--hover-bg);
+    color: var(--text-primary);
 }
 
 .admin-layout-menu-item.is-danger {
-    color: var(--notif-error-fg);
+    color: var(--notif-error-fg, #dc2626);
+}
+
+.admin-layout-menu-item.is-danger:hover {
+    background: rgba(239, 68, 68, 0.08);
+    color: var(--notif-error-fg, #dc2626);
 }
 
 .admin-layout-empty {
     font-size: 12px;
     color: var(--text-muted);
-    padding: 8px 0;
+    padding: 12px 4px;
+    text-align: center;
 }
 
+/* ── Content Area ────────────────────────────────────────── */
 .admin-layout-content {
-    margin: 24px 16px;
+    margin: 20px 16px;
     padding: 24px;
     min-height: 280px;
     background: var(--bg-surface);
     border-radius: 16px;
-    box-shadow: var(--card-shadow);
+    box-shadow: var(--card-shadow, 0 2px 12px rgba(15, 23, 42, 0.06));
 }
 
-/* Settings Dropdown Style (Bottom Sidebar) */
+/* ── Settings Dropdown (Sidebar bottom) ──────────────────── */
 .admin-layout-settings-dropdown {
     position: fixed;
     bottom: 0;
@@ -288,6 +374,7 @@
     transform: scale(0.8);
 }
 
+/* ── Mobile Notification Drawer ──────────────────────────── */
 .admin-layout-drawer {
     position: fixed;
     inset: 0;
@@ -302,9 +389,9 @@
 .admin-layout-drawer-overlay {
     position: absolute;
     inset: 0;
-    background: var(--overlay-bg);
+    background: var(--overlay-bg, rgba(15, 23, 42, 0.4));
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.22s ease;
 }
 
 .admin-layout-drawer.is-open .admin-layout-drawer-overlay {
@@ -319,9 +406,10 @@
     height: 100%;
     background: var(--bg-surface);
     transform: translateX(100%);
-    transition: transform 0.2s ease;
+    transition: transform 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     padding: 16px;
     overflow-y: auto;
+    box-shadow: -4px 0 24px rgba(15, 23, 42, 0.1);
 }
 
 .admin-layout-drawer.is-open .admin-layout-drawer-panel {
@@ -332,18 +420,23 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .admin-layout-drawer-header h3 {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
+    font-weight: 700;
     color: var(--text-primary);
 }
 
+/* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 768px) {
     .admin-layout-header {
         padding-right: 12px;
+        height: 56px;
     }
 
     .admin-layout-content {
@@ -353,7 +446,6 @@
 
     .admin-layout-settings-dropdown {
         display: none;
-        /* Hide on mobile for now, assume mobile menu handles interactions */
     }
 }
 

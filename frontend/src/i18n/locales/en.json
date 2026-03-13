@@ -642,6 +642,48 @@
                 "title": "Prompt Manager"
             }
         },
+        "reports": {
+            "menu": "Summary Reports",
+            "title": "System Summary Report",
+            "subtitle": "Quickly aggregate operational data and monthly device comparison trends.",
+            "module_breakdown": "Module Breakdown",
+            "service_status_breakdown": "SRL Device Service Status",
+            "compare_title": "Monthly Comparison Chart",
+            "compare_1m": "1-Month Comparison",
+            "compare_3m": "3-Month Comparison",
+            "select_month": "Select month",
+            "generated_at": "Generated At",
+            "inaccessible_sources": "Unavailable Data Sources",
+            "partial_data": "Some sources are unavailable. The report still shows all accessible data.",
+            "fetch_error": "Unable to load summary report",
+            "export_excel": "Export Excel",
+            "export_csv": "Export CSV",
+            "export_json": "Export JSON",
+            "export_excel_success": "Excel export completed",
+            "export_csv_success": "CSV export completed",
+            "export_json_success": "JSON export completed",
+            "export_error": "Export failed",
+            "unknown": "Unknown",
+            "system": "System",
+            "users_total": "Total users",
+            "users_active": "Active users",
+            "users_inactive": "Inactive users",
+            "employees_total": "Total employees",
+            "employees_active": "Active employees",
+            "employees_inactive": "Inactive employees",
+            "srl_devices_total": "SRL devices",
+            "cmp_devices_total": "CMP devices",
+            "brands_total": "Brands",
+            "categories_total": "Categories",
+            "module": {
+                "users": "Users",
+                "employees": "Employees",
+                "srl_devices": "SRL devices",
+                "cmp_devices": "CMP devices",
+                "brands": "Brands",
+                "categories": "Categories"
+            }
+        },
         "notifications": {
             "title": "Notifications",
             "unread": "Unread",
@@ -716,7 +758,8 @@
                 "customers": "Customers",
                 "compare": "Compare",
                 "settings": "Settings",
-                "prompts": "AI Prompts"
+                "prompts": "AI Prompts",
+                "reports": "Summary Reports"
             },
             "help": {
                 "title": "Admin Portal Guide",

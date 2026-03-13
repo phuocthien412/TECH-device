@@ -73,6 +73,7 @@ export const usePermissions = (userRole: string | null) => {
             { pattern: /^\/admin\/hrm\/departments/, permission: 'departments.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
             { pattern: /^\/admin\/settings\/roles/, permission: 'roles.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
             { pattern: /^\/admin\/settings\/prompts/, permission: 'configs.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
+            { pattern: /^\/admin\/settings\/reports/, permission: 'configs.manage' as PermissionKey, roles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER] },
             { pattern: /^\/client\/comparison/, permission: 'client.comparison.view' as PermissionKey },
             { pattern: /^\/client\/cmp-products/, permission: 'client.comparison.view' as PermissionKey },
         ],

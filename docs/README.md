@@ -13,6 +13,7 @@ Thư mục này chứa tài liệu thiết kế và kiến trúc tổng thể c�
 | [api.md](api.md) | Danh sách API endpoints |
 | [auth.md](auth.md) | Hệ thống xác thực & phân quyền |
 | [refactor-admin-modules.md](refactor-admin-modules.md) | Phân tích & kế hoạch refactor admin modules |
+| [refactor-device-list-modules.md](refactor-device-list-modules.md) | Refactor CmpDeviceList & SRL DeviceList — tách module theo thư mục |
 
 ## Cấu trúc thư mục gốc
 

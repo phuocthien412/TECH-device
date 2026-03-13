@@ -104,6 +104,48 @@
                 "title": "Quản lý Prompt"
             }
         },
+        "reports": {
+            "menu": "Báo cáo tổng hợp",
+            "title": "Báo cáo tổng hợp hệ thống",
+            "subtitle": "Tổng hợp nhanh dữ liệu vận hành và xu hướng so sánh thiết bị theo tháng.",
+            "module_breakdown": "Theo module",
+            "service_status_breakdown": "Trạng thái dịch vụ thiết bị SRL",
+            "compare_title": "Sơ đồ so sánh theo tháng",
+            "compare_1m": "So sánh 1 tháng",
+            "compare_3m": "So sánh 3 tháng",
+            "select_month": "Chọn tháng",
+            "generated_at": "Thời điểm tạo báo cáo",
+            "inaccessible_sources": "Nguồn dữ liệu chưa truy cập được",
+            "partial_data": "Một số nguồn dữ liệu không truy cập được, báo cáo vẫn hiển thị phần còn lại.",
+            "fetch_error": "Không thể tải báo cáo tổng hợp",
+            "export_excel": "Xuất Excel",
+            "export_csv": "Xuất CSV",
+            "export_json": "Xuất JSON",
+            "export_excel_success": "Xuất Excel thành công",
+            "export_csv_success": "Xuất CSV thành công",
+            "export_json_success": "Xuất JSON thành công",
+            "export_error": "Xuất báo cáo thất bại",
+            "unknown": "Không rõ",
+            "system": "Hệ thống",
+            "users_total": "Tổng user",
+            "users_active": "User đang hoạt động",
+            "users_inactive": "User ngưng hoạt động",
+            "employees_total": "Tổng nhân viên",
+            "employees_active": "Nhân viên hoạt động",
+            "employees_inactive": "Nhân viên ngưng hoạt động",
+            "srl_devices_total": "Thiết bị SRL",
+            "cmp_devices_total": "Thiết bị CMP",
+            "brands_total": "Thương hiệu",
+            "categories_total": "Danh mục",
+            "module": {
+                "users": "Users",
+                "employees": "Employees",
+                "srl_devices": "SRL devices",
+                "cmp_devices": "CMP devices",
+                "brands": "Brands",
+                "categories": "Categories"
+            }
+        },
         "notifications": {
             "title": "Thông báo",
             "unread": "Chưa đọc",
@@ -255,7 +297,8 @@
                 "compare": "So sánh",
                 "calendar": "Lịch dịch vụ",
                 "settings": "Cài đặt",
-                "prompts": "AI Prompts"
+                "prompts": "AI Prompts",
+                "reports": "Báo cáo tổng hợp"
             },
             "help": {
                 "title": "Hướng dẫn Cổng Quản Trị",

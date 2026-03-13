@@ -44,6 +44,8 @@ const AppBreadcrumb: React.FC = () => {
                     breadcrumbKey = 'admin.layout.breadcrumb.prompts';
                 } else if (parent === 'settings' && item === 'roles') {
                     breadcrumbKey = 'admin.layout.breadcrumb.roles';
+                } else if (parent === 'settings' && item === 'reports') {
+                    breadcrumbKey = 'admin.layout.breadcrumb.reports';
                 }
             }
 

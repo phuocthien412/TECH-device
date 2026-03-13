@@ -30,6 +30,7 @@ const HelpGuide = lazy(() => import('./modules/admin/HelpGuide'));
 const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
 const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
+const SystemReport = lazy(() => import('./modules/admin/SystemReport'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
@@ -154,6 +155,7 @@ const App: React.FC = () => {
               {/* Admin Configs */}
               <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
               <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
+              <Route path="settings/reports" element={withSuspense(<SystemReport />)} />
             </Route>
           </Route>
         </Route>

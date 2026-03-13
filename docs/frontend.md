@@ -92,6 +92,7 @@ frontend/src/
 | `RolePermissions.tsx` | Cấu hình quyền theo role |
 | `NotificationList.tsx` | Quản lý thông báo |
 | `PromptManager.tsx` | Quản lý AI prompts |
+| `SystemReport.tsx` | Báo cáo tổng hợp + xuất Excel/CSV/JSON |
 | `ExpiringDevices.tsx` | Thiết bị sắp hết hạn |
 | `ServiceCalendar.tsx` | Lịch dịch vụ |
 | `AdminContractOverview.tsx` | Tổng quan hợp đồng |
