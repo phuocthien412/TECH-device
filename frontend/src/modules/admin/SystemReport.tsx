@@ -254,8 +254,9 @@ const SystemReport: React.FC = () => {
 
         const end = dayjs(`${selectedMonth}-01`).startOf('month');
         const chartRows: MonthlyChartRow[] = [];
+        const chartSpanMonths = compareRange === 1 ? 2 : compareRange;
 
-        for (let index = compareRange - 1; index >= 0; index -= 1) {
+        for (let index = chartSpanMonths - 1; index >= 0; index -= 1) {
             const month = end.subtract(index, 'month').format(MONTH_FORMAT);
             chartRows.push({
                 month,
@@ -269,10 +270,11 @@ const SystemReport: React.FC = () => {
         let previousSrl = 0;
         let previousCmp = 0;
 
-        chartRows.forEach((row) => {
-            currentSrl += row.srl;
-            currentCmp += row.cmp;
-        });
+        for (let index = compareRange - 1; index >= 0; index -= 1) {
+            const month = end.subtract(index, 'month').format(MONTH_FORMAT);
+            currentSrl += srlMonthly.get(month) || 0;
+            currentCmp += cmpMonthly.get(month) || 0;
+        }
 
         for (let index = compareRange * 2 - 1; index >= compareRange; index -= 1) {
             const month = end.subtract(index, 'month').format(MONTH_FORMAT);
