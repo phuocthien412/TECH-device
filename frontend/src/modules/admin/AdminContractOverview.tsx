@@ -54,7 +54,7 @@ const AdminContractOverview: React.FC = () => {
             classPrefix="admin"
             emptyText={<EmptyData description={t('admin.notifications.no_notifications', 'No data')} />}
             columnsLabel={t('admin.overview.columns', 'Cột')}
-            columnSettingsLabel={t('admin.overview.column_settings', 'Cài đặt cột')}
+            // columnSettingsLabel={t('admin.overview.column_settings', 'Cài đặt cột')}
             selectAllLabel={t('admin.overview.select_all', 'Chọn tất cả')}
             deselectAllLabel={t('admin.overview.deselect_all', 'Bỏ chọn tất cả')}
             searchPlaceholder={t('admin.overview.search', 'Tìm kiếm...')}
