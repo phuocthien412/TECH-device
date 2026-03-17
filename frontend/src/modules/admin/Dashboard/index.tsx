@@ -22,6 +22,8 @@ const Dashboard: React.FC = () => {
     const [devices, setDevices] = useState<DeviceSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [lastUpdated, setLastUpdated] = useState('');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
     const [progressWidth, setProgressWidth] = useState(160);
     const [trendInnerHeight, setTrendInnerHeight] = useState(150);
 
@@ -78,30 +80,44 @@ const Dashboard: React.FC = () => {
         return () => ro.disconnect();
     }, []);
 
+    // Filter devices by selected date range
+    const filteredDevices = useMemo(() => {
+        if (!dateFrom && !dateTo) return devices;
+        return devices.filter((d) => {
+            if (!d.created_at) return false;
+            const parsed = dayjs(d.created_at);
+            if (!parsed.isValid()) return false;
+            if (dateFrom && parsed.isBefore(dayjs(dateFrom), 'day')) return false;
+            if (dateTo && parsed.isAfter(dayjs(dateTo), 'day')) return false;
+            return true;
+        });
+    }, [devices, dateFrom, dateTo]);
+
     // Derived stats
     const activeBrands = useMemo(() => brands.filter((b) => b.is_active).length, [brands]);
     const activeCategories = useMemo(() => categories.filter((c) => c.is_active).length, [categories]);
-    const totalDevices = stats?.devices || devices.length;
+    const totalDevices = (dateFrom || dateTo) ? filteredDevices.length : (stats?.devices || devices.length);
 
     const topCategories = useMemo(() => {
         const counts = new Map<string, number>();
-        devices.forEach((d) => { const k = d.category || t('admin.dashboard.uncategorized'); counts.set(k, (counts.get(k) || 0) + 1); });
+        filteredDevices.forEach((d) => { const k = d.category || t('admin.dashboard.uncategorized'); counts.set(k, (counts.get(k) || 0) + 1); });
         return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    }, [devices, t]);
+    }, [filteredDevices, t]);
 
     const topBrands = useMemo(() => {
         const counts = new Map<string, number>();
-        devices.forEach((d) => { const k = d.brand || t('admin.dashboard.unbranded'); counts.set(k, (counts.get(k) || 0) + 1); });
+        filteredDevices.forEach((d) => { const k = d.brand || t('admin.dashboard.unbranded'); counts.set(k, (counts.get(k) || 0) + 1); });
         return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    }, [devices, t]);
+    }, [filteredDevices, t]);
 
     const monthlyTrend = useMemo(() => {
+        const refDate = dateTo ? dayjs(dateTo) : dayjs();
         const buckets = Array.from({ length: 6 }).map((_, idx) => {
-            const date = dayjs().subtract(5 - idx, 'month');
+            const date = refDate.subtract(5 - idx, 'month');
             return { key: date.format('YYYY-MM'), label: date.format('MMM'), value: 0 };
         });
         const bucketMap = new Map(buckets.map((b) => [b.key, b]));
-        devices.forEach((d) => {
+        filteredDevices.forEach((d) => {
             if (!d.created_at) return;
             const parsed = dayjs(d.created_at);
             if (!parsed.isValid()) return;
@@ -109,15 +125,16 @@ const Dashboard: React.FC = () => {
             if (bucket) bucket.value += 1;
         });
         return buckets;
-    }, [devices]);
+    }, [filteredDevices, dateTo]);
 
     const dailyDeviceGrowth = useMemo(() => {
+        const refDate = dateTo ? dayjs(dateTo) : dayjs();
         const days = Array.from({ length: 30 }).map((_, idx) => {
-            const date = dayjs().subtract(29 - idx, 'day');
+            const date = refDate.subtract(29 - idx, 'day');
             return { name: date.format('DD/MM'), date: date.format('YYYY-MM-DD'), value: 0 };
         });
         const dayMap = new Map(days.map((d) => [d.date, d]));
-        devices.forEach((d) => {
+        filteredDevices.forEach((d) => {
             if (!d.created_at) return;
             const parsed = dayjs(d.created_at);
             if (!parsed.isValid()) return;
@@ -125,15 +142,15 @@ const Dashboard: React.FC = () => {
             if (day) day.value += 1;
         });
         return days;
-    }, [devices]);
+    }, [filteredDevices, dateTo]);
 
     const recentDevices = useMemo(() => {
-        return [...devices].sort((a, b) => {
+        return [...filteredDevices].sort((a, b) => {
             const dateA = a.created_at ? dayjs(a.created_at).valueOf() : 0;
             const dateB = b.created_at ? dayjs(b.created_at).valueOf() : 0;
             return dateB - dateA;
         }).slice(0, 6);
-    }, [devices]);
+    }, [filteredDevices]);
 
     const brandStatusData = useMemo(() => [
         { name: t('admin.dashboard.charts.status_active'), value: activeBrands },
@@ -162,9 +179,35 @@ const Dashboard: React.FC = () => {
                         <LayoutDashboard className="admin-dashboard-title-icon" />
                         {t('admin.dashboard.title')}
                     </h2>
-                    <div className="admin-dashboard-live">
-                        <span className="admin-dashboard-live-dot" />
-                        <span className="admin-dashboard-live-text">{lastUpdated || ''}</span>
+                    <div className="admin-dashboard-header-controls">
+                        <div className="admin-dashboard-date-range">
+                            <input
+                                type="date"
+                                className="admin-dashboard-date-input"
+                                value={dateFrom}
+                                max={dateTo || undefined}
+                                onChange={(e) => setDateFrom(e.target.value)}
+                            />
+                            <span className="admin-dashboard-date-sep">–</span>
+                            <input
+                                type="date"
+                                className="admin-dashboard-date-input"
+                                value={dateTo}
+                                min={dateFrom || undefined}
+                                onChange={(e) => setDateTo(e.target.value)}
+                            />
+                            {(dateFrom || dateTo) && (
+                                <button
+                                    className="admin-dashboard-date-clear"
+                                    onClick={() => { setDateFrom(''); setDateTo(''); }}
+                                    title="Xoá bộ lọc"
+                                >×</button>
+                            )}
+                        </div>
+                        <div className="admin-dashboard-live">
+                            <span className="admin-dashboard-live-dot" />
+                            <span className="admin-dashboard-live-text">{lastUpdated || ''}</span>
+                        </div>
                     </div>
                 </div>
                 <p className="admin-dashboard-subtitle">{t('admin.dashboard.subtitle')}</p>

@@ -359,6 +359,56 @@
     outline-offset: 2px;
 }
 
+.admin-dashboard-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-dashboard-date-range {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.admin-dashboard-date-input {
+    border: 1px solid var(--border-color, #d9d9d9);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 13px;
+    background: var(--bg-secondary, #fff);
+    color: var(--text-primary, #222);
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.admin-dashboard-date-input:focus {
+    border-color: var(--primary-color, #1890ff);
+}
+
+.admin-dashboard-date-sep {
+    color: var(--text-secondary, #888);
+    font-size: 13px;
+}
+
+.admin-dashboard-date-clear {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary, #888);
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color 0.2s;
+}
+
+.admin-dashboard-date-clear:hover {
+    color: #ff4d4f;
+}
+
 .admin-dashboard-live {
     display: inline-flex;
     align-items: center;
