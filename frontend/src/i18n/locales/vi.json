@@ -10,7 +10,40 @@
         "calendar": {
             "menu": "Lịch dịch vụ",
             "title": "Lịch dịch vụ",
-            "subtitle": "Lên kế hoạch theo thiết bị và trạng thái dịch vụ"
+            "subtitle": "Lên kế hoạch theo thiết bị và trạng thái dịch vụ",
+            "filter_device": "Lọc thiết bị",
+            "filter_status": "Lọc trạng thái",
+            "today": "Hôm nay",
+            "create_action": "Tạo lịch bảo trì",
+            "create": "Tạo",
+            "no_actions": "Chưa có lịch hành động",
+            "schedule_action": "Lên lịch",
+            "actions_for": "Hành động: {{date}}",
+            "more_events": "+{{count}} nữa",
+            "start_label": "Bắt đầu",
+            "end_label": "Kết thúc",
+            "weeks": ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+            "form": {
+                "device": "Thiết bị",
+                "device_placeholder": "Chọn thiết bị",
+                "status": "Trạng thái",
+                "status_placeholder": "Chọn trạng thái",
+                "start_date": "Ngày bắt đầu",
+                "end_date": "Ngày kết thúc"
+            },
+            "toast": {
+                "validation_title": "Lỗi xác thực",
+                "validation_desc": "Vui lòng chọn thiết bị, trạng thái và ngày bắt đầu.",
+                "invalid_status_title": "Trạng thái không hợp lệ",
+                "invalid_status_desc": "Không thể tạo lịch cho trạng thái Normal.",
+                "invalid_date_title": "Ngày không hợp lệ",
+                "invalid_date_desc": "Ngày kết thúc phải từ ngày bắt đầu trở đi.",
+                "create_success": "Đã tạo lịch bảo trì.",
+                "create_error": "Không thể lưu lịch bảo trì.",
+                "delete_title": "Xóa lịch bảo trì",
+                "delete_success": "Đã xóa lịch bảo trì.",
+                "delete_error": "Không thể xóa lịch bảo trì."
+            }
         },
         "dashboard": {
             "title": "Bảng điều khiển Admin",

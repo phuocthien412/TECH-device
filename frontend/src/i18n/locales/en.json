@@ -462,7 +462,40 @@
         "calendar": {
             "menu": "Service Calendar",
             "title": "Service Calendar",
-            "subtitle": "Plan service actions by device and status"
+            "subtitle": "Plan service actions by device and status",
+            "filter_device": "Filter Device",
+            "filter_status": "Filter Status",
+            "today": "Today",
+            "create_action": "Create Service Action",
+            "create": "Create",
+            "no_actions": "No actions scheduled",
+            "schedule_action": "Schedule Action",
+            "actions_for": "Actions: {{date}}",
+            "more_events": "+{{count}} more",
+            "start_label": "Start",
+            "end_label": "End",
+            "weeks": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+            "form": {
+                "device": "Device",
+                "device_placeholder": "Select device",
+                "status": "Status",
+                "status_placeholder": "Select status",
+                "start_date": "Start Date",
+                "end_date": "End Date"
+            },
+            "toast": {
+                "validation_title": "Validation Error",
+                "validation_desc": "Please select device, status, and start date.",
+                "invalid_status_title": "Invalid Status",
+                "invalid_status_desc": "Service actions cannot be created for Normal status.",
+                "invalid_date_title": "Invalid Date",
+                "invalid_date_desc": "End date must be on or after start date.",
+                "create_success": "Service action created.",
+                "create_error": "Failed to save service action.",
+                "delete_title": "Delete Service Action",
+                "delete_success": "Service action deleted successfully.",
+                "delete_error": "Failed to delete service action."
+            }
         },
         "dashboard": {
             "title": "Admin Dashboard",
