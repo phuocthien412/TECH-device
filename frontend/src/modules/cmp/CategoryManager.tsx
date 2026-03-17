@@ -144,7 +144,7 @@ const CategoryManager: React.FC = () => {
         }
     };
 
-    const handleDelete = async (id: string) => {
+    const handleDelete = useCallback(async (id: string) => {
         try {
             await axiosClient.delete(`/categories/${id}`);
             notify('success', t('common.success'), t('cmp.category_manager.delete_success'));
@@ -153,9 +153,9 @@ const CategoryManager: React.FC = () => {
             const apiError = error as ApiError;
             notify('error', t('common.error'), apiError.response?.data?.detail || t('cmp.category_manager.delete_error'));
         }
-    };
+    }, [notify, t, fetchCategories]);
 
-    const openModal = (category?: Category) => {
+    const openModal = useCallback((category?: Category) => {
         setEditingCategory(category || null);
         if (category) {
             setFormValues({
@@ -172,7 +172,7 @@ const CategoryManager: React.FC = () => {
             setSlugTouched(false);
         }
         setModalVisible(true);
-    };
+    }, []);
 
     const handleCloseModal = () => {
         confirm({
@@ -237,15 +237,12 @@ const CategoryManager: React.FC = () => {
                     record.image ? (
                         <img
                             src={getImageUrl(record.image)}
-                            width={isMobile ? 40 : 64}
-                            height={isMobile ? 40 : 64}
                             className="category-manager-image"
                             alt="Category"
-                            style={{ cursor: 'pointer' }}
                             onClick={() => setPreviewImage(getImageUrl(record.image))}
                         />
                     ) : (
-                        <span className="ui-tag ui-tag-neutral" style={{ fontSize: isMobile ? '10px' : undefined }}>
+                        <span className={`ui-tag ui-tag-neutral${isMobile ? ' category-manager-tag-sm' : ''}`}>
                             {t('cmp.device_list.no_image')}
                         </span>
                     )

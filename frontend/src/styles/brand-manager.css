@@ -44,6 +44,11 @@
     border-radius: 8px;
     padding: 4px;
     background: var(--bg-surface);
+    cursor: pointer;
+}
+
+.brand-manager-tag-sm {
+    font-size: 10px;
 }
 
 .brand-manager-id {

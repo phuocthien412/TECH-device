@@ -116,7 +116,7 @@ const BrandManager: React.FC = () => {
         }
     };
 
-    const handleDelete = async (id: string) => {
+    const handleDelete = useCallback(async (id: string) => {
         try {
             await axiosClient.delete(`/brands/${id}`);
             notify('success', t('common.success'), t('cmp.brand_manager.delete_success'));
@@ -125,9 +125,9 @@ const BrandManager: React.FC = () => {
             const apiError = error as ApiError;
             notify('error', t('common.error'), apiError.response?.data?.detail || t('cmp.brand_manager.delete_error'));
         }
-    };
+    }, [notify, t, fetchBrands]);
 
-    const openModal = (brand?: Brand) => {
+    const openModal = useCallback((brand?: Brand) => {
         setEditingBrand(brand || null);
         if (brand) {
             setFormValues({
@@ -143,7 +143,7 @@ const BrandManager: React.FC = () => {
             setSlugTouched(false);
         }
         setModalVisible(true);
-    };
+    }, []);
 
     const handleCloseModal = () => {
         confirm({
@@ -192,15 +192,10 @@ const BrandManager: React.FC = () => {
                             src={getImageUrl(brand.logo)}
                             alt={brand.name}
                             className="brand-manager-logo"
-                            style={{
-                                cursor: 'pointer',
-                                width: isMobile ? 40 : 64,
-                                height: isMobile ? 40 : 64
-                            }}
                             onClick={() => setPreviewImage(getImageUrl(brand.logo))}
                         />
                     ) : (
-                        <span className="ui-tag ui-tag-neutral" style={{ fontSize: isMobile ? 10 : undefined }}>
+                        <span className={`ui-tag ui-tag-neutral${isMobile ? ' brand-manager-tag-sm' : ''}`}>
                             {t('cmp.device_list.no_image')}
                         </span>
                     )
