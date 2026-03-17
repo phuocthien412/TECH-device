@@ -989,6 +989,24 @@
             "select_all": "Select All",
             "deselect_all": "Deselect All",
             "column_settings": "Column Settings"
+        },
+        "export": {
+            "menu": "Export Excel",
+            "title": "Export Data to Excel",
+            "subtitle": "Export device lists, brands, and categories to Excel files.",
+            "btn": "Export",
+            "success": "Data exported successfully",
+            "failed": "Export failed",
+            "srl_label": "SRL Devices",
+            "srl_desc": "Export the full list of SRL devices with contract information.",
+            "cmp_label": "CMP Devices",
+            "cmp_desc": "Export the list of devices in the CMP product catalog.",
+            "expiring_label": "Expiring Devices",
+            "expiring_desc": "Export devices with 90 days or fewer remaining before expiry.",
+            "brands_label": "Brands",
+            "brands_desc": "Export the complete list of brands in the system.",
+            "categories_label": "Categories",
+            "categories_desc": "Export the complete list of product categories in the system."
         }
     },
     "client": {

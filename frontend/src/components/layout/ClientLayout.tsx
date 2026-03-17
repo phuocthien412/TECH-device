@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -124,7 +124,7 @@ const ClientLayout: React.FC = () => {
         return String(rawValue);
     };
 
-    const fetchExpiringCount = async () => {
+    const fetchExpiringCount = useCallback(async () => {
         try {
             const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
                 params: { skip: 0, limit: 10000 }
@@ -141,14 +141,14 @@ const ClientLayout: React.FC = () => {
         } catch (error) {
             console.error('Failed to fetch expiring count', error);
         }
-    };
+    }, []);
 
     useEffect(() => {
         if (!canSeeExpiring) return;
         (async () => { await fetchExpiringCount(); })();
         const interval = setInterval(() => { void fetchExpiringCount(); }, 60000 * 5);
         return () => clearInterval(interval);
-    }, [canSeeExpiring]);
+    }, [canSeeExpiring, fetchExpiringCount]);
 
     // Handlers
     const handleLogout = () => {

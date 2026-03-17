@@ -528,6 +528,24 @@
             "select_all": "Chọn tất cả",
             "deselect_all": "Bỏ chọn tất cả",
             "column_settings": "Cài đặt cột"
+        },
+        "export": {
+            "menu": "Xuất Excel",
+            "title": "Xuất dữ liệu ra Excel",
+            "subtitle": "Xuất các danh sách thiết bị, thương hiệu và danh mục ra file Excel.",
+            "btn": "Xuất Excel",
+            "success": "Xuất dữ liệu thành công",
+            "failed": "Xuất dữ liệu thất bại",
+            "srl_label": "Thiết bị SRL",
+            "srl_desc": "Xuất toàn bộ danh sách thiết bị SRL kèm thông tin hợp đồng.",
+            "cmp_label": "Thiết bị CMP",
+            "cmp_desc": "Xuất danh sách thiết bị trong danh mục sản phẩm CMP.",
+            "expiring_label": "Thiết bị sắp hết hạn",
+            "expiring_desc": "Xuất các thiết bị còn 90 ngày hoặc ít hơn trước khi hết hạn.",
+            "brands_label": "Thương hiệu",
+            "brands_desc": "Xuất danh sách tất cả thương hiệu trong hệ thống.",
+            "categories_label": "Danh mục",
+            "categories_desc": "Xuất danh sách tất cả danh mục sản phẩm trong hệ thống."
         }
     },
     "common": {

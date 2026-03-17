@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +6,10 @@ import '../../styles/admin-device-detail.css';
 import type { ApiResponse, ClientDevice } from '../../types/client';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
-import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import Empty from '../../components/ui/Empty';
-import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
-import { saveAs } from 'file-saver';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -69,8 +65,7 @@ const ClientDeviceDetail: React.FC = () => {
     const { t } = useTranslation();
     const screens = useBreakpoints();
     const isMobile = !screens.md;
-    const { confirm } = useConfirmPopup();
-    const { notify, contextHolder } = useNotify();
+    const { contextHolder } = useNotify();
 
     useEffect(() => {
         const fetchDevice = async () => {
@@ -90,24 +85,6 @@ const ClientDeviceDetail: React.FC = () => {
             fetchDevice();
         }
     }, [id]);
-
-    const formatDateValue = (value: string): string => {
-        if (!value) return '';
-        if (!Number.isNaN(Number(value))) {
-            const serial = Number(value);
-            const excelEpoch = Date.UTC(1899, 11, 30);
-            const date = new Date(excelEpoch + serial * 24 * 60 * 60 * 1000);
-            if (!Number.isNaN(date.getTime())) {
-                return date.toISOString().slice(0, 10);
-            }
-        }
-
-        const parsed = new Date(value);
-        if (!Number.isNaN(parsed.getTime())) {
-            return parsed.toISOString().slice(0, 10);
-        }
-        return value;
-    };
 
     const getSpec = (keys: string | string[]): string => {
         if (!device?.display) return '';
@@ -186,69 +163,6 @@ const ClientDeviceDetail: React.FC = () => {
             default:
                 return raw;
         }
-    };
-
-    const exportToExcel = async () => {
-        if (!device) return;
-
-        confirm({
-            title: t('common.confirm', 'Confirm'),
-            content: t('client.device_detail.export_confirm', 'Export this device to Excel?'),
-            onConfirm: async () => {
-                try {
-                    const ExcelJS = await import('exceljs');
-                    const workbook = new ExcelJS.Workbook();
-                    const overviewSheet = workbook.addWorksheet('Overview');
-
-                    const headers = [
-                        'Contract ID', 'Deal Name', 'End User', 'SI', 'SI PIC', 'SI Email', 'SI Phone',
-                        'Distributor', 'Product Model', 'Brand', 'Category', 'Serial Number', 'Quantity',
-                        'Service Level Agreement', 'Maintenance Year', 'SLA', 'Start Date', 'End Date',
-                        'Status', 'Service Status', 'Note'
-                    ];
-
-                    const row = [
-                        getSpec(['Contract ID', 'contract_id']),
-                        getSpec(['Deal Name', 'deal_name']),
-                        getSpec(['End User', 'end_user', 'ENDUSER']),
-                        getSpec(['SI', 'si']),
-                        getSpec(['SI PIC', 'si_pic']),
-                        getSpec(['SI Email', 'si_email']),
-                        getSpec(['SI Phone', 'si_phone']),
-                        getSpec(['Distributor', 'distributor']),
-                        getSpec(['Product Model', 'product_model']) || device.name,
-                        device.brand || getSpec(['Brand', 'brand']),
-                        device.category || getSpec(['Category', 'category']),
-                        getSpec(['Serial Number', 'serial_number']),
-                        getSpec(['Quantity', 'quantity']),
-                        getSpec(['Service Level Agreement', 'service_level_agreement']),
-                        getSpec(['Maintenance Year', 'maintenance_year', 'Year']),
-                        getSpec(['SLA', 'sla']),
-                        formatDateValue(getSpec(['Start Date', 'start_date'])),
-                        formatDateValue(getSpec(['End Date', 'end_date'])),
-                        getStatusLabel(),
-                        getServiceStatusLabel() || 'active',
-                        getSpec(['Note', 'note'])
-                    ];
-
-                    overviewSheet.addRow(headers);
-                    overviewSheet.addRow(row);
-
-                    // Basic styling
-                    overviewSheet.getRow(1).font = { bold: true };
-
-                    const fileSafeName = (getSpec('contract_id') || device.name || 'device').replace(/[^a-zA-Z0-9\s]/g, '_');
-
-                    const buffer = await workbook.xlsx.writeBuffer();
-                    saveAs(new Blob([buffer]), `${fileSafeName}_contract.xlsx`);
-
-                    notify('success', t('common.success'), t('client.device_detail.export_success'));
-                } catch (error) {
-                    console.error('Export failed:', error);
-                    notify('error', t('common.error'), t('client.device_detail.export_failed'));
-                }
-            },
-        });
     };
 
     const renderSpecs = () => {
@@ -358,15 +272,6 @@ const ClientDeviceDetail: React.FC = () => {
                         <h2 className="device-detail-title">{device.name}</h2>
                     </div>
                     <div className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
-
-
-                        <Button
-                            variant="primary"
-                            icon={<Download size={16} />}
-                            onClick={exportToExcel}
-                        >
-                            {screens.sm ? t('client.device_detail.export_excel') : t('client.device_detail.export')}
-                        </Button>
                     </div>
                 </div>
             </div>

@@ -59,6 +59,7 @@ const ClientCustomerOverview = lazy(() => import('./modules/client/CustomerOverv
 const ClientContractOverview = lazy(() => import('./modules/client/ClientContractOverview'));
 const ClientExpiringProducts = lazy(() => import('./modules/client/ClientExpiringProducts'));
 const ClientComparison = lazy(() => import('./modules/client/ClientComparison'));
+const ExportExcel = lazy(() => import('./modules/admin/ExportExcel'));
 
 // Lazy load extra CMP modules
 const ComparisonMatrix = lazy(() => import('./modules/cmp/ComparisonMatrix'));
@@ -156,6 +157,7 @@ const App: React.FC = () => {
               <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
               <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
               <Route path="settings/reports" element={withSuspense(<SystemReport />)} />
+              <Route path="settings/export" element={withSuspense(<ExportExcel />)} />
             </Route>
           </Route>
         </Route>
