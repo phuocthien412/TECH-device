@@ -51,6 +51,7 @@ const formatDate = (value?: string): string => {
 
 type ExportTarget = 'srl' | 'cmp' | 'expiring' | 'brands' | 'categories';
 
+
 const ExportExcel: React.FC = () => {
     const { t } = useTranslation();
     const { notify, contextHolder } = useNotify();
@@ -79,8 +80,8 @@ const ExportExcel: React.FC = () => {
             const wsList = wb.addWorksheet('List');
             wsList.addRow([
                 'Name', 'Brand', 'Category', 'Contract ID', 'Deal Name',
-                'End User', 'Customer PIC', 'Customer Email', 'Customer Phone',
-                'SI', 'SI PIC', 'SI Email', 'SI Phone',
+                'End User', 'Customer PIC',
+                'SI', 'SI PIC',
                 'Distributor', 'Distributor Email',
                 'Product Model', 'Serial Number', 'Quantity',
                 'Service Level Agreement', 'SLA', 'Maintenance Year',
@@ -98,12 +99,8 @@ const ExportExcel: React.FC = () => {
                     getVal(['Deal Name', 'deal_name']),
                     getVal(['End User', 'end_user', 'ENDUSER']),
                     getVal(['Customer PIC', 'customer_pic']),
-                    getVal(['Customer Email', 'customer_email']),
-                    getVal(['Customer Phone', 'customer_phone']),
                     getVal(['SI', 'si']),
                     getVal(['SI PIC', 'si_pic']),
-                    getVal(['SI Email', 'si_email']),
-                    getVal(['SI Phone', 'si_phone']),
                     getVal(['Distributor', 'distributor']),
                     getVal(['Distributor Email', 'distributor_email']),
                     getVal(['Product Model', 'product_model']) || d.name || '',
@@ -124,7 +121,7 @@ const ExportExcel: React.FC = () => {
             const wsDetail = wb.addWorksheet('Detail');
             const displayKeysSet = new Set<string>();
             devices.forEach((d) => {
-                Object.keys(d.display || {}).forEach((k) => displayKeysSet.add(k));
+                Object.keys(d.display || {}).filter((k) => k !== 'Customer Email' && k !== 'customer_email' && k !== 'Customer Phone' && k !== 'customer_phone').forEach((k) => displayKeysSet.add(k));
             });
             const displayKeys = Array.from(displayKeysSet);
             wsDetail.addRow(['Name', 'Brand', 'Category', ...displayKeys]);
@@ -185,7 +182,7 @@ const ExportExcel: React.FC = () => {
             const displayKeysSet = new Set<string>();
             devices.forEach((d) => {
                 const order: string[] = (d.spec_order as string[] | undefined) || Object.keys(d.display || {});
-                order.forEach((k) => displayKeysSet.add(k));
+                order.filter((k) => k !== 'Customer Email' && k !== 'customer_email' && k !== 'Customer Phone' && k !== 'customer_phone').forEach((k) => displayKeysSet.add(k));
             });
             const displayKeys = Array.from(displayKeysSet);
 
@@ -265,7 +262,7 @@ const ExportExcel: React.FC = () => {
             const wsDetail = wb.addWorksheet('Detail');
             const displayKeysSet = new Set<string>();
             devices.forEach((d) => {
-                Object.keys(d.display || {}).forEach((k) => displayKeysSet.add(k));
+                Object.keys(d.display || {}).filter((k) => k !== 'Customer Email' && k !== 'customer_email' && k !== 'Customer Phone' && k !== 'customer_phone').forEach((k) => displayKeysSet.add(k));
             });
             const displayKeys = Array.from(displayKeysSet);
             wsDetail.addRow(['Name', 'Brand', 'Category', ...displayKeys]);
