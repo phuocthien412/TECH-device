@@ -32,6 +32,11 @@ axiosClient.interceptors.response.use(
     async (error) => {
         const originalRequest = error.config;
 
+        // Network error hoặc request bị cancel
+        if (!originalRequest) {
+            return Promise.reject(error);
+        }
+
         // Bỏ qua nếu là request logout, refresh, hoặc login để tránh loop
         if (
             originalRequest.url.includes('/auth/logout') ||
@@ -74,10 +79,9 @@ axiosClient.interceptors.response.use(
                 return axiosClient(originalRequest);
             } catch (refreshError) {
                 isRefreshing = false;
-                // Nếu refresh thất bại -> Logout thật
-                console.error('Refresh token failed:', refreshError);
+                refreshSubscribers = []; // Clear pending requests để tránh treo
                 localStorage.removeItem('isLoggedIn');
-                localStorage.removeItem('userRole'); // Clear role too
+                localStorage.removeItem('userRole');
                 if (window.location.pathname !== '/login') {
                     window.location.href = '/login';
                 }

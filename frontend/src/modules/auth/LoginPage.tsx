@@ -298,9 +298,9 @@ const LoginPage: React.FC = () => {
                         </button>
 
                         <div className="auth-footer-text">
-                            <span className="auth-footer-credential">
+                            {/* <span className="auth-footer-credential">
                                 {t('login.default_credential')}
-                            </span>
+                            </span> */}
                             {/* <div>
                                 <span>Don't have an account? </span>
                                 <Link to="/register" className="auth-link">Register now</Link>
