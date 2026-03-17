@@ -9,7 +9,9 @@
       "Bash(echo \"export { default } from ''./Dashboard/index'';\")",
       "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/Dashboard.tsx\")",
       "Bash(echo \"export { default } from ''./NotificationList/index'';\")",
-      "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/NotificationList.tsx\")"
+      "Bash(\"c:/Users/Thien/Documents/GitHub/TECH-device/frontend/src/modules/admin/NotificationList.tsx\")",
+      "Bash(npm install:*)",
+      "Bash(python -c \"import secrets; print\\(secrets.token_hex\\(32\\)\\)\")"
     ]
   }
 }

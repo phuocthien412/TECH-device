@@ -60,8 +60,26 @@ const ClientLayout: React.FC = () => {
     const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
     const [settingsDropdownVisible, setSettingsDropdownVisible] = useState(false);
     const [moreDropdownVisible, setMoreDropdownVisible] = useState(false);
+    const [isXLDesktop, setIsXLDesktop] = useState(() =>
+        window.matchMedia('(min-width: 1440px)').matches
+    );
+    const [isLargeDesktop, setIsLargeDesktop] = useState(() =>
+        window.matchMedia('(min-width: 1200px)').matches
+    );
+
+    useEffect(() => {
+        const mqXL = window.matchMedia('(min-width: 1440px)');
+        const mqLG = window.matchMedia('(min-width: 1200px)');
+        const handlerXL = (e: MediaQueryListEvent) => setIsXLDesktop(e.matches);
+        const handlerLG = (e: MediaQueryListEvent) => setIsLargeDesktop(e.matches);
+        mqXL.addEventListener('change', handlerXL);
+        mqLG.addEventListener('change', handlerLG);
+        return () => {
+            mqXL.removeEventListener('change', handlerXL);
+            mqLG.removeEventListener('change', handlerLG);
+        };
+    }, []);
     const [expiringCount, setExpiringCount] = useState(0);
-    const [expiringBadgeHidden, setExpiringBadgeHidden] = useState(false);
 
     // Permissions
     const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
@@ -70,13 +88,6 @@ const ClientLayout: React.FC = () => {
     const canSeeProducts = !permissionsLoading && hasPermission('client.products.view');
     const canSeeCustomers = !permissionsLoading && hasPermission('client.customers.view');
     const canSeeComparison = !permissionsLoading && hasPermission('client.comparison.view');
-
-    // Hide expiring badge if visiting the page
-    useEffect(() => {
-        if (location.pathname === '/client/expiring' && !expiringBadgeHidden) {
-            setExpiringBadgeHidden(true);
-        }
-    }, [location.pathname, expiringBadgeHidden]);
 
     // Helpers
     const getDaysRemaining = (endDateValue: string): number | null => {
@@ -134,8 +145,8 @@ const ClientLayout: React.FC = () => {
 
     useEffect(() => {
         if (!canSeeExpiring) return;
-        fetchExpiringCount();
-        const interval = setInterval(fetchExpiringCount, 60000 * 5);
+        (async () => { await fetchExpiringCount(); })();
+        const interval = setInterval(() => { void fetchExpiringCount(); }, 60000 * 5);
         return () => clearInterval(interval);
     }, [canSeeExpiring]);
 
@@ -212,7 +223,7 @@ const ClientLayout: React.FC = () => {
             key: '/client/expiring',
             label: t('client.layout.menu_expiring', 'Sắp hết hạn'),
             icon: <Clock size={18} />,
-            badge: expiringCount > 0 && !expiringBadgeHidden
+            badge: expiringCount > 0 && location.pathname !== '/client/expiring'
         }] : []),
     ];
 
@@ -233,22 +244,14 @@ const ClientLayout: React.FC = () => {
             <div className="client-layout">
                 {/* Header */}
                 <header className="client-header">
-                    <div className="client-logo" onClick={() => navigate('/client/dashboard')} style={{ cursor: 'pointer' }}>
+                    <div className="client-logo" onClick={() => navigate('/client/dashboard')}>
                         <img src="/images/customer-logo.png" alt="Customer Logo" />
                     </div>
 
                     {/* Desktop Nav */}
                     <nav className="client-nav">
                         {menuItems.map((item, index) => {
-                            // On smaller desktop (e.g. tablet mode in CSS), we might want to limit visible items
-                            // The CSS handles display: none for .client-nav on mobile (< 1200px it changes)
-                            // Let's implement a "More" logic for when between 769px and 1200px
-                            
-                            // For simplicity, let's always show first 4 and put others in "More" if screen is small
-                            // But better yet, let's use a CSS-based approach or a fixed limit for now.
-                            // The user specifically asked for "..." for longer header.
-                            
-                            const visibleLimit = 3;
+                            const visibleLimit = isXLDesktop ? menuItems.length : isLargeDesktop ? 4 : 3;
                             if (index < visibleLimit) {
                                 return (
                                     <Link
@@ -266,20 +269,19 @@ const ClientLayout: React.FC = () => {
                             return null;
                         })}
 
-                        {menuItems.length > 3 && (
-                            <div style={{ position: 'relative' }}>
+                        {!isXLDesktop && menuItems.length > (isLargeDesktop ? 4 : 3) && (
+                            <div className="client-nav-more-wrapper">
                                 <button
                                     className={`client-nav-more-btn ${moreDropdownVisible ? 'active' : ''}`}
                                     onClick={() => setMoreDropdownVisible(!moreDropdownVisible)}
                                     title={t('common.more')}
                                 >
                                     <MoreHorizontal size={18} />
-                                    <span className="nav-label-responsive">{t('common.more')}</span>
                                 </button>
 
                                 {moreDropdownVisible && (
-                                    <div className="language-dropdown more-menu-dropdown" style={{ width: 220 }}>
-                                        {menuItems.slice(3).map(item => (
+                                    <div className="language-dropdown more-menu-dropdown">
+                                        {menuItems.slice(isLargeDesktop ? 4 : 3).map(item => (
                                             <Link
                                                 key={item.key}
                                                 to={item.key}
@@ -288,7 +290,7 @@ const ClientLayout: React.FC = () => {
                                             >
                                                 {item.icon}
                                                 <span>{item.label}</span>
-                                                {item.badge && <span className="nav-badge-dot" style={{ position: 'static', marginLeft: 8 }} />}
+                                                {item.badge && <span className="nav-badge-dot nav-badge-inline" />}
                                             </Link>
                                         ))}
                                     </div>
@@ -296,14 +298,7 @@ const ClientLayout: React.FC = () => {
 
                                 {moreDropdownVisible && (
                                     <div
-                                        style={{
-                                            position: 'fixed',
-                                            top: 0,
-                                            left: 0,
-                                            right: 0,
-                                            bottom: 0,
-                                            zIndex: 999,
-                                        }}
+                                        className="client-dropdown-overlay"
                                         onClick={() => setMoreDropdownVisible(false)}
                                     />
                                 )}
@@ -312,13 +307,12 @@ const ClientLayout: React.FC = () => {
                     </nav>
 
                     {/* Desktop Search */}
-                    <div className="desktop-search desktop-search-container" style={{ marginRight: 16 }}>
+                    <div className="desktop-search desktop-search-container">
                         <SearchInput
                             placeholder={t('client.layout.search_placeholder')}
                             value={searchText}
                             onChange={setSearchText}
                             onSearch={handleSearch}
-                            style={{ width: '100%' }}
                             allowClear
                         />
                     </div>
@@ -326,8 +320,8 @@ const ClientLayout: React.FC = () => {
                     {/* Actions */}
                     <div className="client-actions">
                         {/* Desktop Actions - Hidden on Mobile */}
-                        <div className="client-actions-desktop mobile-hide" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                            <div style={{ position: 'relative' }}>
+                        <div className="client-actions-desktop mobile-hide">
+                            <div className="client-settings-wrapper">
                                 <Button
                                     variant="text"
                                     className="hide-on-tablet"
@@ -337,81 +331,53 @@ const ClientLayout: React.FC = () => {
                                 />
 
                                 {settingsDropdownVisible && (
-                                    <div className="language-dropdown" style={{ width: 200, padding: 12 }}>
+                                    <div className="language-dropdown client-settings-dropdown">
                                         {/* Language Section */}
-                                        <div style={{ marginBottom: 12 }}>
-                                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                                        <div className="client-settings-section">
+                                            <div className="client-settings-section-title">
                                                 {t('common.language')}
                                             </div>
-                                            <div style={{ display: 'grid', gap: 4 }}>
+                                            <div className="client-settings-lang-list">
                                                 <button
                                                     className={`language-dropdown-item ${language === 'vi' ? 'active' : ''}`}
                                                     onClick={() => {
                                                         changeLanguage('vi');
                                                         // Keep open or close? Usually users might want to change multiple things, but let's keep it simple.
                                                     }}
-                                                    style={{ justifyContent: 'flex-start' }}
                                                 >
                                                     <span>🇻🇳</span>
                                                     <span>Tiếng Việt</span>
-                                                    {language === 'vi' && <span style={{ marginLeft: 'auto' }}>✓</span>}
+                                                    {language === 'vi' && <span className="client-settings-check">✓</span>}
                                                 </button>
                                                 <button
                                                     className={`language-dropdown-item ${language === 'en' ? 'active' : ''}`}
                                                     onClick={() => {
                                                         changeLanguage('en');
                                                     }}
-                                                    style={{ justifyContent: 'flex-start' }}
                                                 >
                                                     <span>🇺🇸</span>
                                                     <span>English</span>
-                                                    {language === 'en' && <span style={{ marginLeft: 'auto' }}>✓</span>}
+                                                    {language === 'en' && <span className="client-settings-check">✓</span>}
                                                 </button>
                                             </div>
                                         </div>
 
                                         {/* Theme Section */}
                                         <div>
-                                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                                            <div className="client-settings-section-title">
                                                 {t('common.theme')}
                                             </div>
-                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                            <div className="client-settings-theme-grid">
                                                 <button
                                                     type="button"
-                                                    style={{
-                                                        padding: '6px',
-                                                        borderRadius: '6px',
-                                                        border: `1px solid ${clientTheme === 'light' ? '#3b82f6' : '#e5e7eb'}`,
-                                                        background: clientTheme === 'light' ? '#eff6ff' : '#fff',
-                                                        color: clientTheme === 'light' ? '#3b82f6' : '#4b5563',
-                                                        cursor: 'pointer',
-                                                        fontSize: 12,
-                                                        fontWeight: 500,
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        gap: 4
-                                                    }}
+                                                    className={`client-settings-theme-btn${clientTheme === 'light' ? ' active' : ''}`}
                                                     onClick={() => setClientTheme('light')}
                                                 >
                                                     <Sun size={14} /> {t('common.light')}
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    style={{
-                                                        padding: '6px',
-                                                        borderRadius: '6px',
-                                                        border: `1px solid ${clientTheme === 'dark' ? '#3b82f6' : '#e5e7eb'}`,
-                                                        background: clientTheme === 'dark' ? '#eff6ff' : '#fff',
-                                                        color: clientTheme === 'dark' ? '#3b82f6' : '#4b5563',
-                                                        cursor: 'pointer',
-                                                        fontSize: 12,
-                                                        fontWeight: 500,
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        gap: 4
-                                                    }}
+                                                    className={`client-settings-theme-btn${clientTheme === 'dark' ? ' active' : ''}`}
                                                     onClick={() => setClientTheme('dark')}
                                                 >
                                                     <Moon size={14} /> {t('common.dark')}
@@ -425,14 +391,7 @@ const ClientLayout: React.FC = () => {
                             {/* Dropdown Overlay to close on click outside */}
                             {settingsDropdownVisible && (
                                 <div
-                                    style={{
-                                        position: 'fixed',
-                                        top: 0,
-                                        left: 0,
-                                        right: 0,
-                                        bottom: 0,
-                                        zIndex: 999,
-                                    }}
+                                    className="client-dropdown-overlay"
                                     onClick={() => setSettingsDropdownVisible(false)}
                                 />
                             )}
@@ -456,7 +415,7 @@ const ClientLayout: React.FC = () => {
                             <Button
                                 variant="text"
                                 className="text-red-500"
-                                icon={<LogOut size={20} style={{ color: '#ef4444' }} />}
+                                icon={<LogOut size={20} />}
                                 onClick={handleLogout}
                                 title={t('client.layout.logout')}
                             />
@@ -480,7 +439,6 @@ const ClientLayout: React.FC = () => {
                         value={searchText}
                         onChange={setSearchText}
                         onSearch={handleSearch}
-                        style={{ width: '100%' }}
                         allowClear
                     />
                 </div>
@@ -542,7 +500,7 @@ const ClientLayout: React.FC = () => {
                         </div>
 
                         {/* Mobile Actions in Drawer */}
-                        <div style={{ marginTop: 16, borderTop: '1px solid #f3f4f6', paddingTop: 16 }}>
+                        <div className="client-drawer-actions">
                             <div
                                 className="client-drawer-link"
                                 onClick={() => handleMobileLinkClick('/client/profile')}
@@ -561,39 +519,21 @@ const ClientLayout: React.FC = () => {
                                 </div>
                             )}
 
-                            <div style={{ padding: '12px 16px' }}>
-                                <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                            <div className="client-drawer-section-inner">
+                                <div className="client-settings-section-title">
                                     {t('common.language')}
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                <div className="client-drawer-option-grid">
                                     <button
                                         type="button"
-                                        style={{
-                                            padding: '8px',
-                                            borderRadius: '6px',
-                                            border: `1px solid ${language === 'vi' ? '#3b82f6' : '#e5e7eb'}`,
-                                            background: language === 'vi' ? '#eff6ff' : '#fff',
-                                            color: language === 'vi' ? '#3b82f6' : '#4b5563',
-                                            cursor: 'pointer',
-                                            fontSize: 13,
-                                            fontWeight: 500
-                                        }}
+                                        className={`client-drawer-option-btn${language === 'vi' ? ' active' : ''}`}
                                         onClick={() => changeLanguage('vi')}
                                     >
                                         🇻🇳 {t('common.vietnamese')}
                                     </button>
                                     <button
                                         type="button"
-                                        style={{
-                                            padding: '8px',
-                                            borderRadius: '6px',
-                                            border: `1px solid ${language === 'en' ? '#3b82f6' : '#e5e7eb'}`,
-                                            background: language === 'en' ? '#eff6ff' : '#fff',
-                                            color: language === 'en' ? '#3b82f6' : '#4b5563',
-                                            cursor: 'pointer',
-                                            fontSize: 13,
-                                            fontWeight: 500
-                                        }}
+                                        className={`client-drawer-option-btn${language === 'en' ? ' active' : ''}`}
                                         onClick={() => changeLanguage('en')}
                                     >
                                         🇺🇸 {t('common.english')}
@@ -602,47 +542,21 @@ const ClientLayout: React.FC = () => {
                             </div>
                         </div>
 
-                        <div style={{ padding: '0 16px 12px' }}>
-                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>
+                        <div className="client-drawer-section-bottom">
+                            <div className="client-settings-section-title">
                                 {t('common.theme')}
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                            <div className="client-drawer-option-grid">
                                 <button
                                     type="button"
-                                    style={{
-                                        padding: '8px',
-                                        borderRadius: '6px',
-                                        border: `1px solid ${clientTheme === 'light' ? '#3b82f6' : '#e5e7eb'}`,
-                                        background: clientTheme === 'light' ? '#eff6ff' : '#fff',
-                                        color: clientTheme === 'light' ? '#3b82f6' : '#4b5563',
-                                        cursor: 'pointer',
-                                        fontSize: 13,
-                                        fontWeight: 500,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: 6
-                                    }}
+                                    className={`client-drawer-option-btn${clientTheme === 'light' ? ' active' : ''}`}
                                     onClick={() => setClientTheme('light')}
                                 >
                                     <Sun size={14} /> {t('common.light')}
                                 </button>
                                 <button
                                     type="button"
-                                    style={{
-                                        padding: '8px',
-                                        borderRadius: '6px',
-                                        border: `1px solid ${clientTheme === 'dark' ? '#3b82f6' : '#e5e7eb'}`,
-                                        background: clientTheme === 'dark' ? '#eff6ff' : '#fff',
-                                        color: clientTheme === 'dark' ? '#3b82f6' : '#4b5563',
-                                        cursor: 'pointer',
-                                        fontSize: 13,
-                                        fontWeight: 500,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: 6
-                                    }}
+                                    className={`client-drawer-option-btn${clientTheme === 'dark' ? ' active' : ''}`}
                                     onClick={() => setClientTheme('dark')}
                                 >
                                     <Moon size={14} /> {t('common.dark')}
@@ -651,9 +565,8 @@ const ClientLayout: React.FC = () => {
                         </div>
 
                         <div
-                            className="client-drawer-link"
+                            className="client-drawer-link client-drawer-link-danger"
                             onClick={handleLogout}
-                            style={{ color: '#ef4444' }}
                         >
                             <LogOut size={18} />
                             <span>{t('client.layout.logout')}</span>
