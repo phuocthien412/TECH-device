@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileText, Settings, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { FileText, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { SimpleTable, type ColumnType } from './SimpleTable';
+import ColumnSettingsDropdown from './ColumnSettingsDropdown';
 import '../../styles/admin-contract-overview.css';
 
 type ApiResp<T> = { data?: T };
@@ -16,14 +18,12 @@ interface ContractOverviewCardProps<T extends BaseRow> {
     classPrefix: string;
     emptyText: React.ReactNode;
     columnsLabel: React.ReactNode;
-    columnSettingsLabel?: React.ReactNode;
     selectAllLabel?: React.ReactNode;
     deselectAllLabel?: React.ReactNode;
     searchPlaceholder?: string;
     fetchUrl?: string;
     fetchParams?: Record<string, unknown>;
     rowKey?: string | ((record: T) => string);
-    tableProps?: any; // loose type for now
 }
 
 const ContractOverviewCard = <T extends BaseRow>({
@@ -34,19 +34,17 @@ const ContractOverviewCard = <T extends BaseRow>({
     classPrefix,
     emptyText,
     columnsLabel,
-    columnSettingsLabel: _columnSettingsLabel,
     selectAllLabel = 'Select all',
     deselectAllLabel = 'Deselect all',
     searchPlaceholder = 'Search...',
     fetchUrl = '/srl/devices',
     fetchParams,
     rowKey = '_id',
-    tableProps: _tableProps
 }: ContractOverviewCardProps<T>) => {
+    const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchText, setSearchText] = useState('');
-    const [showColumnMenu, setShowColumnMenu] = useState(false);
     const [showSearch, setShowSearch] = useState(false);
 
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
@@ -82,12 +80,12 @@ const ContractOverviewCard = <T extends BaseRow>({
     }, [fetchUrl]);
 
     useEffect(() => {
-        if (visibleColumns.size === 0 && allColumns.length > 0) {
-            const allKeys = new Set(allColumns.map(col => col.key as string));
-            setVisibleColumns(allKeys);
-            localStorage.setItem(storageKey, JSON.stringify(Array.from(allKeys)));
+        if (allColumns.length > 0 && localStorage.getItem(storageKey) === null) {
+            const defaultKeys = new Set(allColumns.slice(0, 2).map(col => col.key as string));
+            setVisibleColumns(defaultKeys);
+            localStorage.setItem(storageKey, JSON.stringify(Array.from(defaultKeys)));
         }
-    }, [allColumns, visibleColumns.size, storageKey]);
+    }, [allColumns, storageKey]);
 
     const columns: ColumnType<T>[] = useMemo(() => {
         const visibleCols = allColumns.filter(col => visibleColumns.has(col.key as string));
@@ -200,22 +198,6 @@ const ContractOverviewCard = <T extends BaseRow>({
         localStorage.setItem(storageKey, JSON.stringify([]));
     };
 
-    // Close menu when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as HTMLElement;
-            if (!target.closest('.column-menu-container') && !target.closest('.column-menu-trigger')) {
-                setShowColumnMenu(false);
-            }
-        };
-
-        if (showColumnMenu) {
-            document.addEventListener('click', handleClickOutside);
-        }
-        return () => {
-            document.removeEventListener('click', handleClickOutside);
-        };
-    }, [showColumnMenu]);
 
     return (
         <div className={`${classPrefix}-contract-overview-container`}>
@@ -225,7 +207,7 @@ const ContractOverviewCard = <T extends BaseRow>({
                 {/* Header */}
                 <div className={`${classPrefix}-contract-overview-header`}>
                     <div className={`${classPrefix}-contract-overview-title-section`}>
-                        <FileText size={24} color="#3b82f6" />
+                        <FileText size={24} className="admin-contract-overview-icon" />
                         <h4>{title}</h4>
                         <span className={`${classPrefix}-contract-overview-count-badge`}>
                             {data.length}
@@ -235,12 +217,11 @@ const ContractOverviewCard = <T extends BaseRow>({
                     <div className={`${classPrefix}-contract-overview-controls`}>
                         <div className={`${classPrefix}-contract-overview-settings-wrapper`}>
                             <button
-                                className={`${classPrefix}-contract-overview-settings-btn`}
+                                className={`${classPrefix}-contract-overview-settings-btn${searchText ? ' is-active' : ''}`}
                                 onClick={() => setShowSearch(!showSearch)}
-                                style={searchText ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}
                             >
                                 <Search size={16} />
-                                {typeof (window as any).t === 'function' ? (window as any).t('common.search', 'Search') : 'Search'}
+                                {t('common.search', 'Search')}
                             </button>
                             {showSearch && (
                                 <>
@@ -260,14 +241,6 @@ const ContractOverviewCard = <T extends BaseRow>({
                                                 value={searchText}
                                                 onChange={(e) => setSearchText(e.target.value)}
                                                 className="admin-contract-search-input"
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = 'var(--accent)';
-                                                    e.target.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = 'var(--border-color)';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
                                             />
                                         </div>
                                     </div>
@@ -275,58 +248,20 @@ const ContractOverviewCard = <T extends BaseRow>({
                             )}
                         </div>
 
-                        <div className={`${classPrefix}-contract-overview-settings-wrapper`}>
-                            <button
-                                className={`${classPrefix}-contract-overview-settings-btn column-menu-trigger`}
-                                onClick={() => setShowColumnMenu(!showColumnMenu)}
-                            >
-                                <Settings size={16} />
-                                {columnsLabel || 'Columns'}
-                            </button>
-
-                            {/* Column Menu Dropdown */}
-                            {showColumnMenu && (
-                                <div className="admin-contract-dropdown">
-                                    <div className="admin-contract-dropdown-header">
-                                        <span className="admin-contract-dropdown-title">{columnsLabel}</span>
-                                        <div className="admin-contract-dropdown-actions">
-                                            <button
-                                                onClick={handleSelectAll}
-                                                className="admin-contract-dropdown-action-btn is-select"
-                                            >
-                                                {selectAllLabel}
-                                            </button>
-                                            <button
-                                                onClick={handleDeselectAll}
-                                                className="admin-contract-dropdown-action-btn is-deselect"
-                                            >
-                                                {deselectAllLabel}
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="admin-contract-dropdown-list">
-                                        {allColumns.map(col => (
-                                            <label
-                                                key={col.key}
-                                                className="admin-contract-dropdown-item"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={visibleColumns.has(col.key)}
-                                                    onChange={(e) => handleColumnVisibilityChange(col.key, e.target.checked)}
-                                                    style={{ cursor: 'pointer', accentColor: 'var(--accent)' }}
-                                                />
-                                                {col.title}
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        <ColumnSettingsDropdown
+                            columns={allColumns.map(col => ({ key: col.key as string, title: col.title }))}
+                            visibleColumns={visibleColumns}
+                            onChange={handleColumnVisibilityChange}
+                            onSelectAll={handleSelectAll}
+                            onDeselectAll={handleDeselectAll}
+                            label={columnsLabel}
+                            selectAllLabel={selectAllLabel}
+                            deselectAllLabel={deselectAllLabel}
+                        />
                     </div>
                 </div>
 
-                <div style={{ marginTop: '8px', marginBottom: '16px', color: '#8c8c8c', fontSize: '14px' }}>
+                <div className="admin-contract-overview-subtitle">
                     {subtitle}
                 </div>
 

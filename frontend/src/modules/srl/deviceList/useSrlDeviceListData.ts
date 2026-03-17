@@ -353,14 +353,15 @@ export const useSrlDeviceListData = ({
     });
 
     useEffect(() => {
-        if (visibleColumns.size === 0 && generatedColumns.length > 0) {
-            const allKeys = generatedColumns
+        if (generatedColumns.length > 0 && localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS) === null) {
+            const defaultKeys = generatedColumns
                 .filter(c => c.key !== 'actions')
+                .slice(0, 2)
                 .map(c => c.key as string);
-
-            setVisibleColumns(new Set(allKeys));
+            setVisibleColumns(new Set(defaultKeys));
+            localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify(defaultKeys));
         }
-    }, [generatedColumns, visibleColumns.size]);
+    }, [generatedColumns]);
 
     const columns = useMemo(() => {
         if (isMobile) return generatedColumns;

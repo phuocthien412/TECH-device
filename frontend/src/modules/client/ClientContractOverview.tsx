@@ -6,17 +6,17 @@ import type { ColumnType } from '../../components/common/SimpleTable';
 import EmptyData from '../../components/common/EmptyData';
 import '../../styles/client-contract-overview.css';
 
+const getSpecValue = (record: ClientDevice, key: string): string => {
+    const raw = record.display?.[key];
+    if (raw === null || raw === undefined) return '';
+    if (typeof raw === 'string') return raw;
+    if (typeof raw === 'number') return String(raw);
+    if (Array.isArray(raw)) return raw.join(', ');
+    return String(raw);
+};
+
 const ClientContractOverview: React.FC = () => {
     const { t } = useTranslation();
-
-    const getSpecValue = (record: ClientDevice, key: string): string => {
-        const raw = record.display?.[key];
-        if (raw === null || raw === undefined) return '';
-        if (typeof raw === 'string') return raw;
-        if (typeof raw === 'number') return String(raw);
-        if (Array.isArray(raw)) return raw.join(', ');
-        return String(raw);
-    };
 
     // Định nghĩa tất cả các cột
     const allColumns: ColumnType<ClientDevice>[] = useMemo(
@@ -51,7 +51,6 @@ const ClientContractOverview: React.FC = () => {
             classPrefix="client"
             emptyText={<EmptyData description={t('client.product_list.empty_state')} />}
             columnsLabel={t('client.overview.columns', 'Cột')}
-            columnSettingsLabel={t('client.overview.column_settings', 'Cài đặt cột')}
             selectAllLabel={t('client.overview.select_all', 'Chọn tất cả')}
             deselectAllLabel={t('client.overview.deselect_all', 'Bỏ chọn tất cả')}
         />

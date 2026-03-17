@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronDown, ChevronUp, Plus, RefreshCw, Search, Upload, X, Monitor, Settings } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, RefreshCw, Search, Upload, X, Monitor } from 'lucide-react';
+import ColumnSettingsDropdown from '../../components/common/ColumnSettingsDropdown';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import SmartImport from './SmartImport';
@@ -33,8 +34,6 @@ const DeviceList: React.FC = () => {
         setPreviewImage,
         filterState,
         setFilterState,
-        showColumnMenu,
-        setShowColumnMenu,
         visibleColumns,
         isMobile,
         columns,
@@ -117,57 +116,20 @@ const DeviceList: React.FC = () => {
                             </div>
                         )}
                         {!isMobile && (
-                            <div className="admin-contract-overview-settings-wrapper" style={{ marginRight: 8 }}>
-                                <button
-                                    type="button"
-                                    className={`ui-button ui-button-outline column-menu-trigger`}
-                                    onClick={() => setShowColumnMenu(!showColumnMenu)}
+                            <div style={{ marginRight: 8 }}>
+                                <ColumnSettingsDropdown
+                                    columns={generatedColumns
+                                        .filter(c => c.key !== 'actions')
+                                        .map(c => ({ key: c.key as string, title: c.title }))}
+                                    visibleColumns={visibleColumns}
+                                    onChange={handleColumnVisibilityChange}
+                                    onSelectAll={() => handleSelectAllColumns(generatedColumns.filter(c => c.key !== 'actions').map(c => c.key as string))}
+                                    onDeselectAll={handleDeselectAllColumns}
+                                    label={t('common.columns', 'Columns')}
+                                    selectAllLabel={t('common.select_all', 'Select All')}
+                                    deselectAllLabel={t('common.deselect_all', 'Deselect All')}
                                     title={t('common.column_settings', 'Column Settings')}
-                                >
-                                    <Settings size={16} />
-                                </button>
-
-                                {showColumnMenu && (
-                                    <div className="admin-contract-dropdown">
-                                        <div className="admin-contract-dropdown-header">
-                                            <span className="admin-contract-dropdown-title">{t('common.columns', 'Columns')}</span>
-                                            <div className="admin-contract-dropdown-actions">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleSelectAllColumns(generatedColumns.filter(c => c.key !== 'actions').map(c => c.key as string))}
-                                                    className="admin-contract-dropdown-action-btn is-select"
-                                                >
-                                                    {t('common.select_all', 'Select All')}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleDeselectAllColumns}
-                                                    className="admin-contract-dropdown-action-btn is-deselect"
-                                                >
-                                                    {t('common.deselect_all', 'Deselect All')}
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="admin-contract-dropdown-list">
-                                            {generatedColumns
-                                                .filter(col => col.key !== 'actions')
-                                                .map(col => (
-                                                    <label
-                                                        key={col.key}
-                                                        className="admin-contract-dropdown-item"
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={visibleColumns.has(col.key as string)}
-                                                            onChange={(e) => handleColumnVisibilityChange(col.key as string, e.target.checked)}
-                                                            style={{ cursor: 'pointer', accentColor: 'var(--accent)' }}
-                                                        />
-                                                        {col.title}
-                                                    </label>
-                                                ))}
-                                        </div>
-                                    </div>
-                                )}
+                                />
                             </div>
                         )}
                         <div className="device-list-search">
