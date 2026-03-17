@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import type { CmpDevice } from '../../types/cmp';
-import type { ApiResponse } from '../../types/client';
+
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
@@ -14,7 +14,6 @@ import Empty from '../../components/ui/Empty';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import { detectBrandFromModel } from '../../utils/analyticsConstants';
 
-import '../../styles/cmp-device-detail.css';
 import '../../styles/admin-device-detail.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -29,14 +28,13 @@ const CmpDeviceDetail: React.FC = () => {
     const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { notify } = useNotify();
+    const { notify, contextHolder } = useNotify();
 
     const [device, setDevice] = useState<CmpDevice | null>(null);
     const [loading, setLoading] = useState(false);
-    const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
 
-    // Simple mobile check
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -45,24 +43,26 @@ const CmpDeviceDetail: React.FC = () => {
     }, []);
 
     useEffect(() => {
-        if (id) {
-            fetchDevice();
-        }
+        const fetchDevice = async () => {
+            try {
+                setLoading(true);
+                const res = await axiosClient.get(`/cmp/devices/${id}`);
+                const responseData = (res as any).data;
+                if (responseData && typeof responseData === 'object' && 'data' in responseData && !('name' in responseData)) {
+                    setDevice(responseData.data);
+                } else {
+                    setDevice(responseData);
+                }
+                setPrimaryImageIndex(0);
+            } catch (error) {
+                console.error(error);
+                notify('error', t('common.error'), 'Failed to fetch device details');
+            } finally {
+                setLoading(false);
+            }
+        };
+        if (id) fetchDevice();
     }, [id]);
-
-    const fetchDevice = async () => {
-        try {
-            setLoading(true);
-            const res = await axiosClient.get<ApiResponse<CmpDevice>>(`/cmp/devices/${id}`);
-            const apiResponse = res as unknown as ApiResponse<CmpDevice>;
-            setDevice(apiResponse.data || null);
-        } catch (error) {
-            console.error(error);
-            notify('error', t('common.error'), 'Failed to fetch device details');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const images = useMemo(() => {
         if (!device) return [];
@@ -76,40 +76,37 @@ const CmpDeviceDetail: React.FC = () => {
         return Array.from(new Set(imgs)); // unique
     }, [device]);
 
+    const primaryImage = images.length > 0 ? images[primaryImageIndex] : null;
     useEffect(() => {
-        if (images.length > 0) {
-            setSelectedImage(images[0]);
-        } else {
-            setSelectedImage('/images/customer-logo.png');
-        }
+        setPrimaryImageIndex(0);
     }, [images]);
 
     if (loading) {
         return (
-            <div className="cmp-device-detail-loading">
-                <Spinner size={36} />
+            <div className="device-detail-loading">
+                {contextHolder}
+                <Spinner size={36} label={t('common.loading', 'Loading')} />
             </div>
         );
     }
 
     if (!device) {
         return (
-            <Empty description="Device not found" />
+            <div className="device-detail-container">
+                {contextHolder}
+                <Empty description="Device not found" />
+            </div>
         );
     }
 
-    // Attempt to render general info dynamically từ cấu trúc mới `display`
     const renderGeneralInfo = () => {
         const info = device.display || {};
         const priorityKeys = ['Product', 'Category', 'Type', 'Price', 'Description', 'Site'];
 
-        // Helper to find key case-insensitively directly in display
         const getValue = (targetKey: string) => {
-            // 1. Check display directly
             let val = (info as Record<string, unknown>)[targetKey];
             if (val !== undefined && val !== null) return val;
 
-            // 2. Case-insensitive search
             const infoObj = info as Record<string, unknown>;
             const foundKey = Object.keys(infoObj).find(k => k.toLowerCase() === targetKey.toLowerCase());
             return foundKey ? infoObj[foundKey] : undefined;
@@ -118,14 +115,12 @@ const CmpDeviceDetail: React.FC = () => {
         return priorityKeys.map(key => {
             let val = getValue(key);
 
-            // Fallback for Category if not in display
             if (key === 'Category' && !val) {
                 val = device.category;
             }
 
             if (val === undefined || val === null || val === '') return null;
 
-            // Handle Site as Link
             let displayVal: React.ReactNode = String(val);
             if (key === 'Site' && (String(val).startsWith('http'))) {
                 displayVal = (
@@ -141,15 +136,14 @@ const CmpDeviceDetail: React.FC = () => {
             }
 
             return (
-                <div key={key} className="cmp-device-detail-info-item">
-                    <div className="cmp-device-detail-info-label">{key}</div>
-                    <div className="cmp-device-detail-info-value" style={{ whiteSpace: 'pre-wrap' }}>{displayVal}</div>
+                <div key={key} className="device-detail-info-item">
+                    <div className="device-detail-info-label">{key}</div>
+                    <div className="device-detail-info-value" style={{ whiteSpace: 'pre-wrap' }}>{displayVal}</div>
                 </div>
             );
         });
     };
 
-    // Render specs từ cấu trúc tối giản: ưu tiên `display` + `spec_order`
     const renderSpecs = () => {
         const display = device.display as Record<string, unknown> | undefined;
         const order = Array.isArray(device.spec_order) ? device.spec_order : undefined;
@@ -157,7 +151,7 @@ const CmpDeviceDetail: React.FC = () => {
         if (display && Object.keys(display).length > 0) {
             const keys = order && order.length > 0 ? order : Object.keys(display);
             const rows = keys
-                .filter((k) => k !== 'Product') // Product đã hiển thị ở general info
+                .filter((k) => k !== 'Product')
                 .map((key) => {
                     const val = display[key];
                     const strVal = String(val ?? '');
@@ -170,7 +164,7 @@ const CmpDeviceDetail: React.FC = () => {
                 });
 
             return (
-                <Card title={t('client.device_detail.specifications')} className="device-detail-card cmp-device-detail-section-card">
+                <Card title={t('client.device_detail.specifications')} className="device-detail-card">
                     <div className="device-detail-spec-list">
                         {rows.map((row, idx) => (
                             <div key={`${row.label}-${idx}`} className="device-detail-spec-row">
@@ -185,65 +179,76 @@ const CmpDeviceDetail: React.FC = () => {
             );
         }
 
-        return <Empty description={t('common.no_data')} />;
+        return null; // <Empty description={t('common.no_data')} />;
     };
 
     return (
-        <div className={`cmp-device-detail-container ${isMobile ? 'mobile' : ''}`}>
-            {/* Header */}
-            <div className="cmp-device-detail-header">
-                <div className="cmp-device-detail-header-left">
-                    <Button
-                        variant="ghost"
-                        size="small"
-                        icon={<ArrowLeft size={20} />}
-                        onClick={() => navigate('/admin/cmp/devices')}
-                    />
-                    <div>
-                        <h1 className="cmp-device-detail-title">{device.name}</h1>
-                        <div className="cmp-device-detail-tags">
-                            {device.brand && (
-                                <Tag tone="blue">
-                                    {detectBrandFromModel(device.brand) || device.brand}
-                                </Tag>
-                            )}
-                            {device.category && <Tag tone="green">{device.category}</Tag>}
-                        </div>
+        <div className={`device-detail-container ${isMobile ? 'mobile' : ''} ${isMobile ? 'is-mobile' : ''}`}>
+            {contextHolder}
+            {/* Breadcrumb section */}
+            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#64748b' }}>
+                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/admin/dashboard')}>
+                    {t('admin.layout.home', 'Home')}
+                </span>
+                <span>/</span>
+                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/admin/cmp/devices')}>
+                    CMP Devices
+                </span>
+                <span>/</span>
+                <span style={{ color: '#0f172a', fontWeight: 600 }}>
+                    {device.name || 'Device Details'}
+                </span>
+            </div>
+
+            <div className={`device-detail-header ${isMobile ? 'mobile' : ''}`}>
+                <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>
+                    <div className="device-detail-title-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <Button
+                            variant="ghost"
+                            size="small"
+                            icon={<ArrowLeft size={20} />}
+                            onClick={() => navigate('/admin/cmp/devices')}
+                            style={{ margin: 0, padding: 0 }}
+                        />
+                        <h2 className="device-detail-title">{device.name}</h2>
                     </div>
-                </div>
-                {/* Actions */}
-                <div>
-                    <Button
-                        variant="primary"
-                        size="medium"
-                        icon={<Pencil size={18} />}
-                        onClick={() => navigate(`/admin/cmp/devices/${id}/edit`)}
-                    />
+                    
+                    <div className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
+                        <Button
+                            variant="primary"
+                            size="medium"
+                            icon={<Pencil size={18} />}
+                            onClick={() => navigate(`/admin/cmp/devices/${id}/edit`)}
+                        >
+                            Edit
+                        </Button>
+                    </div>
                 </div>
             </div>
 
-            <div className={`cmp-device-detail-grid ${isMobile ? 'mobile' : ''}`}>
+            <div className="device-detail-grid">
                 {/* Left Column: Image */}
-                <div>
-                    <Card>
+                <div className="device-detail-left">
+                    <Card className="device-detail-card device-detail-image-card">
                         <div
-                            className="cmp-device-detail-image-wrapper"
-                            onClick={() => setPreviewImage(selectedImage)}
+                            className="device-detail-primary-image"
+                            onClick={() => primaryImage && setPreviewImage(primaryImage)}
+                            style={{ cursor: 'pointer' }}
                         >
                             <img
-                                src={selectedImage || ''}
+                                src={primaryImage || '/images/customer-logo.png'}
                                 alt={device.name}
                                 onError={(e) => { (e.target as HTMLImageElement).src = '/images/customer-logo.png'; }}
                             />
                         </div>
 
                         {images.length > 1 && (
-                            <div className="cmp-device-detail-thumbnails">
+                            <div className={`device-detail-images-grid ${isMobile ? 'mobile' : 'desktop'}`}>
                                 {images.map((img, i) => (
                                     <div
                                         key={i}
-                                        onClick={() => setSelectedImage(img)}
-                                        className={`cmp-device-detail-thumbnail ${selectedImage === img ? 'is-active' : ''}`}
+                                        onClick={() => setPrimaryImageIndex(i)}
+                                        className={`device-detail-image-item ${primaryImageIndex === i ? 'is-active' : ''}`}
                                     >
                                         <img
                                             src={img}
@@ -254,15 +259,26 @@ const CmpDeviceDetail: React.FC = () => {
                                 ))}
                             </div>
                         )}
-                    </Card>
 
-                    <Card title={t('client.device_detail.general_information')} className="cmp-device-detail-general-info">
-                        {renderGeneralInfo()}
+                        <div className="device-detail-tags">
+                            {device.brand && (
+                                <Tag tone="blue">
+                                    {detectBrandFromModel(device.brand) || device.brand}
+                                </Tag>
+                            )}
+                            {device.category && <Tag tone="green">{device.category}</Tag>}
+                        </div>
                     </Card>
                 </div>
 
                 {/* Right Column: Details */}
-                <div>
+                <div className="device-detail-right">
+                    <Card title={t('client.device_detail.product_overview') || "Product Overview"} className="device-detail-card">
+                        <div className={`device-detail-info-grid ${isMobile ? 'single' : 'double'}`}>
+                            {renderGeneralInfo()}
+                        </div>
+                    </Card>
+
                     {renderSpecs()}
                 </div>
             </div>

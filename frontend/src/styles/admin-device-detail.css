@@ -259,6 +259,8 @@
     color: var(--text-primary);
     font-weight: 600;
     line-height: 1.5;
+    word-break: break-all;
+    overflow-wrap: break-word;
 }
 
 .device-detail-spec-list {
@@ -296,7 +298,8 @@
 
 .device-detail-spec-value {
     color: var(--text-primary);
-    word-break: break-word;
+    word-break: break-all;
+    overflow-wrap: break-word;
     font-weight: 500;
 }
 
