@@ -15,7 +15,6 @@ import {
     Menu,
     Moon,
     Sun,
-    BarChart3,
 } from 'lucide-react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +23,20 @@ import axiosClient from '../../api/axiosClient';
 import { useAppStore } from '../../store/useAppStore';
 import { clearUserRole, getUserRole } from '../../utils/auth';
 import { notificationService } from '../../services/notificationService';
-import { notificationApi } from '../../api/notificationApi';
+import { notificationApi, type Notification } from '../../api/notificationApi';
+
+interface NotificationItem {
+    id: string;
+    type: 'success' | 'error' | 'warning' | 'info';
+    title: string;
+    message: string;
+    time: string;
+    created_at?: string;
+    module?: string;
+    action?: string;
+    target_id?: string | number;
+    target_name?: string;
+}
 import { usePermissions } from '../../hooks/usePermissions';
 import AppSidebar from './AppSidebar';
 import AppBreadcrumb from './AppBreadcrumb';
@@ -40,18 +52,7 @@ const AdminLayout: React.FC = () => {
     const [collapsed, setCollapsed] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
-    const [notifications, setNotifications] = useState<Array<{
-        id: string;
-        type: 'success' | 'error' | 'warning' | 'info';
-        title: string;
-        message: string;
-        time: string; // Keep for fallback
-        created_at?: string; // Add raw date
-        module?: string;
-        action?: string;
-        target_id?: string | number;
-        target_name?: string;
-    }>>([]);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
     const [activeMenu, setActiveMenu] = useState<'notifications' | 'settings' | 'user' | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -134,7 +135,7 @@ const AdminLayout: React.FC = () => {
             const data = await notificationApi.getNotifications({ limit: 10, is_read: false });
             if (data && Array.isArray(data) && data.length > 0) {
                 setNotifications(
-                    data.map((notif: any) => ({
+                    data.map((notif: Notification) => ({
                         id: notif.id,
                         type: notif.type,
                         title: notif.title,
@@ -248,7 +249,7 @@ const AdminLayout: React.FC = () => {
         }
     }, [hasPermission, location.pathname, navigate, permissions, permissionsLoading, routePermissionRules, userRole]);
 
-    const resolveNotificationRoute = (notif: any): string => {
+    const resolveNotificationRoute = (notif: NotificationItem): string => {
         if (!notif.module) return '/admin/notifications';
         if (notif.module === 'devices') {
             if (notif.action !== 'delete' && notif.target_id) {
@@ -263,7 +264,7 @@ const AdminLayout: React.FC = () => {
         return '/admin/notifications';
     };
 
-    const handleNotificationClick = async (notif: any) => {
+    const handleNotificationClick = async (notif: NotificationItem) => {
         try {
             // Mark as read in background
             await notificationApi.markAsRead(notif.id);
@@ -284,7 +285,7 @@ const AdminLayout: React.FC = () => {
         }
     };
 
-    const getNotificationContent = (notif: any) => {
+    const getNotificationContent = (notif: NotificationItem) => {
         if (notif.module && notif.action) {
             const resourceKey = `admin.notifications.module_${notif.module}`;
             const actionKeyTitle = `admin.notifications.crud.${notif.action}_title`;
@@ -493,7 +494,8 @@ const AdminLayout: React.FC = () => {
                                             onChange={(checked) => setTheme(checked ? 'dark' : 'light')}
                                         />
                                     </div>
-                                    <button
+                                    {/* TODO: báo cáo tổng hợp — tạm ẩn */}
+                                    {/* <button
                                         type="button"
                                         className="admin-layout-setting-row admin-layout-setting-link"
                                         onClick={() => {
@@ -503,7 +505,7 @@ const AdminLayout: React.FC = () => {
                                     >
                                         <BarChart3 size={16} />
                                         <span>{t('admin.reports.menu', 'Báo cáo tổng hợp')}</span>
-                                    </button>
+                                    </button> */}
                                 </div>
                             )}
                         </div>

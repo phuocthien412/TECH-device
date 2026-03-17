@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs, { Dayjs } from 'dayjs';
+import 'dayjs/locale/vi';
+import 'dayjs/locale/en';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Calendar as CalendarIcon } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types/admin';
@@ -24,7 +26,7 @@ type ActionFormState = {
 };
 
 const ServiceCalendar: React.FC = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { addToast } = useToastStore();
     const confirmPopup = useConfirmPopup();
 
@@ -45,6 +47,8 @@ const ServiceCalendar: React.FC = () => {
         startDate: null,
         endDate: null
     });
+
+    const weeks = t('admin.calendar.weeks', { returnObjects: true }) as string[];
 
     const statusOptions = useMemo(() => ([
         { value: 'active', label: t('cmp.device_list.service_status_active', 'Active') },
@@ -68,18 +72,16 @@ const ServiceCalendar: React.FC = () => {
         return { color, label };
     }, [statusOptions, t]);
 
-    const fetchDevices = useCallback(async () => {
-        try {
-            const res = await axiosClient.get<ApiResponse<DeviceRecord[]>>('/srl/devices', {
-                params: { limit: 10000 }
-            });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const api = res as unknown as ApiResponse<DeviceRecord[]>;
-            setDevices(Array.isArray(api.data) ? api.data : []);
-        } catch (error) {
-            console.error('Failed to load devices', error);
-            setDevices([]);
-        }
+    useEffect(() => {
+        (async () => {
+            try {
+                const res = await axiosClient.get('/srl/devices', { params: { limit: 10000 } }) as ApiResponse<DeviceRecord[]>;
+                setDevices(Array.isArray(res.data) ? res.data : []);
+            } catch (error) {
+                console.error('Failed to load devices', error);
+                setDevices([]);
+            }
+        })();
     }, []);
 
     const fetchActions = useCallback(async () => {
@@ -87,16 +89,13 @@ const ServiceCalendar: React.FC = () => {
             const params: Record<string, string> = {};
             if (selectedDeviceId) params.device_id = selectedDeviceId;
 
-            // Load actions for the visible month (plus buffer)
             const startOfMonth = currentDate.startOf('month').subtract(7, 'day');
             const endOfMonth = currentDate.endOf('month').add(7, 'day');
             params.start_date = startOfMonth.format('YYYY-MM-DD');
             params.end_date = endOfMonth.format('YYYY-MM-DD');
 
-            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/srl/service-actions', { params });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const api = res as unknown as ApiResponse<ServiceActionRecord[]>;
-            setActions(Array.isArray(api.data) ? api.data : []);
+            const res = await axiosClient.get('/srl/service-actions', { params }) as ApiResponse<ServiceActionRecord[]>;
+            setActions(Array.isArray(res.data) ? res.data : []);
         } catch (error) {
             console.error('Failed to load service actions', error);
             setActions([]);
@@ -104,11 +103,7 @@ const ServiceCalendar: React.FC = () => {
     }, [selectedDeviceId, currentDate]);
 
     useEffect(() => {
-        fetchDevices();
-    }, [fetchDevices]);
-
-    useEffect(() => {
-        fetchActions();
+        (async () => { await fetchActions(); })();
     }, [fetchActions]);
 
     const filteredActions = useMemo(() => {
@@ -158,7 +153,6 @@ const ServiceCalendar: React.FC = () => {
         return days;
     }, [currentDate]);
 
-    const weeks = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     const handlePrevMonth = () => setCurrentDate(prev => prev.subtract(1, 'month'));
     const handleNextMonth = () => setCurrentDate(prev => prev.add(1, 'month'));
@@ -181,12 +175,12 @@ const ServiceCalendar: React.FC = () => {
 
     const handleSave = async () => {
         if (!formState.deviceId || !formState.status || !formState.startDate) {
-            addToast({ type: 'warning', title: 'Validation Error', description: 'Please select device, status, and start date.' });
+            addToast({ type: 'warning', title: t('admin.calendar.toast.validation_title'), description: t('admin.calendar.toast.validation_desc') });
             return;
         }
 
         if (formState.status === 'normal') {
-            addToast({ type: 'warning', title: 'Invalid Status', description: 'Service actions cannot be created for Normal status.' });
+            addToast({ type: 'warning', title: t('admin.calendar.toast.invalid_status_title'), description: t('admin.calendar.toast.invalid_status_desc') });
             return;
         }
 
@@ -194,7 +188,7 @@ const ServiceCalendar: React.FC = () => {
         const end = formState.endDate ? dayjs(formState.endDate) : null;
 
         if (end && end.isBefore(start, 'day')) {
-            addToast({ type: 'warning', title: 'Invalid Date', description: 'End date must be on or after start date.' });
+            addToast({ type: 'warning', title: t('admin.calendar.toast.invalid_date_title'), description: t('admin.calendar.toast.invalid_date_desc') });
             return;
         }
 
@@ -205,27 +199,27 @@ const ServiceCalendar: React.FC = () => {
                 start_date: start.format('YYYY-MM-DD'),
                 end_date: end?.format('YYYY-MM-DD')
             });
-            addToast({ type: 'success', title: 'Success', description: 'Service action created.' });
+            addToast({ type: 'success', title: t('common.success'), description: t('admin.calendar.toast.create_success') });
             setModalOpen(false);
             fetchActions();
         } catch (error) {
             console.error('Save service action failed', error);
-            addToast({ type: 'error', title: 'Error', description: 'Failed to save service action.' });
+            addToast({ type: 'error', title: t('common.error'), description: t('admin.calendar.toast.create_error') });
         }
     };
 
     const handleDelete = (actionId: string) => {
         confirmPopup.confirmDelete({
-            title: 'Delete Service Action',
+            title: t('admin.calendar.toast.delete_title'),
             content: t('common.confirm_delete_content_generic'),
             onConfirm: async () => {
                 try {
                     await axiosClient.delete(`/srl/service-actions/${actionId}`);
-                    addToast({ type: 'success', title: 'Deleted', description: 'Service action deleted successfully.' });
+                    addToast({ type: 'success', title: t('common.success'), description: t('admin.calendar.toast.delete_success') });
                     fetchActions();
                 } catch (error) {
                     console.error('Delete failed', error);
-                    addToast({ type: 'error', title: 'Error', description: 'Failed to delete service action.' });
+                    addToast({ type: 'error', title: t('common.error'), description: t('admin.calendar.toast.delete_error') });
                 }
             }
         });
@@ -237,28 +231,25 @@ const ServiceCalendar: React.FC = () => {
             <div className="service-calendar-toolbar">
                 <div className="service-calendar-filters">
                     <Select
-                        placeholder="Filter Device"
+                        placeholder={t('admin.calendar.filter_device')}
                         options={devices.map(d => ({ label: d.name, value: d._id }))}
                         value={selectedDeviceId}
                         onChange={setSelectedDeviceId}
                         showSearch
                         allowClear
-                        className="service-filter-select"
-                        style={{ width: 180 }}
+                        className="service-filter-select service-filter-device"
                     />
                     <Select
-                        placeholder="Filter Status"
+                        placeholder={t('admin.calendar.filter_status')}
                         options={statusOptions}
                         value={selectedStatus}
                         onChange={(val) => setSelectedStatus(val as ServiceStatus)}
                         allowClear
-                        className="service-filter-select"
-                        style={{ width: 150 }}
+                        className="service-filter-select service-filter-status"
                     />
                 </div>
                 <Button variant="primary" onClick={openCreateModal} className="service-create-btn">
                     <Plus size={16} />
-                    <span>Create Action</span>
                 </Button>
             </div>
 
@@ -268,16 +259,16 @@ const ServiceCalendar: React.FC = () => {
                     <Card className="service-calendar-card">
                         <div className="calendar-header">
                             <div className="calendar-month-nav">
-                                <Button variant="outline" onClick={handlePrevMonth} style={{ padding: 6, height: 32, width: 32, display: 'inline-flex', justifyContent: 'center' }}>
+                                <Button variant="outline" onClick={handlePrevMonth} className="calendar-nav-btn">
                                     <ChevronLeft size={16} />
                                 </Button>
                                 <div className="calendar-month-title">
-                                    {currentDate.format('MMMM YYYY')}
+                                    {currentDate.locale(i18n.language).format('MMMM YYYY')}
                                 </div>
-                                <Button variant="outline" onClick={handleNextMonth} style={{ padding: 6, height: 32, width: 32, display: 'inline-flex', justifyContent: 'center' }}>
+                                <Button variant="outline" onClick={handleNextMonth} className="calendar-nav-btn">
                                     <ChevronRight size={16} />
                                 </Button>
-                                <Button variant="ghost" size="small" onClick={handleToday} style={{ marginLeft: 8, fontSize: 13 }}>Today</Button>
+                                <Button variant="ghost" size="small" onClick={handleToday} className="calendar-today-btn">{t('admin.calendar.today')}</Button>
                             </div>
                         </div>
 
@@ -310,13 +301,13 @@ const ServiceCalendar: React.FC = () => {
                                                 {dayActions.slice(0, 3).map((action) => {
                                                     const meta = getStatusMeta(action.status);
                                                     return (
-                                                        <div key={action._id} className="calendar-event-badge" style={{ backgroundColor: meta.color === 'green' ? '#10b981' : meta.color === 'blue' ? '#3b82f6' : meta.color === 'purple' ? '#8b5cf6' : '#f59e0b' }}>
+                                                        <div key={action._id} className={`calendar-event-badge status-${meta.color}`}>
                                                             {action.device_name || 'Device'}
                                                         </div>
                                                     );
                                                 })}
                                                 {dayActions.length > 3 && (
-                                                    <div style={{ fontSize: 10, color: '#64748b', paddingLeft: 4 }}>+{dayActions.length - 3} more</div>
+                                                    <div className="service-more-label">{t('admin.calendar.more_events', { count: dayActions.length - 3 })}</div>
                                                 )}
                                             </div>
 
@@ -325,8 +316,7 @@ const ServiceCalendar: React.FC = () => {
                                                 {dayActions.map((action, i) => {
                                                     if (i > 5) return null;
                                                     const meta = getStatusMeta(action.status);
-                                                    const dotColor = meta.color === 'green' ? '#10b981' : meta.color === 'blue' ? '#3b82f6' : meta.color === 'purple' ? '#8b5cf6' : '#f59e0b';
-                                                    return <div key={action._id} className="calendar-event-dot" style={{ backgroundColor: dotColor }} />;
+                                                    return <div key={action._id} className={`calendar-event-dot status-${meta.color}`} />;
                                                 })}
                                             </div>
                                         </div>
@@ -339,58 +329,44 @@ const ServiceCalendar: React.FC = () => {
 
                 {/* Selected Date Actions */}
                 <div className="service-calendar-sidebar">
-                    <Card title={`Actions: ${selectedDate.format('MMM D, YYYY')}`} style={{ height: '100%' }}>
+                    <Card title={t('admin.calendar.actions_for', { date: i18n.language === 'vi' ? selectedDate.format('DD/MM/YYYY') : selectedDate.locale('en').format('MMM D, YYYY') })} className="service-sidebar-card">
                         {actionsForSelectedDate.length === 0 ? (
                             <div className="ui-empty">
-                                <div className="ui-empty-illustration" style={{ background: '#f1f5f9' }}>
-                                    <CalendarIcon size={20} color="#94a3b8" style={{ margin: 12 }} />
+                                <div className="ui-empty-illustration service-sidebar-empty-icon">
+                                    <CalendarIcon size={20} color="#94a3b8" />
                                 </div>
-                                <div className="ui-empty-text">No actions scheduled</div>
-                                <Button variant="outline" size="small" onClick={openCreateModal} style={{ marginTop: 8 }}>
-                                    <Plus size={14} /> Schedule Action
+                                <div className="ui-empty-text">{t('admin.calendar.no_actions')}</div>
+                                <Button variant="outline" size="small" onClick={openCreateModal} className="service-sidebar-schedule-btn">
+                                    <Plus size={14} /> {t('admin.calendar.schedule_action')}
                                 </Button>
                             </div>
                         ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                            <div className="service-action-list">
                                 {actionsForSelectedDate.map((action) => {
                                     const meta = getStatusMeta(action.status);
                                     return (
-                                        <div key={action._id} style={{
-                                            padding: 12,
-                                            border: '1px solid #e2e8f0',
-                                            borderRadius: 10,
-                                            background: '#ffffff',
-                                            boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            gap: 8
-                                        }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                                <div style={{ fontWeight: 600, color: '#0f172a', fontSize: 14 }}>
-                                                    {action.device_name}
-                                                </div>
-                                                <Tag className={`ui-tag-${meta.color}`} style={{ fontSize: 11, padding: '2px 8px' }}>
-                                                    {meta.label}
-                                                </Tag>
+                                        <div key={action._id} className="service-action-card">
+                                            <div className="service-action-card-header">
+                                                <div className="service-action-card-name">{action.device_name}</div>
+                                                <Tag className={`ui-tag-${meta.color}`}>{meta.label}</Tag>
                                             </div>
-                                            <div style={{ fontSize: 12, color: '#64748b' }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                    <span>Start:</span>
-                                                    <span style={{ fontWeight: 500 }}>{action.start_date?.slice(0, 10)}</span>
+                                            <div className="service-action-card-dates">
+                                                <div className="service-action-date-row">
+                                                    <span>{t('admin.calendar.start_label')}:</span>
+                                                    <span className="service-action-date-value">{action.start_date?.slice(0, 10)}</span>
                                                 </div>
                                                 {action.end_date && (
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2 }}>
-                                                        <span>End:</span>
-                                                        <span style={{ fontWeight: 500 }}>{action.end_date.slice(0, 10)}</span>
+                                                    <div className="service-action-date-row">
+                                                        <span>{t('admin.calendar.end_label')}:</span>
+                                                        <span className="service-action-date-value">{action.end_date.slice(0, 10)}</span>
                                                     </div>
                                                 )}
                                             </div>
-                                            <div style={{ alignSelf: 'flex-end', marginTop: 4 }}>
+                                            <div className="service-action-card-footer">
                                                 <Button
                                                     variant="ghost"
                                                     onClick={() => handleDelete(action._id)}
-                                                    className="action-delete-btn"
-                                                    style={{ padding: 6, height: 'auto', color: '#ef4444' }}
+                                                    className="service-action-delete-btn"
                                                 >
                                                     <Trash2 size={14} />
                                                 </Button>
@@ -407,48 +383,48 @@ const ServiceCalendar: React.FC = () => {
             <Modal
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
-                title="Create Service Action"
-                confirmText="Create"
+                title={t('admin.calendar.create_action')}
+                confirmText={t('admin.calendar.create')}
                 onConfirm={handleSave}
             >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div className="service-modal-form">
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Device</label>
+                        <label className="service-form-label">{t('admin.calendar.form.device')}</label>
                         <Select
                             showSearch
-                            placeholder="Select device"
+                            placeholder={t('admin.calendar.form.device_placeholder')}
                             value={formState.deviceId}
                             onChange={(value) => setFormState(prev => ({ ...prev, deviceId: value }))}
                             options={devices.map(d => ({ value: d._id, label: d.name }))}
-                            style={{ width: '100%' }}
+                            className="service-form-select"
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Status</label>
+                        <label className="service-form-label">{t('admin.calendar.form.status')}</label>
                         <Select
-                            placeholder="Select status"
+                            placeholder={t('admin.calendar.form.status_placeholder')}
                             value={formState.status}
                             onChange={(value) => setFormState(prev => ({ ...prev, status: value as ServiceStatus }))}
                             options={statusOptions}
-                            style={{ width: '100%' }}
+                            className="service-form-select"
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Start Date</label>
+                        <label className="service-form-label">{t('admin.calendar.form.start_date')}</label>
                         <Input
                             type="date"
                             value={formState.startDate || ''}
                             onChange={(e) => setFormState(prev => ({ ...prev, startDate: e.target.value }))}
-                            style={{ width: '100%' }}
+                            className="service-form-input"
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 4 }}>End Date</label>
+                        <label className="service-form-label">{t('admin.calendar.form.end_date')}</label>
                         <Input
                             type="date"
                             value={formState.endDate || ''}
                             onChange={(e) => setFormState(prev => ({ ...prev, endDate: e.target.value }))}
-                            style={{ width: '100%' }}
+                            className="service-form-input"
                             min={formState.startDate || ''}
                         />
                     </div>
