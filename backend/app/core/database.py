@@ -12,6 +12,12 @@ class Database:
         self.client = AsyncIOMotorClient(settings.MONGODB_URL)
         self.db = self.client[settings.DB_NAME]
         print(f"✅ Connected to MongoDB (Native): {settings.DB_NAME}")
+        await self._setup_indexes()
+
+    async def _setup_indexes(self):
+        # TTL index: MongoDB tự xóa revoked token sau khi hết hạn
+        await self.db["revoked_tokens"].create_index("expires_at", expireAfterSeconds=0)
+        print("✅ MongoDB indexes ready")
 
     async def close(self):
         if self.client:

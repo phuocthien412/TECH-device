@@ -54,11 +54,17 @@ async def get_current_user(token: Annotated[str, Depends(get_token_from_cookie_o
             token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
         )
         token_data = TokenPayload(**payload)
-    except (JWTError, ValidationError) as e:
-        # print(f"❌ JWT Error: {e}") 
+    except (JWTError, ValidationError):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Thông tin xác thực không hợp lệ",
+        )
+
+    # Chỉ chấp nhận access token — refresh token không được dùng để authenticate
+    if token_data.type != "access":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token type",
         )
     
     # Tìm User trong DB
@@ -66,18 +72,18 @@ async def get_current_user(token: Annotated[str, Depends(get_token_from_cookie_o
     try:
         user_id = ObjectId(token_data.sub)
     except Exception:
-        raise HTTPException(status_code=403, detail="Invalid user ID")
-        
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
     user_doc = await db["users"].find_one({"_id": user_id})
-    
+
     if not user_doc:
-        raise HTTPException(status_code=404, detail="Người dùng không tồn tại")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Thông tin xác thực không hợp lệ")
 
     user_doc['id'] = str(user_doc['_id'])
     user = UserInDB(**user_doc)
-        
+
     if not user.is_active:
-        raise HTTPException(status_code=400, detail="Tài khoản đang bị khóa")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tài khoản đang bị khóa")
         
     return user
 

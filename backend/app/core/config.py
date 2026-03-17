@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     PROJECT_VERSION: str = "4.1"
     API_V1_STR: str = "/api/v1"
     
-    DEBUG_MODE: bool = True 
+    DEBUG_MODE: bool = False
 
     # Database
     MONGODB_URL: str
@@ -21,7 +21,11 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    ACCESS_TOKEN_REMEMBER_ME_MINUTES: int = 1440
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    REFRESH_TOKEN_SHORT_EXPIRE_DAYS: int = 1
+    LOGIN_MAX_ATTEMPTS: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 5
     
     # CORS
     VITE_BASE_URL: str

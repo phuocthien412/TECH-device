@@ -1,234 +1,160 @@
 # app/routers/auth.py
-# Version: 2.0 - Cookie Auth
-
 from datetime import timedelta, datetime, timezone
-from typing import Any, Optional
-from fastapi import APIRouter, HTTPException, status, Response, Request, Cookie
+from typing import Any
+from fastapi import APIRouter, HTTPException, Response, Request, Cookie
+from bson import ObjectId
 from app.core.config import settings
 from app.core.security import verify_password, get_password_hash, create_access_token, create_refresh_token
 from jose import jwt, JWTError
-from app.core.response import success, APIResponse, fail
+from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.models.user import UserInDB
-from app.schemas.token import Token
-from app.schemas.user import UserCreate, UserResponse, UserLogin
+from app.schemas.user import UserCreate, UserLogin
 
 router = APIRouter()
+
+_COOKIE_BASE = dict(httponly=True, samesite="lax", secure=not settings.DEBUG_MODE)
+
 
 @router.post("/register", response_model=APIResponse[dict])
 async def register(user_in: UserCreate) -> Any:
     db = get_database()
-    
-    # 1. Check trùng email
-    existing_user = await db["users"].find_one({"email": user_in.email})
-    if existing_user:
+    if await db["users"].find_one({"email": user_in.email}):
         raise HTTPException(status_code=400, detail="Email này đã được sử dụng")
-    
-    # 2. Chuẩn bị dữ liệu
     new_user = UserInDB(
         email=user_in.email,
         hashed_password=get_password_hash(user_in.password),
         full_name=user_in.full_name,
-        role="client" # important
+        role="client"
     )
-    
-    # 3. Insert vào DB
     result = await db["users"].insert_one(new_user.model_dump())
-    
-    return success(
-        data={"id": str(result.inserted_id), "email": new_user.email}, 
-        message="Đăng ký tài khoản thành công"
-    )
+    return success(data={"id": str(result.inserted_id), "email": new_user.email}, message="Đăng ký tài khoản thành công")
+
 
 @router.post("/login", response_model=APIResponse[dict])
 async def login(form_data: UserLogin, response: Response, request: Request) -> Any:
-    """
-    Đăng nhập và Set HttpOnly Cookie (Access & Refresh)
-    """
+    from app.services.logger import activity_logger
     db = get_database()
-    
-    # 1.1 Check lockout
     now = datetime.now(timezone.utc)
+
     lockout = await db["login_attempts"].find_one({"email": form_data.email})
-    
     if lockout and lockout.get("locked_until"):
         locked_until = lockout["locked_until"].replace(tzinfo=timezone.utc)
         if now < locked_until:
             wait_time = int((locked_until - now).total_seconds() / 60) + 1
-            raise HTTPException(
-                status_code=403, 
-                detail=f"Tài khoản đang bị tạm khóa. Vui lòng thử lại sau {wait_time} phút."
-            )
+            raise HTTPException(status_code=403, detail=f"Tài khoản đang bị tạm khóa. Vui lòng thử lại sau {wait_time} phút.")
 
-    # 1.2 Identify user (We do this after lockout check to avoid leaking account existence if locked)
     user = await db["users"].find_one({"email": form_data.email})
 
-    # 2. Check pass
-    from app.services.logger import activity_logger
-
     if not user or not verify_password(form_data.password, user["hashed_password"]):
-        # Increment failed attempts
         if not lockout:
-            await db["login_attempts"].insert_one({
-                "email": form_data.email,
-                "attempts": 1,
-                "last_attempt": now
-            })
+            await db["login_attempts"].insert_one({"email": form_data.email, "attempts": 1, "last_attempt": now})
             new_attempts = 1
         else:
             new_attempts = lockout.get("attempts", 0) + 1
-            update_data: dict = {
-                "attempts": new_attempts,
-                "last_attempt": now
-            }
-            if new_attempts >= 5:
-                update_data["locked_until"] = now + timedelta(minutes=5)
-            
-            await db["login_attempts"].update_one(
-                {"email": form_data.email},
-                {"$set": update_data}
-            )
+            update_data: dict = {"attempts": new_attempts, "last_attempt": now}
+            if new_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+                update_data["locked_until"] = now + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+            await db["login_attempts"].update_one({"email": form_data.email}, {"$set": update_data})
 
-        # Log failed attempt
         failed_user_info = {
             "id": str(user["_id"]) if user else "anonymous",
             "email": form_data.email,
             "role": user.get("role", "unknown") if user else "unknown"
         }
-        await activity_logger.log_activity(
-            action="LOGIN_FAILED",
-            user=failed_user_info,
-            target=form_data.email,
-            details={"attempts": new_attempts, "reason": "Incorrect credentials"},
-            request=request
-        )
-
-        if new_attempts >= 5:
-            # Log lockout event
-            await activity_logger.log_activity(
-                action="ACCOUNT_LOCKOUT",
-                user=failed_user_info,
-                target=form_data.email,
-                details={"attempts": new_attempts, "duration_minutes": 5},
-                request=request
-            )
-            raise HTTPException(
-                status_code=403, 
-                detail="Bạn đã nhập sai quá 5 lần. Tài khoản bị tạm khóa 5 phút."
-            )
-
+        await activity_logger.log_activity(action="LOGIN_FAILED", user=failed_user_info, target=form_data.email,
+                                            details={"attempts": new_attempts, "reason": "Incorrect credentials"}, request=request)
+        if new_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+            await activity_logger.log_activity(action="ACCOUNT_LOCKOUT", user=failed_user_info, target=form_data.email,
+                                                details={"attempts": new_attempts, "duration_minutes": settings.LOGIN_LOCKOUT_MINUTES}, request=request)
+            raise HTTPException(status_code=403, detail=f"Bạn đã nhập sai quá {settings.LOGIN_MAX_ATTEMPTS} lần. Tài khoản bị tạm khóa {settings.LOGIN_LOCKOUT_MINUTES} phút.")
         raise HTTPException(status_code=400, detail="Email hoặc mật khẩu không đúng")
-        
-    # 2.1 Reset failed attempts on success
+
     if lockout:
         await db["login_attempts"].delete_one({"email": form_data.email})
 
-    # 3. Check active
     if not user.get("is_active", True):
         raise HTTPException(status_code=400, detail="Tài khoản đã bị khóa")
 
-    # 4. Tạo token
-    # Access Token: Ngắn hạn
-    # Giảm từ 30 ngày (43200) xuống 1 ngày (1440)
-    expire_minutes = 1440 if form_data.remember_me else settings.ACCESS_TOKEN_EXPIRE_MINUTES
-    access_token_expires = timedelta(minutes=expire_minutes)
-    
-    access_token = create_access_token(
-        subject=str(user["_id"]),
-        expires_delta=access_token_expires
-    )
-    
-    # Refresh Token: Dài hạn (7 ngày mặc định)
-    refresh_token = create_refresh_token(subject=str(user["_id"]))
-    
-    # 5. Set Cookie
-    # Access Token Cookie
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,
-        max_age=expire_minutes * 60,
-        expires=expire_minutes * 60,
-        samesite="lax", 
-        secure=False # Đặt True nếu chạy HTTPS (Production)
+    expire_minutes = settings.ACCESS_TOKEN_REMEMBER_ME_MINUTES if form_data.remember_me else settings.ACCESS_TOKEN_EXPIRE_MINUTES
+    refresh_expire_seconds = (
+        settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+        if form_data.remember_me
+        else settings.REFRESH_TOKEN_SHORT_EXPIRE_DAYS * 86400
     )
 
-    # Refresh Token Cookie
-    refresh_expire_seconds = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
-    response.set_cookie(
-        key="refresh_token",
-        value=refresh_token,
-        httponly=True,
-        max_age=refresh_expire_seconds,
-        expires=refresh_expire_seconds,
-        samesite="lax",
-        secure=False
-    )
+    access_token = create_access_token(subject=str(user["_id"]), expires_delta=timedelta(minutes=expire_minutes))
+    refresh_token = create_refresh_token(subject=str(user["_id"]), expires_delta=timedelta(seconds=refresh_expire_seconds))
 
-    # 6. Ghi log hoạt động
-    from app.services.logger import activity_logger
-    user["id"] = str(user["_id"]) # Cast ID
-    
-    # Lấy IP thật
-    ip = request.client.host if request.client else "unknown"
+    response.set_cookie(key="access_token", value=access_token, max_age=expire_minutes * 60, expires=expire_minutes * 60, **_COOKIE_BASE)
+    response.set_cookie(key="refresh_token", value=refresh_token, max_age=refresh_expire_seconds, expires=refresh_expire_seconds, **_COOKIE_BASE)
 
-    await activity_logger.log_activity(
-        action="LOGIN",
-        user=user,
-        target=str(user["_id"]),
-        details={"ip": ip}, 
-        request=request
-    )
-    
+    user["id"] = str(user["_id"])
+    await activity_logger.log_activity(action="LOGIN", user=user, target=str(user["_id"]),
+                                        details={"ip": request.client.host if request.client else "unknown"}, request=request)
+
     return success(data={"logged_in": True, "role": user["role"]}, message="Đăng nhập thành công")
 
+
 @router.post("/refresh", response_model=APIResponse[dict])
-async def refresh_token(
-    response: Response,
-    refresh_token: str = Cookie(None)
-) -> Any:
-    """
-    Cấp lại Access Token mới từ Refresh Token
-    """
+async def refresh_token(response: Response, refresh_token: str = Cookie(None)) -> Any:
     if not refresh_token:
         raise HTTPException(status_code=401, detail="Refresh token missing")
-        
+
     try:
         payload = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         if payload.get("type") != "refresh":
-             raise HTTPException(status_code=401, detail="Invalid token type")
+            raise HTTPException(status_code=401, detail="Invalid token type")
         user_id = payload.get("sub")
+        jti = payload.get("jti")
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token subject")
-            
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
-        
-    # Tạo Access Token mới
-    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    new_access_token = create_access_token(
-        subject=user_id,
-        expires_delta=access_token_expires
-    )
-    
-    # Set Cookie mới
-    response.set_cookie(
-        key="access_token",
-        value=new_access_token,
-        httponly=True,
-        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        expires=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        samesite="lax", 
-        secure=False
-    )
-    
+
+    db = get_database()
+
+    if jti and await db["revoked_tokens"].find_one({"jti": jti}):
+        raise HTTPException(status_code=401, detail="Refresh token has been revoked")
+
+    try:
+        user = await db["users"].find_one({"_id": ObjectId(user_id)})
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid user")
+
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    if not user.get("is_active", True):
+        raise HTTPException(status_code=401, detail="Account is disabled")
+
+    if jti:
+        await db["revoked_tokens"].insert_one({"jti": jti, "expires_at": datetime.fromtimestamp(payload["exp"], tz=timezone.utc)})
+
+    remaining_seconds = max(int((datetime.fromtimestamp(payload["exp"], tz=timezone.utc) - datetime.now(timezone.utc)).total_seconds()), 0)
+
+    new_access_token = create_access_token(subject=user_id, expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+    new_refresh_token = create_refresh_token(subject=user_id, expires_delta=timedelta(seconds=remaining_seconds))
+
+    response.set_cookie(key="access_token", value=new_access_token,
+                        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, expires=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, **_COOKIE_BASE)
+    response.set_cookie(key="refresh_token", value=new_refresh_token,
+                        max_age=remaining_seconds, expires=remaining_seconds, **_COOKIE_BASE)
+
     return success(data={"refreshed": True}, message="Token refreshed successfully")
 
+
 @router.post("/logout", response_model=APIResponse[dict])
-async def logout(response: Response) -> Any:
-    """
-    Đăng xuất: Xóa cookie
-    """
-    response.delete_cookie("access_token")
-    response.delete_cookie("refresh_token")
+async def logout(response: Response, refresh_token: str = Cookie(None)) -> Any:
+    if refresh_token:
+        try:
+            payload = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            jti = payload.get("jti")
+            if jti:
+                db = get_database()
+                await db["revoked_tokens"].insert_one({"jti": jti, "expires_at": datetime.fromtimestamp(payload["exp"], tz=timezone.utc)})
+        except JWTError:
+            pass
+
+    response.delete_cookie("access_token", samesite="lax")
+    response.delete_cookie("refresh_token", samesite="lax")
     return success(data={"logged_out": True}, message="Đăng xuất thành công")

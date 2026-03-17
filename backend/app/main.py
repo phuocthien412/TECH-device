@@ -36,19 +36,24 @@ app = FastAPI(
 )
 
 # CORS
-# Phân biệt môi trường: development sử dụng origins cụ thể, production sử dụng wildcard
+# DEBUG_MODE=True  → nội bộ, allow mọi origin tự động (không cần cấu hình FRONTEND_URL)
+# DEBUG_MODE=False → production, chỉ allow origins trong BACKEND_CORS_ORIGINS
 if settings.DEBUG_MODE:
-    cors_origins = settings.BACKEND_CORS_ORIGINS
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r".*",
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 else:
-    cors_origins = settings.BACKEND_CORS_ORIGINS or ["*"]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.BACKEND_CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # Static Files
 static_dir = "static"
