@@ -317,7 +317,7 @@ const BrandManager: React.FC = () => {
                             onClick={fetchBrands}
                         >
                             <RefreshCw size={16} />
-                            {t('admin.user_list.reload', 'Reload')}
+                            {/* {t('admin.user_list.reload', 'Reload')} */}
                         </button>
                         <button
                             type="button"

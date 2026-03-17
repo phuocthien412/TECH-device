@@ -350,7 +350,7 @@ const CategoryManager: React.FC = () => {
                     <div className="ui-card-extra">
                         <button type="button" className="ui-button ui-button-outline" onClick={fetchCategories}>
                             <RefreshCw size={16} />
-                            {t('admin.user_list.reload', 'Reload')}
+                            {/* {t('admin.user_list.reload', 'Reload')} */}
                         </button>
                         <button type="button" className="ui-button ui-button-primary" onClick={() => openModal()}>
                             <Plus size={16} />
