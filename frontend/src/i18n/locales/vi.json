@@ -293,6 +293,8 @@
                 "departments_manage_desc": "Quản lý danh sách, sửa và xóa phòng ban",
                 "roles_manage_label": "Quản trị Vai trò",
                 "roles_manage_desc": "Tạo, sửa và phân quyền",
+                "settings_export_label": "Xuất Excel",
+                "settings_export_desc": "Xuất dữ liệu thiết bị, thương hiệu và danh mục ra file Excel",
                 "client_expiring_view_label": "Sắp hết hạn",
                 "client_expiring_view_desc": "Xem danh sách thiết bị sắp hết hạn",
                 "client_overview_view_label": "Tổng quan",

@@ -649,6 +649,8 @@
                 "departments_manage_desc": "Manage department list and structure",
                 "roles_manage_label": "Role Administration",
                 "roles_manage_desc": "Create, edit, and assign permissions",
+                "settings_export_label": "Export Excel",
+                "settings_export_desc": "Export devices, brands and categories data to Excel files",
                 "client_expiring_view_label": "Expiring Devices",
                 "client_expiring_view_desc": "View expiring devices list",
                 "client_overview_view_label": "Overview",

@@ -157,8 +157,10 @@ const App: React.FC = () => {
               <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
               <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
               <Route path="settings/reports" element={withSuspense(<SystemReport />)} />
-              <Route path="settings/export" element={withSuspense(<ExportExcel />)} />
             </Route>
+
+            {/* Permission-based only (no role restriction) */}
+            <Route path="settings/export" element={withSuspense(<ExportExcel />)} />
           </Route>
         </Route>
 

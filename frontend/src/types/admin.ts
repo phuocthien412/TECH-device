@@ -66,7 +66,8 @@ export type PermissionKey =
     | 'client.customers.view'
     | 'client.comparison.view'
     | 'cmp.comparison.manage'
-    | 'departments.manage';
+    | 'departments.manage'
+    | 'settings.export';
 
 export interface RoleItem {
     _id?: string;

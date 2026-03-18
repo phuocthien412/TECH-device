@@ -146,8 +146,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                     {
                         key: '/admin/settings/export',
                         label: t('admin.export.menu'),
-                        requiredPermission: 'configs.manage',
-                        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+                        requiredPermission: 'settings.export',
                     },
                     // TODO: báo cáo tổng hợp — tạm ẩn
                     // {
