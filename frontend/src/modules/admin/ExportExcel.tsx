@@ -49,6 +49,22 @@ const formatDate = (value?: string): string => {
     return value;
 };
 
+const formatDateDMY = (value?: string): string => {
+    if (!value) return '';
+    let date: Date;
+    if (!Number.isNaN(Number(value))) {
+        const serial = Number(value);
+        date = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+    } else {
+        date = new Date(value);
+    }
+    if (Number.isNaN(date.getTime())) return value;
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const year = date.getUTCFullYear();
+    return `${day}/${month}/${year}`;
+};
+
 type ExportTarget = 'srl' | 'cmp' | 'expiring' | 'brands' | 'categories';
 
 
@@ -76,67 +92,96 @@ const ExportExcel: React.FC = () => {
                 return '';
             };
 
-            // === Sheet 1: List ===
-            const wsList = wb.addWorksheet('List');
-            wsList.addRow([
-                'Name', 'Brand', 'Category', 'Contract ID', 'Deal Name',
-                'End User', 'Customer PIC',
-                'SI', 'SI PIC',
-                'Distributor', 'Distributor Email',
-                'Product Model', 'Serial Number', 'Quantity',
-                'Service Level Agreement', 'SLA', 'Maintenance Year',
-                'Start Date', 'End Date', 'Service Status', 'Note',
+            // === Sheet 1: Customer_Requests ===
+            const wsCustomer = wb.addWorksheet('Customer_Requests');
+            wsCustomer.addRow([
+                'Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone',
+                'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)',
+                'DISTRIBUTOR', 'Email (Distributor)', 'Phone (Distributor)'
             ]);
-            wsList.getRow(1).font = { bold: true };
+            wsCustomer.getRow(1).font = { bold: true };
+
+            // Deduplicate by Contract_ID and Deal_Name
+            const contractsMap = new Map<string, { disp: Record<string, unknown>; getVal: (keys: string[]) => string }>();
             devices.forEach((d) => {
                 const disp = (d.display || {}) as Record<string, unknown>;
                 const getVal = makeGetVal(disp);
-                wsList.addRow([
-                    d.name || '',
-                    d.brand || getVal(['Brand', 'brand']),
-                    d.category || getVal(['Category', 'category']),
+                const contractId = getVal(['Contract ID', 'contract_id']) || '';
+                const dealName = getVal(['Deal Name', 'deal_name']) || '';
+                const key = `${contractId}_${dealName}`;
+                if (!contractsMap.has(key)) {
+                    contractsMap.set(key, { disp, getVal });
+                }
+            });
+
+            contractsMap.forEach((c) => {
+                const { getVal } = c;
+                wsCustomer.addRow([
                     getVal(['Contract ID', 'contract_id']),
                     getVal(['Deal Name', 'deal_name']),
                     getVal(['End User', 'end_user', 'ENDUSER']),
-                    getVal(['Customer PIC', 'customer_pic']),
+                    getVal(['Customer PIC', 'customer_pic', 'NAME PIC']),
+                    getVal(['Customer Email', 'customer_email', 'Email']),
+                    getVal(['Customer Phone', 'customer_phone', 'Phone']),
                     getVal(['SI', 'si']),
-                    getVal(['SI PIC', 'si_pic']),
+                    getVal(['SI PIC', 'si_pic', 'NAME PIC (SI)']),
+                    getVal(['SI Email', 'si_email', 'Email (SI)']),
+                    getVal(['SI Phone', 'si_phone', 'Phone (SI)']),
                     getVal(['Distributor', 'distributor']),
-                    getVal(['Distributor Email', 'distributor_email']),
+                    getVal(['Distributor Email', 'distributor_email', 'Email (Distributor)']),
+                    getVal(['Distributor Phone', 'distributor_phone', 'Phone (Distributor)'])
+                ]);
+            });
+            wsCustomer.columns.forEach((col) => { col.width = 20; });
+
+            // === Sheet 2: Devices ===
+            const wsDevices = wb.addWorksheet('Devices');
+            wsDevices.addRow([
+                'Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER',
+                'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA',
+                'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'
+            ]);
+            wsDevices.getRow(1).font = { bold: true };
+
+            devices.forEach((d) => {
+                const disp = (d.display || {}) as Record<string, unknown>;
+                const getVal = makeGetVal(disp);
+                wsDevices.addRow([
+                    getVal(['Contract ID', 'contract_id']),
+                    getVal(['Deal Name', 'deal_name']),
+                    getVal(['SI', 'si']),
                     getVal(['Product Model', 'product_model']) || d.name || '',
                     getVal(['Serial Number', 'serial_number']),
                     getVal(['Quantity', 'quantity']),
                     getVal(['Service Level Agreement', 'service_level_agreement']),
-                    getVal(['SLA', 'sla']),
                     getVal(['Maintenance Year', 'maintenance_year', 'Year']),
-                    formatDate(getVal(['Start Date', 'start_date'])),
-                    formatDate(getVal(['End Date', 'end_date'])),
-                    d.service_status || getVal(['Service Status', 'service_status']),
+                    getVal(['SLA', 'sla']),
+                    formatDateDMY(getVal(['Start Date', 'start_date'])),
+                    formatDateDMY(getVal(['End Date', 'end_date'])),
                     getVal(['Note', 'note']),
                 ]);
             });
-            wsList.columns.forEach((col) => { col.width = 20; });
+            wsDevices.columns.forEach((col) => { col.width = 20; });
 
-            // === Sheet 2: Detail (all dynamic display fields) ===
-            const wsDetail = wb.addWorksheet('Detail');
-            const displayKeysSet = new Set<string>();
-            devices.forEach((d) => {
-                Object.keys(d.display || {}).filter((k) => k !== 'Customer Email' && k !== 'customer_email' && k !== 'Customer Phone' && k !== 'customer_phone').forEach((k) => displayKeysSet.add(k));
-            });
-            const displayKeys = Array.from(displayKeysSet);
-            wsDetail.addRow(['Name', 'Brand', 'Category', ...displayKeys]);
-            wsDetail.getRow(1).font = { bold: true };
-            devices.forEach((d) => {
-                const disp = (d.display || {}) as Record<string, unknown>;
-                const displayVals = displayKeys.map((k) => {
-                    const v = disp[k];
-                    if (v === undefined || v === null) return '';
-                    if (Array.isArray(v)) return v.join(', ');
-                    return String(v);
-                });
-                wsDetail.addRow([d.name || '', d.brand || '', d.category || '', ...displayVals]);
-            });
-            wsDetail.columns.forEach((col) => { col.width = 22; });
+            // === Sheet 3: Dropdowns ===
+            const wsDropdowns = wb.addWorksheet('Dropdowns');
+            wsDropdowns.addRow(['List Name', 'Values', '', 'Year']);
+            wsDropdowns.getRow(1).font = { bold: true };
+            wsDropdowns.addRow(['Stages', 'Request', '', '1Y']);
+            wsDropdowns.addRow(['', 'Progress', '', '3Y']);
+            wsDropdowns.addRow(['', 'Done', '', '5Y']);
+            wsDropdowns.addRow(['', 'Close']);
+            
+            wsDropdowns.addRow([]); // Blank row
+            wsDropdowns.addRow(['Stage_Map']);
+            wsDropdowns.addRow(['Stage', 'Percent_Complete']);
+            const mapHeaderRow = wsDropdowns.lastRow;
+            if (mapHeaderRow) mapHeaderRow.font = { bold: true };
+            wsDropdowns.addRow(['Request', '10%']);
+            wsDropdowns.addRow(['Progress', '60%']);
+            wsDropdowns.addRow(['Done', '100%']);
+            wsDropdowns.addRow(['Close', '0%']);
+            wsDropdowns.columns.forEach((col) => { col.width = 15; });
 
             const buf = await wb.xlsx.writeBuffer();
             saveAs(new Blob([buf]), 'srl_devices.xlsx');
