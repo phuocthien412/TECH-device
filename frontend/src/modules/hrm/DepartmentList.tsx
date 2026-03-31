@@ -9,6 +9,8 @@ import { departmentApi, type Department, type DepartmentCreate, type DepartmentU
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 import Tag from '../../components/ui/Tag';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
@@ -21,6 +23,8 @@ const DepartmentList: React.FC = () => {
     const { t } = useTranslation();
     const { notify, contextHolder } = useNotify();
     const { confirm } = useConfirmPopup();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
 
     const [departments, setDepartments] = useState<Department[]>([]);
     const [loading, setLoading] = useState(false);
@@ -229,30 +233,36 @@ const DepartmentList: React.FC = () => {
             width: 160,
             render: (_, record) => (
                 <div className="dept-actions">
-                    <Button
-                        variant="text"
-                        icon={<Users size={16} />}
-                        onClick={() => handleOpenManageRoles(record)}
-                        title={t('hrm.departments.manage_roles', 'Manage Roles')}
-                        className="text-primary"
-                    />
-                    <Button
-                        variant="text"
-                        icon={<Edit2 size={16} />}
-                        onClick={() => handleOpenEdit(record)}
-                        title={t('common.edit')}
-                    />
-                    <Button
-                        variant="text"
-                        icon={<Trash2 size={16} />}
-                        className="text-danger"
-                        onClick={() => handleDelete(record)}
-                        title={t('common.delete')}
-                    />
+                    {hasPermission('departments.edit') && (
+                        <Button
+                            variant="text"
+                            icon={<Users size={16} />}
+                            onClick={() => handleOpenManageRoles(record)}
+                            title={t('hrm.departments.manage_roles', 'Manage Roles')}
+                            className="text-primary"
+                        />
+                    )}
+                    {hasPermission('departments.edit') && (
+                        <Button
+                            variant="text"
+                            icon={<Edit2 size={16} />}
+                            onClick={() => handleOpenEdit(record)}
+                            title={t('common.edit')}
+                        />
+                    )}
+                    {hasPermission('departments.delete') && (
+                        <Button
+                            variant="text"
+                            icon={<Trash2 size={16} />}
+                            className="text-danger"
+                            onClick={() => handleDelete(record)}
+                            title={t('common.delete')}
+                        />
+                    )}
                 </div>
             )
         }
-    ], [t]);
+    ], [t, hasPermission]);
 
     const assignedRoles = roles.filter(r => r.department_id === selectedDeptForRoles?._id);
     const availableRoles = roles.filter(r => r.key !== 'admin' && r.department_id !== selectedDeptForRoles?._id);
@@ -283,13 +293,15 @@ const DepartmentList: React.FC = () => {
                         >
                             {t('common.refresh')}
                         </Button>
-                        <Button
-                            variant="primary"
-                            icon={<Plus size={16} />}
-                            onClick={handleOpenCreate}
-                        >
-                            {t('hrm.departments.add', 'Add Department')}
-                        </Button>
+                        {hasPermission('departments.create') && (
+                            <Button
+                                variant="primary"
+                                icon={<Plus size={16} />}
+                                onClick={handleOpenCreate}
+                            >
+                                {t('hrm.departments.add', 'Add Department')}
+                            </Button>
+                        )}
                     </div>
                 </div>
 

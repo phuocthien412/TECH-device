@@ -8,6 +8,8 @@ import type { Brand, BrandFormData, ApiResponse, ApiError } from '../../types/br
 import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 import '../../styles/simple-table.css';
 import '../../styles/brand-manager.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
@@ -63,6 +65,8 @@ const BrandManager: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const { confirm, confirmDelete } = useConfirmPopup();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
 
     const fetchBrands = useCallback(async () => {
         setLoading(true);
@@ -262,34 +266,38 @@ const BrandManager: React.FC = () => {
             key: 'actions',
             render: (_value, brand) => (
                 <div className="brand-manager-actions">
-                    <button
-                        type="button"
-                        className="ui-button ui-button-ghost"
-                        onClick={() => openModal(brand)}
-                        title={t('common.edit', 'Edit')}
-                    >
-                        <Pencil size={16} />
-                    </button>
-                    <button
-                        type="button"
-                        className="ui-button ui-button-ghost ui-button-danger"
-                        onClick={() => {
-                            confirmDelete({
-                                title: t('common.confirm_delete'),
-                                content: t('common.confirm_delete_content', { name: brand.name || t('common.brand') }),
-                                onConfirm: () => handleDelete(brand._id),
-                            });
-                        }}
-                        title={t('common.delete', 'Delete')}
-                    >
-                        <Trash2 size={16} />
-                    </button>
+                    {hasPermission('brands.edit') && (
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost"
+                            onClick={() => openModal(brand)}
+                            title={t('common.edit', 'Edit')}
+                        >
+                            <Pencil size={16} />
+                        </button>
+                    )}
+                    {hasPermission('brands.delete') && (
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost ui-button-danger"
+                            onClick={() => {
+                                confirmDelete({
+                                    title: t('common.confirm_delete'),
+                                    content: t('common.confirm_delete_content', { name: brand.name || t('common.brand') }),
+                                    onConfirm: () => handleDelete(brand._id),
+                                });
+                            }}
+                            title={t('common.delete', 'Delete')}
+                        >
+                            <Trash2 size={16} />
+                        </button>
+                    )}
                 </div>
             )
         });
 
         return baseColumns;
-    }, [confirmDelete, handleDelete, openModal, t, isMobile]);
+    }, [confirmDelete, handleDelete, openModal, t, isMobile, hasPermission]);
 
     return (
         <div className="brand-manager-page">
@@ -312,16 +320,18 @@ const BrandManager: React.FC = () => {
                             onClick={fetchBrands}
                         >
                             <RefreshCw size={16} />
-                            {/* {t('admin.user_list.reload', 'Reload')} */}
+                            {t('admin.user_list.reload', 'Reload')}
                         </button>
-                        <button
-                            type="button"
-                            className="ui-button ui-button-primary"
-                            onClick={() => openModal()}
-                        >
-                            <Plus size={16} />
-                            {t('cmp.brand_manager.add_brand')}
-                        </button>
+                        {hasPermission('brands.create') && (
+                            <button
+                                type="button"
+                                className="ui-button ui-button-primary"
+                                onClick={() => openModal()}
+                            >
+                                <Plus size={16} />
+                                {t('cmp.brand_manager.add_brand')}
+                            </button>
+                        )}
                     </div>
                 </div>
 

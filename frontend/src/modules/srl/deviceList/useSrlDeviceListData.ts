@@ -17,6 +17,8 @@ import {
     toUniqueSortedStrings,
     useBreakpoints,
 } from './srlDeviceHelpers';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { useAppStore } from '../../../store/useAppStore';
 
 const STORAGE_KEY_VISIBLE_COLUMNS = 'device_list_visible_columns';
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -37,6 +39,8 @@ export const useSrlDeviceListData = ({
     confirmDelete,
     notify,
 }: UseSrlDeviceListDataArgs) => {
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const [devices, setDevices] = useState<Device[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchValue, setSearchValue] = useState('');
@@ -350,6 +354,7 @@ export const useSrlDeviceListData = ({
         confirmDelete,
         formatDate,
         truncateText,
+        hasPermission,
     });
 
     useEffect(() => {

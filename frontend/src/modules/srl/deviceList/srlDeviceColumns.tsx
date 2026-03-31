@@ -25,6 +25,7 @@ type BuildSrlDeviceColumnsParams = {
     confirmDelete: (args: { title: string; content: string; onConfirm: () => void }) => void;
     formatDate: (value: string) => string;
     truncateText: (value: string, maxLength: number) => string;
+    hasPermission: (permission?: any) => boolean;
 };
 
 export const buildSrlDeviceColumns = ({
@@ -44,6 +45,7 @@ export const buildSrlDeviceColumns = ({
     confirmDelete,
     formatDate,
     truncateText,
+    hasPermission,
 }: BuildSrlDeviceColumnsParams): ColumnType<Device>[] => {
     const baseColumns: ColumnType<Device>[] = [
         {
@@ -280,28 +282,32 @@ export const buildSrlDeviceColumns = ({
             key: 'actions',
             render: (_value, record) => (
                 <div className="device-list-actions">
-                    <button
-                        type="button"
-                        className="ui-button ui-button-ghost"
-                        onClick={() => navigate(`/admin/srl/devices/${record._id}/edit`)}
-                        title={t('common.edit')}
-                    >
-                        <Edit3 size={16} />
-                    </button>
-                    <button
-                        type="button"
-                        className="ui-button ui-button-ghost ui-button-danger"
-                        onClick={() =>
-                            confirmDelete({
-                                title: t('common.confirm_delete'),
-                                content: t('common.confirm_delete_content', { name: record.name }),
-                                onConfirm: () => onDelete(record._id),
-                            })
-                        }
-                        title={t('common.delete')}
-                    >
-                        <Trash2 size={16} />
-                    </button>
+                    {hasPermission('devices.edit') && (
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost"
+                            onClick={() => navigate(`/admin/srl/devices/${record._id}/edit`)}
+                            title={t('common.edit')}
+                        >
+                            <Edit3 size={16} />
+                        </button>
+                    )}
+                    {hasPermission('devices.delete') && (
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost ui-button-danger"
+                            onClick={() =>
+                                confirmDelete({
+                                    title: t('common.confirm_delete'),
+                                    content: t('common.confirm_delete_content', { name: record.name }),
+                                    onConfirm: () => onDelete(record._id),
+                                })
+                            }
+                            title={t('common.delete')}
+                        >
+                            <Trash2 size={16} />
+                        </button>
+                    )}
                 </div>
             ),
         });

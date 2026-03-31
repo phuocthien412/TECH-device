@@ -7,6 +7,8 @@ import { detectBrandFromModel } from '../../../utils/analyticsConstants';
 import { toUniqueSortedStrings } from '../../../utils/filterUtils';
 import { createCmpDeviceFilterGroups } from './cmpDeviceFilterGroups';
 import { buildCmpDeviceColumns, getCmpAvailableColumns } from './cmpDeviceColumns';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { useAppStore } from '../../../store/useAppStore';
 
 const STORAGE_KEY_CMP_VISIBLE_COLUMNS = 'cmp_device_list_visible_columns';
 
@@ -30,6 +32,8 @@ export const useCmpDeviceListData = ({
     confirmDelete,
     notify,
 }: UseCmpDeviceListDataArgs) => {
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const [devices, setDevices] = useState<CmpDevice[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchValue, setSearchValue] = useState('');
@@ -256,6 +260,7 @@ export const useCmpDeviceListData = ({
         handleSelectAll,
         confirmDelete,
         handleDelete,
+        hasPermission,
     });
 
     const columns = useMemo(() => {

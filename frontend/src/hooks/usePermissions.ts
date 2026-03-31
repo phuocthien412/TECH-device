@@ -51,7 +51,7 @@ export const usePermissions = (userRole: string | null) => {
             if (userRole === USER_ROLES.ADMIN) return true;
 
             if (!permission) return true;
-            if (permissions === null) return true; // allow while loading
+            if (permissions === null) return false; // deny while loading
             const result = permissions.includes(permission);
             console.log('Checking permission', permission, ':', result, 'Available:', permissions);
             return result;

@@ -48,27 +48,69 @@ export interface DeviceSummary {
 
 // Roles
 export type PermissionKey =
+    // Users
     | 'users.manage'
+    | 'users.create'
+    | 'users.edit'
+    | 'users.delete'
+    // Employees
     | 'employees.manage'
+    | 'employees.create'
+    | 'employees.edit'
+    | 'employees.delete'
+    // Devices
     | 'devices.manage'
+    | 'devices.create'
+    | 'devices.edit'
+    | 'devices.delete'
     | 'devices.expiring.manage'
+    // CMP
     | 'cmp.devices.manage'
+    | 'cmp.devices.create'
+    | 'cmp.devices.edit'
+    | 'cmp.devices.delete'
+    | 'cmp.comparison.manage'
+    // Calendar
     | 'service.calendar.manage'
+    | 'service.calendar.create'
+    | 'service.calendar.edit'
+    | 'service.calendar.delete'
+    // Brands
     | 'brands.manage'
+    | 'brands.create'
+    | 'brands.edit'
+    | 'brands.delete'
+    // Categories
     | 'categories.manage'
+    | 'categories.create'
+    | 'categories.edit'
+    | 'categories.delete'
+    // Customers
+    | 'customers.manage'
+    | 'customers.create'
+    | 'customers.edit'
+    | 'customers.delete'
+    // Departments
+    | 'departments.manage'
+    | 'departments.create'
+    | 'departments.edit'
+    | 'departments.delete'
+    // Roles
+    | 'roles.manage'
+    | 'roles.create'
+    | 'roles.edit'
+    | 'roles.delete'
+    // Settings
     | 'uploads.manage'
     | 'configs.manage'
-    | 'customers.manage'
-    | 'roles.manage'
+    | 'settings.export'
+    | 'settings.backup'
+    // Client portal
     | 'client.expiring.view'
     | 'client.overview.view'
     | 'client.products.view'
     | 'client.customers.view'
-    | 'client.comparison.view'
-    | 'cmp.comparison.manage'
-    | 'departments.manage'
-    | 'settings.export'
-    | 'settings.backup';
+    | 'client.comparison.view';
 
 export interface RoleItem {
     _id?: string;

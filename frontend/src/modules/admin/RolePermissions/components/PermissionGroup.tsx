@@ -29,10 +29,23 @@ const PermissionGroup: React.FC<PermissionGroupProps> = ({
                     const isNode = typeof item === 'object';
                     const permKey = isNode ? item.key : item;
                     const normalized = permKey.split('.').join('_');
+                    const children = isNode ? (item.children ?? []) : [];
+                    const hasChildren = children.length > 0;
+
+                    const parentChecked = activePermissions.includes(permKey);
+                    const activeChildren = hasChildren
+                        ? children.filter((c) => activePermissions.includes(c))
+                        : [];
+                    const someChildrenActive = activeChildren.length > 0 && activeChildren.length < children.length;
+                    const allChildrenActive = hasChildren && activeChildren.length === children.length;
+
+                    // Nếu tất cả children active → parent phải được check
+                    // Dùng allChildrenActive OR parentChecked để hiển thị đúng
+                    const displayChecked = parentChecked || allChildrenActive;
 
                     return (
                         <div key={permKey} className="permission-group">
-                            <div className="permission-row">
+                            <div className={`permission-row ${hasChildren ? 'permission-row-parent' : ''}`}>
                                 <div className="permission-info">
                                     <span className="permission-label">
                                         {t(`admin.role_permissions.features.${normalized}_label` as any)}
@@ -41,15 +54,20 @@ const PermissionGroup: React.FC<PermissionGroupProps> = ({
                                         {t(`admin.role_permissions.features.${normalized}_desc` as any)}
                                     </div>
                                 </div>
-                                <Switch
-                                    checked={activePermissions.includes(permKey)}
-                                    onChange={(checked) => onToggle(permKey, checked)}
-                                />
+                                <div className="permission-switch-wrap">
+                                    {someChildrenActive && (
+                                        <span className="permission-indeterminate-dot" title="Một số quyền con đang bật" />
+                                    )}
+                                    <Switch
+                                        checked={displayChecked}
+                                        onChange={(checked) => onToggle(permKey, checked)}
+                                    />
+                                </div>
                             </div>
 
-                            {isNode && item.children && item.children.length > 0 && (
-                                <div className="permission-children">
-                                    {item.children.map((childKey) => {
+                            {hasChildren && (
+                                <div className={`permission-children ${!displayChecked ? 'permission-children-collapsed' : ''}`}>
+                                    {children.map((childKey) => {
                                         const childNorm = childKey.split('.').join('_');
                                         return (
                                             <div key={childKey} className="permission-row permission-child">
@@ -64,6 +82,7 @@ const PermissionGroup: React.FC<PermissionGroupProps> = ({
                                                 <Switch
                                                     checked={activePermissions.includes(childKey)}
                                                     onChange={(checked) => onToggle(childKey, checked)}
+                                                    disabled={!displayChecked}
                                                 />
                                             </div>
                                         );

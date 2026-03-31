@@ -18,11 +18,46 @@ type PermissionNode = { key: PermissionKey; children?: PermissionKey[] };
 
 const adminKeys: (PermissionKey | PermissionNode)[] = [
     'configs.manage',
-    { key: 'devices.manage', children: ['devices.expiring.manage', 'cmp.devices.manage', 'cmp.comparison.manage', 'brands.manage', 'categories.manage'] },
-    'service.calendar.manage',
-    'customers.manage',
-    'departments.manage',
-    'roles.manage',
+    {
+        key: 'users.manage',
+        children: ['users.create', 'users.edit', 'users.delete'],
+    },
+    {
+        key: 'employees.manage',
+        children: ['employees.create', 'employees.edit', 'employees.delete'],
+    },
+    {
+        key: 'departments.manage',
+        children: ['departments.create', 'departments.edit', 'departments.delete'],
+    },
+    {
+        key: 'devices.manage',
+        children: ['devices.create', 'devices.edit', 'devices.delete', 'devices.expiring.manage'],
+    },
+    {
+        key: 'cmp.devices.manage',
+        children: ['cmp.devices.create', 'cmp.devices.edit', 'cmp.devices.delete', 'cmp.comparison.manage'],
+    },
+    {
+        key: 'brands.manage',
+        children: ['brands.create', 'brands.edit', 'brands.delete'],
+    },
+    {
+        key: 'categories.manage',
+        children: ['categories.create', 'categories.edit', 'categories.delete'],
+    },
+    {
+        key: 'customers.manage',
+        children: ['customers.create', 'customers.edit', 'customers.delete'],
+    },
+    {
+        key: 'service.calendar.manage',
+        children: ['service.calendar.create', 'service.calendar.edit', 'service.calendar.delete'],
+    },
+    {
+        key: 'roles.manage',
+        children: ['roles.create', 'roles.edit', 'roles.delete'],
+    },
     'settings.export',
     'settings.backup',
 ];
@@ -180,9 +215,17 @@ const RolePermissions: React.FC = () => {
         if (!selectedRole) return;
         setSaving(true);
         try {
+            // Tìm children của perm nếu là parent node
+            const parentNode = adminKeys.find(
+                (k): k is PermissionNode => typeof k === 'object' && k.key === perm
+            );
+            const affectedKeys: PermissionKey[] = parentNode?.children
+                ? [perm, ...parentNode.children]
+                : [perm];
+
             const nextPerms = checked
-                ? Array.from(new Set([...(selectedRole.permissions || []), perm]))
-                : (selectedRole.permissions || []).filter((p) => p !== perm);
+                ? Array.from(new Set([...(selectedRole.permissions || []), ...affectedKeys]))
+                : (selectedRole.permissions || []).filter((p) => !affectedKeys.includes(p));
             await axiosClient.put(`/roles/${selectedRole.key}`, { permissions: nextPerms });
             notificationService.alert(t('admin.role_permissions.msg.save_success'), t('admin.role_permissions.msg.save_success'), 'success');
             await loadRoles();

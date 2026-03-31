@@ -15,10 +15,14 @@ import '../../styles/admin-contract-overview.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import DeviceFilter from '../../components/common/DeviceFilter';
 import { useSrlDeviceListData } from './deviceList/useSrlDeviceListData';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 
 const DeviceList: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const { confirm, confirmDelete } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const {
@@ -77,14 +81,16 @@ const DeviceList: React.FC = () => {
                     <div className="device-list-toolbar">
                         {showActions && (
                             <div className="device-list-toolbar-group">
-                                <button
-                                    type="button"
-                                    className="ui-button ui-button-primary"
-                                    onClick={() => navigate('/admin/srl/devices/manual')}
-                                    title={t('cmp.device_list.add_manual')}
-                                >
-                                    <Plus size={16} />
-                                </button>
+                                {hasPermission('devices.create') && (
+                                    <button
+                                        type="button"
+                                        className="ui-button ui-button-primary"
+                                        onClick={() => navigate('/admin/srl/devices/manual')}
+                                        title={t('cmp.device_list.add_manual')}
+                                    >
+                                        <Plus size={16} />
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className="ui-button ui-button-outline"
@@ -99,20 +105,22 @@ const DeviceList: React.FC = () => {
                                 >
                                     <RefreshCw size={16} />
                                 </button>
-                                <SmartImport
-                                    onSuccess={() => {
-                                        fetchDevices(1, pagination.pageSize, searchValue);
-                                        fetchFilterOptions();
-                                    }}
-                                    trigger={
-                                        <button
-                                            type="button"
-                                            className="ui-button ui-button-outline"
-                                        >
-                                            <Upload size={16} />
-                                        </button>
-                                    }
-                                />
+                                {hasPermission('devices.create') && (
+                                    <SmartImport
+                                        onSuccess={() => {
+                                            fetchDevices(1, pagination.pageSize, searchValue);
+                                            fetchFilterOptions();
+                                        }}
+                                        trigger={
+                                            <button
+                                                type="button"
+                                                className="ui-button ui-button-outline"
+                                            >
+                                                <Upload size={16} />
+                                            </button>
+                                        }
+                                    />
+                                )}
                             </div>
                         )}
                         {!isMobile && (

@@ -306,15 +306,12 @@
     flex-direction: column;
     gap: 8px;
     background: var(--bg-app);
-    /* Use slightly different bg */
     border-radius: 8px;
     padding: 12px;
     border: 1px solid var(--border-color);
-    /* Break out of the col layout to span full width under label */
-    margin-left: calc(-100px - 12px);
-    width: calc(100% + 100px + 12px);
+    width: 100%;
     box-sizing: border-box;
-    margin-top: 8px;
+    margin-top: 12px;
 }
 
 .device-list-mobile-detail-row {
@@ -391,9 +388,10 @@
     /* Grid layout for the 3 buttons */
     .device-list-toolbar-group {
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
         gap: 8px;
         order: 1;
+        width: 100%;
     }
 
     /* Ensure SmartImport span behaves like a block/container */
@@ -426,6 +424,14 @@
         padding: 10px 8px;
         font-size: 12px;
     }
+
+    .device-list-title-wrapper h2 {
+        font-size: 16px;
+    }
+
+    .device-list-title-wrapper p {
+        font-size: 12px;
+    }
 }
 
 @media (max-width: 576px) {
@@ -450,6 +456,25 @@
 
 .cmp-device-list-search-mobile {
     width: 100%;
+}
+
+.cmp-device-list-search-mobile .device-list-search {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.cmp-device-list-search-mobile .device-list-search-input {
+    min-width: 0;
+    width: 100%;
+}
+
+.cmp-device-list-column-settings-mobile .admin-contract-overview-settings-wrapper,
+.cmp-device-list-column-settings-mobile .admin-contract-overview-settings-btn {
+    width: 100%;
+}
+
+.cmp-device-list-column-settings-mobile .admin-contract-overview-settings-btn {
+    justify-content: center;
 }
 
 /* Target buttons inside the mobile buttons container */
@@ -533,27 +558,14 @@
     gap: 12px;
 }
 
-/* Equal height for toolbar items on desktop */
-.cmp-device-list-buttons-desktop .ui-button,
-.cmp-device-list-buttons-desktop .cmp-device-list-search-desktop {
-    height: 40px;
-    box-sizing: border-box;
-}
-
 /* Search input wrapper specific styles */
 .cmp-device-list-search-desktop {
     display: flex;
     align-items: center;
 }
 
-.cmp-device-list-search-desktop .search-input {
-    height: 100%;
+.cmp-device-list-search-desktop .device-list-search {
     width: 100%;
-}
-
-/* Ensure inner input elements also fill the height if needed */
-.cmp-device-list-buttons-desktop .search-input input {
-    height: 100%;
 }
 
 .cursor-pointer {

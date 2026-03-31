@@ -13,6 +13,8 @@ import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import { detectBrandFromModel } from '../../utils/analyticsConstants';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 
 import '../../styles/admin-device-detail.css';
 
@@ -26,6 +28,8 @@ const getImageUrl = (path?: string) => {
 
 const CmpDeviceDetail: React.FC = () => {
     const { t } = useTranslation();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { notify, contextHolder } = useNotify();
@@ -222,14 +226,16 @@ const CmpDeviceDetail: React.FC = () => {
                     </div>
                     
                     <div className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
-                        <Button
-                            variant="primary"
-                            size="medium"
-                            icon={<Pencil size={18} />}
-                            onClick={() => navigate(`/admin/cmp/devices/${id}/edit`)}
-                        >
-                            Edit
-                        </Button>
+                        {hasPermission('cmp.devices.edit') && (
+                            <Button
+                                variant="primary"
+                                size="medium"
+                                icon={<Pencil size={18} />}
+                                onClick={() => navigate(`/admin/cmp/devices/${id}/edit`)}
+                            >
+                                Edit
+                            </Button>
+                        )}
                     </div>
                 </div>
             </div>

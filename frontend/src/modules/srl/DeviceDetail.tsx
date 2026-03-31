@@ -11,6 +11,8 @@ import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/admin-device-detail.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -58,6 +60,8 @@ const useBreakpoints = (): Breakpoints => {
 
 const DeviceDetail: React.FC = () => {
     const { t } = useTranslation();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
@@ -292,20 +296,22 @@ const DeviceDetail: React.FC = () => {
                         <h2 className="device-detail-title">{device.name}</h2>
                     </div>
                     <div className={`device-detail-header-actions ${isMobile ? 'mobile' : ''}`}>
-                        <button
-                            type="button"
-                            className="ui-button ui-button-primary"
-                            onClick={() => {
-                                confirm({
-                                    title: t('common.confirm', 'Confirm'),
-                                    content: t('cmp.device_detail.confirm_edit', 'Edit this device?'),
-                                    onConfirm: () => navigate(`/admin/srl/devices/${id}/edit`),
-                                });
-                            }}
-                            title={t('common.edit', 'Edit')}
-                        >
-                            <Edit2 size={20} />
-                        </button>
+                        {hasPermission('devices.edit') && (
+                            <button
+                                type="button"
+                                className="ui-button ui-button-primary"
+                                onClick={() => {
+                                    confirm({
+                                        title: t('common.confirm', 'Confirm'),
+                                        content: t('cmp.device_detail.confirm_edit', 'Edit this device?'),
+                                        onConfirm: () => navigate(`/admin/srl/devices/${id}/edit`),
+                                    });
+                                }}
+                                title={t('common.edit', 'Edit')}
+                            >
+                                <Edit2 size={20} />
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

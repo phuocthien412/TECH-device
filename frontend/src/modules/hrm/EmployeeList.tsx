@@ -9,6 +9,7 @@ import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/emplo
 import EmployeeForm from './EmployeeForm';
 import EmployeeDetail from './EmployeeDetail';
 import { useAppStore } from '../../store/useAppStore';
+import { usePermissions } from '../../hooks/usePermissions';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -99,9 +100,10 @@ const EmployeeList: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { confirm } = useConfirmPopup();
     const { t } = useTranslation();
+    const { user: currentUser } = useAppStore();
+    const { hasPermission } = usePermissions(currentUser?.role || null);
     const screens = useBreakpoints();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
-    const { user: currentUser } = useAppStore();
     const isManagerUser = currentUser?.role === 'manager';
 
     const isMobile = !screens.md;
@@ -362,7 +364,7 @@ const EmployeeList: React.FC = () => {
                         onClick={() => openDetailModal(record.employee_code)}
                         className="hrm-employee-list-view-button"
                     />
-                    {!(isManagerUser && record.role === 'admin') && (
+                    {hasPermission('employees.edit') && !(isManagerUser && record.role === 'admin') && (
                         <Button
                             variant="text"
                             icon={<Edit2 size={16} />}
@@ -375,7 +377,7 @@ const EmployeeList: React.FC = () => {
         });
 
         return cols;
-    }, [t, screens, roleNames, isManagerUser, FILE_BASE_URL]);
+    }, [t, screens, roleNames, isManagerUser, FILE_BASE_URL, hasPermission]);
 
     const nextEmployeeCode = useMemo(() => {
         const codes = employees
@@ -451,14 +453,16 @@ const EmployeeList: React.FC = () => {
                         >
                             {!isMobile && t('common.refresh')}
                         </Button>
-                        <Button
-                            variant="primary"
-                            icon={<Plus size={16} />}
-                            onClick={openCreateModal}
-                            size={isMobile ? 'small' : 'medium'}
-                        >
-                            {isMobile ? t('common.add') : t('hrm.add_employee')}
-                        </Button>
+                        {hasPermission('employees.create') && (
+                            <Button
+                                variant="primary"
+                                icon={<Plus size={16} />}
+                                onClick={openCreateModal}
+                                size={isMobile ? 'small' : 'medium'}
+                            >
+                                {isMobile ? t('common.add') : t('hrm.add_employee')}
+                            </Button>
+                        )}
                     </div>
                 </div>
 

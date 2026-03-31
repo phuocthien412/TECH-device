@@ -1,11 +1,12 @@
 import React from 'react';
-import { RefreshCw, Smartphone } from 'lucide-react';
+import { RefreshCw, Search, Smartphone, X } from 'lucide-react';
 import ColumnSettingsDropdown from '../../../components/common/ColumnSettingsDropdown';
 import type { TFunction } from 'i18next';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
-import SearchInput from '../../../components/common/SearchInput';
 import CmpSmartImport from '../cmp_SmartImport';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { useAppStore } from '../../../store/useAppStore';
 
 type CmpDeviceListCardProps = {
     isMobile: boolean;
@@ -40,6 +41,8 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
     onDeselectAllColumns,
     children,
 }) => {
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     return (
         <Card
             title={
@@ -66,12 +69,35 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 </Button>
                             )}
                             <div className="cmp-device-list-search-mobile">
-                                <SearchInput
-                                    value={searchValue}
-                                    onChange={onSearch}
-                                    placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                    size="middle"
-                                />
+                                <div className="device-list-search">
+                                    <input
+                                        className="device-list-search-input"
+                                        value={searchValue}
+                                        placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                        onChange={(event) => onSearch(event.target.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter') {
+                                                onSearch(searchValue);
+                                            }
+                                        }}
+                                    />
+                                    {searchValue && (
+                                        <button
+                                            type="button"
+                                            className="device-list-search-clear"
+                                            onClick={() => onSearch('')}
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="device-list-search-btn"
+                                        onClick={() => onSearch(searchValue)}
+                                    >
+                                        <Search size={16} />
+                                    </button>
+                                </div>
                             </div>
                             <div className="cmp-device-list-column-settings-mobile">
                                 <ColumnSettingsDropdown
@@ -91,7 +117,9 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 icon={<RefreshCw size={16} />}
                                 onClick={onRefresh}
                             />
-                            <CmpSmartImport onSuccess={onImportSuccess} />
+                            {hasPermission('cmp.devices.create') && (
+                                <CmpSmartImport onSuccess={onImportSuccess} />
+                            )}
                         </div>
                     </div>
                 ) : (
@@ -115,12 +143,35 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                             </Button>
                         )}
                         <div className="cmp-device-list-search-desktop">
-                            <SearchInput
-                                value={searchValue}
-                                onChange={onSearch}
-                                placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                size="middle"
-                            />
+                            <div className="device-list-search">
+                                <input
+                                    className="device-list-search-input"
+                                    value={searchValue}
+                                    placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                    onChange={(event) => onSearch(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter') {
+                                            onSearch(searchValue);
+                                        }
+                                    }}
+                                />
+                                {searchValue && (
+                                    <button
+                                        type="button"
+                                        className="device-list-search-clear"
+                                        onClick={() => onSearch('')}
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="device-list-search-btn"
+                                    onClick={() => onSearch(searchValue)}
+                                >
+                                    <Search size={16} />
+                                </button>
+                            </div>
                         </div>
                         <div style={{ marginRight: 8 }}>
                             <ColumnSettingsDropdown
@@ -140,7 +191,9 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                             icon={<RefreshCw size={16} />}
                             onClick={onRefresh}
                         />
-                        <CmpSmartImport onSuccess={onImportSuccess} />
+                        {hasPermission('cmp.devices.create') && (
+                            <CmpSmartImport onSuccess={onImportSuccess} />
+                        )}
                     </div>
                 ) : undefined
             }

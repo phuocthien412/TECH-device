@@ -8,6 +8,8 @@ import type { Category, CategoryFormData, ApiResponse, ApiError } from '../../ty
 import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 import '../../styles/simple-table.css';
 import '../../styles/category-manager.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
@@ -88,6 +90,8 @@ const CategoryManager: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const { confirm, confirmDelete } = useConfirmPopup();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
 
     const fetchCategories = useCallback(async () => {
         setLoading(true);
@@ -301,34 +305,38 @@ const CategoryManager: React.FC = () => {
             key: 'actions',
             render: (_value, record) => (
                 <div className="category-manager-actions">
-                    <button
-                        type="button"
-                        className="ui-button ui-button-ghost"
-                        onClick={() => openModal(record)}
-                        title={t('common.edit', 'Edit')}
-                    >
-                        <Pencil size={16} />
-                    </button>
-                    <button
-                        type="button"
-                        className="ui-button ui-button-ghost ui-button-danger"
-                        onClick={() => {
-                            confirmDelete({
-                                title: t('common.confirm_delete'),
-                                content: t('common.confirm_delete_content', { name: record.name || t('common.category') }),
-                                onConfirm: () => handleDelete(record._id),
-                            });
-                        }}
-                        title={t('common.delete', 'Delete')}
-                    >
-                        <Trash2 size={16} />
-                    </button>
+                    {hasPermission('categories.edit') && (
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost"
+                            onClick={() => openModal(record)}
+                            title={t('common.edit', 'Edit')}
+                        >
+                            <Pencil size={16} />
+                        </button>
+                    )}
+                    {hasPermission('categories.delete') && (
+                        <button
+                            type="button"
+                            className="ui-button ui-button-ghost ui-button-danger"
+                            onClick={() => {
+                                confirmDelete({
+                                    title: t('common.confirm_delete'),
+                                    content: t('common.confirm_delete_content', { name: record.name || t('common.category') }),
+                                    onConfirm: () => handleDelete(record._id),
+                                });
+                            }}
+                            title={t('common.delete', 'Delete')}
+                        >
+                            <Trash2 size={16} />
+                        </button>
+                    )}
                 </div>
             ),
         });
 
         return baseColumns;
-    }, [confirmDelete, handleDelete, openModal, t, isMobile]);
+    }, [confirmDelete, handleDelete, openModal, t, isMobile, hasPermission]);
 
     return (
         <div className="category-manager-page">
@@ -347,12 +355,14 @@ const CategoryManager: React.FC = () => {
                     <div className="ui-card-extra">
                         <button type="button" className="ui-button ui-button-outline" onClick={fetchCategories}>
                             <RefreshCw size={16} />
-                            {/* {t('admin.user_list.reload', 'Reload')} */}
+                            {t('admin.user_list.reload', 'Reload')}
                         </button>
-                        <button type="button" className="ui-button ui-button-primary" onClick={() => openModal()}>
-                            <Plus size={16} />
-                            {t('cmp.category_manager.add_category')}
-                        </button>
+                        {hasPermission('categories.create') && (
+                            <button type="button" className="ui-button ui-button-primary" onClick={() => openModal()}>
+                                <Plus size={16} />
+                                {t('cmp.category_manager.add_category')}
+                            </button>
+                        )}
                     </div>
                 </div>
 

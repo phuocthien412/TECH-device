@@ -11,7 +11,7 @@
   margin-bottom: 64px;
   color: #fff;
   text-align: center;
-  padding: 80px 24px 120px;
+  padding: 40px 16px 80px;
   box-shadow: 0 10px 40px -10px rgba(14, 165, 233, 0.45);
 }
 
@@ -188,6 +188,7 @@
   align-items: center;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.8);
+  flex-wrap: wrap;
 }
 
 .client-dashboard-search-hints button {
@@ -336,6 +337,19 @@
 
   .client-dashboard-stats-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .client-dashboard-stat-card {
+    padding: 16px;
+  }
+
+  .client-dashboard-stat-value {
+    font-size: 28px;
+  }
+
+  .client-dashboard-hero {
+    margin-bottom: 32px;
   }
 }
 

@@ -28,6 +28,7 @@ type BuildCmpDeviceColumnsParams = {
     handleSelectAll: (e: React.ChangeEvent<HTMLInputElement>) => void;
     confirmDelete: (args: { title: string; content: string; onConfirm: () => void }) => void;
     handleDelete: (id: string) => void;
+    hasPermission: (permission?: any) => boolean;
 };
 
 export const buildCmpDeviceColumns = ({
@@ -42,6 +43,7 @@ export const buildCmpDeviceColumns = ({
     handleSelectAll,
     confirmDelete,
     handleDelete,
+    hasPermission,
 }: BuildCmpDeviceColumnsParams): ColumnType<CmpDevice>[] => {
     const allColumns: ColumnType<CmpDevice>[] = [
         {
@@ -189,19 +191,21 @@ export const buildCmpDeviceColumns = ({
             width: 100,
             render: (_val, record) => (
                 <div className="device-list-actions-wrapper">
-                    <Button
-                        variant="ghost"
-                        size="small"
-                        icon={<Trash2 size={16} />}
-                        className="text-red-500 hover:bg-red-50 hover:text-red-600"
-                        onClick={() => {
-                            confirmDelete({
-                                title: t('common.confirm_delete'),
-                                content: t('cmp.device_list.confirm_delete_content', { name: record.name }),
-                                onConfirm: () => handleDelete(record._id)
-                            });
-                        }}
-                    />
+                    {hasPermission('cmp.devices.delete') && (
+                        <Button
+                            variant="ghost"
+                            size="small"
+                            icon={<Trash2 size={16} />}
+                            className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                            onClick={() => {
+                                confirmDelete({
+                                    title: t('common.confirm_delete'),
+                                    content: t('cmp.device_list.confirm_delete_content', { name: record.name }),
+                                    onConfirm: () => handleDelete(record._id)
+                                });
+                            }}
+                        />
+                    )}
                 </div>
             )
         }

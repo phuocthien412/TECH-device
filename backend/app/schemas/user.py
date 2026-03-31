@@ -1,4 +1,4 @@
-﻿# app/schemas/user.py
+# app/schemas/user.py
 # Version: 1.1 - User DTOs with avatar field support
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
@@ -15,13 +15,13 @@ class UserLogin(BaseModel):
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=6, description="M Â§-t kh Â§cu t Â¯`i thi Â¯Å¸u 6 kAÂ« t Â¯Ã±")
+    password: str = Field(min_length=6, description="Password minimum 6 characters")
     full_name: str
     role: str = "client" 
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
-    password: Optional[str] = Field(None, min_length=6, description="M Â§-t kh Â§cu m Â¯>i (n Â§Â¨u mu Â¯`n Å½` Â¯i)")
+    password: Optional[str] = Field(None, min_length=6)
     old_password: Optional[str] = Field(None, min_length=6, description="Current password (required when changing password)")
     avatar: Optional[str] = None
 
