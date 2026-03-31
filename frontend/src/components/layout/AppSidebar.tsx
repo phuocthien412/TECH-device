@@ -148,6 +148,11 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                         label: t('admin.export.menu'),
                         requiredPermission: 'settings.export',
                     },
+                    {
+                        key: '/admin/settings/backup',
+                        label: t('admin.backup.menu', 'Backup & Restore'),
+                        requiredPermission: 'settings.backup',
+                    },
                     // TODO: báo cáo tổng hợp — tạm ẩn
                     // {
                     //     key: '/admin/settings/reports',

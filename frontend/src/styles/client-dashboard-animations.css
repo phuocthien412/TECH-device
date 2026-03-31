@@ -125,3 +125,17 @@
     transform: translate(-50%, -50%) scale(1);
     transition: 0s;
 }
+
+
+.animate-float {
+    animation: float-element 6s ease-in-out infinite;
+}
+
+.animate-glow {
+    animation: glow-pulse 4s ease-in-out infinite;
+}
+
+.animate-slow-zoom-in {
+    animation: slow-zoom-in 1.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    opacity: 0;
+}

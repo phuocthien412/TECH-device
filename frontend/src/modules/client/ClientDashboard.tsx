@@ -1,24 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Search,
   ArrowRight,
-  Flame,
   Laptop,
   LayoutGrid,
   Users,
-  CheckCircle,
-  Clock,
+  Layers,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import { useTranslation } from "react-i18next";
 import "../../styles/client-dashboard.css";
 import "../../styles/client-dashboard-animations.css";
-import type { ApiResponse, ClientDevice, BrandOption, CategoryOption } from "../../types/client";
+import type { ApiResponse, BrandOption, CategoryOption } from "../../types/client";
 import Card from "../../components/ui/Card";
-import Tag from "../../components/ui/Tag";
-import Button from "../../components/ui/Button";
-import Spinner from "../../components/ui/Spinner";
-import { useConfirmPopup } from "../../components/common/ConfirmPopup";
+
 
 type Breakpoints = {
   sm: boolean;
@@ -98,43 +94,33 @@ const AnimatedNumber: React.FC<{ value: number }> = ({ value }) => {
 const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { confirm } = useConfirmPopup();
-  const [loading, setLoading] = useState(true);
-  const [featuredDevices, setFeaturedDevices] = useState<ClientDevice[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [stats, setStats] = useState({
-    totalDevices: 0,
+    srlCount: 0,
+    cmpCount: 0,
     categories: 0,
     brands: 0,
   });
 
   useEffect(() => {
-    fetchFeaturedDevices();
     fetchStats();
   }, []);
 
-  const fetchFeaturedDevices = async () => {
-    try {
-      const response = await axiosClient.get<ApiResponse<ClientDevice[]>>("/srl/devices?limit=3");
-      setFeaturedDevices((response as unknown as ApiResponse<ClientDevice[]>).data || []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchStats = async () => {
     try {
-      const [devicesCountRes, categoriesRes, brandsRes] = await Promise.all([
+      const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.all([
         axiosClient.get<ApiResponse<{ count: number }>>("/srl/devices/count"),
+        axiosClient.get<ApiResponse<{ count: number }>>("/cmp/devices/count"),
         axiosClient.get<ApiResponse<CategoryOption[]>>("/categories?limit=10000"),
         axiosClient.get<ApiResponse<BrandOption[]>>("/brands?limit=10000"),
       ]);
 
-      const countData = (devicesCountRes as unknown as ApiResponse<{ count: number }>).data;
+      const srlData = (srlCountRes as unknown as ApiResponse<{ count: number }>).data;
+      const cmpData = (cmpCountRes as unknown as ApiResponse<{ count: number }>).data;
 
       setStats({
-        totalDevices: countData?.count || 0,
+        srlCount: srlData?.count || 0,
+        cmpCount: cmpData?.count || 0,
         categories: (categoriesRes as unknown as ApiResponse<CategoryOption[]>).data?.length || 0,
         brands: (brandsRes as unknown as ApiResponse<BrandOption[]>).data?.length || 0,
       });
@@ -145,14 +131,23 @@ const ClientDashboard: React.FC = () => {
 
   const screens = useBreakpoints();
 
+  const handleSearch = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/client/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate("/client/search");
+    }
+  };
+
 
 
   const statCards = useMemo(
     () => [
       {
-        key: "devices",
-        title: t("client.dashboard.stats.total_devices"),
-        value: stats.totalDevices,
+        key: "srl_devices",
+        title: t("client.dashboard.stats.srl_devices"),
+        value: stats.srlCount,
         icon: <Laptop size={22} />,
         color: "#2563eb",
         accent: "#22c55e",
@@ -160,12 +155,22 @@ const ClientDashboard: React.FC = () => {
         shadow: "rgba(37, 99, 235, 0.18)",
       },
       {
+        key: "cmp_devices",
+        title: t("client.dashboard.stats.cmp_devices"),
+        value: stats.cmpCount,
+        icon: <Layers size={22} />,
+        color: "#6366f1",
+        accent: "#a855f7",
+        max: 120,
+        shadow: "rgba(99, 102, 241, 0.18)",
+      },
+      {
         key: "categories",
         title: t("client.dashboard.stats.categories"),
         value: stats.categories,
         icon: <LayoutGrid size={22} />,
         color: "#0ea5e9",
-        accent: "#a855f7",
+        accent: "#14b8a6",
         max: 40,
         shadow: "rgba(14, 165, 233, 0.18)",
       },
@@ -174,10 +179,10 @@ const ClientDashboard: React.FC = () => {
         title: t("client.dashboard.stats.brands"),
         value: stats.brands,
         icon: <Users size={22} />,
-        color: "#a855f7",
+        color: "#f59e0b",
         accent: "#f97316",
         max: 80,
-        shadow: "rgba(168, 85, 247, 0.18)",
+        shadow: "rgba(245, 158, 11, 0.18)",
       },
     ],
     [stats, t]
@@ -201,6 +206,32 @@ const ClientDashboard: React.FC = () => {
             <br />
             {t("client.dashboard.hero.description_line2")}
           </p>
+
+          <form
+            className="client-dashboard-search-wrap animate-enter delay-200"
+            onSubmit={handleSearch}
+          >
+            <div className="client-dashboard-search-bar">
+              <Search className="client-dashboard-search-icon" size={24} />
+              <input
+                type="text"
+                className="client-dashboard-search-input"
+                placeholder={t("client.search.keyword_placeholder", "What device are you looking for?")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button type="submit" className="client-dashboard-search-submit">
+                {screens.sm ? t("client.search.title", "Search") : <ArrowRight size={20} />}
+              </button>
+            </div>
+            <div className="client-dashboard-search-hints">
+              <span>{t("client.dashboard.hero.search_hints", "Hints")}:</span>
+              <button type="button" onClick={() => navigate("/client/search?q=HPE Aruba")}>HPE Aruba</button>
+              <button type="button" onClick={() => navigate("/client/search?q=Switch")}>Switch</button>
+              <button type="button" onClick={() => navigate("/client/search?q=AP")}>AP</button>
+              <button type="button" onClick={() => navigate("/client/search?q=Mobility Conductor")}>Mobility Conductor</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -241,141 +272,7 @@ const ClientDashboard: React.FC = () => {
 
 
 
-        <div className="client-dashboard-section animate-enter delay-500">
-          <div className="client-dashboard-featured-header">
-            <div>
-              <h2 className="client-dashboard-featured-title">
-                <Flame size={22} className="animate-pulse text-orange-500" />
-                {t("client.dashboard.featured.title")}
-              </h2>
-              <p className="client-dashboard-featured-subtitle">
-                {t("client.dashboard.featured.subtitle")}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size={screens.sm ? "medium" : "small"}
-              icon={<ArrowRight size={16} />}
-              className="client-dashboard-featured-button"
-              onClick={() =>
-                confirm({
-                  title: t("common.confirm", "Confirm"),
-                  content: t("client.dashboard.featured.confirm_view", "Go to all products?"),
-                  onConfirm: () => navigate("/client/products"),
-                })
-              }
-            >
-              {t("client.dashboard.featured.view_all")}
-            </Button>
-          </div>
 
-          {loading ? (
-            <div className="client-dashboard-loading">
-              <Spinner size={36} label={t("client.shared.loading_devices")} />
-            </div>
-          ) : featuredDevices.length === 0 ? (
-            <Card className="client-dashboard-empty-card">
-              <div className="client-dashboard-empty-icon">
-                <Clock size={48} />
-              </div>
-              <h3 className="client-dashboard-empty-title">{t("client.shared.coming_soon")}</h3>
-              <p className="client-dashboard-empty-text">
-                {t("client.shared.coming_soon_description")}
-              </p>
-              <Button
-                variant="primary"
-                icon={<ArrowRight size={16} />}
-                onClick={() => navigate("/client/products")}
-              >
-                {t("client.shared.browse_all_products")}
-              </Button>
-            </Card>
-          ) : (
-            <div className="client-dashboard-device-grid">
-              {featuredDevices.map((device, index) => {
-                const imgPath = device.image || (device.images && device.images.length > 0 ? device.images[0] : null);
-                const imgUrl = imgPath
-                  ? imgPath.startsWith("http")
-                    ? imgPath
-                    : `${import.meta.env.VITE_FILE_BASE_URL}${imgPath}`
-                  : "/images/customer-logo.png";
-
-                return (
-                  <div
-                    key={device._id}
-                    className="client-dashboard-device-wrap animate-enter"
-                    style={{ animationDelay: `${600 + (index * 100)}ms` }}
-                  >
-                    <div className="client-dashboard-ribbon">
-                      {t("client.dashboard.featured.ribbon")}
-                    </div>
-                    <Card className="client-dashboard-device-card">
-                      <div
-                        className="client-dashboard-device-cover"
-                        style={{
-                          height: screens.sm ? 200 : 160,
-                          padding: screens.sm ? 24 : 16,
-                        }}
-                      >
-                        <div className="client-dashboard-device-cover-overlay" />
-                        <img
-                          src={imgUrl}
-                          alt={device.name}
-                          className="client-dashboard-device-image"
-                          onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            if (target.src !== window.location.origin + "/images/customer-logo.png") {
-                              target.src = "/images/customer-logo.png";
-                            }
-                          }}
-                        />
-                      </div>
-                      <div className="client-dashboard-device-body">
-                        <div className="client-dashboard-device-header">
-                          <h3 className="client-dashboard-device-title">
-                            {device.name}
-                          </h3>
-                          {device.brand && (
-                            <Tag tone="blue" className="client-dashboard-device-brand">
-                              {device.brand}
-                            </Tag>
-                          )}
-                        </div>
-
-                        {device.display && Object.keys(device.display).length > 0 && (
-                          <div className="client-dashboard-device-specs">
-                            {Object.entries(device.display)
-                              .slice(0, 3)
-                              .map(([k, v]) => (
-                                <div key={k} className="client-dashboard-device-spec">
-                                  <span className="client-dashboard-device-spec-key">{k}:</span>
-                                  <span className="client-dashboard-device-spec-value">
-                                    {String(v)}
-                                  </span>
-                                </div>
-                              ))}
-                          </div>
-                        )}
-
-                        <div className="client-dashboard-device-actions">
-                          <Button
-                            variant="primary"
-                            icon={<CheckCircle size={16} />}
-                            onClick={() => navigate(`/client/products/${device._id}`)}
-                            className="client-dashboard-device-button"
-                            size={screens.sm ? "medium" : "small"}
-                          >
-                            {t("client.shared.view_details")}
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

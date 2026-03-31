@@ -304,7 +304,9 @@
                 "client_customers_view_label": "Khách hàng",
                 "client_customers_view_desc": "Xem danh sách khách hàng",
                 "client_comparison_view_label": "So sánh thiết bị",
-                "client_comparison_view_desc": "Xem chi tiết và so sánh thiết bị CMP"
+                "client_comparison_view_desc": "Xem chi tiết và so sánh thiết bị CMP",
+                "settings_backup_label": "Sao lưu & Khôi phục",
+                "settings_backup_desc": "Xuất toàn bộ dữ liệu ra JSON hoặc nhập từ file sao lưu"
             },
             "edit_role": "Chỉnh sửa vai trò",
             "role_key": "Mã vai trò",
@@ -548,6 +550,37 @@
             "brands_desc": "Xuất danh sách tất cả thương hiệu trong hệ thống.",
             "categories_label": "Danh mục",
             "categories_desc": "Xuất danh sách tất cả danh mục sản phẩm trong hệ thống."
+        },
+        "backup": {
+            "menu": "Sao lưu & Khôi phục",
+            "title": "Sao lưu & Khôi phục dữ liệu",
+            "subtitle": "Xuất dữ liệu hệ thống ra JSON hoặc nhập từ file sao lưu.",
+            "choose_action": "Bạn muốn thực hiện thao tác nào?",
+            "back_to_selector": "Quay lại lựa chọn",
+            "export_section": "Xuất dữ liệu",
+            "export_desc": "Chọn loại dữ liệu bạn muốn sao lưu. File JSON tạo ra có thể dùng để khôi phục dữ liệu sau này.",
+            "export_type_label": "Hình thức sao lưu:",
+            "export_type_single": "Gộp tất cả vào một file duy nhất",
+            "export_type_separate": "Tách riêng từng mục thành các file khác nhau",
+            "select_sections": "Chọn mục để sao lưu:",
+            "btn_export": "Bắt đầu sao lưu dữ liệu",
+            "data_included": "Dữ liệu bao gồm:",
+            "import_section": "Nhập dữ liệu",
+            "import_desc": "Chọn file JSON sao lưu để khôi phục dữ liệu. Các bản ghi trùng lặp có thể bị bỏ qua hoặc ghi đè tùy quy tắc hệ thống.",
+            "btn_select_file": "Chọn file JSON",
+            "importing_progress": "Đang nhập dữ liệu...",
+            "import_warning": "Việc nhập dữ liệu có thể dẫn đến trùng lặp hoặc ghi đè các mục hiện có. Hãy đảm bảo file sao lưu của bạn từ nguồn đáng tin cậy.",
+            "import_confirm_title": "Xác nhận nhập dữ liệu",
+            "import_confirm_desc": "Bạn có chắc chắn muốn nhập dữ liệu từ file này? (Thiết bị: {{d}}, So sánh: {{c}}, Thương hiệu: {{b}}, Danh mục: {{cat}})",
+            "msg": {
+                "export_success": "Đã xuất dữ liệu ra JSON thành công",
+                "export_failed": "Xuất dữ liệu thất bại",
+                "select_required": "Vui lòng chọn ít nhất một mục để sao lưu",
+                "invalid_format": "Định dạng file không hợp lệ",
+                "parse_error": "Lỗi đọc file JSON",
+                "import_success": "Đã nhập dữ liệu thành công",
+                "import_failed": "Nhập dữ liệu thất bại"
+            }
         }
     },
     "common": {
@@ -1125,6 +1158,8 @@
             },
             "stats": {
                 "total_devices": "Tổng thiết bị",
+                "srl_devices": "Tổng thiết bị SRL",
+                "cmp_devices": "Tổng thiết bị CMP",
                 "categories": "Danh mục",
                 "brands": "Thương hiệu"
             },
@@ -1327,6 +1362,21 @@
             "note": "Ghi chú"
         },
         "client": {
+            "dashboard": {
+                "hero": {
+                    "title_prefix": "Tìm kiếm",
+                    "title_highlight": "Thiết bị Công nghệ",
+                    "description_line1": "Tra cứu nhanh thông tin, thông số kỹ thuật và tình trạng bảo hành.",
+                    "description_line2": "Hệ thống quản lý thiết bị tập trung cho doanh nghiệp.",
+                    "search_hints": "Gợi ý"
+                },
+                "stats": {
+                    "srl_devices": "Thiết bị SRL",
+                    "cmp_devices": "Thiết bị CMP",
+                    "categories": "Danh mục",
+                    "brands": "Thương hiệu"
+                }
+            },
             "product_list": {
                 "title": "Danh mục sản phẩm",
                 "subtitle": "Khám phá và so sánh thiết bị mạng",

@@ -73,3 +73,7 @@ backend/static/
 .env.*.local
 backend/.env
 frontend/.env
+
+# --- Antigravity ---
+Antigravity-skill/
+

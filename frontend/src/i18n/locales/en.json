@@ -661,6 +661,39 @@
                 "client_customers_view_desc": "View customer list",
                 "client_comparison_view_label": "Device Comparison",
                 "client_comparison_view_desc": "View details and compare CMP devices"
+            },
+            "settings_backup_label": "Backup & Restore",
+            "settings_backup_desc": "Export all data to JSON or import from a backup file"
+        },
+        "backup": {
+            "menu": "Backup & Restore",
+            "title": "Data Backup & Restore",
+            "subtitle": "Export system data to JSON or import from a backup file.",
+            "choose_action": "What would you like to do?",
+            "back_to_selector": "Back to selection",
+            "export_section": "Export Data",
+            "export_desc": "Select the data categories you want to export. The resulting JSON file can be used to restore data later.",
+            "export_type_label": "Export Format:",
+            "export_type_single": "Single comprehensive JSON file",
+            "export_type_separate": "Separate files for each category",
+            "select_sections": "Select Sections to Export:",
+            "btn_export": "Start Data Backup",
+            "data_included": "Data Included:",
+            "import_section": "Import Data",
+            "import_desc": "Select a JSON backup file to restore data. Existing records with the same identifiers might be skipped or overwritten depending on system rules.",
+            "btn_select_file": "Select JSON File",
+            "importing_progress": "Importing data...",
+            "import_warning": "Importing data can lead to duplicates or overwriting existing entries. Make sure your backup file is from a trusted source.",
+            "import_confirm_title": "Confirm Import",
+            "import_confirm_desc": "Are you sure you want to import data from this file? (Devices: {{d}}, Comparisons: {{c}}, Brands: {{b}}, Categories: {{cat}})",
+            "msg": {
+                "export_success": "Data exported to JSON successfully",
+                "export_failed": "Export failed",
+                "select_required": "Please select at least one section to export",
+                "invalid_format": "Invalid file format",
+                "parse_error": "Error parsing JSON file",
+                "import_success": "Data imported successfully",
+                "import_failed": "Import failed"
             }
         },
         "prompt_manager": {
@@ -1177,6 +1210,8 @@
             },
             "stats": {
                 "total_devices": "Total Devices",
+                "srl_devices": "Total SRL Devices",
+                "cmp_devices": "Total CMP Devices",
                 "categories": "Categories",
                 "brands": "Brands"
             },
@@ -1299,6 +1334,21 @@
             "note": "Note"
         },
         "client": {
+            "dashboard": {
+                "hero": {
+                    "title_prefix": "Search",
+                    "title_highlight": "Tech Devices",
+                    "description_line1": "Quickly lookup information, specifications, and warranty status.",
+                    "description_line2": "Centralized device management system for enterprise.",
+                    "search_hints": "Hints"
+                },
+                "stats": {
+                    "srl_devices": "SRL Devices",
+                    "cmp_devices": "CMP Devices",
+                    "categories": "Categories",
+                    "brands": "Brands"
+                }
+            },
             "product_list": {
                 "title": "Product Catalog",
                 "subtitle": "Discover and compare network devices",

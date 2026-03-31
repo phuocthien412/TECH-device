@@ -66,6 +66,7 @@ const ComparisonMatrix = lazy(() => import('./modules/cmp/ComparisonMatrix'));
 const CmpDeviceList = lazy(() => import('./modules/cmp/CmpDeviceList'));
 const CmpDeviceDetail = lazy(() => import('./modules/cmp/CmpDeviceDetail'));
 const CmpDeviceEdit = lazy(() => import('./modules/cmp/CmpDeviceEdit'));
+const DataBackup = lazy(() => import('./modules/admin/DataBackup'));
 
 // Lazy load common pages
 const NotFound = lazy(() => import('./components/common/NotFound'));
@@ -161,6 +162,7 @@ const App: React.FC = () => {
 
             {/* Permission-based only (no role restriction) */}
             <Route path="settings/export" element={withSuspense(<ExportExcel />)} />
+            <Route path="settings/backup" element={withSuspense(<DataBackup />)} />
           </Route>
         </Route>
 

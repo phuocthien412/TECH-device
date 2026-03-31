@@ -24,6 +24,7 @@ const adminKeys: (PermissionKey | PermissionNode)[] = [
     'departments.manage',
     'roles.manage',
     'settings.export',
+    'settings.backup',
 ];
 
 const clientKeys: PermissionKey[] = [
