@@ -7,42 +7,86 @@ export const KEY_ALIASES = {
     model: ['Product Model', 'product_model', 'product', 'model', 'device', 'device_name']
 };
 
+const VN_PREFIXES = [
+    'thiết bị thu phát vô tuyến',
+    'thiết bị chuyển mạch',
+    'thiết bị chuyển đổi quang',
+    'thiết bị',
+    'nguồn vi tính',
+    'nguồn',
+    'quạt',
+    'bộ',
+    'máy'
+];
+
+const BRAND_RULES = [
+    { name: 'HPE Aruba', keywords: ['aruba', 'hpe', 'hewlett'] },
+    { name: 'Cisco', keywords: ['cisco', 'csico'] },
+    { name: 'Dell', keywords: ['dell'] },
+    { name: 'Juniper', keywords: ['juniper'] },
+    { name: 'Fortinet', keywords: ['fortinet', 'fortigate'] },
+    { name: 'Palo Alto Networks', keywords: ['palo alto', 'pa-'] },
+    { name: 'MikroTik', keywords: ['mikrotik'] },
+    { name: 'Ubiquiti', keywords: ['unifi', 'ubiquiti'] },
+    { name: 'Huawei', keywords: ['huawei'] },
+    { name: 'TP-Link', keywords: ['tp-link', 'tplink'] },
+    { name: 'Ruckus', keywords: ['ruckus'] },
+    { name: 'Ruijie', keywords: ['ruijie'] },
+    { name: 'SonicWall', keywords: ['sonicwall'] }
+];
+
+const CATEGORY_RULES = [
+    { name: 'AP(outdoor)', keywords: ['outdoor'] },
+    { name: 'Mobility Conductor', keywords: ['mobility conductor'] },
+    { name: 'Controller', keywords: ['controller'] },
+    { name: 'AP', keywords: ['access point', 'ap-', 'wifi', 'wi-fi', 'ap'] },
+    { name: 'Switch', keywords: ['switch', 'chuyển mạch'] },
+    { name: 'Wireless', keywords: ['wireless'] },
+    { name: 'Router', keywords: ['router'] },
+    { name: 'Firewall', keywords: ['firewall', 'fortigate', 'pa-'] },
+    { name: 'Gateway', keywords: ['gateway'] },
+    { name: 'EthernetSensor', keywords: ['ethenetsensor', 'ethernet sensor', 'sensor'] },
+    { name: 'Server', keywords: ['server'] },
+    { name: 'Storage', keywords: ['storage', 'nas', 'san'] },
+    { name: 'UPS', keywords: ['ups'] },
+    { name: 'Power Supply', keywords: ['nguồn', 'power supply'] },
+    { name: 'Fan', keywords: ['quạt', 'fan'] },
+    { name: 'Transceiver', keywords: ['transceiver', 'sfp', 'module quang', 'chuyển đổi quang'] }
+];
+
 export const detectBrandFromModel = (value?: string): string | undefined => {
     if (!value) return undefined;
     const lower = value.toLowerCase();
-    if (lower.startsWith('aruba') || lower.startsWith('hpe') || lower.startsWith('hewlett')) return 'HPE Aruba';
-    if (lower.startsWith('cisco') || lower.startsWith('csico')) return 'Cisco';
-    if (lower.startsWith('dell')) return 'Dell';
-    if (lower.startsWith('juniper')) return 'Juniper';
-    if (lower.startsWith('fortinet') || lower.startsWith('fortigate')) return 'Fortinet';
-    if (lower.startsWith('palo alto') || lower.startsWith('pa-') || lower.startsWith('Palo Alto') || lower.startsWith('Palo Alto Networks')) return 'Palo Alto Networks';
-    if (lower.startsWith('mikrotik')) return 'MikroTik';
-    if (lower.startsWith('unifi') || lower.startsWith('ubiquiti')) return 'Ubiquiti';
-    if (lower.startsWith('huawei')) return 'Huawei';
-    if (lower.startsWith('tp-link') || lower.startsWith('tplink')) return 'TP-Link';
-    if (lower.startsWith('ruckus')) return 'Ruckus';
-    if (lower.startsWith('ruijie')) return 'Ruijie';
-    if (lower.startsWith('sonicwall')) return 'SonicWall';
-    const firstWord = value.split(' ')[0];
+
+    // 1. Try keyword-based brand rules (searching anywhere in string)
+    for (const rule of BRAND_RULES) {
+        if (rule.keywords.some(k => lower.includes(k))) {
+            return rule.name;
+        }
+    }
+
+    // 2. Fallback: Strip common prefixes and take the first word
+    let nameToSplit = value;
+    for (const p of VN_PREFIXES) {
+        if (lower.startsWith(p)) {
+            nameToSplit = value.substring(p.length).trim();
+            break;
+        }
+    }
+
+    const firstWord = nameToSplit.split(' ')[0];
     return firstWord || undefined;
 };
 
 export const detectCategoryFromModel = (value?: string): string | undefined => {
     if (!value) return undefined;
     const lower = value.toLowerCase();
-    if (lower.includes('mobility conductor')) return 'Mobility Conductor';
-    if (lower.includes('controller')) return 'Controller';
-    if (lower.includes('access point') || lower.includes('ap-') || lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('ap')) return 'AP';
-    if (lower.includes('switch')) return 'Switch';
-    if (lower.includes('wireless')) return 'Wireless';
-    if (lower.includes('router')) return 'Router';
-    if (lower.includes('firewall') || lower.includes('fortigate') || lower.includes('pa-')) return 'Firewall';
-    if (lower.includes('gateway')) return 'Gateway';
-    if (lower.includes('ethenetsensor') || lower.includes('ethernet sensor') || lower.includes('ethernetsensor') || lower.includes('sensor')) {
-        return 'EthernetSensor';
+
+    for (const rule of CATEGORY_RULES) {
+        if (rule.keywords.some(k => lower.includes(k))) {
+            return rule.name;
+        }
     }
-    if (lower.includes('server')) return 'Server';
-    if (lower.includes('storage') || lower.includes('nas') || lower.includes('san')) return 'Storage';
-    if (lower.includes('ups')) return 'UPS';
+
     return undefined;
-};
+};
