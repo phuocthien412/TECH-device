@@ -21,6 +21,7 @@ type BuildCmpDeviceColumnsParams = {
     isMobile: boolean;
     isAllSelected: boolean;
     selectedDevices: string[];
+    visibleColumns: string[];
     navigate: NavigateFunction;
     setPreviewImage: (src: string) => void;
     toggleSelect: (id: string) => void;
@@ -34,6 +35,7 @@ export const buildCmpDeviceColumns = ({
     isMobile,
     isAllSelected,
     selectedDevices,
+    visibleColumns,
     navigate,
     setPreviewImage,
     toggleSelect,
@@ -41,7 +43,7 @@ export const buildCmpDeviceColumns = ({
     confirmDelete,
     handleDelete,
 }: BuildCmpDeviceColumnsParams): ColumnType<CmpDevice>[] => {
-    return [
+    const allColumns: ColumnType<CmpDevice>[] = [
         {
             title: isMobile ? '' : (
                 <input
@@ -96,37 +98,89 @@ export const buildCmpDeviceColumns = ({
                     className="device-list-name-link cursor-pointer"
                 >
                     <div className="device-list-item-name">{record.name}</div>
-                    <div className="device-list-item-tags">
-                        {record.brand && (
-                            <Tag tone="blue" className="device-list-item-tag">
-                                {detectBrandFromModel(record.brand) || record.brand}
-                            </Tag>
-                        )}
-                        {record.category && <Tag tone="green" className="device-list-item-tag">{record.category}</Tag>}
-                    </div>
+                    {isMobile && (
+                        <div className="device-list-item-tags">
+                            {record.brand && (
+                                <Tag tone="blue" className="device-list-item-tag">
+                                    {detectBrandFromModel(record.brand) || record.brand}
+                                </Tag>
+                            )}
+                            {record.category && <Tag tone="green" className="device-list-item-tag">{record.category}</Tag>}
+                        </div>
+                    )}
                 </div>
             )
         },
         {
-            title: t('cmp.device_list.information'),
-            key: 'info',
+            title: t('cmp.device_list.brand') || 'Brand',
+            key: 'brand',
+            render: (_val, record) => record.brand ? (
+                <Tag tone="blue">{detectBrandFromModel(record.brand) || record.brand}</Tag>
+            ) : '-'
+        },
+        {
+            title: t('cmp.device_list.category') || 'Category',
+            key: 'category',
+            render: (_val, record) => record.category ? (
+                <Tag tone="green">{record.category}</Tag>
+            ) : '-'
+        },
+        {
+            title: t('cmp.device_list.part_number') || 'Part Number',
+            key: 'part_number',
+            render: (_val, record) => record.part_number || '-'
+        },
+        {
+            title: t('cmp.device_list.description') || 'Description',
+            key: 'description',
+            width: 250,
             render: (_val, record) => {
-                const price = record.display && (record.display['Price'] as string | undefined);
-                const desc = record.display && (record.display['Description'] as string | undefined);
-                const partNumber = record.part_number;
-
-                return (
-                    <div className="device-list-info-wrapper">
-                        {partNumber && (
-                            <div className="device-list-info-pn">
-                                <span className="font-semibold">{partNumber}</span>
-                            </div>
-                        )}
-                        {price && <div className="device-list-info-price">{price}</div>}
-                        {desc && <div className="device-list-info-desc" title={String(desc)}>{desc}</div>}
-                        {!price && !desc && !partNumber && '-'}
-                    </div>
-                );
+                const desc = record.display?.['Description'] || record.description;
+                return desc ? (
+                    <div className="device-list-info-desc" title={String(desc)}>{desc}</div>
+                ) : '-';
+            }
+        },
+        {
+            title: t('cmp.device_list.price') || 'Price',
+            key: 'price',
+            render: (_val, record) => record.display?.['Price'] || '-'
+        },
+        {
+            title: t('cmp.device_list.type') || 'Type',
+            key: 'type',
+            render: (_val, record) => record.display?.['Type'] || record.display?.['Device Type'] || '-'
+        },
+        {
+            title: t('cmp.device_list.wifi_standard') || 'WiFi Standard',
+            key: 'wifi_standard',
+            render: (_val, record) => record.display?.['WiFi Standard'] || record.display?.['WiFi Standard'] || '-'
+        },
+        {
+            title: t('cmp.device_list.mimo') || 'MIMO',
+            key: 'mimo',
+            render: (_val, record) => record.display?.['MIMO'] || '-'
+        },
+        {
+            title: t('cmp.device_list.spatial_streams') || 'Spatial Streams',
+            key: 'spatial_streams',
+            render: (_val, record) => record.display?.['Spatial Streams'] || '-'
+        },
+        {
+            title: t('cmp.device_list.power_source') || 'Power Source',
+            key: 'power_source',
+            render: (_val, record) => record.display?.['Power Source'] || record.display?.['Power Sources'] || '-'
+        },
+        {
+            title: t('cmp.device_list.antenna') || 'Antenna',
+            key: 'antenna',
+            render: (_val, record) => {
+                const internal = record.display?.['Internal Antenna'];
+                const external = record.display?.['External Antenna'];
+                if (internal && external) return t('cmp.device_list.antenna_both') || 'Internal & External';
+                if (internal) return t('cmp.device_list.antenna_internal') || 'Internal';
+                if (external) return t('cmp.device_list.antenna_external') || 'External';
+                return '-';
             }
         },
         {
@@ -152,4 +206,26 @@ export const buildCmpDeviceColumns = ({
             )
         }
     ];
+
+    // Filter by visibleColumns or return defaults
+    const filteredColumns = allColumns.filter(column => {
+        if (column.key === 'select' || column.key === 'actions' || column.key === 'image' || column.key === 'name') return true;
+        return visibleColumns.includes(column.key as string);
+    });
+
+    return filteredColumns;
 };
+
+export const getCmpAvailableColumns = (t: TFunction) => [
+    { key: 'brand', title: t('cmp.device_list.brand') || 'Brand' },
+    { key: 'category', title: t('cmp.device_list.category') || 'Category' },
+    { key: 'part_number', title: t('cmp.device_list.part_number') || 'Part Number' },
+    { key: 'description', title: t('cmp.device_list.description') || 'Description' },
+    { key: 'price', title: t('cmp.device_list.price') || 'Price' },
+    { key: 'type', title: t('cmp.device_list.type') || 'Type' },
+    { key: 'wifi_standard', title: t('cmp.device_list.wifi_standard') || 'WiFi Standard' },
+    { key: 'mimo', title: t('cmp.device_list.mimo') || 'MIMO' },
+    { key: 'spatial_streams', title: t('cmp.device_list.spatial_streams') || 'Spatial Streams' },
+    { key: 'power_source', title: t('cmp.device_list.power_source') || 'Power Source' },
+    { key: 'antenna', title: t('cmp.device_list.antenna') || 'Antenna' },
+];

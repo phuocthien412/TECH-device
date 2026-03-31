@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_SHORT_EXPIRE_DAYS: int = 1
     LOGIN_MAX_ATTEMPTS: int = 5
     LOGIN_LOCKOUT_MINUTES: int = 5
+    # Đặt True khi deploy sau nginx/Caddy để tin X-Forwarded-For
+    TRUSTED_PROXY: bool = False
     
     # CORS
     VITE_BASE_URL: str

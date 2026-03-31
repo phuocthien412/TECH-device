@@ -94,7 +94,11 @@
         "customers": "Customers",
         "cmp_devices": "CMP Devices",
         "more": "More",
-        "menu": "Menu"
+        "menu": "Menu",
+        "columns": "Columns",
+        "select_all": "Select All",
+        "deselect_all": "Deselect All",
+        "column_settings": "Column Settings"
     },
     "login": {
         "title": "System Login",
@@ -261,7 +265,19 @@
             "information": "Information",
             "confirm_delete_content": "Delete {{name}}?",
             "max_compare_limit": "You can only compare up to 4 devices",
-            "preview_image": "Image Preview"
+            "preview_image": "Image Preview",
+            "part_number": "Part Number",
+            "description": "Description",
+            "price": "Price",
+            "type": "Type",
+            "wifi_standard": "WiFi Standard",
+            "mimo": "MIMO",
+            "spatial_streams": "Spatial Streams",
+            "power_source": "Power Source",
+            "antenna": "Antenna",
+            "antenna_internal": "Internal",
+            "antenna_external": "External",
+            "antenna_both": "Internal & External"
         },
         "manual_device": {
             "title": "Add Device Manually",

@@ -101,7 +101,7 @@ const CmpDeviceDetail: React.FC = () => {
 
     const renderGeneralInfo = () => {
         const info = device.display || {};
-        const priorityKeys = ['Product', 'Category', 'Type', 'Price', 'Description', 'Site'];
+        const priorityKeys = ['Product', 'Category', 'Part Number', 'Type', 'Price', 'Description', 'Site'];
 
         const getValue = (targetKey: string) => {
             let val = (info as Record<string, unknown>)[targetKey];
@@ -117,6 +117,14 @@ const CmpDeviceDetail: React.FC = () => {
 
             if (key === 'Category' && !val) {
                 val = device.category;
+            }
+
+            if (key === 'Part Number' && !val) {
+                val = device.part_number;
+            }
+
+            if (key === 'Description' && !val) {
+                val = device.description;
             }
 
             if (val === undefined || val === null || val === '') return null;

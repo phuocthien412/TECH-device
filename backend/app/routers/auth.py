@@ -12,8 +12,23 @@ from app.core.database import get_database
 from app.models.user import UserInDB
 from app.schemas.user import UserCreate, UserLogin
 
-CAPTCHA_THRESHOLD = 3
+EMAIL_CAPTCHA_THRESHOLD = 3   # sai cùng email >= 3 lần
+IP_CAPTCHA_THRESHOLD = 10     # sai cùng IP >= 10 lần (dù đổi email)
+IP_ATTEMPTS_TTL_HOURS = 1     # ip_attempts tự reset sau 1 giờ
 _CAPTCHA_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+
+def _get_client_ip(request: Request) -> str:
+    """Lấy IP thật.
+    - Khi TRUSTED_PROXY=True (đứng sau nginx/Caddy): tin X-Forwarded-For.
+    - Khi TRUSTED_PROXY=False (expose thẳng): dùng IP kết nối thực,
+      bot không thể fake bằng cách ghi header.
+    """
+    if settings.TRUSTED_PROXY:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 router = APIRouter()
 
@@ -59,61 +74,105 @@ async def login(form_data: UserLogin, response: Response, request: Request) -> A
     from app.services.logger import activity_logger
     db = get_database()
     now = datetime.now(timezone.utc)
+    client_ip = _get_client_ip(request)
 
-    lockout = await db["login_attempts"].find_one({"email": form_data.email})
-    if lockout and lockout.get("locked_until"):
-        locked_until = lockout["locked_until"].replace(tzinfo=timezone.utc)
+    # --- Email-based lockout & attempts ---
+    email_record = await db["login_attempts"].find_one({"email": form_data.email})
+
+    if email_record and email_record.get("locked_until"):
+        locked_until = email_record["locked_until"].replace(tzinfo=timezone.utc)
         if now < locked_until:
             wait_time = int((locked_until - now).total_seconds() / 60) + 1
             raise HTTPException(status_code=403, detail=f"Tài khoản đang bị tạm khóa. Vui lòng thử lại sau {wait_time} phút.")
+        # Lockout đã hết hạn → reset về 0 để CAPTCHA không bắt mãi
+        await db["login_attempts"].update_one(
+            {"email": form_data.email},
+            {"$unset": {"locked_until": ""}, "$set": {"attempts": 0}}
+        )
+        email_record = await db["login_attempts"].find_one({"email": form_data.email})
 
-    current_attempts = lockout.get("attempts", 0) if lockout else 0
+    email_attempts = email_record.get("attempts", 0) if email_record else 0
 
-    # Validate captcha when attempts >= threshold
-    if current_attempts >= CAPTCHA_THRESHOLD:
+    # --- IP-based attempts ---
+    ip_record = await db["ip_attempts"].find_one({"ip": client_ip})
+    ip_attempts = ip_record.get("attempts", 0) if ip_record else 0
+
+    # --- CAPTCHA gate: email >= 3 HOẶC ip >= 10 ---
+    require_captcha = email_attempts >= EMAIL_CAPTCHA_THRESHOLD or ip_attempts >= IP_CAPTCHA_THRESHOLD
+    if require_captcha:
         if not form_data.captcha_id or not form_data.captcha_code:
             raise HTTPException(status_code=400, detail={
-                "message": "Vui lòng nhập mã xác minh CAPTCHA", "attempts": current_attempts, "require_captcha": True
+                "message": "Vui lòng nhập mã xác minh CAPTCHA",
+                "attempts": email_attempts, "require_captcha": True
             })
         challenge = await db["captcha_challenges"].find_one({"captcha_id": form_data.captcha_id})
         if not challenge:
             raise HTTPException(status_code=400, detail={
-                "message": "Mã CAPTCHA đã hết hạn, vui lòng tải lại", "attempts": current_attempts, "require_captcha": True
+                "message": "Mã CAPTCHA đã hết hạn, vui lòng tải lại",
+                "attempts": email_attempts, "require_captcha": True
             })
         await db["captcha_challenges"].delete_one({"captcha_id": form_data.captcha_id})
         if challenge["code"] != form_data.captcha_code.upper():
             raise HTTPException(status_code=400, detail={
-                "message": "Mã xác minh không đúng, vui lòng thử lại", "attempts": current_attempts, "require_captcha": True
+                "message": "Mã xác minh không đúng, vui lòng thử lại",
+                "attempts": email_attempts, "require_captcha": True
             })
 
+    # --- Verify credentials ---
     user = await db["users"].find_one({"email": form_data.email})
 
     if not user or not verify_password(form_data.password, user["hashed_password"]):
-        if not lockout:
+        # Tăng email attempts
+        if not email_record:
             await db["login_attempts"].insert_one({"email": form_data.email, "attempts": 1, "last_attempt": now})
-            new_attempts = 1
+            new_email_attempts = 1
         else:
-            new_attempts = lockout.get("attempts", 0) + 1
-            update_data: dict = {"attempts": new_attempts, "last_attempt": now}
-            if new_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+            new_email_attempts = email_record.get("attempts", 0) + 1
+            update_data: dict = {"attempts": new_email_attempts, "last_attempt": now}
+            if new_email_attempts >= settings.LOGIN_MAX_ATTEMPTS:
                 update_data["locked_until"] = now + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
             await db["login_attempts"].update_one({"email": form_data.email}, {"$set": update_data})
+
+        # Tăng IP attempts, reset TTL mỗi lần fail
+        new_ip_attempts = ip_attempts + 1
+        ip_expires = now + timedelta(hours=IP_ATTEMPTS_TTL_HOURS)
+        if not ip_record:
+            await db["ip_attempts"].insert_one({"ip": client_ip, "attempts": 1, "expires_at": ip_expires})
+        else:
+            await db["ip_attempts"].update_one(
+                {"ip": client_ip},
+                {"$set": {"attempts": new_ip_attempts, "expires_at": ip_expires}}
+            )
 
         failed_user_info = {
             "id": str(user["_id"]) if user else "anonymous",
             "email": form_data.email,
             "role": user.get("role", "unknown") if user else "unknown"
         }
-        await activity_logger.log_activity(action="LOGIN_FAILED", user=failed_user_info, target=form_data.email,
-                                            details={"attempts": new_attempts, "reason": "Incorrect credentials"}, request=request)
-        if new_attempts >= settings.LOGIN_MAX_ATTEMPTS:
-            await activity_logger.log_activity(action="ACCOUNT_LOCKOUT", user=failed_user_info, target=form_data.email,
-                                                details={"attempts": new_attempts, "duration_minutes": settings.LOGIN_LOCKOUT_MINUTES}, request=request)
+        await activity_logger.log_activity(
+            action="LOGIN_FAILED", user=failed_user_info, target=form_data.email,
+            details={"email_attempts": new_email_attempts, "ip_attempts": new_ip_attempts,
+                     "ip": client_ip, "reason": "Incorrect credentials"},
+            request=request
+        )
+        if new_email_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+            await activity_logger.log_activity(
+                action="ACCOUNT_LOCKOUT", user=failed_user_info, target=form_data.email,
+                details={"attempts": new_email_attempts, "duration_minutes": settings.LOGIN_LOCKOUT_MINUTES},
+                request=request
+            )
             raise HTTPException(status_code=403, detail=f"Bạn đã nhập sai quá {settings.LOGIN_MAX_ATTEMPTS} lần. Tài khoản bị tạm khóa {settings.LOGIN_LOCKOUT_MINUTES} phút.")
-        raise HTTPException(status_code=400, detail={"message": "Email hoặc mật khẩu không đúng", "attempts": new_attempts})
+        raise HTTPException(status_code=400, detail={
+            "message": "Email hoặc mật khẩu không đúng",
+            "attempts": new_email_attempts,
+            "require_captcha": new_email_attempts >= EMAIL_CAPTCHA_THRESHOLD or new_ip_attempts >= IP_CAPTCHA_THRESHOLD
+        })
 
-    if lockout:
+    # --- Đăng nhập thành công: xóa cả email và IP attempts ---
+    if email_record:
         await db["login_attempts"].delete_one({"email": form_data.email})
+    if ip_record:
+        await db["ip_attempts"].delete_one({"ip": client_ip})
 
     if not user.get("is_active", True):
         raise HTTPException(status_code=400, detail="Tài khoản đã bị khóa")
@@ -197,6 +256,6 @@ async def logout(response: Response, refresh_token: str = Cookie(None)) -> Any:
         except JWTError:
             pass
 
-    response.delete_cookie("access_token", samesite="lax")
-    response.delete_cookie("refresh_token", samesite="lax")
+    response.delete_cookie("access_token", httponly=True, samesite="lax", secure=not settings.DEBUG_MODE)
+    response.delete_cookie("refresh_token", httponly=True, samesite="lax", secure=not settings.DEBUG_MODE)
     return success(data={"logged_out": True}, message="Đăng xuất thành công")

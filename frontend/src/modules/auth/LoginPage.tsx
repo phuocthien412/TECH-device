@@ -40,13 +40,15 @@ const LoginPage: React.FC = () => {
 
     // CAPTCHA state
     const [failedAttempts, setFailedAttempts] = useState(0);
+    const [captchaRequired, setCaptchaRequired] = useState(false);
     const [captchaId, setCaptchaId] = useState<string | null>(null);
     const [captchaImageUrl, setCaptchaImageUrl] = useState<string | null>(null);
     const [captchaLoading, setCaptchaLoading] = useState(false);
     const [captchaInput, setCaptchaInput] = useState('');
     const [captchaError, setCaptchaError] = useState('');
 
-    const showCaptcha = failedAttempts >= CAPTCHA_THRESHOLD;
+    // Hiển thị khi server báo cần (IP hoặc email vượt ngưỡng)
+    const showCaptcha = captchaRequired || failedAttempts >= CAPTCHA_THRESHOLD;
 
     const navigate = useNavigate();
     const { t } = useTranslation();
@@ -139,6 +141,7 @@ const LoginPage: React.FC = () => {
 
             if (response.success && response.data) {
                 setFailedAttempts(0);
+                setCaptchaRequired(false);
                 setCaptchaId(null);
                 setCaptchaImageUrl(null);
                 setCaptchaInput('');
@@ -206,24 +209,21 @@ const LoginPage: React.FC = () => {
 
             if (isLocked) {
                 setFailedAttempts(0);
+                setCaptchaRequired(false);
                 setCaptchaId(null);
                 setCaptchaImageUrl(null);
                 setCaptchaInput('');
                 await notificationService.alert('Tài khoản bị tạm khóa', errorMessage, 'error');
             } else {
-                // Sync attempt count from server
                 const newAttempts = serverAttempts !== null ? serverAttempts : failedAttempts + 1;
                 setFailedAttempts(newAttempts);
 
-                if (requireCaptcha || newAttempts >= CAPTCHA_THRESHOLD) {
-                    // Always fetch a fresh captcha after each rejected attempt
+                if (requireCaptcha) {
+                    // Server yêu cầu CAPTCHA (có thể do IP hoặc email) — fetch ảnh mới
+                    setCaptchaRequired(true);
                     fetchCaptcha();
-                    if (requireCaptcha) {
-                        setCaptchaError(errorMessage);
-                    }
-                }
-
-                if (!requireCaptcha) {
+                    setCaptchaError(errorMessage);
+                } else {
                     await notificationService.alert('Lỗi đăng nhập', errorMessage, 'error');
                 }
             }

@@ -71,11 +71,13 @@ app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 # Exception Handlers
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
-    error_response = fail(message="Validation Error", error_code="VALIDATION_ERROR")
-    return JSONResponse(
-        status_code=422,
-        content=error_response.model_dump()
-    )
+    parts = []
+    for error in exc.errors():
+        field = ".".join(str(x) for x in error["loc"][1:])
+        parts.append(f"{field}: {error['msg']}" if field else error["msg"])
+    message = "; ".join(parts) if parts else "Validation Error"
+    error_response = fail(message=message, error_code="VALIDATION_ERROR")
+    return JSONResponse(status_code=422, content=error_response.model_dump())
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):

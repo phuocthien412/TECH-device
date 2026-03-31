@@ -37,6 +37,11 @@ const CmpDeviceList: React.FC = () => {
         handleSearch,
         handleCompare,
         fetchFilterOptions,
+        visibleColumns,
+        availableColumns,
+        handleColumnVisibilityChange,
+        handleSelectAllColumns,
+        handleDeselectAllColumns,
     } = useCmpDeviceListData({ t, navigate, confirmDelete, notify });
 
     return (
@@ -53,6 +58,11 @@ const CmpDeviceList: React.FC = () => {
                     fetchFilterOptions();
                 }}
                 onCompare={handleCompare}
+                visibleColumns={visibleColumns}
+                availableColumns={availableColumns}
+                onColumnVisibilityChange={handleColumnVisibilityChange}
+                onSelectAllColumns={handleSelectAllColumns}
+                onDeselectAllColumns={handleDeselectAllColumns}
             >
                 {/* Filter Section */}
                 <div className="px-5 pb-2">

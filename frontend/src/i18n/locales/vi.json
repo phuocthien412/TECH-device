@@ -713,7 +713,11 @@
         "expiring_soon": "Sắp hết hạn",
         "reset": "Thiết lập lại",
         "view_result": "Xem kết quả",
-        "close_btn": "Đóng"
+        "close_btn": "Đóng",
+        "columns": "Cột",
+        "select_all": "Chọn tất cả",
+        "deselect_all": "Bỏ chọn tất cả",
+        "column_settings": "Cài đặt cột"
     },
     "login": {
         "title": "Đăng nhập hệ thống",
@@ -882,7 +886,19 @@
             "fetch_failed": "Không thể tải danh sách thiết bị",
             "information": "Thông tin",
             "confirm_delete_content": "Xóa {{name}}?",
-            "max_compare_limit": "Chỉ có thể so sánh tối đa 4 thiết bị"
+            "max_compare_limit": "Chỉ có thể so sánh tối đa 4 thiết bị",
+            "part_number": "Mã sản phẩm",
+            "description": "Mô tả",
+            "price": "Giá",
+            "type": "Loại thiết bị",
+            "wifi_standard": "Chuẩn WiFi",
+            "mimo": "MIMO",
+            "spatial_streams": "Luồng không gian",
+            "power_source": "Nguồn điện",
+            "antenna": "Anten",
+            "antenna_internal": "Trong",
+            "antenna_external": "Ngoài",
+            "antenna_both": "Trong & Ngoài"
         },
         "manual_device": {
             "title": "Thêm thiết bị thủ công",

@@ -6,7 +6,9 @@ import type { CmpDevice } from '../../../types/cmp';
 import { detectBrandFromModel } from '../../../utils/analyticsConstants';
 import { toUniqueSortedStrings } from '../../../utils/filterUtils';
 import { createCmpDeviceFilterGroups } from './cmpDeviceFilterGroups';
-import { buildCmpDeviceColumns } from './cmpDeviceColumns';
+import { buildCmpDeviceColumns, getCmpAvailableColumns } from './cmpDeviceColumns';
+
+const STORAGE_KEY_CMP_VISIBLE_COLUMNS = 'cmp_device_list_visible_columns';
 
 type NamedOptionEntity = {
     name?: string;
@@ -45,6 +47,41 @@ export const useCmpDeviceListData = ({
 
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
+        const saved = localStorage.getItem(STORAGE_KEY_CMP_VISIBLE_COLUMNS);
+        if (saved) {
+            try {
+                return new Set(JSON.parse(saved));
+            } catch {
+                return new Set(['brand', 'category', 'part_number', 'price']);
+            }
+        }
+        // Default visible columns
+        return new Set(['brand', 'category', 'part_number', 'price']);
+    });
+
+    const handleColumnVisibilityChange = (columnKey: string, checked: boolean) => {
+        const newVisibleColumns = new Set(visibleColumns);
+        if (checked) {
+            newVisibleColumns.add(columnKey);
+        } else {
+            newVisibleColumns.delete(columnKey);
+        }
+        setVisibleColumns(newVisibleColumns);
+        localStorage.setItem(STORAGE_KEY_CMP_VISIBLE_COLUMNS, JSON.stringify(Array.from(newVisibleColumns)));
+    };
+
+    const handleSelectAllColumns = (allKeys: string[]) => {
+        const newSet = new Set(allKeys);
+        setVisibleColumns(newSet);
+        localStorage.setItem(STORAGE_KEY_CMP_VISIBLE_COLUMNS, JSON.stringify(Array.from(newSet)));
+    };
+
+    const handleDeselectAllColumns = () => {
+        setVisibleColumns(new Set());
+        localStorage.setItem(STORAGE_KEY_CMP_VISIBLE_COLUMNS, JSON.stringify([]));
+    };
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -207,11 +244,12 @@ export const useCmpDeviceListData = ({
         [t, mergedBrandOptions, mergedCategoryOptions]
     );
 
-    const columns = buildCmpDeviceColumns({
+    const generatedColumns = buildCmpDeviceColumns({
         t,
         isMobile,
         isAllSelected,
         selectedDevices,
+        visibleColumns: Array.from(visibleColumns),
         navigate,
         setPreviewImage: (src) => setPreviewImage(src),
         toggleSelect,
@@ -219,6 +257,14 @@ export const useCmpDeviceListData = ({
         confirmDelete,
         handleDelete,
     });
+
+    const columns = useMemo(() => {
+        if (isMobile) return generatedColumns;
+        return generatedColumns.filter(col => {
+            if (col.key === 'select' || col.key === 'actions' || col.key === 'image' || col.key === 'name') return true;
+            return visibleColumns.has(col.key as string);
+        });
+    }, [generatedColumns, visibleColumns, isMobile]);
 
     const handleCompare = () => {
         navigate(`/admin/cmp/matrix?ids=${selectedDevices.join(',')}`);
@@ -247,5 +293,10 @@ export const useCmpDeviceListData = ({
         isAllSelected,
         handleCompare,
         fetchFilterOptions,
+        visibleColumns: Array.from(visibleColumns),
+        availableColumns: getCmpAvailableColumns(t),
+        handleColumnVisibilityChange,
+        handleSelectAllColumns,
+        handleDeselectAllColumns,
     };
 };

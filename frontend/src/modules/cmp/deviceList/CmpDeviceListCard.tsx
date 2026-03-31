@@ -1,5 +1,6 @@
 import React from 'react';
 import { RefreshCw, Smartphone } from 'lucide-react';
+import ColumnSettingsDropdown from '../../../components/common/ColumnSettingsDropdown';
 import type { TFunction } from 'i18next';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
@@ -15,6 +16,11 @@ type CmpDeviceListCardProps = {
     onRefresh: () => void;
     onImportSuccess: () => void;
     onCompare: () => void;
+    visibleColumns: string[];
+    availableColumns: { key: string, title: string }[];
+    onColumnVisibilityChange: (key: string, checked: boolean) => void;
+    onSelectAllColumns: (allKeys: string[]) => void;
+    onDeselectAllColumns: () => void;
     children: React.ReactNode;
 };
 
@@ -27,6 +33,11 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
     onRefresh,
     onImportSuccess,
     onCompare,
+    visibleColumns,
+    availableColumns,
+    onColumnVisibilityChange,
+    onSelectAllColumns,
+    onDeselectAllColumns,
     children,
 }) => {
     return (
@@ -60,6 +71,19 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                     onChange={onSearch}
                                     placeholder={t('cmp.device_list.search_placeholder_simple')}
                                     size="middle"
+                                />
+                            </div>
+                            <div className="cmp-device-list-column-settings-mobile">
+                                <ColumnSettingsDropdown
+                                    columns={availableColumns}
+                                    visibleColumns={new Set(visibleColumns)}
+                                    onChange={onColumnVisibilityChange}
+                                    onSelectAll={() => onSelectAllColumns(availableColumns.map(c => c.key))}
+                                    onDeselectAll={onDeselectAllColumns}
+                                    label={t('common.columns', 'Columns')}
+                                    selectAllLabel={t('common.select_all', 'Select All')}
+                                    deselectAllLabel={t('common.deselect_all', 'Deselect All')}
+                                    title={t('common.column_settings', 'Column Settings')}
                                 />
                             </div>
                             <Button
@@ -96,6 +120,19 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 onChange={onSearch}
                                 placeholder={t('cmp.device_list.search_placeholder_simple')}
                                 size="middle"
+                            />
+                        </div>
+                        <div style={{ marginRight: 8 }}>
+                            <ColumnSettingsDropdown
+                                columns={availableColumns}
+                                visibleColumns={new Set(visibleColumns)}
+                                onChange={onColumnVisibilityChange}
+                                onSelectAll={() => onSelectAllColumns(availableColumns.map(c => c.key))}
+                                onDeselectAll={onDeselectAllColumns}
+                                label={t('common.columns', 'Columns')}
+                                selectAllLabel={t('common.select_all', 'Select All')}
+                                deselectAllLabel={t('common.deselect_all', 'Deselect All')}
+                                title={t('common.column_settings', 'Column Settings')}
                             />
                         </div>
                         <Button
