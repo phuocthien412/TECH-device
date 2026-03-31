@@ -17,6 +17,8 @@ class Database:
     async def _setup_indexes(self):
         # TTL index: MongoDB tự xóa revoked token sau khi hết hạn
         await self.db["revoked_tokens"].create_index("expires_at", expireAfterSeconds=0)
+        # TTL index: Captcha challenges tự xóa sau 5 phút
+        await self.db["captcha_challenges"].create_index("expires_at", expireAfterSeconds=0)
         print("✅ MongoDB indexes ready")
 
     async def close(self):

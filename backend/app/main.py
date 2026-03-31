@@ -79,11 +79,17 @@ async def validation_exception_handler(request, exc):
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
-    error_response = fail(message=exc.detail, error_code=str(exc.status_code))
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=error_response.model_dump()
-    )
+    if isinstance(exc.detail, dict):
+        message = exc.detail.get("message", "Error")
+        extra = {k: v for k, v in exc.detail.items() if k != "message"}
+    else:
+        message = str(exc.detail)
+        extra = {}
+    error_response = fail(message=message, error_code=str(exc.status_code))
+    content = error_response.model_dump()
+    if extra:
+        content["data"] = extra
+    return JSONResponse(status_code=exc.status_code, content=content)
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request, exc):

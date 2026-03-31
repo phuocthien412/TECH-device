@@ -1,6 +1,7 @@
 # app/routers/auth.py
 from datetime import timedelta, datetime, timezone
 from typing import Any
+import uuid, base64, random
 from fastapi import APIRouter, HTTPException, Response, Request, Cookie
 from bson import ObjectId
 from app.core.config import settings
@@ -10,6 +11,9 @@ from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.models.user import UserInDB
 from app.schemas.user import UserCreate, UserLogin
+
+CAPTCHA_THRESHOLD = 3
+_CAPTCHA_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 router = APIRouter()
 
@@ -31,6 +35,25 @@ async def register(user_in: UserCreate) -> Any:
     return success(data={"id": str(result.inserted_id), "email": new_user.email}, message="Đăng ký tài khoản thành công")
 
 
+@router.get("/captcha", response_model=APIResponse[dict])
+async def get_captcha() -> Any:
+    from captcha.image import ImageCaptcha
+    code = ''.join(random.choices(_CAPTCHA_CHARS, k=5))
+    image = ImageCaptcha(width=240, height=70)
+    data = image.generate(code)
+    b64 = base64.b64encode(data.read()).decode()
+
+    db = get_database()
+    captcha_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    await db["captcha_challenges"].insert_one({
+        "captcha_id": captcha_id,
+        "code": code,
+        "expires_at": now + timedelta(minutes=5),
+    })
+    return success(data={"captcha_id": captcha_id, "image": f"data:image/png;base64,{b64}"})
+
+
 @router.post("/login", response_model=APIResponse[dict])
 async def login(form_data: UserLogin, response: Response, request: Request) -> Any:
     from app.services.logger import activity_logger
@@ -43,6 +66,25 @@ async def login(form_data: UserLogin, response: Response, request: Request) -> A
         if now < locked_until:
             wait_time = int((locked_until - now).total_seconds() / 60) + 1
             raise HTTPException(status_code=403, detail=f"Tài khoản đang bị tạm khóa. Vui lòng thử lại sau {wait_time} phút.")
+
+    current_attempts = lockout.get("attempts", 0) if lockout else 0
+
+    # Validate captcha when attempts >= threshold
+    if current_attempts >= CAPTCHA_THRESHOLD:
+        if not form_data.captcha_id or not form_data.captcha_code:
+            raise HTTPException(status_code=400, detail={
+                "message": "Vui lòng nhập mã xác minh CAPTCHA", "attempts": current_attempts, "require_captcha": True
+            })
+        challenge = await db["captcha_challenges"].find_one({"captcha_id": form_data.captcha_id})
+        if not challenge:
+            raise HTTPException(status_code=400, detail={
+                "message": "Mã CAPTCHA đã hết hạn, vui lòng tải lại", "attempts": current_attempts, "require_captcha": True
+            })
+        await db["captcha_challenges"].delete_one({"captcha_id": form_data.captcha_id})
+        if challenge["code"] != form_data.captcha_code.upper():
+            raise HTTPException(status_code=400, detail={
+                "message": "Mã xác minh không đúng, vui lòng thử lại", "attempts": current_attempts, "require_captcha": True
+            })
 
     user = await db["users"].find_one({"email": form_data.email})
 
@@ -68,7 +110,7 @@ async def login(form_data: UserLogin, response: Response, request: Request) -> A
             await activity_logger.log_activity(action="ACCOUNT_LOCKOUT", user=failed_user_info, target=form_data.email,
                                                 details={"attempts": new_attempts, "duration_minutes": settings.LOGIN_LOCKOUT_MINUTES}, request=request)
             raise HTTPException(status_code=403, detail=f"Bạn đã nhập sai quá {settings.LOGIN_MAX_ATTEMPTS} lần. Tài khoản bị tạm khóa {settings.LOGIN_LOCKOUT_MINUTES} phút.")
-        raise HTTPException(status_code=400, detail="Email hoặc mật khẩu không đúng")
+        raise HTTPException(status_code=400, detail={"message": "Email hoặc mật khẩu không đúng", "attempts": new_attempts})
 
     if lockout:
         await db["login_attempts"].delete_one({"email": form_data.email})

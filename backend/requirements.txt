@@ -8,3 +8,4 @@ psutil==5.9.8
 bcrypt
 python-jose[cryptography]
 email-validator
+captcha

@@ -13,10 +13,16 @@ logger = logging.getLogger("uvicorn.error")
 
 async def http_exception_handler(request: Request, exc: HTTPException):
     """Bắt các lỗi HTTP chủ động (VD: 404 Not Found, 403 Forbidden)"""
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=fail(message=exc.detail, error_code=f"HTTP_{exc.status_code}").model_dump()
-    )
+    if isinstance(exc.detail, dict):
+        message = exc.detail.get("message", "Error")
+        extra = {k: v for k, v in exc.detail.items() if k != "message"}
+    else:
+        message = str(exc.detail)
+        extra = {}
+    content = fail(message=message, error_code=f"HTTP_{exc.status_code}").model_dump()
+    if extra:
+        content["data"] = extra
+    return JSONResponse(status_code=exc.status_code, content=content)
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Bắt lỗi dữ liệu đầu vào (Pydantic) và format lại cho gọn"""

@@ -10,6 +10,8 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
     remember_me: bool = False
+    captcha_id: Optional[str] = None
+    captcha_code: Optional[str] = None
 
 class UserCreate(BaseModel):
     email: EmailStr
