@@ -54,6 +54,13 @@ const CATEGORY_RULES = [
     { name: 'Transceiver', keywords: ['transceiver', 'sfp', 'module quang', 'chuyển đổi quang'] }
 ];
 
+const SLA_RULES = [
+    { name: 'NBD', keywords: ['nbd', 'next business day', 'next businessday'] },
+    { name: 'SBD', keywords: ['sbd', 'same business day', 'same businessday'] },
+    { name: '24x7', keywords: ['24x7', '24/7', '4 hour response', '4hr'] },
+    { name: '9x5', keywords: ['9x5', 'business hours', 'business-hours'] }
+];
+
 export const detectBrandFromModel = (value?: string): string | undefined => {
     if (!value) return undefined;
     const lower = value.toLowerCase();
@@ -89,4 +96,17 @@ export const detectCategoryFromModel = (value?: string): string | undefined => {
     }
 
     return undefined;
-};
+};
+
+export const detectSla = (value?: string): string | undefined => {
+    if (!value) return undefined;
+    const lower = value.toLowerCase();
+
+    for (const rule of SLA_RULES) {
+        if (rule.keywords.some(k => lower.includes(k))) {
+            return rule.name;
+        }
+    }
+
+    return undefined;
+};

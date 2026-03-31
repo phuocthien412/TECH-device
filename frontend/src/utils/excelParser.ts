@@ -3,7 +3,7 @@
 // Migrated from xlsx to exceljs
 
 import type { Worksheet, CellValue } from 'exceljs';
-import { detectBrandFromModel, detectCategoryFromModel } from './analyticsConstants';
+import { detectBrandFromModel, detectCategoryFromModel, detectSla } from './analyticsConstants';
 
 // Dynamic import helper
 const loadExcelJS = async () => {
@@ -643,7 +643,8 @@ interface ParsingState {
     lastSi: string;
     lastStartDate?: string;
     lastEndDate?: string;
-    lastSla?: string;
+    lastFullSla?: string;
+    lastShortSla?: string;
     lastMaintenanceYear?: string;
 }
 
@@ -685,7 +686,8 @@ const processTrackingRow = (
             state.lastContractId = newContractId;
             state.lastStartDate = undefined;
             state.lastEndDate = undefined;
-            state.lastSla = undefined;
+            state.lastFullSla = undefined;
+            state.lastShortSla = undefined;
             state.lastMaintenanceYear = undefined;
         }
     } else if (state.lastContractId) {
@@ -707,20 +709,29 @@ const processTrackingRow = (
     // 2. Handle Dates & SLA (Fill-down logic)
     const currentStartDate = normalizeExcelDate(mappedRow['Start Date']);
     const currentEndDate = normalizeExcelDate(mappedRow['End Date']);
-    const currentSla = mappedRow['SLA'] || mappedRow['Service Level Agreement'];
+    const currentFullSla = mappedRow['Service Level Agreement'] as string | undefined;
+    const currentProvidedShortSla = mappedRow['SLA'] as string | undefined;
     const currentMaintenanceYear = mappedRow['Maintenance Year'];
 
     // Update State
     if (currentStartDate) state.lastStartDate = currentStartDate;
     if (currentEndDate) state.lastEndDate = currentEndDate;
-    if (currentSla) state.lastSla = String(currentSla);
+    if (currentFullSla) state.lastFullSla = currentFullSla;
+    if (currentProvidedShortSla) state.lastShortSla = currentProvidedShortSla;
     if (currentMaintenanceYear) state.lastMaintenanceYear = String(currentMaintenanceYear);
 
     // Resolve Values (Current or Last Known)
     const resolvedStartDate = currentStartDate || state.lastStartDate;
     const resolvedEndDate = currentEndDate || state.lastEndDate;
-    const resolvedSla = currentSla || state.lastSla;
+    const resolvedFullSla = currentFullSla || state.lastFullSla;
     const resolvedYear = currentMaintenanceYear || state.lastMaintenanceYear;
+    
+    // Resolve Short SLA with smart detection
+    let resolvedShortSla = currentProvidedShortSla || state.lastShortSla;
+    if ((!resolvedShortSla || resolvedShortSla.toLowerCase() === 'next businessday') && resolvedFullSla) {
+        const detected = detectSla(resolvedFullSla);
+        if (detected) resolvedShortSla = detected;
+    }
 
     // Calculate Note
     const resolvedNote = calculateNoteFromEndDate(resolvedEndDate);
@@ -762,8 +773,8 @@ const processTrackingRow = (
     pushSpec('Quantity', mappedRow['Quantity']);
 
     // Maintenance Info
-    pushSpec('Service Level Agreement', resolvedSla);
-    pushSpec('SLA', resolvedSla); // Dual mapping
+    pushSpec('Service Level Agreement', resolvedFullSla);
+    pushSpec('SLA', resolvedShortSla); 
     pushSpec('Maintenance Year', resolvedYear);
     pushSpec('Start Date', resolvedStartDate);
     pushSpec('End Date', resolvedEndDate);
