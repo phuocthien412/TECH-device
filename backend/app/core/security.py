@@ -1,12 +1,94 @@
-# app/core/security.py
-# Version: 1.1 - Replace Passlib with Direct Bcrypt (Fix ValueError)
-
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Any
+import re
+import time
+import asyncio
 import uuid
 import bcrypt
+from datetime import datetime, timedelta, timezone
+from typing import Optional, Any, Dict
+from collections import defaultdict
+from fastapi import Request, HTTPException
 from jose import jwt
 from app.core.config import settings
+
+# --- Public Lookup Security Logic ---
+
+class PublicLookupRateLimiter:
+    """Sliding-window rate limit + Ban mechanism for public endpoints."""
+    def __init__(self):
+        self._buckets: Dict[str, list] = defaultdict(list)    # ip -> [timestamps]
+        self._warnings: Dict[str, int] = defaultdict(int)     # ip -> 429 count
+        self._banned: Dict[str, float] = {}                   # ip -> ban expiry
+        self._lock = asyncio.Lock()
+
+    async def check(self, ip: str) -> None:
+        now = time.monotonic()
+        async with self._lock:
+            # 1. Check if banned
+            if ip in self._banned:
+                if now < self._banned[ip]:
+                    ra = int(self._banned[ip] - now) + 1
+                    raise HTTPException(
+                        status_code=403,
+                        detail=f"IP Banned due to spam. Try again in {ra}s.",
+                        headers={"Retry-After": str(ra)},
+                    )
+                else:
+                    del self._banned[ip]
+
+            # 2. Check Window
+            bucket = self._buckets[ip]
+            self._buckets[ip] = [t for t in bucket if now - t < settings.LOOKUP_RATE_LIMIT_WINDOW]
+            
+            if len(self._buckets[ip]) >= settings.LOOKUP_RATE_LIMIT_MAX:
+                self._warnings[ip] += 1
+                if self._warnings[ip] >= 3:
+                    self._banned[ip] = now + settings.LOOKUP_BAN_DURATION
+                    self._warnings[ip] = 0
+                    raise HTTPException(
+                        status_code=403,
+                        detail=f"Too many attempts. Banned for {settings.LOOKUP_BAN_DURATION//60} mins.",
+                    )
+                
+                oldest = self._buckets[ip][0]
+                ra = int(settings.LOOKUP_RATE_LIMIT_WINDOW - (now - oldest)) + 1
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Please wait {ra}s.",
+                    headers={"Retry-After": str(ra)},
+                )
+            self._buckets[ip].append(now)
+
+# Global singleton instance
+lookup_limiter = PublicLookupRateLimiter()
+
+def get_client_ip(request: Request) -> str:
+    """Extract real client IP, respecting reverse-proxy headers."""
+    if x_forwarded := request.headers.get("X-Forwarded-For"):
+        return x_forwarded.split(",")[0].strip()
+    if x_real := request.headers.get("X-Real-IP"):
+        return x_real.strip()
+    return request.client.host if request.client else "unknown"
+
+_SAFE_QUERY_RE = re.compile(r"^[\w\s\-\./:\(\)\+]+$", re.UNICODE)
+
+def validate_lookup_query(q: Optional[str]) -> Optional[str]:
+    """Validate & sanitize search query."""
+    if not q: return None
+    q = q.strip()
+    if len(q) < 2:
+        raise HTTPException(status_code=400, detail="Query too short (min 2 chars).")
+    if len(q) > settings.LOOKUP_QUERY_MAX_LEN:
+        raise HTTPException(status_code=400, detail="Query too long.")
+    if not _SAFE_QUERY_RE.match(q):
+        raise HTTPException(status_code=400, detail="Invalid characters in query.")
+    
+    terms = q.split()
+    if len(terms) > settings.LOOKUP_MAX_TERMS:
+        raise HTTPException(status_code=400, detail="Too many search terms.")
+    for t in terms:
+        if len(t) > settings.LOOKUP_MAX_TERM_LEN:
+            raise HTTPException(status_code=400, detail="Search term too long.")
+    return q
 
 # --- BỎ PASSLIB, DÙNG BCRYPT TRỰC TIẾP ---
 

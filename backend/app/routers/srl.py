@@ -1,8 +1,7 @@
-# app/routers/cmp.py
-# Version: 3.2 - CMP Module with Notifications
+# app/routers/srl.py
 from typing import Any, List, Optional, Dict
 import re
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body, Request
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
@@ -14,9 +13,10 @@ from app.services.notification_service import create_crud_notification, create_n
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from datetime import datetime, date
 from bson import ObjectId
+from app.core.config import settings
+from app.core.security import validate_lookup_query, lookup_limiter, get_client_ip
 
 router = APIRouter()
-
 
 def build_slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]", "", re.sub(r"\s+", "-", value.strip().lower()))
@@ -385,7 +385,6 @@ async def get_standard_prompt(
         return success(data=content, message="Standard prompt retrieved")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
 async def get_devices(
@@ -839,3 +838,90 @@ async def delete_service_action(
         raise HTTPException(status_code=404, detail="Service action not found")
 
     return success(message="Service action deleted")
+
+
+@router.get("/public/lookup")
+async def public_lookup(
+    request: Request,
+    q: Optional[str] = Query(None, max_length=settings.LOOKUP_QUERY_MAX_LEN),
+    email: Optional[str] = Query(None), # Honey pot field
+) -> Any:
+    """
+    Public endpoint — Hardened against spam.
+    Features: Refactored to use centralized security logic.
+    """
+    # ── Layer 1: Bot (Honey pot) trap ────────────────────────────────────
+    if email or request.query_params.get("hp_trap"):
+        raise HTTPException(status_code=403, detail="Bot interaction detected.")
+
+    # ── Layer 2: Secure Token Header ─────────────────────────────────────
+    token = request.headers.get("X-Lookup-Token")
+    if token != settings.LOOKUP_TOKEN:
+        raise HTTPException(status_code=403, detail="Invalid request origin.")
+
+    # ── Layer 3: Rate limit + Ban ────────────────────────────────────────
+    client_ip = get_client_ip(request)
+    await lookup_limiter.check(client_ip)
+
+    # ── Layer 4: Validate & sanitise query ────────────────────────────────
+    clean_q = validate_lookup_query(q)
+    if not clean_q:
+        raise HTTPException(status_code=400, detail="Query is required.")
+
+    # ── Layer 5: Database Query ──────────────────────────────────────────
+    db = get_database()
+    terms = clean_q.split()
+    and_conditions = []
+    for term in terms:
+        safe_term = re.escape(term)
+        and_conditions.append({
+            "$or": [
+                {"name": {"$regex": safe_term, "$options": "i"}},
+                {"display.Serial Number": {"$regex": safe_term, "$options": "i"}},
+                {"display.serial_number": {"$regex": safe_term, "$options": "i"}},
+                {"display.SN": {"$regex": safe_term, "$options": "i"}},
+                {"display.SerialNumber": {"$regex": safe_term, "$options": "i"}},
+            ]
+        })
+    mongo_query = {"$and": and_conditions}
+
+    projection = {
+        "_id": 0,
+        "name": 1,
+        "display.Serial Number": 1,
+        "display.serial_number": 1,
+        "display.SN": 1,
+        "display.SerialNumber": 1,
+        "display.start_date": 1,
+        "display.Start Date": 1,
+    }
+
+    _RESULT_CAP = 50
+    cursor = db["srl_devices"].find(mongo_query, projection).limit(_RESULT_CAP)
+    raw_docs = await cursor.to_list(length=_RESULT_CAP)
+
+    results = []
+    for doc in raw_docs:
+        display = doc.get("display") or {}
+        serial = (
+            display.get("Serial Number")
+            or display.get("serial_number")
+            or display.get("SN")
+            or display.get("SerialNumber")
+            or ""
+        )
+        raw_date = display.get("start_date") or display.get("Start Date")
+        start_date_str = ""
+        if raw_date:
+            if hasattr(raw_date, "strftime"):
+                start_date_str = raw_date.strftime("%d/%m/%Y")
+            else:
+                start_date_str = str(raw_date)
+
+        results.append({
+            "serial_number": serial,
+            "name": doc.get("name", ""),
+            "start_date": start_date_str,
+        })
+
+    return {"success": True, "data": results, "message": "OK"}

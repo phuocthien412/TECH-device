@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     VITE_BASE_URL: str
     BACKEND_CORS_ORIGINS: List[str] = []
 
+    # --- Public Lookup Security ---
+    LOOKUP_TOKEN: str = "" 
+    LOOKUP_RATE_LIMIT_MAX: int = 20
+    LOOKUP_RATE_LIMIT_WINDOW: int = 60
+    LOOKUP_BAN_DURATION: int = 1800 
+    LOOKUP_QUERY_MAX_LEN: int = 300
+    LOOKUP_MAX_TERMS: int = 20
+    LOOKUP_MAX_TERM_LEN: int = 100
+
     @model_validator(mode='after')
     def set_cors_origins(self):
         # Nếu VITE_BASE_URL chưa có trong list origins thì thêm vào

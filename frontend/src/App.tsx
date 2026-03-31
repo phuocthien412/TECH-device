@@ -72,6 +72,9 @@ const DataBackup = lazy(() => import('./modules/admin/DataBackup'));
 const NotFound = lazy(() => import('./components/common/NotFound'));
 const Unauthorized = lazy(() => import('./components/common/Unauthorized'));
 
+// Public pages (no auth required)
+const PublicLookupPage = lazy(() => import('./modules/public/PublicLookupPage'));
+
 // Enhanced loading fallback
 const LoadingFallback = () => (
   <div style={{
@@ -105,6 +108,7 @@ const App: React.FC = () => {
         {/* Public Routes */}
         <Route path="/login" element={withSuspense(<LoginPage />)} />
         <Route path="/register" element={withSuspense(<RegisterPage />)} />
+        <Route path="/lookup" element={withSuspense(<PublicLookupPage />)} />
         <Route path="/" element={<Navigate to="/login" replace />} />
 
         {/* Client Routes (Protected) */}
