@@ -8,6 +8,7 @@ import { notificationService } from '../../services/notificationService';
 import { useAppStore } from '../../store/useAppStore';
 import { setUserRole, type UserRole } from '../../utils/auth';
 import type { AuthResponse } from '../../types/auth';
+import { validateLogin } from '../../utils/validators/auth';
 import '../../styles/auth.css';
 
 interface LoginFormData {
@@ -37,6 +38,7 @@ const LoginPage: React.FC = () => {
     const [showSuccess, setShowSuccess] = useState(false);
     const [successName, setSuccessName] = useState('');
     const [errors, setErrors] = useState<FormErrors>({});
+    const [touched, setTouched] = useState<Partial<Record<keyof LoginFormData, boolean>>>({});
 
     // CAPTCHA state
     const [failedAttempts, setFailedAttempts] = useState(0);
@@ -46,6 +48,7 @@ const LoginPage: React.FC = () => {
     const [captchaLoading, setCaptchaLoading] = useState(false);
     const [captchaInput, setCaptchaInput] = useState('');
     const [captchaError, setCaptchaError] = useState('');
+    const [throttleSeconds, setThrottleSeconds] = useState(0);
 
     // Hiển thị khi server báo cần (IP hoặc email vượt ngưỡng)
     const showCaptcha = captchaRequired || failedAttempts >= CAPTCHA_THRESHOLD;
@@ -84,38 +87,56 @@ const LoginPage: React.FC = () => {
         }
     }, [navigate, user, showSuccess]);
 
+    // Throttle countdown
+    useEffect(() => {
+        if (throttleSeconds > 0) {
+            const timer = setTimeout(() => setThrottleSeconds(prev => prev - 1), 1000);
+            return () => clearTimeout(timer);
+        }
+    }, [throttleSeconds]);
+
+    // Compute errors in real-time
+    const getFormErrors = useCallback((values: LoginFormData): FormErrors => {
+        const validationRes = validateLogin(values.email, values.password);
+        const translatedErrors: FormErrors = {};
+        Object.entries(validationRes).forEach(([key, value]) => {
+            translatedErrors[key as keyof LoginFormData] = t(value);
+        });
+        return translatedErrors;
+    }, [t]);
+
     const handleFieldChange =
         (field: keyof LoginFormData) => (event: React.ChangeEvent<HTMLInputElement>) => {
             const value =
                 field === 'remember_me' ? event.target.checked : event.target.value;
-            setFormValues((prev) => ({ ...prev, [field]: value }));
-            if (errors[field]) {
-                setErrors((prev) => ({ ...prev, [field]: undefined }));
+            
+            const nextValues = { ...formValues, [field]: value };
+            setFormValues(nextValues);
+            
+            // Real-time validation update
+            if (touched[field]) {
+                setErrors(getFormErrors(nextValues));
             }
         };
 
-    const validateForm = (values: LoginFormData): FormErrors => {
-        const nextErrors: FormErrors = {};
-        if (!values.email.trim()) {
-            nextErrors.email = t('login.email_required');
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-            nextErrors.email = t('login.email_invalid');
-        }
-        if (!values.password.trim()) {
-            nextErrors.password = t('login.password_required');
-        }
-        return nextErrors;
+    const handleBlur = (field: keyof LoginFormData) => {
+        setTouched(prev => ({ ...prev, [field]: true }));
+        setErrors(getFormErrors(formValues));
+    };
+
+    const validateForm = (): boolean => {
+        const nextErrors = getFormErrors(formValues);
+        setErrors(nextErrors);
+        setTouched({ email: true, password: true });
+        return Object.keys(nextErrors).length === 0;
     };
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (loading) return;
 
-        const nextErrors = validateForm(formValues);
-        if (Object.keys(nextErrors).length > 0) {
-            setErrors(nextErrors);
-            return;
-        }
+        const isValid = validateForm();
+        if (!isValid) return;
 
         if (showCaptcha && !captchaInput.trim()) {
             setCaptchaError('Vui lòng nhập mã xác minh trong hình');
@@ -205,7 +226,7 @@ const LoginPage: React.FC = () => {
                 errorMessage = error.message;
             }
 
-            setLoading(false);
+            setThrottleSeconds(3); // Start UI throttle
 
             if (isLocked) {
                 setFailedAttempts(0);
@@ -219,12 +240,16 @@ const LoginPage: React.FC = () => {
                 setFailedAttempts(newAttempts);
 
                 if (requireCaptcha) {
-                    // Server yêu cầu CAPTCHA (có thể do IP hoặc email) — fetch ảnh mới
                     setCaptchaRequired(true);
                     fetchCaptcha();
                     setCaptchaError(errorMessage);
                 } else {
-                    await notificationService.alert('Lỗi đăng nhập', errorMessage, 'error');
+                    const genericMsg = (errorMessage.toLowerCase().includes('email') || 
+                                      errorMessage.toLowerCase().includes('password') || 
+                                      errorMessage.toLowerCase().includes('mật khẩu'))
+                        ? 'Email hoặc mật khẩu không chính xác' 
+                        : errorMessage;
+                    await notificationService.alert('Lỗi đăng nhập', genericMsg, 'error');
                 }
             }
         }
@@ -260,17 +285,18 @@ const LoginPage: React.FC = () => {
                                     autoComplete="email"
                                     value={formValues.email}
                                     onChange={handleFieldChange('email')}
+                                    onBlur={() => handleBlur('email')}
                                     className="auth-input-control"
                                 />
                             </div>
-                            {errors.email && <span className="auth-error">{errors.email}</span>}
+                            {touched.email && errors.email && <span className="auth-error">{errors.email}</span>}
                         </div>
 
                         <div className="auth-field">
                             <label className="auth-label" htmlFor="auth-password">
                                 {t('login.password_placeholder')}
                             </label>
-                            <div className={`auth-input ${errors.password ? 'is-error' : ''}`}>
+                            <div className={`auth-input ${touched.password && errors.password ? 'is-error' : ''}`}>
                                 <Lock className="auth-input-icon" />
                                 <input
                                     id="auth-password"
@@ -279,28 +305,18 @@ const LoginPage: React.FC = () => {
                                     autoComplete="current-password"
                                     value={formValues.password}
                                     onChange={handleFieldChange('password')}
+                                    onBlur={() => handleBlur('password')}
                                     className="auth-input-control"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    style={{
-                                        position: 'absolute',
-                                        right: '12px',
-                                        top: '50%',
-                                        transform: 'translateY(-50%)',
-                                        background: 'transparent',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        color: '#64748b',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                    }}
+                                    className="auth-password-toggle"
                                 >
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
-                            {errors.password && <span className="auth-error">{errors.password}</span>}
+                            {touched.password && errors.password && <span className="auth-error">{errors.password}</span>}
                         </div>
 
                         <label className="auth-checkbox">
@@ -381,10 +397,10 @@ const LoginPage: React.FC = () => {
                         <button
                             type="submit"
                             className="auth-submit-button"
-                            disabled={loading}
+                            disabled={loading || throttleSeconds > 0}
                         >
                             {loading && <span className="auth-loading-spinner" />}
-                            {t('login.submit')}
+                            {throttleSeconds > 0 ? `Thử lại sau ${throttleSeconds}s` : t('login.submit')}
                         </button>
 
                         <div className="auth-footer-text">
@@ -411,8 +427,8 @@ const LoginPage: React.FC = () => {
                         <div className="auth-redirect-bar">
                             <div className="auth-redirect-progress" />
                         </div>
-                        <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, color: '#64748b', fontSize: 13, fontWeight: 500 }}>
-                            <span className="auth-loading-spinner" style={{ width: 14, height: 14, borderWidth: 2, borderColor: '#cbd5e1', borderTopColor: '#1890ff' }} />
+                        <div className="auth-redirect-info">
+                            <span className="auth-redirect-spinner" />
                             <span>Redirecting to Dashboard...</span>
                         </div>
                     </div>

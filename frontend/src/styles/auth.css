@@ -188,8 +188,6 @@
     color: #dc2626;
 }
 
-
-
 .auth-submit-button {
     height: 48px;
     border-radius: 12px;
@@ -517,4 +515,40 @@
 
 .auth-captcha-spin {
     animation: auth-captcha-rotate 0.7s linear infinite;
+}
+
+/* New Extracted Styles */
+.auth-password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+}
+
+.auth-redirect-info {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.auth-redirect-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-width: 2px;
+    border-color: #cbd5e1;
+    border-top-color: #1890ff;
+    animation: auth-spin 0.8s linear infinite;
 }
