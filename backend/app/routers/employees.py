@@ -36,8 +36,6 @@ async def create_employee(
     # Enforce role assignment rules
     if payload.role == UserRole.ADMIN.value:
         raise HTTPException(status_code=403, detail="Không được gán quyền admin")
-    if current_role == UserRole.MANAGER.value and payload.role != UserRole.STAFF.value:
-        raise HTTPException(status_code=403, detail="Manager chỉ được gán quyền staff")
 
     existing = await db["employees"].find_one({
         "$or": [{"employee_code": payload.employee_code}, {"email": payload.email}]
@@ -145,14 +143,10 @@ async def update_employee(
         if plain_password:
             update_data["hashed_password"] = get_password_hash(plain_password)
 
-    # Prevent managers from changing admin roles and from assigning higher roles
+    # Prevent non-admin users from assigning admin roles
     if update_data.get("role"):
-        if employee.get("role") == UserRole.ADMIN.value and current_role == UserRole.MANAGER.value:
-            raise HTTPException(status_code=403, detail="Manager không được chỉnh quyền của admin")
         if update_data["role"] == UserRole.ADMIN.value:
             raise HTTPException(status_code=403, detail="Không được gán quyền admin")
-        if current_role == UserRole.MANAGER.value and update_data["role"] != UserRole.STAFF.value:
-            raise HTTPException(status_code=403, detail="Manager chỉ được gán quyền staff")
 
     if update_data:
         await db["employees"].update_one(

@@ -4,6 +4,7 @@ import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import type { User } from '../../types/auth';
 import { useAppStore } from '../../store/useAppStore';
+import { usePermissions } from '../../hooks/usePermissions';
 import '../../styles/admin-user-list.css';
 import type { ApiResponse, RoleOption } from '../../types/admin';
 
@@ -18,8 +19,10 @@ const UserList: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
     const { user: currentUser } = useAppStore();
+    const { hasPermission } = usePermissions(currentUser?.role || null);
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const pageSizes = [5, 10, 20];
+    const canEdit = hasPermission('users.edit');
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
@@ -233,7 +236,7 @@ const UserList: React.FC = () => {
                                                         <select
                                                             value={record.role}
                                                             className="admin-user-list-select"
-                                                            disabled={isRoleUpdating || record.role === 'admin'}
+                                                            disabled={!canEdit || isRoleUpdating || record.role === 'admin'}
                                                             onChange={(event) => handleRoleChange(record, event.target.value)}
                                                         >
                                                             {availableRoles.map((role) => (
@@ -261,7 +264,7 @@ const UserList: React.FC = () => {
                                                             <input
                                                                 type="checkbox"
                                                                 checked={record.is_active}
-                                                                disabled={isAdmin || updatingId === id}
+                                                                disabled={!canEdit || isAdmin || updatingId === id}
                                                                 onChange={(event) => confirmToggleStatus(record, event.target.checked)}
                                                             />
                                                             <span className="admin-user-list-slider" />

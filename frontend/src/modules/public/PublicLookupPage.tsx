@@ -1,11 +1,9 @@
-// src/modules/public/PublicLookupPage.tsx
-// Trang tra cứu thiết bị công khai — không cần đăng nhập
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, X, Monitor, Calendar, Hash } from 'lucide-react';
 import axios from 'axios';
 import '../../styles/public-lookup.css';
 
-const API_BASE = (import.meta.env.VITE_FILE_BASE_URL ?? 'http://localhost:55001') + '/api/v1';
+const API_BASE = (import.meta.env.VITE_FILE_BASE_URL) + '/api/v1';
 
 interface LookupResult {
   serial_number: string;

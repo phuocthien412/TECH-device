@@ -112,7 +112,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 key: 'hrm',
                 icon: <Users size={18} />,
                 label: t('common.hrm'),
-                forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
                 children: [
                     { key: '/admin/hrm/employees', label: t('common.employees'), requiredPermission: 'employees.manage' },
                     { key: '/admin/hrm/departments', label: t('hrm.departments.title'), requiredPermission: 'departments.manage' },
@@ -123,7 +122,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 icon: <ShieldCheck size={18} />,
                 label: t('admin.role_permissions.title'),
                 requiredPermission: 'roles.manage',
-                forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
+                forceRoles: [USER_ROLES.ADMIN],
             },
         ]
     },
@@ -141,7 +140,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                         key: '/admin/settings/prompts',
                         label: t('common.ai_prompts'),
                         requiredPermission: 'configs.manage',
-                        forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
                     },
                     {
                         key: '/admin/settings/export',
@@ -158,7 +156,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                     //     key: '/admin/settings/reports',
                     //     label: t('admin.reports.menu', 'Báo cáo tổng hợp'),
                     //     requiredPermission: 'configs.manage',
-                    //     forceRoles: [USER_ROLES.ADMIN, USER_ROLES.MANAGER],
                     // },
                 ],
             },

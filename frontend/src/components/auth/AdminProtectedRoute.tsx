@@ -1,6 +1,5 @@
 import React, { useEffect, useState, } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import axiosClient from '../../api/axiosClient';
 import Unauthorized from '../common/Unauthorized';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { ShieldCheck } from 'lucide-react';
@@ -16,28 +15,27 @@ const AdminProtectedRoute: React.FC = () => {
     }, []);
 
     const checkAdminAccess = async () => {
+        setLoading(true);
         try {
             const isLoggedInStorage = localStorage.getItem('isLoggedIn');
+            const userRole = localStorage.getItem('userRole');
+
             if (!isLoggedInStorage) {
                 setIsLoggedIn(false);
-                setLoading(false);
-                return;
-            }
-
-            setIsLoggedIn(true);
-
-            // Try to access an admin-only endpoint to check role
-            // This will throw 403 if user is not admin
-            await axiosClient.get('/admin/stats');
-            setIsAdmin(true);
-        } catch (error: any) {
-            if (error.response?.status === 403) {
-                // User is logged in but not admin
+                setIsAdmin(false);
+            } else if (userRole === 'client') {
+                // Clients shouldn't be in the admin portal
+                setIsLoggedIn(true);
                 setIsAdmin(false);
             } else {
-                // Other error, assume not logged in
-                setIsLoggedIn(false);
+                // Admin, Manager, Staff, etc. are allowed into the portal
+                // Specific routes are guarded by usePermissions
+                setIsLoggedIn(true);
+                setIsAdmin(true);
             }
+        } catch (error) {
+            console.error('Portal access verification error', error);
+            setIsLoggedIn(false);
         } finally {
             setLoading(false);
         }

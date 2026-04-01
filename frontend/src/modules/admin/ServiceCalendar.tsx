@@ -15,6 +15,8 @@ import Input from '../../components/ui/Input';
 import Tag from '../../components/ui/Tag';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useToastStore } from '../../components/common/Toast';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 import '../../styles/admin-service-calendar.css';
 import '../../styles/ui.css';
 
@@ -28,7 +30,12 @@ type ActionFormState = {
 const ServiceCalendar: React.FC = () => {
     const { t, i18n } = useTranslation();
     const { addToast } = useToastStore();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const confirmPopup = useConfirmPopup();
+
+    const canCreate = hasPermission('service.calendar.create');
+    const canDelete = hasPermission('service.calendar.delete');
 
     const [devices, setDevices] = useState<DeviceRecord[]>([]);
     const [actions, setActions] = useState<ServiceActionRecord[]>([]);
@@ -248,9 +255,11 @@ const ServiceCalendar: React.FC = () => {
                         className="service-filter-select service-filter-status"
                     />
                 </div>
-                <Button variant="primary" onClick={openCreateModal} className="service-create-btn">
-                    <Plus size={16} />
-                </Button>
+                {canCreate && (
+                    <Button variant="primary" onClick={openCreateModal} className="service-create-btn">
+                        <Plus size={16} />
+                    </Button>
+                )}
             </div>
 
             <div className="service-content-wrapper">
@@ -336,9 +345,11 @@ const ServiceCalendar: React.FC = () => {
                                     <CalendarIcon size={20} color="#94a3b8" />
                                 </div>
                                 <div className="ui-empty-text">{t('admin.calendar.no_actions')}</div>
-                                <Button variant="outline" size="small" onClick={openCreateModal} className="service-sidebar-schedule-btn">
-                                    <Plus size={14} /> {t('admin.calendar.schedule_action')}
-                                </Button>
+                                {canCreate && (
+                                    <Button variant="outline" size="small" onClick={openCreateModal} className="service-sidebar-schedule-btn">
+                                        <Plus size={14} /> {t('admin.calendar.schedule_action')}
+                                    </Button>
+                                )}
                             </div>
                         ) : (
                             <div className="service-action-list">
@@ -362,15 +373,17 @@ const ServiceCalendar: React.FC = () => {
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="service-action-card-footer">
-                                                <Button
-                                                    variant="ghost"
-                                                    onClick={() => handleDelete(action._id)}
-                                                    className="service-action-delete-btn"
-                                                >
-                                                    <Trash2 size={14} />
-                                                </Button>
-                                            </div>
+                                            {canDelete && (
+                                                <div className="service-action-card-footer">
+                                                    <Button
+                                                        variant="ghost"
+                                                        onClick={() => handleDelete(action._id)}
+                                                        className="service-action-delete-btn"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </Button>
+                                                </div>
+                                            )}
                                         </div>
                                     );
                                 })}

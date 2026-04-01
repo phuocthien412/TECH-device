@@ -21,7 +21,6 @@ const ClientLayout = lazy(() => import('./components/layout/ClientLayout'));
 // Lazy load route guards
 const ProtectedRoute = lazy(() => import('./components/auth/ProtectedRoute'));
 const AdminProtectedRoute = lazy(() => import('./components/auth/AdminProtectedRoute'));
-const ManagerProtectedRoute = lazy(() => import('./components/auth/ManagerProtectedRoute'));
 
 // Lazy load admin modules
 const Dashboard = lazy(() => import('./modules/admin/Dashboard'));
@@ -153,16 +152,14 @@ const App: React.FC = () => {
             <Route path="cmp/devices/:id/edit" element={withSuspense(<CmpDeviceEdit />)} />
             <Route path="calendar" element={withSuspense(<ServiceCalendar />)} />
 
-            {/* Manager+ Modules */}
-            <Route element={withSuspense(<ManagerProtectedRoute />)}>
-              <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
-              <Route path="hrm/departments" element={withSuspense(<DepartmentList />)} />
+            {/* HRM Modules */}
+            <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
+            <Route path="hrm/departments" element={withSuspense(<DepartmentList />)} />
 
-              {/* Admin Configs */}
-              <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
-              <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
-              <Route path="settings/reports" element={withSuspense(<SystemReport />)} />
-            </Route>
+            {/* Admin Configs */}
+            <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
+            <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
+            <Route path="settings/reports" element={withSuspense(<SystemReport />)} />
 
             {/* Permission-based only (no role restriction) */}
             <Route path="settings/export" element={withSuspense(<ExportExcel />)} />

@@ -16,12 +16,13 @@ import type { RoleFormState, RoleFormErrors } from './components/RoleFormModal';
 
 type PermissionNode = { key: PermissionKey; children?: PermissionKey[] };
 
-const adminKeys: (PermissionKey | PermissionNode)[] = [
+const systemKeys: (PermissionKey | PermissionNode)[] = [
     'configs.manage',
-    {
-        key: 'users.manage',
-        children: ['users.create', 'users.edit', 'users.delete'],
-    },
+    'settings.export',
+    'settings.backup',
+];
+
+const hrKeys: (PermissionKey | PermissionNode)[] = [
     {
         key: 'employees.manage',
         children: ['employees.create', 'employees.edit', 'employees.delete'],
@@ -30,6 +31,9 @@ const adminKeys: (PermissionKey | PermissionNode)[] = [
         key: 'departments.manage',
         children: ['departments.create', 'departments.edit', 'departments.delete'],
     },
+];
+
+const assetKeys: (PermissionKey | PermissionNode)[] = [
     {
         key: 'devices.manage',
         children: ['devices.create', 'devices.edit', 'devices.delete', 'devices.expiring.manage'],
@@ -46,20 +50,17 @@ const adminKeys: (PermissionKey | PermissionNode)[] = [
         key: 'categories.manage',
         children: ['categories.create', 'categories.edit', 'categories.delete'],
     },
+];
+
+const serviceKeys: (PermissionKey | PermissionNode)[] = [
     {
         key: 'customers.manage',
         children: ['customers.create', 'customers.edit', 'customers.delete'],
     },
     {
         key: 'service.calendar.manage',
-        children: ['service.calendar.create', 'service.calendar.edit', 'service.calendar.delete'],
+        children: ['service.calendar.create', 'service.calendar.delete'],
     },
-    {
-        key: 'roles.manage',
-        children: ['roles.create', 'roles.edit', 'roles.delete'],
-    },
-    'settings.export',
-    'settings.backup',
 ];
 
 const clientKeys: PermissionKey[] = [
@@ -215,8 +216,9 @@ const RolePermissions: React.FC = () => {
         if (!selectedRole) return;
         setSaving(true);
         try {
-            // Tìm children của perm nếu là parent node
-            const parentNode = adminKeys.find(
+            // Find children of perm if it is a parent node across all groups
+            const allKeys = [...systemKeys, ...hrKeys, ...assetKeys, ...serviceKeys];
+            const parentNode = allKeys.find(
                 (k): k is PermissionNode => typeof k === 'object' && k.key === perm
             );
             const affectedKeys: PermissionKey[] = parentNode?.children
@@ -311,9 +313,30 @@ const RolePermissions: React.FC = () => {
                             <Divider className="role-divider" />
                             <div className="role-permissions-groups">
                                 <PermissionGroup
-                                    title={t('admin.role_permissions.groups.admin_portal')}
+                                    title={t('admin.role_permissions.groups.system', 'Quản trị Hệ thống')}
                                     titleClass="admin"
-                                    keys={adminKeys}
+                                    keys={systemKeys}
+                                    activePermissions={selectedRole.permissions || []}
+                                    onToggle={togglePermission}
+                                />
+                                <PermissionGroup
+                                    title={t('admin.role_permissions.groups.hr', 'Quản trị Nhân sự & Phòng ban')}
+                                    titleClass="admin"
+                                    keys={hrKeys}
+                                    activePermissions={selectedRole.permissions || []}
+                                    onToggle={togglePermission}
+                                />
+                                <PermissionGroup
+                                    title={t('admin.role_permissions.groups.assets', 'Quản lý Tài sản & Thiết bị')}
+                                    titleClass="admin"
+                                    keys={assetKeys}
+                                    activePermissions={selectedRole.permissions || []}
+                                    onToggle={togglePermission}
+                                />
+                                <PermissionGroup
+                                    title={t('admin.role_permissions.groups.services', 'Dịch vụ & Khách hàng')}
+                                    titleClass="admin"
+                                    keys={serviceKeys}
                                     activePermissions={selectedRole.permissions || []}
                                     onToggle={togglePermission}
                                 />

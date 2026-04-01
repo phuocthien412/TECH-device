@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, Download } from 'lucide-react';
+import { FileSpreadsheet, Download, Lock } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { saveAs } from 'file-saver';
@@ -10,6 +10,8 @@ import type { ClientDevice, ApiResponse } from '../../types/client';
 import type { Brand } from '../../types/brand';
 import type { Category } from '../../types/category';
 import type { CmpDevice } from '../../types/cmp';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useAppStore } from '../../store/useAppStore';
 import '../../styles/client-profile.css';
 
 const parseDateSafe = (value?: string): Date | null => {
@@ -71,7 +73,11 @@ type ExportTarget = 'srl' | 'cmp' | 'expiring' | 'brands' | 'categories';
 const ExportExcel: React.FC = () => {
     const { t } = useTranslation();
     const { notify, contextHolder } = useNotify();
+    const { user } = useAppStore();
+    const { hasPermission } = usePermissions(user?.role || null);
     const [loading, setLoading] = useState<ExportTarget | null>(null);
+
+    const canExport = hasPermission('settings.export');
 
     const exportSrlDevices = async () => {
         setLoading('srl');
@@ -474,38 +480,47 @@ const ExportExcel: React.FC = () => {
                 </div>
             }>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                    {exportItems.map((item, idx) => (
-                        <div
-                            key={item.key}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                padding: '16px 0',
-                                borderBottom: idx < exportItems.length - 1 ? '1px solid var(--border-color, #e2e8f0)' : 'none',
-                                gap: 16,
-                            }}
-                        >
-                            <div>
-                                <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
-                                    {item.label}
-                                </div>
-                                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                                    {item.description}
-                                </div>
-                            </div>
-                            <Button
-                                variant="secondary"
-                                icon={<Download size={15} />}
-                                loading={loading === item.key}
-                                disabled={loading !== null && loading !== item.key}
-                                onClick={item.onExport}
-                                size="small"
+                    {canExport ? (
+                        exportItems.map((item, idx) => (
+                            <div
+                                key={item.key}
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    padding: '16px 0',
+                                    borderBottom: idx < exportItems.length - 1 ? '1px solid var(--border-color, #e2e8f0)' : 'none',
+                                    gap: 16,
+                                }}
                             >
-                                {t('admin.export.btn')}
-                            </Button>
+                                <div>
+                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
+                                        {item.label}
+                                    </div>
+                                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                                        {item.description}
+                                    </div>
+                                </div>
+                                <Button
+                                    variant="secondary"
+                                    icon={<Download size={15} />}
+                                    loading={loading === item.key}
+                                    disabled={loading !== null && loading !== item.key}
+                                    onClick={item.onExport}
+                                    size="small"
+                                >
+                                    {t('admin.export.btn')}
+                                </Button>
+                            </div>
+                        ))
+                    ) : (
+                        <div style={{ padding: '24px 0', textAlign: 'center' }}>
+                            <Lock size={40} color="#94a3b8" style={{ marginBottom: 12 }} />
+                            <div style={{ color: 'var(--text-secondary)' }}>
+                                {t('admin.role_permissions.no_permission_hint', 'You do not have permission to access these export actions.')}
+                            </div>
                         </div>
-                    ))}
+                    )}
                 </div>
             </Card>
         </div>
