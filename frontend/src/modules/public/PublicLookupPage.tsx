@@ -1,20 +1,74 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, X, Monitor, Calendar, Hash } from 'lucide-react';
-import axios from 'axios';
-import '../../styles/public-lookup.css';
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Search, X, Monitor, Calendar, Hash } from "lucide-react";
+import axios from "axios";
+import "../../styles/public-lookup.css";
 
-const API_BASE = (import.meta.env.VITE_FILE_BASE_URL) + '/api/v1';
+const API_BASE = import.meta.env.VITE_FILE_BASE_URL + "/api/v1";
 
 interface LookupResult {
   serial_number: string;
   name: string;
   start_date: string;
+  end_date?: string;
 }
 
 const SECURE_TOKEN = import.meta.env.VITE_LOOKUP_TOKEN || "";
 
+type LookupStatus = {
+  label: string;
+  tone: "green" | "red";
+};
+
+const parseDateSafe = (value?: string): Date | null => {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const iso = new Date(trimmed);
+  if (!Number.isNaN(iso.getTime())) {
+    return new Date(iso.getFullYear(), iso.getMonth(), iso.getDate());
+  }
+
+  const parts = trimmed.split(/[/-]/).map((p) => Number(p));
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+
+  const [a, b, c] = parts;
+  const day = a > 12 ? a : b;
+  const month = a > 12 ? b : a;
+  const year = c;
+
+  const parsed = new Date(year, month - 1, day);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+};
+
+const getLookupStatus = (
+  startDate?: string,
+  endDate?: string,
+): LookupStatus => {
+  const start = parseDateSafe(startDate);
+  const end = parseDateSafe(endDate);
+  const today = new Date();
+  const todayDate = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+
+  // Keep status simple like SRL: only valid/expired.
+  if (start && todayDate < start) {
+    return { label: "Còn hạn", tone: "green" };
+  }
+
+  if (end && end.getTime() < todayDate.getTime()) {
+    return { label: "Hết hạn", tone: "red" };
+  }
+
+  return { label: "Còn hạn", tone: "green" };
+};
+
 const PublicLookupPage: React.FC = () => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [results, setResults] = useState<LookupResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -30,7 +84,7 @@ const PublicLookupPage: React.FC = () => {
     setRetryAfter(seconds);
     if (countdownRef.current) clearInterval(countdownRef.current);
     countdownRef.current = setInterval(() => {
-      setRetryAfter(prev => {
+      setRetryAfter((prev) => {
         if (prev <= 1) {
           clearInterval(countdownRef.current!);
           setError(null);
@@ -41,54 +95,66 @@ const PublicLookupPage: React.FC = () => {
     }, 1000);
   };
 
-  useEffect(() => () => {
-    if (countdownRef.current) clearInterval(countdownRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (countdownRef.current) clearInterval(countdownRef.current);
+    },
+    [],
+  );
 
   const fetchResults = useCallback(async (q: string) => {
     if (!q.trim() || q.trim().length < 2) return; // min 2 chars
     setLoading(true);
     setError(null);
     try {
-      const res = await axios.get<{ data: LookupResult[] }>(`${API_BASE}/srl/public/lookup`, {
-        params: { q: q.trim() },
-        headers: {
-          'X-Lookup-Token': SECURE_TOKEN,
+      const res = await axios.get<{ data: LookupResult[] }>(
+        `${API_BASE}/srl/public/lookup`,
+        {
+          params: { q: q.trim() },
+          headers: {
+            "X-Lookup-Token": SECURE_TOKEN,
+          },
+          withCredentials: false,
         },
-        withCredentials: false,
-      });
+      );
       setResults(res.data?.data ?? []);
       setHasSearched(true);
-      setTableKey(k => k + 1);
+      setTableKey((k) => k + 1);
     } catch (err: unknown) {
       setResults([]);
       setHasSearched(true);
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
         if (status === 429) {
-          const ra = parseInt(err.response?.headers?.['retry-after'] ?? '30', 10);
+          const ra = parseInt(
+            err.response?.headers?.["retry-after"] ?? "30",
+            10,
+          );
           setError(`⚠️ Quá nhiều yêu cầu. Vui lòng chờ`);
           startCountdown(ra);
         } else if (status === 403) {
           // Banned or invalid token
-          const detail = err.response?.data?.detail || '';
-          if (detail.includes('Banned')) {
-             setError(`🚫 ${detail}`);
-             const ra = parseInt(err.response?.headers?.['retry-after'] ?? '1800', 10);
-             startCountdown(ra);
+          const detail = err.response?.data?.detail || "";
+          if (detail.includes("Banned")) {
+            setError(`🚫 ${detail}`);
+            const ra = parseInt(
+              err.response?.headers?.["retry-after"] ?? "1800",
+              10,
+            );
+            startCountdown(ra);
           } else {
-             setError('❌ Truy cập bị từ chối.');
+            setError("❌ Truy cập bị từ chối.");
           }
         } else if (status === 400) {
-          setError(err.response?.data?.detail ?? 'Từ khóa không hợp lệ.');
+          setError(err.response?.data?.detail ?? "Từ khóa không hợp lệ.");
         } else {
-          setError('Lỗi kết nối. Vui lòng thử lại.');
+          setError("Lỗi kết nối. Vui lòng thử lại.");
         }
       }
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Debounce search khi gõ
@@ -110,7 +176,7 @@ const PublicLookupPage: React.FC = () => {
   }, [query, fetchResults]);
 
   const handleClear = () => {
-    setQuery('');
+    setQuery("");
     setResults([]);
     setHasSearched(false);
     setError(null);
@@ -124,8 +190,12 @@ const PublicLookupPage: React.FC = () => {
     if (!query.trim() && !hasSearched) {
       return (
         <div className="lookup-empty">
-          <div className="lookup-empty-icon"><Search size={24} /></div>
-          <div className="lookup-empty-title">Nhập từ khóa để bắt đầu tìm kiếm</div>
+          <div className="lookup-empty-icon">
+            <Search size={24} />
+          </div>
+          <div className="lookup-empty-title">
+            Nhập từ khóa để bắt đầu tìm kiếm
+          </div>
           <div className="lookup-empty-desc">
             Tìm theo serial number hoặc tên thiết bị
           </div>
@@ -143,7 +213,9 @@ const PublicLookupPage: React.FC = () => {
     if (hasSearched && results.length === 0) {
       return (
         <div className="lookup-empty">
-          <div className="lookup-empty-icon"><Monitor size={24} /></div>
+          <div className="lookup-empty-icon">
+            <Monitor size={24} />
+          </div>
           <div className="lookup-empty-title">Không tìm thấy kết quả</div>
           <div className="lookup-empty-desc">
             Thử từ khóa khác hoặc kiểm tra lại serial number.
@@ -156,18 +228,28 @@ const PublicLookupPage: React.FC = () => {
         <thead>
           <tr>
             <th>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
                 <Hash size={11} /> Serial Number
               </span>
             </th>
             <th>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
                 <Monitor size={11} /> Tên thiết bị
               </span>
             </th>
             <th>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
                 <Calendar size={11} /> Ngày bàn giao
+              </span>
+            </th>
+            <th>
+              <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <Calendar size={11} /> Ngày hết hạn
+              </span>
+            </th>
+            <th>
+              <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <Monitor size={11} /> Trạng thái
               </span>
             </th>
           </tr>
@@ -177,7 +259,10 @@ const PublicLookupPage: React.FC = () => {
             <tr key={`${item.serial_number}-${idx}`}>
               <td>
                 {item.serial_number ? (
-                  <span className="lookup-serial-chip" title={item.serial_number}>
+                  <span
+                    className="lookup-serial-chip"
+                    title={item.serial_number}
+                  >
                     {item.serial_number}
                   </span>
                 ) : (
@@ -186,7 +271,11 @@ const PublicLookupPage: React.FC = () => {
               </td>
               <td>
                 <span className="lookup-device-name" title={item.name}>
-                  {item.name || <span style={{ color: '#cbd5e1', fontStyle: 'italic' }}>—</span>}
+                  {item.name || (
+                    <span style={{ color: "#cbd5e1", fontStyle: "italic" }}>
+                      —
+                    </span>
+                  )}
                 </span>
               </td>
               <td>
@@ -198,6 +287,31 @@ const PublicLookupPage: React.FC = () => {
                 ) : (
                   <span className="lookup-date-empty">—</span>
                 )}
+              </td>
+              <td>
+                {item.end_date ? (
+                  <span className="lookup-date-chip">
+                    <Calendar size={11} />
+                    {item.end_date}
+                  </span>
+                ) : (
+                  <span className="lookup-date-empty">—</span>
+                )}
+              </td>
+              <td>
+                {(() => {
+                  const status = getLookupStatus(
+                    item.start_date,
+                    item.end_date,
+                  );
+                  return (
+                    <span
+                      className={`lookup-status-chip lookup-status-chip--${status.tone}`}
+                    >
+                      {status.label}
+                    </span>
+                  );
+                })()}
               </td>
             </tr>
           ))}
@@ -216,23 +330,26 @@ const PublicLookupPage: React.FC = () => {
         </div>
         <h1 className="lookup-title">Tra cứu thiết bị</h1>
         <p className="lookup-subtitle">
-          Tìm kiếm nhanh theo serial number hoặc tên thiết bị.<br />
+          Tìm kiếm nhanh theo serial number hoặc tên thiết bị.
+          <br />
           Không cần đăng nhập — chỉ xem, không thao tác.
         </p>
       </header>
 
       {/* ── Search ── */}
       <div className="lookup-search-wrap">
-        <div className={`lookup-search-box${retryAfter > 0 ? ' lookup-search-box--blocked' : ''}`}>
+        <div
+          className={`lookup-search-box${retryAfter > 0 ? " lookup-search-box--blocked" : ""}`}
+        >
           <Search size={18} className="lookup-search-icon" />
-          
+
           {/* Honeypot field for bots - hidden from real users */}
-          <input 
-            type="text" 
-            name="email" 
-            style={{ display: 'none' }} 
-            tabIndex={-1} 
-            autoComplete="off" 
+          <input
+            type="text"
+            name="email"
+            style={{ display: "none" }}
+            tabIndex={-1}
+            autoComplete="off"
           />
 
           <input
@@ -246,10 +363,17 @@ const PublicLookupPage: React.FC = () => {
             value={query}
             disabled={retryAfter > 0}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Escape') handleClear(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") handleClear();
+            }}
           />
           {query && retryAfter === 0 && (
-            <button type="button" className="lookup-search-clear" onClick={handleClear} title="Xóa">
+            <button
+              type="button"
+              className="lookup-search-clear"
+              onClick={handleClear}
+              title="Xóa"
+            >
               <X size={14} />
             </button>
           )}
@@ -258,7 +382,13 @@ const PublicLookupPage: React.FC = () => {
         {/* Error / rate-limit banner */}
         {error && (
           <div className="lookup-error-banner">
-            {error}{retryAfter > 0 && <> — <strong>{retryAfter}s</strong></>}
+            {error}
+            {retryAfter > 0 && (
+              <>
+                {" "}
+                — <strong>{retryAfter}s</strong>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -268,18 +398,21 @@ const PublicLookupPage: React.FC = () => {
         <div className="lookup-stats">
           <span className="lookup-stats-count">
             <Hash size={13} />
-            <strong>{results.length}</strong>&nbsp;kết quả cho &ldquo;<em>{query.trim()}</em>&rdquo;
+            <strong>{results.length}</strong>&nbsp;kết quả cho &ldquo;
+            <em>{query.trim()}</em>&rdquo;
           </span>
-          <button type="button" className="lookup-stats-clear-btn" onClick={handleClear}>
+          <button
+            type="button"
+            className="lookup-stats-clear-btn"
+            onClick={handleClear}
+          >
             Xóa
           </button>
         </div>
       )}
 
       {/* ── Table / Empty / Loading ── */}
-      <div className="lookup-table-wrap">
-        {renderBody()}
-      </div>
+      <div className="lookup-table-wrap">{renderBody()}</div>
 
       {/* ── Footer ── */}
       <footer className="lookup-footer">

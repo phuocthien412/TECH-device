@@ -894,6 +894,8 @@ async def public_lookup(
         "display.SerialNumber": 1,
         "display.start_date": 1,
         "display.Start Date": 1,
+        "display.end_date": 1,
+        "display.End Date": 1,
     }
 
     _RESULT_CAP = 50
@@ -918,10 +920,19 @@ async def public_lookup(
             else:
                 start_date_str = str(raw_date)
 
+        raw_end_date = display.get("end_date") or display.get("End Date")
+        end_date_str = ""
+        if raw_end_date:
+            if hasattr(raw_end_date, "strftime"):
+                end_date_str = raw_end_date.strftime("%d/%m/%Y")
+            else:
+                end_date_str = str(raw_end_date)
+
         results.append({
             "serial_number": serial,
             "name": doc.get("name", ""),
             "start_date": start_date_str,
+            "end_date": end_date_str,
         })
 
     return {"success": True, "data": results, "message": "OK"}
