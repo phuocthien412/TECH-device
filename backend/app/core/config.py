@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     VITE_BASE_URL: str
     BACKEND_CORS_ORIGINS: List[str] = []
 
+    # --- Maintenance / Lockdown ---
+    MAINTENANCE_ALLOW_LOG_DEBOUNCE_SECONDS: int = 300  # Deduplicate ALLOW logs per IP/user (seconds)
+
     # --- Public Lookup Security ---
     LOOKUP_TOKEN: str = "" 
     LOOKUP_RATE_LIMIT_MAX: int = 20

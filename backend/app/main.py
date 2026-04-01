@@ -10,10 +10,10 @@ from fastapi.responses import JSONResponse
 import logging
 import os
 
-from app.core.database import db_manager
+from app.core.database import db_manager, get_database
 from app.core.config import settings
 from app.core.response import success, fail
-from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons
+from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons, maintenance
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -34,6 +34,81 @@ app = FastAPI(
     version=settings.PROJECT_VERSION,
     lifespan=lifespan
 )
+
+# Debounce ALLOW logs: only log once per (ip, user) per debounce window.
+# Window is configurable via MAINTENANCE_ALLOW_LOG_DEBOUNCE_SECONDS in .env / config.py.
+from datetime import datetime, timezone
+_allow_log_seen: dict[str, datetime] = {}  # key = "ip|user"
+
+# Lockdown Middleware
+@app.middleware("http")
+async def lockdown_middleware(request, call_next):
+    # Skip non-API routes or specific API routes
+    path = request.url.path
+    if not path.startswith("/api/v1/") or path.startswith("/api/v1/auth") or path.startswith("/api/v1/health") or path.startswith("/api/v1/admin/maintenance"):
+        return await call_next(request)
+        
+    try:
+        from app.core.database import db_manager
+        db = db_manager.db
+        config = await db["system_configs"].find_one({"key": "maintenance"})
+        if config and config.get("lockdown_enabled") is True:
+            # Check auth/trusted IP
+            # Resolve real client IP — honour X-Forwarded-For when behind a reverse proxy
+            forwarded_for = request.headers.get("X-Forwarded-For")
+            if forwarded_for:
+                client_ip = forwarded_for.split(",")[0].strip()
+            else:
+                client_ip = request.client.host if request.client else "unknown"
+            trusted_ips = [item.get("ip") for item in config.get("trusted_ips", [])]
+            
+            is_trusted_ip = client_ip in trusted_ips
+            
+            # Simple JWT check without full dependency resolution (just check if header exists and is valid)
+            user_authorized = False
+            auth_header = request.headers.get("Authorization")
+            if auth_header and auth_header.startswith("Bearer "):
+                token = auth_header.split(" ")[1]
+                from app.core.auth import verify_access_token
+                user_info = verify_access_token(token)
+                if user_info:
+                    user_authorized = True
+            
+            if config.get("logging_enabled"):
+                now = datetime.now(timezone.utc)
+                if not user_authorized and not is_trusted_ip:
+                    await db["maintenance_logs"].insert_one({
+                        "ts": now,
+                        "action": "BLOCK",
+                        "ip": client_ip,
+                        "method": request.method,
+                        "route": path,
+                        "user": None,
+                        "reason": "System Lockdown"
+                    })
+                else:
+                    # Debounce: only write one ALLOW entry per IP/user every 5 minutes
+                    user_email = user_info.get("sub") if user_authorized and user_info else None
+                    debounce_key = f"{client_ip}|{user_email or 'trusted'}"
+                    last_logged = _allow_log_seen.get(debounce_key)
+                    if last_logged is None or (now - last_logged).total_seconds() > settings.MAINTENANCE_ALLOW_LOG_DEBOUNCE_SECONDS:
+                        _allow_log_seen[debounce_key] = now
+                        await db["maintenance_logs"].insert_one({
+                            "ts": now,
+                            "action": "ALLOW",
+                            "ip": client_ip,
+                            "method": request.method,
+                            "route": path,
+                            "user": user_email,
+                            "reason": "Trusted IP" if is_trusted_ip else "Authenticated"
+                        })
+
+            if not user_authorized and not is_trusted_ip:
+                return JSONResponse(status_code=503, content=fail(message="Hệ thống đang bảo trì", error_code="SERVICE_UNAVAILABLE").model_dump())
+    except Exception as e:
+        logger.error(f"Error in lockdown middleware: {e}")
+        
+    return await call_next(request)
 
 # CORS
 # DEBUG_MODE=True  → nội bộ, allow mọi origin tự động (không cần cấu hình FRONTEND_URL)
@@ -117,6 +192,7 @@ app.include_router(departments.router, prefix="/api/v1/departments", tags=["Depa
 app.include_router(health.router, prefix="/api/v1/health", tags=["Health"])
 app.include_router(cmp.router, prefix="/api/v1/cmp", tags=["CMP"])
 app.include_router(comparisons.router, prefix="/api/v1/comparisons", tags=["Comparisons"])
+app.include_router(maintenance.router, prefix="/api/v1/admin/maintenance", tags=["Maintenance"])
 
 @app.get("/", tags=["System"])
 async def root():

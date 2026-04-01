@@ -46,6 +46,14 @@ axiosClient.interceptors.response.use(
             return Promise.reject(error);
         }
 
+        // Xử lý lỗi 503 Service Unavailable (Lockdown)
+        if (error.response?.status === 503) {
+            if (window.location.pathname !== '/503') {
+                window.location.href = '/503';
+            }
+            return Promise.reject(error);
+        }
+
         // Xử lý lỗi 401 (Unauthorized)
         if (error.response?.status === 401 && !originalRequest._retry) {
             // Check if user is already logged out (e.g. from another tab or previous failed refresh)

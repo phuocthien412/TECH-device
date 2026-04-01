@@ -11,6 +11,7 @@ import {
     CalendarDays,
     ChevronDown,
     ChevronRight,
+    Wrench,
 } from 'lucide-react';
 import type { PermissionKey } from '../../types/admin';
 import { USER_ROLES } from '../../utils/auth';
@@ -150,6 +151,12 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                         key: '/admin/settings/backup',
                         label: t('admin.backup.menu', 'Backup & Restore'),
                         requiredPermission: 'settings.backup',
+                    },
+                    {
+                        key: '/admin/settings/maintenance',
+                        icon: <Wrench size={18} />,
+                        label: t('admin.maintenance.menu', 'Bảo trì Hệ thống'),
+                        requiredPermission: 'maintenance.manage',
                     },
                     // TODO: báo cáo tổng hợp — tạm ẩn
                     // {

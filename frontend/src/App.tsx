@@ -1,5 +1,5 @@
 // src/App.tsx
-// Version: 1.4 - Full Lazy Loading Implementation
+// Version: 1.5 - Pre-computed Suspense boundaries to avoid re-mount on parent re-render
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './i18n/config';
@@ -30,6 +30,7 @@ const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
 const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const SystemReport = lazy(() => import('./modules/admin/SystemReport'));
+const MaintenancePage = lazy(() => import('./modules/admin/MaintenancePage'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
@@ -70,6 +71,7 @@ const DataBackup = lazy(() => import('./modules/admin/DataBackup'));
 // Lazy load common pages
 const NotFound = lazy(() => import('./components/common/NotFound'));
 const Unauthorized = lazy(() => import('./components/common/Unauthorized'));
+const ServiceUnavailable = lazy(() => import('./components/common/ServiceUnavailable'));
 
 // Public pages (no auth required)
 const PublicLookupPage = lazy(() => import('./modules/public/PublicLookupPage'));
@@ -87,11 +89,64 @@ const LoadingFallback = () => (
   </div>
 );
 
-const withSuspense = (element: React.ReactElement) => (
-  <Suspense fallback={<LoadingFallback />}>
-    {element}
-  </Suspense>
+// Pre-compute all route elements so Suspense boundaries are stable across parent re-renders.
+// Calling withSuspense() inside JSX would create a new element instance on every render,
+// causing React to unmount/remount the entire lazy component on each parent re-render.
+const s = (element: React.ReactElement) => (
+  <Suspense fallback={<LoadingFallback />}>{element}</Suspense>
 );
+
+const R = {
+  Login:               s(<LoginPage />),
+  Register:            s(<RegisterPage />),
+  Lookup:              s(<PublicLookupPage />),
+  ProtectedRoute:      s(<ProtectedRoute />),
+  AdminProtectedRoute: s(<AdminProtectedRoute />),
+  ClientLayout:        s(<ClientLayout />),
+  AdminLayout:         s(<AdminLayout />),
+  // Client pages
+  ClientDashboard:         s(<ClientDashboard />),
+  ClientContractOverview:  s(<ClientContractOverview />),
+  ClientSearchPage:        s(<ClientSearchPage />),
+  ClientCustomerOverview:  s(<ClientCustomerOverview />),
+  ClientProductList:       s(<ClientProductList />),
+  ClientDeviceDetail:      s(<ClientDeviceDetail />),
+  ClientCmpDeviceDetail:   s(<ClientCmpDeviceDetail />),
+  ClientExpiringProducts:  s(<ClientExpiringProducts />),
+  ClientProfile:           s(<ClientProfile />),
+  ClientComparison:        s(<ClientComparison />),
+  // Admin pages
+  Dashboard:               s(<Dashboard />),
+  AdminProfile:            s(<AdminProfile />),
+  HelpGuide:               s(<HelpGuide />),
+  NotificationList:        s(<NotificationList />),
+  DeviceList:              s(<DeviceList />),
+  ExpiringDevices:         s(<ExpiringDevices />),
+  ManualDeviceForm:        s(<ManualDeviceForm />),
+  DeviceDetail:            s(<DeviceDetail />),
+  DeviceEdit:              s(<DeviceEdit />),
+  AdminContractOverview:   s(<AdminContractOverview />),
+  BrandManager:            s(<BrandManager />),
+  CategoryManager:         s(<CategoryManager />),
+  CustomerInsights:        s(<CustomerInsights />),
+  ComparisonMatrix:        s(<ComparisonMatrix />),
+  CmpDeviceList:           s(<CmpDeviceList />),
+  CmpDeviceDetail:         s(<CmpDeviceDetail />),
+  CmpDeviceEdit:           s(<CmpDeviceEdit />),
+  ServiceCalendar:         s(<ServiceCalendar />),
+  EmployeeList:            s(<EmployeeList />),
+  DepartmentList:          s(<DepartmentList />),
+  PromptManager:           s(<PromptManager />),
+  RolePermissions:         s(<RolePermissions />),
+  SystemReport:            s(<SystemReport />),
+  MaintenancePage:         s(<MaintenancePage />),
+  ExportExcel:             s(<ExportExcel />),
+  DataBackup:              s(<DataBackup />),
+  // Utility pages
+  Unauthorized:            s(<Unauthorized />),
+  ServiceUnavailable:      s(<ServiceUnavailable />),
+  NotFound:                s(<NotFound />),
+};
 
 const App: React.FC = () => {
 
@@ -105,73 +160,71 @@ const App: React.FC = () => {
       <GlobalConfirmDialog />
       <Routes>
         {/* Public Routes */}
-        <Route path="/login" element={withSuspense(<LoginPage />)} />
-        <Route path="/register" element={withSuspense(<RegisterPage />)} />
-        <Route path="/lookup" element={withSuspense(<PublicLookupPage />)} />
+        <Route path="/login"  element={R.Login} />
+        <Route path="/register" element={R.Register} />
+        <Route path="/lookup" element={R.Lookup} />
         <Route path="/" element={<Navigate to="/login" replace />} />
 
         {/* Client Routes (Protected) */}
-        <Route element={withSuspense(<ProtectedRoute />)}>
-          <Route path="/client" element={withSuspense(<ClientLayout />)}>
+        <Route element={R.ProtectedRoute}>
+          <Route path="/client" element={R.ClientLayout}>
             <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard" element={withSuspense(<ClientDashboard />)} />
-            <Route path="overview" element={withSuspense(<ClientContractOverview />)} />
-            <Route path="search" element={withSuspense(<ClientSearchPage />)} />
-            <Route path="customers" element={withSuspense(<ClientCustomerOverview />)} />
-            <Route path="products" element={withSuspense(<ClientProductList />)} />
-            <Route path="products/:id" element={withSuspense(<ClientDeviceDetail />)} />
-            <Route path="cmp-products/:id" element={withSuspense(<ClientCmpDeviceDetail />)} />
-            <Route path="expiring" element={withSuspense(<ClientExpiringProducts />)} />
-            <Route path="profile" element={withSuspense(<ClientProfile />)} />
-            <Route path="comparison" element={withSuspense(<ClientComparison />)} />
+            <Route path="dashboard"    element={R.ClientDashboard} />
+            <Route path="overview"     element={R.ClientContractOverview} />
+            <Route path="search"       element={R.ClientSearchPage} />
+            <Route path="customers"    element={R.ClientCustomerOverview} />
+            <Route path="products"     element={R.ClientProductList} />
+            <Route path="products/:id"      element={R.ClientDeviceDetail} />
+            <Route path="cmp-products/:id"  element={R.ClientCmpDeviceDetail} />
+            <Route path="expiring"     element={R.ClientExpiringProducts} />
+            <Route path="profile"      element={R.ClientProfile} />
+            <Route path="comparison"   element={R.ClientComparison} />
           </Route>
         </Route>
 
         {/* Admin Routes (Admin Role Protected) */}
-        <Route element={withSuspense(<AdminProtectedRoute />)}>
-          <Route path="/admin" element={withSuspense(<AdminLayout />)}>
+        <Route element={R.AdminProtectedRoute}>
+          <Route path="/admin" element={R.AdminLayout}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="dashboard" element={withSuspense(<Dashboard />)} />
-            <Route path="profile" element={withSuspense(<AdminProfile />)} />
-            <Route path="help" element={withSuspense(<HelpGuide />)} />
-            <Route path="notifications" element={withSuspense(<NotificationList />)} />
+            <Route path="dashboard"     element={R.Dashboard} />
+            <Route path="profile"       element={R.AdminProfile} />
+            <Route path="help"          element={R.HelpGuide} />
+            <Route path="notifications" element={R.NotificationList} />
 
-            {/* Module SRL (formerly CMP devices) */}
-            <Route path="srl/devices" element={withSuspense(<DeviceList />)} />
-            <Route path="srl/expiring" element={withSuspense(<ExpiringDevices />)} />
-            <Route path="srl/devices/manual" element={withSuspense(<ManualDeviceForm />)} />
-            <Route path="srl/devices/:id" element={withSuspense(<DeviceDetail />)} />
-            <Route path="srl/devices/:id/edit" element={withSuspense(<DeviceEdit />)} />
-            <Route path="srl/overview" element={withSuspense(<AdminContractOverview />)} />
-            <Route path="cmp/brands" element={withSuspense(<BrandManager />)} />
-            <Route path="cmp/categories" element={withSuspense(<CategoryManager />)} />
-            <Route path="cmp/customers" element={withSuspense(<CustomerInsights />)} />
-            <Route path="cmp/matrix" element={withSuspense(<ComparisonMatrix />)} />
-            <Route path="cmp/devices" element={withSuspense(<CmpDeviceList />)} />
-            <Route path="cmp/devices/:id" element={withSuspense(<CmpDeviceDetail />)} />
-            <Route path="cmp/devices/:id/edit" element={withSuspense(<CmpDeviceEdit />)} />
-            <Route path="calendar" element={withSuspense(<ServiceCalendar />)} />
+            {/* Module SRL */}
+            <Route path="srl/devices"        element={R.DeviceList} />
+            <Route path="srl/expiring"       element={R.ExpiringDevices} />
+            <Route path="srl/devices/manual" element={R.ManualDeviceForm} />
+            <Route path="srl/devices/:id"      element={R.DeviceDetail} />
+            <Route path="srl/devices/:id/edit" element={R.DeviceEdit} />
+            <Route path="srl/overview"       element={R.AdminContractOverview} />
+            <Route path="cmp/brands"         element={R.BrandManager} />
+            <Route path="cmp/categories"     element={R.CategoryManager} />
+            <Route path="cmp/customers"      element={R.CustomerInsights} />
+            <Route path="cmp/matrix"         element={R.ComparisonMatrix} />
+            <Route path="cmp/devices"        element={R.CmpDeviceList} />
+            <Route path="cmp/devices/:id"      element={R.CmpDeviceDetail} />
+            <Route path="cmp/devices/:id/edit" element={R.CmpDeviceEdit} />
+            <Route path="calendar"           element={R.ServiceCalendar} />
 
-            {/* HRM Modules */}
-            <Route path="hrm/employees" element={withSuspense(<EmployeeList />)} />
-            <Route path="hrm/departments" element={withSuspense(<DepartmentList />)} />
+            {/* HRM */}
+            <Route path="hrm/employees"   element={R.EmployeeList} />
+            <Route path="hrm/departments" element={R.DepartmentList} />
 
             {/* Admin Configs */}
-            <Route path="settings/prompts" element={withSuspense(<PromptManager />)} />
-            <Route path="settings/roles" element={withSuspense(<RolePermissions />)} />
-            <Route path="settings/reports" element={withSuspense(<SystemReport />)} />
-
-            {/* Permission-based only (no role restriction) */}
-            <Route path="settings/export" element={withSuspense(<ExportExcel />)} />
-            <Route path="settings/backup" element={withSuspense(<DataBackup />)} />
+            <Route path="settings/prompts"      element={R.PromptManager} />
+            <Route path="settings/roles"        element={R.RolePermissions} />
+            <Route path="settings/reports"      element={R.SystemReport} />
+            <Route path="settings/maintenance"  element={R.MaintenancePage} />
+            <Route path="settings/export"       element={R.ExportExcel} />
+            <Route path="settings/backup"       element={R.DataBackup} />
           </Route>
         </Route>
 
-        {/* Unauthorized Access Route */}
-        <Route path="/unauthorized" element={withSuspense(<Unauthorized />)} />
-
-        {/* Catch-all Redirect */}
-        <Route path="*" element={withSuspense(<NotFound />)} />
+        {/* Utility Routes */}
+        <Route path="/unauthorized" element={R.Unauthorized} />
+        <Route path="/503"          element={R.ServiceUnavailable} />
+        <Route path="*"             element={R.NotFound} />
       </Routes>
     </BrowserRouter>
   );

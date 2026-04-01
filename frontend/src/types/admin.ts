@@ -105,6 +105,7 @@ export type PermissionKey =
     | 'configs.manage'
     | 'settings.export'
     | 'settings.backup'
+    | 'maintenance.manage'
     // Client portal
     | 'client.expiring.view'
     | 'client.overview.view'

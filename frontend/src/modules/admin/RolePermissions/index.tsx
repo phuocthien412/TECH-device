@@ -20,6 +20,7 @@ const systemKeys: (PermissionKey | PermissionNode)[] = [
     'configs.manage',
     'settings.export',
     'settings.backup',
+    'maintenance.manage',
 ];
 
 const hrKeys: (PermissionKey | PermissionNode)[] = [

@@ -1,0 +1,497 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Wrench, Shield, AlertTriangle, Plus, Trash2, RefreshCw, Activity, Lock, Globe, Server, Wifi, WifiOff } from 'lucide-react';
+import { maintenanceApi } from '../../api/maintenanceApi';
+import type { MaintenanceConfig, MaintenanceLogEntry } from '../../api/maintenanceApi';
+import { notificationService } from '../../services/notificationService';
+import Button from '../../components/ui/Button';
+import Switch from '../../components/ui/Switch';
+import Spinner from '../../components/ui/Spinner';
+import Tag from '../../components/ui/Tag';
+import '../../styles/admin-maintenance.css';
+import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import AppPagination from '../../components/common/AppPagination';
+
+// PyMongo returns naive UTC datetimes — FastAPI serializes them without 'Z'.
+// JavaScript then treats the string as local time instead of UTC, causing off-by-timezone display.
+// This helper forces correct UTC parsing regardless of whether 'Z' is present.
+const parseUTC = (ts: string) => new Date(ts.endsWith('Z') ? ts : ts + 'Z');
+
+const MaintenancePage: React.FC = () => {
+    const { t } = useTranslation();
+    const { confirm } = useConfirmPopup();
+
+    const [config, setConfig] = useState<MaintenanceConfig | null>(null);
+    const [configLoading, setConfigLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+
+    const [newIp, setNewIp] = useState('');
+    const [newIpLabel, setNewIpLabel] = useState('');
+    const [addingIp, setAddingIp] = useState(false);
+
+    const [logs, setLogs] = useState<MaintenanceLogEntry[]>([]);
+    const [logsLoading, setLogsLoading] = useState(true);
+    const [logsPage, setLogsPage] = useState(1);
+    const [logsTotal, setLogsTotal] = useState(0);
+    const [logActionFilter, setLogActionFilter] = useState('ALL');
+    const [lastSync, setLastSync] = useState<Date | null>(null);
+    const [syncPulse, setSyncPulse] = useState(false); // flashes on each new data arrival
+    const logsLimit = 50;
+
+    // Guards against race conditions: skip interval tick if previous request is still in-flight
+    const logsInFlightRef = React.useRef(false);
+    // Track latest log ID to detect new entries without triggering pulse on every poll
+    const latestLogIdRef = React.useRef<string | null>(null);
+
+    const loadConfig = useCallback(async () => {
+        try {
+            setConfigLoading(true);
+            const data = await maintenanceApi.getConfig();
+            setConfig(data);
+        } catch (error) {
+            console.error('Failed to load maintenance config', error);
+            notificationService.alert(t('common.error'), 'Không thể tải cấu hình bảo trì', 'error');
+        } finally {
+            setConfigLoading(false);
+        }
+    }, [t]);
+
+    const loadLogs = useCallback(async (showLoadingSlot = true) => {
+        // If a request is already running, skip this tick to prevent request pile-up
+        // and avoid out-of-order responses overwriting newer data (race condition).
+        if (logsInFlightRef.current) return;
+        logsInFlightRef.current = true;
+
+        try {
+            if (showLoadingSlot) setLogsLoading(true);
+            const data = await maintenanceApi.getLogs(logsPage, logsLimit, logActionFilter);
+            setLogs(data.logs);
+            setLogsTotal(data.total);
+            setLastSync(new Date());
+
+            // Flash pulse only when a genuinely new log entry appears
+            const newestId = data.logs[0]?._id ?? null;
+            if (newestId && newestId !== latestLogIdRef.current) {
+                latestLogIdRef.current = newestId;
+                setSyncPulse(true);
+                setTimeout(() => setSyncPulse(false), 600);
+            }
+        } catch (error) {
+            console.error('Failed to load maintenance logs', error);
+        } finally {
+            logsInFlightRef.current = false;
+            if (showLoadingSlot) setLogsLoading(false);
+        }
+    }, [logsPage, logActionFilter]);
+
+    // Initial load: config once, logs immediately
+    useEffect(() => {
+        loadConfig();
+    }, [loadConfig]);
+
+    // Keep-alive: poll logs every 1.5 s; re-start cleanly when page/filter changes.
+    // The inFlight guard inside loadLogs ensures ticks are skipped—not queued—
+    // when the server is slow, so effective interval = max(1.5s, response_time).
+    useEffect(() => {
+        loadLogs();
+        const interval = setInterval(() => loadLogs(false), 1500);
+        return () => clearInterval(interval);
+    }, [loadLogs]);
+
+    const handleToggleLockdown = async (currentState: boolean) => {
+        const title = currentState
+            ? t('admin.maintenance.turn_off_lockdown', 'Tắt chế độ bảo trì?')
+            : t('admin.maintenance.turn_on_lockdown', 'Bật chế độ bảo trì?');
+
+        const content = currentState
+            ? t('admin.maintenance.turn_off_confirm', 'Hệ thống sẽ hoạt động bình thường trở lại.')
+            : t('admin.maintenance.turn_on_confirm', 'CẢNH BÁO: Tất cả người dùng vãng lai sẽ bị chặn truy cập. Chỉ người dùng có quyền quản trị hoặc IP nằm trong danh sách trắng mới có thể truy cập.');
+
+        confirm({
+            title,
+            content,
+            onConfirm: async () => {
+                try {
+                    setSaving(true);
+                    const updated = await maintenanceApi.updateConfig({ lockdown_enabled: !currentState });
+                    setConfig(updated);
+                    notificationService.toast('success', 'Đã lưu trạng thái hệ thống');
+                    loadLogs();
+                } catch (error) {
+                    console.error(error);
+                    notificationService.alert(t('common.error'), 'Lỗi khi lưu cấu hình', 'error');
+                } finally {
+                    setSaving(false);
+                }
+            }
+        });
+    };
+
+    const handleAddIp = async () => {
+        if (!newIp.trim()) {
+            notificationService.alert('Lỗi', 'Vui lòng nhập IP hợp lệ', 'error');
+            return;
+        }
+        try {
+            setAddingIp(true);
+            await maintenanceApi.addTrustedIP(newIp.trim(), newIpLabel.trim());
+            setNewIp('');
+            setNewIpLabel('');
+            const data = await maintenanceApi.getConfig();
+            setConfig(data);
+            notificationService.toast('success', 'Đã thêm IP vào danh sách trắng');
+        } catch (error: any) {
+            console.error(error);
+            notificationService.alert('Lỗi', error.response?.data?.message || 'Không thể thêm IP', 'error');
+        } finally {
+            setAddingIp(false);
+        }
+    };
+
+    const handleDeleteIp = async (ip: string) => {
+        confirm({
+            title: 'Xóa IP tin cậy',
+            content: `Gỡ bỏ IP ${ip} khỏi danh sách trắng?`,
+            onConfirm: async () => {
+                try {
+                    await maintenanceApi.deleteTrustedIP(ip);
+                    const data = await maintenanceApi.getConfig();
+                    setConfig(data);
+                    notificationService.toast('success', 'Đã xóa IP');
+                } catch (error) {
+                    console.error(error);
+                    notificationService.alert('Lỗi', 'Lỗi khi xóa IP', 'error');
+                }
+            }
+        });
+    };
+
+    if (configLoading && !config) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+                <Spinner size={40} />
+                <p className="text-secondary animate-pulse">Đang tải cấu hình hệ thống...</p>
+            </div>
+        );
+    }
+
+    if (!config) return null;
+
+    return (
+        <div className="mnt-page">
+            {/* Page Header */}
+            <div className="mnt-header">
+                <div className="mnt-header-icon">
+                    <Server size={28} />
+                </div>
+                <div>
+                    <h1 className="mnt-header-title">Maintenance Management</h1>
+                    <p className="mnt-header-sub">Kiểm soát quyền truy cập và giám sát hệ thống toàn diện</p>
+                </div>
+                <div className={`mnt-system-badge ${config.lockdown_enabled ? 'badge-locked' : 'badge-online'}`}>
+                    {config.lockdown_enabled ? <WifiOff size={14} /> : <Wifi size={14} />}
+                    {config.lockdown_enabled ? 'LOCKDOWN' : 'ONLINE'}
+                </div>
+            </div>
+
+            {/* Main Layout: Sidebar + Content */}
+            <div className="mnt-layout">
+
+                {/* ── SECTION 1: System Control Sidebar ── */}
+                <aside className="mnt-sidebar">
+                    <div className="mnt-section-label">
+                        <span className="mnt-section-num">01</span>
+                        <span>System Control</span>
+                    </div>
+
+                    {/* Lockdown Card */}
+                    <div className={`mnt-lockdown-card ${config.lockdown_enabled ? 'is-locked' : ''}`}>
+                        <div className="mnt-lockdown-header">
+                            <div className="mnt-lockdown-icon">
+                                <Shield size={20} />
+                            </div>
+                            <div>
+                                <h3 className="mnt-lockdown-title">System Firewall</h3>
+                                <p className="mnt-lockdown-sub">Lockdown Mode</p>
+                            </div>
+                        </div>
+
+                        <div className="mnt-lockdown-toggle-row">
+                            <div className="mnt-lockdown-status">
+                                {config.lockdown_enabled ? (
+                                    <span className="mnt-status-dot dot-danger" />
+                                ) : (
+                                    <span className="mnt-status-dot dot-success" />
+                                )}
+                                <span className="mnt-status-text">
+                                    {config.lockdown_enabled ? 'Đang chặn truy cập' : 'Hoạt động bình thường'}
+                                </span>
+                            </div>
+                            <Switch
+                                checked={config.lockdown_enabled}
+                                onChange={() => handleToggleLockdown(config.lockdown_enabled)}
+                                disabled={saving}
+                            />
+                        </div>
+
+                        {config.lockdown_enabled ? (
+                            <div className="mnt-lockdown-meta">
+                                <div className="mnt-meta-row">
+                                    <Activity size={13} />
+                                    <span className="mnt-meta-label">Bắt đầu</span>
+                                    <span className="mnt-meta-val">
+                                        {config.lockdown_enabled_at
+                                            ? parseUTC(config.lockdown_enabled_at).toLocaleString('vi-VN')
+                                            : '—'}
+                                    </span>
+                                </div>
+                                <div className="mnt-meta-row">
+                                    <Lock size={13} />
+                                    <span className="mnt-meta-label">Bởi</span>
+                                    <span className="mnt-meta-val mnt-meta-highlight">{config.lockdown_enabled_by || 'Unknown'}</span>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="mnt-lockdown-idle">
+                                <AlertTriangle size={15} />
+                                <span>Hệ thống ở chế độ công khai</span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Logging Toggle Card */}
+                    <div className="mnt-logging-card">
+                        <div className="mnt-logging-left">
+                            <div className="mnt-logging-icon">
+                                <Activity size={17} />
+                            </div>
+                            <div>
+                                <p className="mnt-logging-title">Access Logs</p>
+                                <p className="mnt-logging-sub">Ghi lại các phiên bị chặn</p>
+                            </div>
+                        </div>
+                        <Switch
+                            checked={!!config.logging_enabled}
+                            onChange={async (val: boolean) => {
+                                const updated = await maintenanceApi.updateConfig({ logging_enabled: val });
+                                setConfig(updated);
+                                notificationService.toast('success', `Logging: ${val ? 'Enabled' : 'Disabled'}`);
+                            }}
+                        />
+                    </div>
+
+                    {/* Stats Summary */}
+                    <div className="mnt-stats-row">
+                        <div className="mnt-stat-box">
+                            <span className="mnt-stat-num">{config.trusted_ips.length}</span>
+                            <span className="mnt-stat-label">Trusted IPs</span>
+                        </div>
+                        <div className="mnt-stat-box">
+                            <span className="mnt-stat-num">{logsTotal}</span>
+                            <span className="mnt-stat-label">Log Events</span>
+                        </div>
+                    </div>
+                </aside>
+
+                {/* Main Content: Section 2 + 3 */}
+                <div className="mnt-content">
+
+                    {/* ── SECTION 2: IP Whitelist ── */}
+                    <div className="mnt-section">
+                        <div className="mnt-section-label">
+                            <span className="mnt-section-num">02</span>
+                            <span>IP Whitelist</span>
+                            <Tag tone="purple" className="ml-auto">{config.trusted_ips.length} IPs</Tag>
+                        </div>
+
+                        <div className="mnt-card">
+                            {/* Add IP Form */}
+                            <div className="mnt-ip-form">
+                                <div className="mnt-ip-field">
+                                    <label className="mnt-field-label">
+                                        <Globe size={13} /> Địa chỉ IP
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="mnt-input"
+                                        value={newIp}
+                                        onChange={e => setNewIp(e.target.value)}
+                                        onKeyDown={e => e.key === 'Enter' && handleAddIp()}
+                                        placeholder="e.g. 1.2.3.4"
+                                    />
+                                </div>
+                                <div className="mnt-ip-field">
+                                    <label className="mnt-field-label">
+                                        <Wrench size={13} /> Mô tả (Label)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="mnt-input"
+                                        value={newIpLabel}
+                                        onChange={e => setNewIpLabel(e.target.value)}
+                                        onKeyDown={e => e.key === 'Enter' && handleAddIp()}
+                                        placeholder="e.g. Office HQ"
+                                    />
+                                </div>
+                                <div className="mnt-ip-action">
+                                    <label className="mnt-field-label" style={{ visibility: 'hidden' }}>Action</label>
+                                    <Button
+                                        variant="primary"
+                                        onClick={handleAddIp}
+                                        disabled={!newIp.trim() || addingIp}
+                                        className="mnt-add-btn"
+                                    >
+                                        {addingIp ? <Spinner size={16} /> : <><Plus size={16} /> Cấp quyền</>}
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {/* IP Table */}
+                            <div className="mnt-table-wrap">
+                                <table className="mnt-table">
+                                    <thead>
+                                        <tr>
+                                            <th>IP ADDRESS</th>
+                                            <th>LABEL / DESCRIPTION</th>
+                                            <th>AUTHOR</th>
+                                            <th style={{ width: 56 }}></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {config.trusted_ips.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={4} className="mnt-empty-cell">
+                                                    <Globe size={28} className="mnt-empty-icon" />
+                                                    <span>Chưa có IP nào được cấp quyền ưu tiên.</span>
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            config.trusted_ips.map((ip: any) => (
+                                                <tr key={ip.ip}>
+                                                    <td>
+                                                        <span className="mnt-ip-addr">{ip.ip}</span>
+                                                    </td>
+                                                    <td className="text-secondary">{ip.label || <span className="opacity-40">—</span>}</td>
+                                                    <td className="text-xs text-secondary">{ip.added_by}</td>
+                                                    <td>
+                                                        <button className="mnt-del-btn" onClick={() => handleDeleteIp(ip.ip)} title="Xóa IP">
+                                                            <Trash2 size={15} />
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ── SECTION 3: Live Traffic Monitor ── */}
+                    <div className="mnt-section">
+                        <div className="mnt-section-label">
+                            <span className="mnt-section-num">03</span>
+                            <span>Live Traffic Monitor</span>
+                            <div className={`mnt-live-badge ${syncPulse ? 'pulse-new' : ''}`}>
+                                <RefreshCw size={12} className={logsLoading ? 'animate-spin' : 'animate-spin-slow'} />
+                                LIVE
+                            </div>
+                        </div>
+
+                        <div className="mnt-card">
+                            {/* Filter Bar */}
+                            <div className="mnt-filter-bar">
+                                <div className="mnt-filter-group">
+                                    <span className="mnt-filter-label">Lọc log:</span>
+                                    <div className="mnt-filter-btns">
+                                        {['ALL', 'BLOCK', 'ALLOW'].map(f => (
+                                            <button
+                                                key={f}
+                                                className={`mnt-filter-btn ${logActionFilter === f ? 'is-active' : ''} filter-${f.toLowerCase()}`}
+                                                onClick={() => setLogActionFilter(f)}
+                                            >
+                                                {f}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="mnt-sync-info">
+                                    <span className="mnt-showing-text">
+                                        Showing {logs.length} of {logsTotal} events
+                                    </span>
+                                    {lastSync && (
+                                        <span className="mnt-last-sync">
+                                            synced {lastSync.toLocaleTimeString('vi-VN')}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Log Table */}
+                            <div className="mnt-table-wrap">
+                                <table className="mnt-table">
+                                    <thead>
+                                        <tr>
+                                            <th>TIME</th>
+                                            <th>ACTION</th>
+                                            <th>REMOTE IP</th>
+                                            <th>METHOD</th>
+                                            <th>END POINT</th>
+                                            <th>REASON</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {logs.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={6} className="mnt-empty-cell">
+                                                    <Activity size={28} className="mnt-empty-icon" />
+                                                    <span>Không phát hiện hoạt động nào trong phiên giám sát này.</span>
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            logs.map((log) => (
+                                                <tr key={log._id}>
+                                                    <td className="mnt-time-cell">
+                                                        <span className="mnt-time-date">
+                                                            {parseUTC(log.ts).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}
+                                                        </span>
+                                                        <span className="mnt-time-hour">
+                                                            {parseUTC(log.ts).toLocaleTimeString('vi-VN')}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <span className={`mnt-badge badge-${log.action.toLowerCase()}`}>
+                                                            {log.action === 'BLOCK' ? <Lock size={11} /> : <Activity size={11} />}
+                                                            {log.action}
+                                                        </span>
+                                                    </td>
+                                                    <td className="mnt-ip-addr">{log.ip}</td>
+                                                    <td className="mnt-method-cell">{log.method}</td>
+                                                    <td className="mnt-route-cell" title={log.route}>{log.route}</td>
+                                                    <td className="mnt-reason-cell">{log.reason || '—'}</td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {logsTotal > 0 && (
+                                <div className="mnt-pagination">
+                                    <AppPagination
+                                        current={logsPage}
+                                        pageSize={logsLimit}
+                                        total={logsTotal}
+                                        onChange={(page: number) => setLogsPage(page)}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default MaintenancePage;
