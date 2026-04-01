@@ -8,29 +8,24 @@ services:
       - MONGO_INITDB_ROOT_PASSWORD=AITC@2025
     volumes:
       - mongo_data:/data/db
-#    ports:
-#      - "27018:27017" # Secure DB (no external access needed for app functionality)
     networks:
       - app_network
 
   backend:
     build: ./backend
-    container_name: warranty.aitc-jsc.com-be
+    container_name: warranty-be
     restart: always
     depends_on:
       - db
     env_file:
       - ./backend/.env
-    ports:
-      - "55001:8000"
+    # No public ports! Backend is isolated.
     volumes:
       - ./backend/static:/app/static
       - ./backend_data/uploads:/app/data/uploads
     environment:
       - UPLOAD_DIR=/app/data/uploads
       - MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
-      # True  → nội bộ HTTP, CORS tự động, cookie không cần HTTPS
-      # False → production HTTPS, CORS strict theo VITE_BASE_URL
       - DEBUG_MODE=${DEBUG_MODE:-False}
     networks:
       - app_network
@@ -40,14 +35,14 @@ services:
       context: ./frontend
       args:
         VITE_FILE_BASE_URL: ""
-    container_name: warranty.aitc-jsc.com-fe
+    container_name: warranty-fe
     restart: always
     depends_on:
       - backend
-    ports:
-      - "44001:80"
+    # No public ports! Access only via proxy-net (NPM).
     networks:
       - app_network
+      - proxy-net
 
 volumes:
   mongo_data:
@@ -55,3 +50,5 @@ volumes:
 networks:
   app_network:
     driver: bridge
+  proxy-net:
+    external: true
