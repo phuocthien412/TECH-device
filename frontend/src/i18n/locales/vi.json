@@ -787,6 +787,8 @@
         "email_required": "Vui lòng nhập Email!",
         "email_invalid": "Email không hợp lệ!",
         "password_required": "Vui lòng nhập mật khẩu!",
+        "password_too_short": "Mật khẩu phải có ít nhất 6 ký tự!",
+        "password_complexity": "Mật khẩu phải chứa ít nhất một chữ cái và một con số!",
         "submit": "Đăng nhập",
         "default_credential": "Mặc định: admin@example.com / YourStrongPassword123!",
         "success_msg": "Đăng nhập thành công",
