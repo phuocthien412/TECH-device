@@ -13,7 +13,7 @@ export type Breakpoints = {
 
 export const toUniqueSortedStrings = (values: Array<string | undefined | null>): string[] => {
     return Array.from(
-        new Set(values.map((value) => (value ?? '').trim()).filter(Boolean))
+        new Set(values.map((value) => (String(value ?? '')).trim()).filter(Boolean))
     ).sort((a, b) => a.localeCompare(b));
 };
 
@@ -101,6 +101,6 @@ export const getDeviceBrand = (record: Device): string => {
 };
 
 export const getDeviceCategory = (record: Device): string => {
-    const category = (record.category || getSpecValue(record, 'Category') || getSpecValue(record, 'Product Type') || '').trim();
+    const category = (String(record.category || getSpecValue(record, 'Category') || getSpecValue(record, 'Product Type') || '')).trim();
     return category;
 };

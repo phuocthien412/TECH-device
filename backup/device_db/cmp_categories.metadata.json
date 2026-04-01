@@ -1,1 +1,1 @@
-{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"c43bf9e263054ea495700f16381fd081","collectionName":"cmp_categories","type":"collection"}
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"a98eb098b648412e9173169b1e0b7ed8","collectionName":"cmp_categories","type":"collection"}

@@ -9,9 +9,9 @@ services:
     volumes:
       - mongo_data:/data/db
     networks:
-      - app_network
+      - internal_net
 
-  backend:
+  warranty-backend:
     build: ./backend
     container_name: warranty-be
     restart: always
@@ -19,7 +19,6 @@ services:
       - db
     env_file:
       - ./backend/.env
-    # No public ports! Backend is isolated.
     volumes:
       - ./backend/static:/app/static
       - ./backend_data/uploads:/app/data/uploads
@@ -28,9 +27,9 @@ services:
       - MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
       - DEBUG_MODE=${DEBUG_MODE:-False}
     networks:
-      - app_network
+      - internal_net
 
-  frontend:
+  warranty-frontend:
     build:
       context: ./frontend
       args:
@@ -38,17 +37,16 @@ services:
     container_name: warranty-fe
     restart: always
     depends_on:
-      - backend
-    # No public ports! Access only via proxy-net (NPM).
+      - warranty-backend
     networks:
-      - app_network
+      - internal_net
       - proxy-net
 
 volumes:
   mongo_data:
 
 networks:
-  app_network:
+  internal_net:
     driver: bridge
   proxy-net:
     external: true

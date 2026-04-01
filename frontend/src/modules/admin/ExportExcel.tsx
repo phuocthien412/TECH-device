@@ -174,7 +174,8 @@ const ExportExcel: React.FC = () => {
                     })(),
                     (() => {
                         const note = getVal(['Note', 'note']);
-                        return note?.trim().startsWith('=') ? '' : note;
+                    const noteStr = (note !== null && note !== undefined) ? String(note) : '';
+                    return noteStr.trim().startsWith('=') ? '' : note;
                     })(),
                 ]);
             });

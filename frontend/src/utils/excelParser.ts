@@ -106,8 +106,8 @@ const getCellValue = (cellValue: CellValue): RowValue => {
         }
 
         // Date object (ExcelJS đôi khi wrap)
-        if (cellValue instanceof Date) {
-            return cellValue;
+        if (cellValue instanceof Date || Object.prototype.toString.call(cellValue) === '[object Date]') {
+            return cellValue as Date;
         }
 
         // Fallback an toàn
@@ -158,19 +158,29 @@ const cleanCellValue = (value: RowValue): string | number | Date | undefined => 
 };
 
 // Date helper for ExcelJS
+const MONTH_MAP: Record<string, string> = {
+    jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+    jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+};
+
 const normalizeExcelDate = (value: unknown): string | undefined => {
     if (value === null || value === undefined || value === '') return undefined;
 
-    if (value instanceof Date) {
-        return value.toISOString().slice(0, 10);
+    if (value instanceof Date || Object.prototype.toString.call(value) === '[object Date]') {
+        const d = value as Date;
+        if (!isNaN(d.getTime())) {
+            return d.toISOString().slice(0, 10);
+        }
+        return undefined;
     }
 
     // Convert Excel serial date
     if (typeof value === 'number') {
-        // Excel base date: Dec 30 1899
-        // value 1 = 1900-01-01
         const date = new Date(Math.round((value - 25569) * 86400 * 1000));
-        return date.toISOString().slice(0, 10);
+        if (!isNaN(date.getTime())) {
+            return date.toISOString().slice(0, 10);
+        }
+        return undefined;
     }
 
     if (typeof value === 'string') {
@@ -178,22 +188,44 @@ const normalizeExcelDate = (value: unknown): string | undefined => {
         if (!trimmed) return undefined;
         // Check standard format YYYY-MM-DD
         if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-        // Check DD/MM/YYYY
-        const parts = trimmed.split(/[-/]/);
-        if (parts.length === 3) {
-            // Check for NaN parts
-            if (Number.isNaN(Number(parts[0])) || Number.isNaN(Number(parts[1])) || Number.isNaN(Number(parts[2]))) {
-                return trimmed;
-            }
 
-            // If parts[0] > 1000, YYYY-MM-DD
-            if (Number(parts[0]) > 1900) return `${parts[0]}-${padNumber(Number(parts[1]))}-${padNumber(Number(parts[2]))}`;
-            // If parts[2] > 1000, DD-MM-YYYY
-            if (Number(parts[2]) > 1900) return `${parts[2]}-${padNumber(Number(parts[1]))}-${padNumber(Number(parts[0]))}`;
+        // Check DD-MMM-YYYY (e.g. 1-Dec-2025) or DD/MM/YYYY
+        const parts = trimmed.split(/[-/\s]/);
+        if (parts.length === 3) {
+            let [d, m, y] = parts;
+            
+            // Handle month names (Jan, Feb...)
+            const mLower = m.toLowerCase();
+            const monthVal = MONTH_MAP[mLower] || MONTH_MAP[mLower.substring(0, 3)];
+            if (monthVal) m = monthVal;
+
+            const dNum = Number(d);
+            const mNum = Number(m);
+            const yNum = Number(y);
+
+            // Case: DD-MM-YYYY (parts[2] is year)
+            if (!isNaN(yNum) && yNum > 1900) {
+                if (!isNaN(dNum) && !isNaN(mNum)) {
+                    return `${yNum}-${padNumber(mNum)}-${padNumber(dNum)}`;
+                }
+            } 
+            // Case: YYYY-MM-DD (parts[0] is year)
+            else if (!isNaN(dNum) && dNum > 1900) {
+                if (!isNaN(mNum) && !isNaN(yNum)) {
+                    return `${dNum}-${padNumber(mNum)}-${padNumber(yNum)}`;
+                }
+            }
         }
-        return trimmed;
+
+        // Final fallback: try native JS parsing for long strings (e.g. "Tue Dec 22 2026 07:00:00 GMT+0700")
+        const parsedDate = new Date(trimmed);
+        if (!isNaN(parsedDate.getTime())) {
+            return parsedDate.toISOString().slice(0, 10);
+        }
+
+        return trimmed; // Return original string if it's not a numeric date
     }
-    return String(value);
+    return undefined;
 };
 
 
@@ -213,7 +245,10 @@ const extractSheetData = (sheet: Worksheet): RowValue[][] => {
         });
 
         for (let i = 1; i <= lastColIndex; i++) {
-            rowData.push(getCellValue(row.getCell(i).value));
+            const cell = row.getCell(i);
+            const val = getCellValue(cell.value);
+            // If it's a formula, .value.result might be empty, so we fallback to .text (the displayed value)
+            rowData.push((val === null || val === undefined || val === '') ? cell.text : val);
         }
         data.push(rowData);
     });
@@ -726,11 +761,40 @@ const processTrackingRow = (
         if (detected) resolvedShortSla = detected;
     }
 
-    // Calculate Note
-    const excelNote = mappedRow['Note'] as string | undefined;
-    const isFormula = excelNote?.trim().startsWith('=');
-    const manualNote = (excelNote && !isFormula) ? excelNote : '';
-    // We keep the calculated note logic internally if needed, but for 'Note' spec, we use manualNote.
+    // Calculate Note (Force string and handle Invalid Date objects)
+    // Check multiple possible keys including raw ones from normalized headers
+    const excelNote = mappedRow['Note'] || mappedRow['note'] || row['note'] || row['Note'];
+    let excelNoteStr = '';
+    
+    if (excelNote instanceof Date) {
+        if (!isNaN(excelNote.getTime())) {
+            excelNoteStr = excelNote.toISOString().slice(0, 10);
+        } else {
+            // If it's an invalid date, it's likely a string result mis-tagged as Date by ExcelJS
+            // We ignore it to avoid showing "Invalid Date"
+            excelNoteStr = '';
+        }
+    } else {
+        excelNoteStr = (excelNote !== null && excelNote !== undefined) ? String(excelNote) : '';
+    }
+
+    // Protection against the literal string "Invalid Date"
+    if (excelNoteStr === 'Invalid Date') excelNoteStr = '';
+
+    const isFormula = excelNoteStr.trim().startsWith('=');
+    let manualNote = (excelNoteStr && !isFormula) ? excelNoteStr : '';
+
+    // If Note is empty (e.g. because it's a volatile formula using TODAY() which Excel doesn't cache)
+    // We recreate the logic: IF(End Date < TODAY(), "Hết hạn", IF(End Date <= TODAY()+30, "Sắp hết hạn", "Còn hạn"))
+    if (!manualNote && resolvedEndDate) {
+        const days = getDaysRemaining(resolvedEndDate);
+        if (days !== null) {
+            if (days < 0) manualNote = "Hết hạn";
+            else if (days <= 30) manualNote = "Sắp hết hạn";
+            else manualNote = "Còn hạn";
+        }
+    }
+
     const resolvedNote = manualNote;
 
     // 3. Construct Specs
@@ -739,8 +803,19 @@ const processTrackingRow = (
 
     const pushSpec = (key: string, value: unknown) => {
         if (value === null || value === undefined) return;
-        if (typeof value === 'string' && value.trim() === '') return;
-        specs[key] = value;
+        
+        let finalValue = value;
+        if (value instanceof Date || Object.prototype.toString.call(value) === '[object Date]') {
+            const d = value as Date;
+            if (!isNaN(d.getTime())) {
+                finalValue = d.toISOString().slice(0, 10);
+            } else {
+                return;
+            }
+        }
+        
+        if (typeof finalValue === 'string' && finalValue.trim() === '') return;
+        specs[key] = finalValue;
     };
 
     // Contract & Customer Info
@@ -776,6 +851,7 @@ const processTrackingRow = (
     pushSpec('Start Date', resolvedStartDate);
     pushSpec('End Date', resolvedEndDate);
     pushSpec('Note', resolvedNote);
+    pushSpec('note', resolvedNote);
 
     const status = computeStatusFromEndDate(resolvedEndDate);
     if (status) pushSpec('status', status);

@@ -19,7 +19,7 @@ npm run dev
 
 ### 2.1. Khởi động hệ thống
 ```bash
-docker-compose up --build -d
+docker compose up --build -d
 ```
 *   `--build`: Build lại image nếu có thay đổi trong Dockerfile.
 *   `-d`: Chạy ngầm (Detached mode).
