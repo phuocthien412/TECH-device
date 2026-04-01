@@ -8,8 +8,8 @@ services:
       - MONGO_INITDB_ROOT_PASSWORD=AITC@2025
     volumes:
       - mongo_data:/data/db
-    ports:
-      - "27018:27017"
+#    ports:
+#      - "27018:27017" # Secure DB (no external access needed for app functionality)
     networks:
       - app_network
 
@@ -31,7 +31,7 @@ services:
       - MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
       # True  → nội bộ HTTP, CORS tự động, cookie không cần HTTPS
       # False → production HTTPS, CORS strict theo VITE_BASE_URL
-      - DEBUG_MODE=${DEBUG_MODE:-True}
+      - DEBUG_MODE=${DEBUG_MODE:-False}
     networks:
       - app_network
 
