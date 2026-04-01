@@ -15,7 +15,7 @@ services:
 
   backend:
     build: ./backend
-    container_name: backend
+    container_name: warranty.aitc-jsc.com-be
     restart: always
     depends_on:
       - db
@@ -40,7 +40,7 @@ services:
       context: ./frontend
       args:
         VITE_FILE_BASE_URL: ""
-    container_name: frontend
+    container_name: warranty.aitc-jsc.com-fe
     restart: always
     depends_on:
       - backend
