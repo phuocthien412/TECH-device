@@ -269,7 +269,7 @@ const computeStatusFromEndDate = (endDate?: unknown): string | undefined => {
     const days = getDaysRemaining(endDate as string);
     if (days === null) return undefined;
     if (days < 0) return 'expired';
-    if (days <= 90) return 'expiring';
+    if (days <= 30) return 'expiring';
     return 'active';
 };
 
@@ -654,14 +654,7 @@ const createParsingState = (): ParsingState => ({
     lastSi: ''
 });
 
-const calculateNoteFromEndDate = (endDate?: string): string | undefined => {
-    if (!endDate) return undefined;
-    const days = getDaysRemaining(endDate);
-    if (days === null) return undefined;
-    if (days < 0) return "Hết hạn";
-    if (days <= 30) return "Sắp hết hạn";
-    return "Còn hạn";
-};
+
 
 const processTrackingRow = (
     row: Record<string, RowValue>,
@@ -734,7 +727,11 @@ const processTrackingRow = (
     }
 
     // Calculate Note
-    const resolvedNote = calculateNoteFromEndDate(resolvedEndDate);
+    const excelNote = mappedRow['Note'] as string | undefined;
+    const isFormula = excelNote?.trim().startsWith('=');
+    const manualNote = (excelNote && !isFormula) ? excelNote : '';
+    // We keep the calculated note logic internally if needed, but for 'Note' spec, we use manualNote.
+    const resolvedNote = manualNote;
 
     // 3. Construct Specs
     const contractInfo = mappedRow['Contract ID'] ? contractMap[String(mappedRow['Contract ID'])] || {} : {};

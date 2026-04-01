@@ -183,6 +183,24 @@ export const useSrlDeviceListData = ({
         }
     };
 
+    const handleUpdateNote = async (id: string, note: string) => {
+        try {
+            const device = devices.find((d) => d._id === id);
+            if (!device) return;
+
+            const newDisplay = { ...device.display, Note: note };
+            await axiosClient.put(`/srl/devices/${id}`, {
+                display: newDisplay,
+            });
+
+            // Update local state for immediate feedback
+            setDevices((prev) => prev.map((d) => (d._id === id ? { ...d, display: newDisplay } : d)));
+            notify('success', t('common.success'), t('cmp.device_list.update_note_success', 'Cập nhật ghi chú thành công'));
+        } catch {
+            notify('error', t('common.error'), t('common.update_failed', 'Cập nhật thất bại'));
+        }
+    };
+
     const handleDelete = async (id: string) => {
         setLoading(true);
         try {
@@ -351,6 +369,7 @@ export const useSrlDeviceListData = ({
         onSortDays: handleSortDays,
         onPreviewImage: (src) => setPreviewImage(src),
         onDelete: (id) => handleDelete(id),
+        onUpdateNote: (id, note) => handleUpdateNote(id, note),
         confirmDelete,
         formatDate,
         truncateText,
@@ -409,6 +428,7 @@ export const useSrlDeviceListData = ({
         fetchByFilterMode,
         handleSearch,
         handleDelete,
+        handleUpdateNote,
         handleColumnVisibilityChange,
         handleSelectAllColumns,
         handleDeselectAllColumns,

@@ -145,7 +145,7 @@ const ExportExcel: React.FC = () => {
             wsDevices.addRow([
                 'Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER',
                 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA',
-                'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'
+                'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Status', 'Note'
             ]);
             wsDevices.getRow(1).font = { bold: true };
 
@@ -164,7 +164,18 @@ const ExportExcel: React.FC = () => {
                     getVal(['SLA', 'sla']),
                     formatDateDMY(getVal(['Start Date', 'start_date'])),
                     formatDateDMY(getVal(['End Date', 'end_date'])),
-                    getVal(['Note', 'note']),
+                    (() => {
+                        const endDate = getVal(['End Date', 'end_date']);
+                        const days = getDaysRemaining(endDate);
+                        if (days === null) return '-';
+                        if (days < 0) return 'Hết hạn';
+                        if (days <= 30) return 'Sắp hết hạn';
+                        return 'Còn hạn';
+                    })(),
+                    (() => {
+                        const note = getVal(['Note', 'note']);
+                        return note?.trim().startsWith('=') ? '' : note;
+                    })(),
                 ]);
             });
             wsDevices.columns.forEach((col) => { col.width = 20; });
@@ -272,7 +283,7 @@ const ExportExcel: React.FC = () => {
                 const disp = (d.display || {}) as Record<string, unknown>;
                 const endDate = (disp['End Date'] as string) || (disp['end_date'] as string) || '';
                 const days = getDaysRemaining(endDate);
-                return days !== null && days <= 90;
+                return days !== null && days <= 30;
             });
 
             const ExcelJS = await import('exceljs');
@@ -303,7 +314,7 @@ const ExportExcel: React.FC = () => {
                     getVal(['End User', 'end_user', 'ENDUSER']),
                     formatDate(endDate),
                     days !== null ? days : '',
-                    days !== null && days < 0 ? 'Expired' : 'Expiring Soon',
+                    days !== null && days < 0 ? 'Hết hạn' : 'Sắp hết hạn',
                     d.service_status || getVal(['Service Status', 'service_status']),
                 ]);
             });

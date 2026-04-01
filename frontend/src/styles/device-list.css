@@ -627,3 +627,38 @@
     border-top: 1px solid var(--border-color);
     padding-top: 16px;
 }
+
+/* Inline Note Editing */
+.device-list-inline-note-view {
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+}
+
+.device-list-inline-note-view:hover {
+    background: var(--hover-bg);
+}
+
+.device-list-inline-note-edit {
+    width: 100%;
+    min-width: 200px;
+    min-height: 60px;
+    padding: 8px;
+    border: 1px solid #7c3aed; /* Purple-ish border like the screenshot */
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+    resize: vertical;
+}
+
+.device-list-inline-note-edit:focus {
+    border-color: #6d28d9;
+}

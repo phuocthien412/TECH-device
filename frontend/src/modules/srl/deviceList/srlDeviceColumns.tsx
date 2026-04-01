@@ -22,10 +22,72 @@ type BuildSrlDeviceColumnsParams = {
     onSortDays: () => void;
     onPreviewImage: (src: string) => void;
     onDelete: (id: string) => void;
+    onUpdateNote: (id: string, note: string) => void;
     confirmDelete: (args: { title: string; content: string; onConfirm: () => void }) => void;
     formatDate: (value: string) => string;
     truncateText: (value: string, maxLength: number) => string;
     hasPermission: (permission?: any) => boolean;
+};
+
+const EditableNote: React.FC<{
+    id: string;
+    initialValue: string;
+    onSave: (id: string, value: string) => void;
+    truncateText: (v: string, m: number) => string;
+    t: TFunction;
+}> = ({ id, initialValue, onSave, truncateText, t }) => {
+    const [isEditing, setIsEditing] = React.useState(false);
+    const [value, setValue] = React.useState(initialValue);
+
+    // Sync with initialValue if it changes externally
+    React.useEffect(() => {
+        setValue(initialValue);
+    }, [initialValue]);
+
+    const handleBlur = () => {
+        setIsEditing(false);
+        if (value !== initialValue) {
+            onSave(id, value);
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' && e.ctrlKey) {
+            handleBlur();
+        }
+        if (e.key === 'Escape') {
+            setValue(initialValue);
+            setIsEditing(false);
+        }
+    };
+
+    if (isEditing) {
+        return (
+            <textarea
+                className="device-list-inline-note-edit"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onBlur={handleBlur}
+                onKeyDown={handleKeyDown}
+                autoFocus
+                placeholder={t('cmp.device_list.note_placeholder', 'Nhập ghi chú...')}
+            />
+        );
+    }
+
+    // Hide formulas like =IF(...)
+    const displayValue = initialValue?.trim().startsWith('=') ? '-' : initialValue;
+    const preview = displayValue ? truncateText(displayValue, 60) : '-';
+
+    return (
+        <div 
+            className="device-list-inline-note-view" 
+            onClick={() => setIsEditing(true)}
+            title={t('cmp.device_list.click_to_edit', 'Nhấn để sửa ghi chú')}
+        >
+            <span className="device-list-muted">{preview}</span>
+        </div>
+    );
 };
 
 export const buildSrlDeviceColumns = ({
@@ -42,6 +104,7 @@ export const buildSrlDeviceColumns = ({
     onSortDays,
     onPreviewImage,
     onDelete,
+    onUpdateNote,
     confirmDelete,
     formatDate,
     truncateText,
@@ -86,7 +149,7 @@ export const buildSrlDeviceColumns = ({
                 } else if (days < 0) {
                     daysTone = 'red';
                     daysLabel = t('cmp.device_list.expired');
-                } else if (days <= 90) {
+                } else if (days <= 30) {
                     daysTone = 'orange';
                     daysLabel = t('cmp.device_list.expiring_soon', { days });
                 }
@@ -94,7 +157,7 @@ export const buildSrlDeviceColumns = ({
                     ? t('cmp.device_list.status_unknown')
                     : days < 0
                         ? t('cmp.device_list.expired')
-                        : days <= 90
+                        : days <= 30
                             ? t('cmp.device_list.expiring_label')
                             : t('cmp.device_list.active_short');
                 const statusTone: React.ComponentProps<typeof Tag>['tone'] =
@@ -231,7 +294,7 @@ export const buildSrlDeviceColumns = ({
                     } else if (days < 0) {
                         daysTone = 'red';
                         daysLabel = t('cmp.device_list.expired');
-                    } else if (days <= 90) {
+                    } else if (days <= 30) {
                         daysTone = 'orange';
                         daysLabel = t('cmp.device_list.expiring_soon', { days });
                     }
@@ -248,7 +311,7 @@ export const buildSrlDeviceColumns = ({
                         ? t('cmp.device_list.status_unknown')
                         : days < 0
                             ? t('cmp.device_list.expired')
-                            : days <= 90
+                            : days <= 30
                                 ? t('cmp.device_list.expiring_label')
                                 : t('cmp.device_list.active_short');
                     const statusTone: React.ComponentProps<typeof Tag>['tone'] =
@@ -268,9 +331,16 @@ export const buildSrlDeviceColumns = ({
                 title: t('cmp.device_list.note'),
                 key: 'note',
                 render: (_value, record) => {
-                    const note = getSpecValue(record, 'Note') || getSpecValue(record, 'note');
-                    const preview = note ? truncateText(note, 60) : '-';
-                    return <span className="device-list-muted" title={note || '-'}>{preview}</span>;
+                    const note = getSpecValue(record, 'Note') || getSpecValue(record, 'note') || '';
+                    return (
+                        <EditableNote
+                            id={record._id}
+                            initialValue={note}
+                            onSave={onUpdateNote}
+                            truncateText={truncateText}
+                            t={t}
+                        />
+                    );
                 },
             }
         );
