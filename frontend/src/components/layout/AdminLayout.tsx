@@ -22,8 +22,9 @@ import { useNotify } from '../../hooks/useNotify';
 import axiosClient from '../../api/axiosClient';
 import { useAppStore } from '../../store/useAppStore';
 import { clearUserRole, getUserRole } from '../../utils/auth';
-import { notificationService } from '../../services/notificationService';
+import { notificationService, notificationStream } from '../../services/notificationService';
 import { notificationApi, type Notification } from '../../api/notificationApi';
+import { useNotificationStore } from '../../store/useNotificationStore';
 
 interface NotificationItem {
     id: string;
@@ -63,7 +64,11 @@ const AdminLayout: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { confirm } = useConfirmPopup();
     const { t, i18n } = useTranslation();
-    const { user, theme: appTheme, setTheme, language, setLanguage, unreadNotificationCount, setUnreadNotificationCount } = useAppStore();
+    const { user, theme: appTheme, setTheme, language, setLanguage } = useAppStore();
+    const unreadNotificationCount = useNotificationStore((state) => state.unreadNotificationCount);
+    const startUnreadNotificationSync = useNotificationStore((state) => state.startUnreadNotificationSync);
+    const stopUnreadNotificationSync = useNotificationStore((state) => state.stopUnreadNotificationSync);
+    const refreshUnreadNotificationCount = useNotificationStore((state) => state.refreshUnreadNotificationCount);
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const userRole = user?.role || getUserRole();
 
@@ -102,7 +107,7 @@ const AdminLayout: React.FC = () => {
         return `${FILE_BASE_URL}${path}`;
     };
 
-    const handleLogout = async () => {
+    const handleLogout = useCallback(async () => {
         try {
             await axiosClient.post('/auth/logout');
             localStorage.removeItem('isLoggedIn');
@@ -112,15 +117,15 @@ const AdminLayout: React.FC = () => {
         } catch {
             notify('error', t('common.error'));
         }
-    };
+    }, [navigate, notify, t]);
 
-    const handleLogoutConfirm = () => {
+    const handleLogoutConfirm = useCallback(() => {
         confirm({
             title: t('common.confirm', 'Confirm'),
             content: t('common.logout_confirm', 'Sign out now?'),
             onConfirm: handleLogout,
         });
-    };
+    }, [confirm, handleLogout, t]);
 
     const changeLanguage = (lang: 'vi' | 'en') => {
         i18n.changeLanguage(lang);
@@ -159,16 +164,6 @@ const AdminLayout: React.FC = () => {
         }
     }, []);
 
-    const fetchUnreadCount = useCallback(async () => {
-        try {
-            const count = await notificationApi.getUnreadCount();
-            setUnreadNotificationCount(count);
-        } catch (err) {
-            console.error('Failed to fetch unread count:', err);
-            setUnreadNotificationCount(0);
-        }
-    }, [setUnreadNotificationCount]);
-
     const toHeaderNotification = useCallback((notif: Notification): NotificationItem => ({
         id: notif.id,
         type: notif.type,
@@ -183,78 +178,46 @@ const AdminLayout: React.FC = () => {
         metadata: notif.metadata,
     }), []);
 
+    const refreshNotifications = useCallback(() => {
+        fetchNotifications();
+    }, [fetchNotifications]);
+
     useEffect(() => {
         let mounted = true;
-        let eventSource: EventSource | null = null;
-        let fallbackInterval: number | null = null;
 
-        const refresh = () => {
+        refreshNotifications();
+        startUnreadNotificationSync();
+
+        const unsubscribe = notificationStream.subscribe((payload) => {
             if (!mounted) return;
-            fetchNotifications();
-            fetchUnreadCount();
-        };
 
-        const handleRealtimeNotification = (event: Event) => {
-            if (!mounted) return;
-            const messageEvent = event as MessageEvent<string>;
-            if (!messageEvent.data) return;
-
-            try {
-                const payload = JSON.parse(messageEvent.data) as Notification;
-                if (!payload?.id) return;
-
-                setNotifications((prev) => {
-                    if (prev.some((n) => n.id === payload.id)) {
-                        return prev;
-                    }
-                    return [toHeaderNotification(payload), ...prev].slice(0, 10);
-                });
-
-                if (!payload.is_read) {
-                    fetchUnreadCount();
+            setNotifications((prev) => {
+                if (prev.some((n) => n.id === payload.id)) {
+                    return prev;
                 }
-            } catch (error) {
-                console.warn('Invalid notification event payload', error);
-                refresh();
+                return [toHeaderNotification(payload), ...prev].slice(0, 10);
+            });
+
+        });
+
+        const handleFocus = () => refreshNotifications();
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                refreshNotifications();
             }
         };
 
-        const startFallback = () => {
-            if (fallbackInterval !== null) return;
-            fallbackInterval = window.setInterval(refresh, 30000);
-        };
-
-        refresh();
-
-        const baseUrl = import.meta.env.VITE_FILE_BASE_URL || '';
-        const streamUrl = `${baseUrl}/api/v1/notifications/stream`;
-
-        try {
-            eventSource = new EventSource(streamUrl, { withCredentials: true });
-            eventSource.addEventListener('notification', handleRealtimeNotification);
-            eventSource.onerror = () => {
-                if (eventSource) {
-                    eventSource.close();
-                    eventSource = null;
-                }
-                startFallback();
-            };
-        } catch (err) {
-            console.warn('Failed to start notification stream', err);
-            startFallback();
-        }
+        window.addEventListener('focus', handleFocus);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
             mounted = false;
-            if (eventSource) {
-                eventSource.removeEventListener('notification', handleRealtimeNotification);
-                eventSource.close();
-            }
-            if (fallbackInterval !== null) {
-                clearInterval(fallbackInterval);
-            }
+            unsubscribe();
+            stopUnreadNotificationSync();
+            window.removeEventListener('focus', handleFocus);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [fetchNotifications, fetchUnreadCount, toHeaderNotification]);
+    }, [refreshNotifications, startUnreadNotificationSync, stopUnreadNotificationSync, toHeaderNotification]);
 
     useEffect(() => {
         let mounted = true;
@@ -313,7 +276,7 @@ const AdminLayout: React.FC = () => {
             // Optimistically remove from list
             setNotifications(prev => prev.filter(n => n.id !== notif.id));
             // Update count
-            fetchUnreadCount();
+            void refreshUnreadNotificationCount();
         } catch (error) {
             console.error('Failed to mark notification as read:', error);
         }
@@ -416,7 +379,7 @@ const AdminLayout: React.FC = () => {
             { key: 'client', label: t('common.client_view'), icon: <Laptop size={16} />, onClick: () => navigate('/client/dashboard') },
             { key: 'logout', label: t('common.logout'), icon: <LogOut size={16} />, onClick: handleLogoutConfirm, danger: true },
         ],
-        [navigate, t]
+        [handleLogoutConfirm, navigate, t]
     );
 
     useEffect(() => {

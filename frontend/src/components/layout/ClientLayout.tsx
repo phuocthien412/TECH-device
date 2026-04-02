@@ -30,7 +30,6 @@ import ScrollToTop from '../common/ScrollToTop';
 import Button from '../ui/Button';
 import Footer from './Footer';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import type { Device, ApiResponse } from '../../types/device';
 
 import '../../styles/client-responsive.css';
 import '../../styles/client-layout.css';
@@ -80,6 +79,7 @@ const ClientLayout: React.FC = () => {
         };
     }, []);
     const [expiringCount, setExpiringCount] = useState(0);
+    const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
 
     // Permissions
     const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
@@ -90,53 +90,12 @@ const ClientLayout: React.FC = () => {
     const canSeeComparison = !permissionsLoading && hasPermission('client.comparison.view');
 
     // Helpers
-    const getDaysRemaining = (endDateValue: string): number | null => {
-        if (!endDateValue) return null;
-        const parseDateSafe = (value: string): Date | null => {
-            if (!value) return null;
-            const iso = new Date(value);
-            if (!Number.isNaN(iso.getTime())) return iso;
-            const parts = value.split(/[/-]/).map((p) => Number(p));
-            if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-                const [a, b, c] = parts;
-                const day = a > 12 ? a : b;
-                const month = a > 12 ? b : a;
-                const year = c;
-                const parsed = new Date(Date.UTC(year, month - 1, day));
-                if (!Number.isNaN(parsed.getTime())) return parsed;
-            }
-            return null;
-        };
-        const end = parseDateSafe(endDateValue);
-        if (!end) return null;
-        const today = new Date();
-        const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-        const diffMs = end.getTime() - todayUTC;
-        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    };
-
-    const getSpecValue = (record: Device, key: string): string => {
-        const rawValue = record.display?.[key];
-        if (rawValue === null || rawValue === undefined) return '';
-        if (typeof rawValue === 'string') return rawValue;
-        if (typeof rawValue === 'number') return String(rawValue);
-        if (Array.isArray(rawValue)) return rawValue.join(', ');
-        return String(rawValue);
-    };
-
     const fetchExpiringCount = useCallback(async () => {
         try {
-            const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                params: { skip: 0, limit: 10000 }
-            });
-            const apiResponse = response as unknown as ApiResponse<Device[]>;
-            if (apiResponse.success && Array.isArray(apiResponse.data)) {
-                const count = apiResponse.data.filter(device => {
-                    const end = getSpecValue(device, 'End Date') || getSpecValue(device, 'end_date');
-                    const days = getDaysRemaining(end);
-                    return days !== null && days <= 90;
-                }).length;
-                setExpiringCount(count);
+            const response = await axiosClient.get<{ success?: boolean; data?: { count?: number } }>('/srl/devices/expiring-count');
+            const payload = response as unknown as { success?: boolean; data?: { count?: number } };
+            if (payload.success && payload.data) {
+                setExpiringCount(Number(payload.data.count) || 0);
             }
         } catch (error) {
             console.error('Failed to fetch expiring count', error);
@@ -146,9 +105,28 @@ const ClientLayout: React.FC = () => {
     useEffect(() => {
         if (!canSeeExpiring) return;
         (async () => { await fetchExpiringCount(); })();
-        const interval = setInterval(() => { void fetchExpiringCount(); }, 60000 * 5);
-        return () => clearInterval(interval);
-    }, [canSeeExpiring, fetchExpiringCount]);
+
+        const streamUrl = `${FILE_BASE_URL}/api/v1/srl/devices/expiring-count/stream`;
+        const source = new EventSource(streamUrl, { withCredentials: true });
+
+        source.addEventListener('expiring_count', (event) => {
+            const messageEvent = event as MessageEvent<string>;
+            if (!messageEvent.data) return;
+
+            try {
+                const payload = JSON.parse(messageEvent.data) as { count?: number };
+                setExpiringCount(Number(payload.count) || 0);
+            } catch (error) {
+                console.warn('Invalid expiring count stream payload', error);
+            }
+        });
+
+        source.onerror = () => {
+            // EventSource auto-reconnect is enabled by browser.
+        };
+
+        return () => source.close();
+    }, [FILE_BASE_URL, canSeeExpiring, fetchExpiringCount]);
 
     // Handlers
     const handleLogout = () => {

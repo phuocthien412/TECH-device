@@ -149,39 +149,29 @@ const EmployeeList: React.FC = () => {
         // Initial fetch
         fetchEmployees();
 
-        // Polling logic with Visibility Check
-        let intervalId: ReturnType<typeof setInterval>;
+        const streamUrl = `${FILE_BASE_URL || ''}/api/v1/employees/stream`;
+        const source = new EventSource(streamUrl, { withCredentials: true });
 
-        const startPolling = () => {
-            // Clear existing interval to avoid duplicates
-            if (intervalId) clearInterval(intervalId);
+        source.addEventListener('employees', (event) => {
+            const messageEvent = event as MessageEvent<string>;
+            if (!messageEvent.data) return;
 
-            intervalId = setInterval(() => {
-                // Only fetch if the tab is visible
-                if (!document.hidden) {
-                    fetchEmployees(true);
-                }
-            }, 5000);
-        };
-
-        const stopPolling = () => {
-            if (intervalId) clearInterval(intervalId);
-        };
-
-        // Start polling initially
-        startPolling();
-
-        // Handle visibility changes (Pause when tab is hidden, Resume when active)
-        const handleVisibilityChange = () => {
-            if (document.hidden) {
-                stopPolling();
-            } else {
-                fetchEmployees(true); // Fetch immediately upon return
-                startPolling();
+            try {
+                const payload = JSON.parse(messageEvent.data) as { employees?: Employee[] };
+                const currentEmail = currentUser?.email;
+                const filtered = (payload.employees ?? []).filter((emp) => {
+                    if (currentEmail && emp.email === currentEmail) return false;
+                    return true;
+                });
+                setEmployees(filtered);
+            } catch (error) {
+                console.warn('Invalid employees stream payload', error);
             }
-        };
+        });
 
-        document.addEventListener('visibilitychange', handleVisibilityChange);
+        source.onerror = () => {
+            // EventSource auto-reconnect is enabled by browser.
+        };
 
         const fetchRoles = async () => {
             try {
@@ -201,10 +191,9 @@ const EmployeeList: React.FC = () => {
         fetchRoles();
 
         return () => {
-            stopPolling();
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            source.close();
         };
-    }, [fetchEmployees]);
+    }, [FILE_BASE_URL, currentUser?.email, fetchEmployees]);
 
     const handleSubmit = async (values: EmployeeFormValues) => {
         setSubmitting(true);

@@ -26,6 +26,7 @@ const Dashboard: React.FC = () => {
     const [dateTo, setDateTo] = useState('');
     const [progressWidth, setProgressWidth] = useState(160);
     const [trendInnerHeight, setTrendInnerHeight] = useState(150);
+    const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
 
     const cpuContainerRef = useRef<HTMLDivElement | null>(null);
     const trendContainerRef = useRef<HTMLDivElement | null>(null);
@@ -61,9 +62,29 @@ const Dashboard: React.FC = () => {
 
     useEffect(() => {
         fetchStaticData();
-        const statsInterval = setInterval(fetchRealTimeStats, 2000);
-        return () => clearInterval(statsInterval);
-    }, [fetchStaticData, fetchRealTimeStats]);
+
+        const streamUrl = `${FILE_BASE_URL}/api/v1/admin/stats/stream`;
+        const source = new EventSource(streamUrl, { withCredentials: true });
+
+        source.addEventListener('stats', (event) => {
+            const messageEvent = event as MessageEvent<string>;
+            if (!messageEvent.data) return;
+
+            try {
+                const payload = JSON.parse(messageEvent.data) as SystemStats;
+                setStats(payload);
+                setLastUpdated(dayjs().format('HH:mm:ss'));
+            } catch (error) {
+                console.warn('Invalid stats stream payload', error);
+            }
+        });
+
+        source.onerror = () => {
+            // EventSource auto-reconnect is enabled by browser.
+        };
+
+        return () => source.close();
+    }, [FILE_BASE_URL, fetchStaticData]);
 
     // Responsive sizing
     useEffect(() => {

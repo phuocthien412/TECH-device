@@ -226,6 +226,12 @@
             "expand_changes": "Xem chi tiết cập nhật",
             "collapse_changes": "Thu gọn",
             "device_label": "Thiết bị",
+            "service_calendar": {
+                "create_title": "Đã tạo lịch dịch vụ",
+                "create_message": "Đã lên lịch cho {{device}} ({{status}}) từ {{start_date}} đến {{end_date}}",
+                "delete_title": "Đã xóa lịch dịch vụ",
+                "delete_message": "Đã xóa lịch cho {{device}} ({{status}}) từ {{start_date}} đến {{end_date}}"
+            },
             "crud": {
                 "create_title": "Tạo {{resource}}",
                 "create_message": "{{resource}} đã được tạo thành công",

@@ -886,6 +886,12 @@
             "expand_changes": "View update details",
             "collapse_changes": "Collapse",
             "device_label": "Device",
+            "service_calendar": {
+                "create_title": "Service schedule created",
+                "create_message": "Scheduled {{device}} ({{status}}) from {{start_date}} to {{end_date}}",
+                "delete_title": "Service schedule deleted",
+                "delete_message": "Deleted schedule for {{device}} ({{status}}) from {{start_date}} to {{end_date}}"
+            },
             "crud": {
                 "create_title": "{{resource}} Created",
                 "create_message": "{{resource}} has been created successfully",

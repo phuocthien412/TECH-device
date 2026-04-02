@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNotify } from '../hooks/useNotify';
 import { useConfirmPopup, useConfirmStore } from '../components/common/ConfirmPopup';
 import { useToastStore, type NotificationType } from '../components/common/Toast';
+import type { Notification } from '../api/notificationApi';
 
 const FLASH_KEY = 'app_flash_message';
 
@@ -10,6 +11,56 @@ interface FlashMessage {
     type: NotificationType;
     text: string;
 }
+
+type NotificationStreamListener = (notification: Notification) => void;
+
+let notificationStreamSource: EventSource | null = null;
+const notificationStreamListeners = new Set<NotificationStreamListener>();
+
+const getNotificationStreamUrl = () => `${import.meta.env.VITE_FILE_BASE_URL || ''}/api/v1/notifications/stream`;
+
+const ensureNotificationStream = () => {
+    if (notificationStreamSource || notificationStreamListeners.size === 0) {
+        return;
+    }
+
+    const streamUrl = getNotificationStreamUrl();
+    notificationStreamSource = new EventSource(streamUrl, { withCredentials: true });
+
+    notificationStreamSource.addEventListener('notification', (event) => {
+        const messageEvent = event as MessageEvent<string>;
+        if (!messageEvent.data) return;
+
+        try {
+            const payload = JSON.parse(messageEvent.data) as Notification;
+            if (!payload?.id) return;
+
+            notificationStreamListeners.forEach((listener) => listener(payload));
+        } catch (error) {
+            console.warn('Invalid notification stream payload', error);
+        }
+    });
+
+    notificationStreamSource.onerror = () => {
+        // Let EventSource handle reconnects automatically.
+        // Do not close here to avoid reconnect churn.
+    };
+};
+
+export const notificationStream = {
+    subscribe(listener: NotificationStreamListener) {
+        notificationStreamListeners.add(listener);
+        ensureNotificationStream();
+
+        return () => {
+            notificationStreamListeners.delete(listener);
+            if (notificationStreamListeners.size === 0 && notificationStreamSource) {
+                notificationStreamSource.close();
+                notificationStreamSource = null;
+            }
+        };
+    },
+};
 
 const ACCOUNT_LOCK_TITLE = 'Tài khoản bị khóa';
 const ACCOUNT_LOCK_TEXT = 'Email của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.';

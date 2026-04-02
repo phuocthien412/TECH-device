@@ -1,9 +1,12 @@
 # app/routers/employees.py
 # Version: 1.1 - Employees with Notifications
 
+import asyncio
+import json
 from typing import List, Any
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from datetime import datetime
+from fastapi.responses import StreamingResponse
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.core.auth import require_permissions
@@ -104,6 +107,50 @@ async def get_employees(
     cursor = db["employees"].find({}).skip(skip).limit(limit)
     employees = await cursor.to_list(length=limit)
     return success(data=employees, message="Lấy danh sách thành công")
+
+
+@router.get("/stream")
+async def stream_employees(
+    request: Request,
+    skip: int = 0,
+    limit: int = 10000,
+    current_user = Depends(require_permissions(["employees.manage"]))
+) -> Any:
+    """Stream employees list updates to replace periodic client polling."""
+    db = get_database()
+
+    async def event_generator():
+        last_signature: str | None = None
+        heartbeat_seconds = 0
+
+        yield "retry: 5000\n"
+        yield "event: connected\ndata: {}\n\n"
+
+        while True:
+            if await request.is_disconnected():
+                break
+
+            cursor = db["employees"].find({}).skip(skip).limit(limit)
+            employees = await cursor.to_list(length=limit)
+            signature = json.dumps(employees, default=str, sort_keys=True)
+
+            if signature != last_signature:
+                last_signature = signature
+                yield f"event: employees\ndata: {json.dumps({'employees': employees}, default=str)}\n\n"
+
+            await asyncio.sleep(5)
+            heartbeat_seconds += 5
+            if heartbeat_seconds >= 15:
+                heartbeat_seconds = 0
+                yield ": keep-alive\n\n"
+
+    headers = {
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)
 
 
 @router.get("/{employee_code}", response_model=APIResponse[EmployeeResponse])

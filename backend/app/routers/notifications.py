@@ -40,6 +40,8 @@ async def stream_notifications(
 
     async def event_generator():
         try:
+            # Hint client-side reconnect interval in case connection drops.
+            yield "retry: 5000\n"
             yield "event: connected\ndata: {}\n\n"
             while True:
                 if await request.is_disconnected():
@@ -60,8 +62,9 @@ async def stream_notifications(
             await notification_broker.unsubscribe(queue)
 
     headers = {
-        "Cache-Control": "no-cache",
-        "Connection": "keep-alive"
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
     }
 
     return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)

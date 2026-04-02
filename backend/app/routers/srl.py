@@ -1,4 +1,6 @@
 # app/routers/srl.py
+import asyncio
+import json
 from typing import Any, List, Optional, Dict
 import re
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body, Request
@@ -41,6 +43,44 @@ def get_note_key_and_value(display: Optional[Dict[str, Any]]) -> tuple[Optional[
         if str(key).strip().lower() == "note":
             return key, value
     return None, None
+
+
+def _parse_date_safe(value: Any) -> Optional[datetime]:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value
+
+    raw = str(value).strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(raw, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _days_remaining(end_date_value: Any) -> Optional[int]:
+    parsed = _parse_date_safe(end_date_value)
+    if not parsed:
+        return None
+    today = datetime.utcnow().date()
+    return (parsed.date() - today).days
+
+
+async def _get_expiring_count(db) -> int:
+    cursor = db["srl_devices"].find({}, {"display": 1})
+    devices = await cursor.to_list(length=100000)
+
+    count = 0
+    for device in devices:
+        display = device.get("display") if isinstance(device.get("display"), dict) else {}
+        end_value = display.get("End Date") or display.get("end_date")
+        days = _days_remaining(end_value)
+        if days is not None and days <= 90:
+            count += 1
+
+    return count
 
 # ... (Upload Endpoint - Keep existing)
 
@@ -568,6 +608,55 @@ async def get_devices_count(
     count = await db["srl_devices"].count_documents(query)
     return success(data={"count": count}, message="Lấy số lượng thiết bị thành công")
 
+
+@router.get("/devices/expiring-count", response_model=APIResponse[Dict[str, int]])
+async def get_expiring_devices_count(
+    current_user = Depends(get_current_user)
+) -> Any:
+    """Get count of devices whose end date is within 90 days."""
+    db = get_database()
+    count = await _get_expiring_count(db)
+    return success(data={"count": count}, message="Lấy số lượng thiết bị sắp hết hạn thành công")
+
+
+@router.get("/devices/expiring-count/stream")
+async def stream_expiring_devices_count(
+    request: Request,
+    current_user = Depends(get_current_user)
+):
+    """Stream expiring devices count via SSE for client layout badge."""
+    db = get_database()
+
+    async def event_generator():
+        last_count: Optional[int] = None
+        heartbeat_seconds = 0
+
+        yield "retry: 5000\n"
+        yield "event: connected\ndata: {}\n\n"
+
+        while True:
+            if await request.is_disconnected():
+                break
+
+            count = await _get_expiring_count(db)
+            if count != last_count:
+                last_count = count
+                yield f"event: expiring_count\ndata: {json.dumps({'count': count})}\n\n"
+
+            await asyncio.sleep(60)
+            heartbeat_seconds += 60
+            if heartbeat_seconds >= 120:
+                heartbeat_seconds = 0
+                yield ": keep-alive\n\n"
+
+    headers = {
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)
+
 @router.get("/devices/{device_id}", response_model=APIResponse[DeviceResponse])
 async def get_device_detail(
     device_id: str,
@@ -772,6 +861,37 @@ async def create_service_action(
     doc["device_brand"] = device.get("brand")
     doc["device_category"] = device.get("category")
 
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+
+    await create_notification(
+        type=NotificationType.SUCCESS,
+        action=NotificationAction.CREATE,
+        module=NotificationModule.SYSTEM,
+        title="Service Schedule Created",
+        message=f"Created service schedule for {device.get('name', 'Device')}",
+        user_id=user_id,
+        target_id=payload.device_id,
+        target_name=device.get("name"),
+        metadata={
+            "title_translation_key": "admin.notifications.service_calendar.create_title",
+            "translation_key": "admin.notifications.service_calendar.create_message",
+            "translation_params": {
+                "device": device.get("name", "Device"),
+                "status": payload.status,
+                "start_date": payload.start_date.isoformat(),
+                "end_date": payload.end_date.isoformat() if payload.end_date else "",
+            },
+            "target_type": "service_calendar",
+            "start_date": payload.start_date.isoformat(),
+            "end_date": payload.end_date.isoformat() if payload.end_date else None,
+            "status": payload.status,
+        }
+    )
+
     return success(data=normalize_action(doc), message="Service action created")
 
 
@@ -901,9 +1021,49 @@ async def delete_service_action(
     if not ObjectId.is_valid(action_id):
         raise HTTPException(status_code=400, detail="Invalid action_id")
 
+    existing = await db["service_actions"].find_one({"_id": ObjectId(action_id)})
+    device = None
+    if existing and existing.get("device_id"):
+        device = await db["srl_devices"].find_one({"_id": existing["device_id"]})
+
     result = await db["service_actions"].delete_one({"_id": ObjectId(action_id)})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Service action not found")
+
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+
+    device_name = device.get("name") if device else "Device"
+    start_date = existing.get("start_date").date().isoformat() if existing and existing.get("start_date") else ""
+    end_date = existing.get("end_date").date().isoformat() if existing and existing.get("end_date") else ""
+
+    await create_notification(
+        type=NotificationType.WARNING,
+        action=NotificationAction.DELETE,
+        module=NotificationModule.SYSTEM,
+        title="Service Schedule Deleted",
+        message=f"Deleted service schedule for {device_name}",
+        user_id=user_id,
+        target_id=str(existing.get("device_id")) if existing and existing.get("device_id") else None,
+        target_name=device_name,
+        metadata={
+            "title_translation_key": "admin.notifications.service_calendar.delete_title",
+            "translation_key": "admin.notifications.service_calendar.delete_message",
+            "translation_params": {
+                "device": device_name,
+                "status": existing.get("status") if existing else "",
+                "start_date": start_date,
+                "end_date": end_date,
+            },
+            "target_type": "service_calendar",
+            "start_date": start_date,
+            "end_date": end_date,
+            "status": existing.get("status") if existing else None,
+        }
+    )
 
     return success(message="Service action deleted")
 

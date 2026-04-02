@@ -36,6 +36,7 @@ const MaintenancePage: React.FC = () => {
     const [logActionFilter, setLogActionFilter] = useState('ALL');
     const [lastSync, setLastSync] = useState<Date | null>(null);
     const [syncPulse, setSyncPulse] = useState(false); // flashes on each new data arrival
+    const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
     const logsLimit = 50;
 
     // Guards against race conditions: skip interval tick if previous request is still in-flight
@@ -89,14 +90,48 @@ const MaintenancePage: React.FC = () => {
         loadConfig();
     }, [loadConfig]);
 
-    // Keep-alive: poll logs every 1.5 s; re-start cleanly when page/filter changes.
-    // The inFlight guard inside loadLogs ensures ticks are skipped—not queued—
-    // when the server is slow, so effective interval = max(1.5s, response_time).
+    // Realtime logs via SSE, scoped by current page/filter.
     useEffect(() => {
         loadLogs();
-        const interval = setInterval(() => loadLogs(false), 1500);
-        return () => clearInterval(interval);
-    }, [loadLogs]);
+
+        const params = new URLSearchParams({
+            page: String(logsPage),
+            limit: String(logsLimit),
+        });
+        if (logActionFilter && logActionFilter !== 'ALL') {
+            params.set('action', logActionFilter);
+        }
+
+        const streamUrl = `${FILE_BASE_URL}/api/v1/admin/maintenance/logs/stream?${params.toString()}`;
+        const source = new EventSource(streamUrl, { withCredentials: true });
+
+        source.addEventListener('logs', (event) => {
+            const messageEvent = event as MessageEvent<string>;
+            if (!messageEvent.data) return;
+
+            try {
+                const payload = JSON.parse(messageEvent.data) as { logs: MaintenanceLogEntry[]; total: number };
+                setLogs(payload.logs || []);
+                setLogsTotal(payload.total || 0);
+                setLastSync(new Date());
+
+                const newestId = payload.logs?.[0]?._id ?? null;
+                if (newestId && newestId !== latestLogIdRef.current) {
+                    latestLogIdRef.current = newestId;
+                    setSyncPulse(true);
+                    setTimeout(() => setSyncPulse(false), 600);
+                }
+            } catch (error) {
+                console.warn('Invalid maintenance stream payload', error);
+            }
+        });
+
+        source.onerror = () => {
+            // EventSource auto-reconnect is enabled by browser.
+        };
+
+        return () => source.close();
+    }, [FILE_BASE_URL, loadLogs, logActionFilter, logsLimit, logsPage]);
 
     const handleToggleLockdown = async (currentState: boolean) => {
         const title = currentState

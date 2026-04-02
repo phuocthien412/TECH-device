@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Body
+import asyncio
+import json
+from fastapi import APIRouter, Depends, HTTPException, Body, Request
+from fastapi.responses import StreamingResponse
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.core.auth import require_permissions
@@ -6,6 +9,37 @@ from typing import Any, Dict
 from datetime import datetime
 
 router = APIRouter()
+
+
+async def _collect_system_stats(db) -> dict:
+    """Collect lightweight system stats payload for dashboard usage."""
+    user_count = await db["users"].count_documents({})
+    device_count = await db["srl_devices"].count_documents({})
+
+    system_stats = {
+        "cpu": 0,
+        "ram_percent": 0,
+        "ram_used": 0,
+        "ram_total": 0
+    }
+
+    try:
+        import psutil
+        memory = psutil.virtual_memory()
+        system_stats = {
+            "cpu": psutil.cpu_percent(interval=None),
+            "ram_percent": memory.percent,
+            "ram_used": round(memory.used / (1024**3), 2),
+            "ram_total": round(memory.total / (1024**3), 2)
+        }
+    except Exception as e:
+        print(f"Error getting system stats: {e}")
+
+    return {
+        "users": user_count,
+        "devices": device_count,
+        "system": system_stats
+    }
 
 @router.get("/configs/{key}", response_model=APIResponse[dict])
 async def get_system_config(
@@ -60,36 +94,48 @@ async def get_system_stats(
 ) -> Any:
     """Get System Stats (CPU, RAM, Users, Devices)"""
     db = get_database()
-    
-    # 1. DB Counts
-    user_count = await db["users"].count_documents({})
-    device_count = await db["srl_devices"].count_documents({})
-    
-    # 2. System Resources
-    system_stats = {
-        "cpu": 0,
-        "ram_percent": 0,
-        "ram_used": 0,
-        "ram_total": 0
-    }
-    
-    try:
-        import psutil
-        memory = psutil.virtual_memory()
-        system_stats = {
-            "cpu": psutil.cpu_percent(interval=None),
-            "ram_percent": memory.percent,
-            "ram_used": round(memory.used / (1024**3), 2), # GB
-            "ram_total": round(memory.total / (1024**3), 2) # GB
-        }
-    except Exception as e:
-        print(f"Error getting system stats: {e}")
+    stats_payload = await _collect_system_stats(db)
     
     return success(
-        data={
-            "users": user_count,
-            "devices": device_count,
-            "system": system_stats
-        },
+        data=stats_payload,
         message="Get system stats success"
     )
+
+
+@router.get("/stats/stream")
+async def stream_system_stats(
+    request: Request,
+    current_user = Depends(require_permissions(["configs.manage"]))
+):
+    """Stream admin dashboard stats using SSE to replace interval polling."""
+    db = get_database()
+
+    async def event_generator():
+        last_payload: dict | None = None
+        heartbeat_seconds = 0
+
+        yield "retry: 5000\n"
+        yield "event: connected\ndata: {}\n\n"
+
+        while True:
+            if await request.is_disconnected():
+                break
+
+            payload = await _collect_system_stats(db)
+            if payload != last_payload:
+                last_payload = payload
+                yield f"event: stats\ndata: {json.dumps(payload)}\n\n"
+
+            await asyncio.sleep(2)
+            heartbeat_seconds += 2
+            if heartbeat_seconds >= 15:
+                heartbeat_seconds = 0
+                yield ": keep-alive\n\n"
+
+    headers = {
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)

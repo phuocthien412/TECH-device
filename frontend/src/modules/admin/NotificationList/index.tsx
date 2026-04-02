@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { notificationApi, type Notification } from '../../../api/notificationApi';
 import { notificationService } from '../../../services/notificationService';
-import { useAppStore } from '../../../store/useAppStore';
+import { notificationStream } from '../../../services/notificationService';
+import { useNotificationStore } from '../../../store/useNotificationStore';
 import '../../../styles/notification.css';
 import Card from '../../../components/ui/Card';
 import Divider from '../../../components/ui/Divider';
@@ -17,7 +18,8 @@ import NotificationItem from './components/NotificationItem';
 
 const NotificationList: React.FC = () => {
     const { t } = useTranslation();
-    const { unreadNotificationCount, setUnreadNotificationCount } = useAppStore();
+    const unreadNotificationCount = useNotificationStore((state) => state.unreadNotificationCount);
+    const refreshUnreadNotificationCount = useNotificationStore((state) => state.refreshUnreadNotificationCount);
     const navigate = useNavigate();
     const screens = useBreakpoints();
 
@@ -41,19 +43,9 @@ const NotificationList: React.FC = () => {
         }
     }, [filter, t]);
 
-    const fetchUnreadCount = useCallback(async () => {
-        try {
-            const count = await notificationApi.getUnreadCount();
-            setUnreadNotificationCount(count);
-        } catch (err) {
-            console.error('Failed to fetch unread count:', err);
-        }
-    }, [setUnreadNotificationCount]);
-
     const refresh = useCallback(() => {
         fetchNotifications();
-        fetchUnreadCount();
-    }, [fetchNotifications, fetchUnreadCount]);
+    }, [fetchNotifications]);
 
     const matchesFilter = useCallback((notif: Notification) => {
         if (filter.is_read !== undefined && notif.is_read !== filter.is_read) {
@@ -65,79 +57,26 @@ const NotificationList: React.FC = () => {
         return true;
     }, [filter]);
 
-    useEffect(() => { refresh(); }, [refresh]);
     useEffect(() => { setCurrentPage(1); }, [notifications.length, filter]);
 
     useEffect(() => {
-        let mounted = true;
-        let eventSource: EventSource | null = null;
-        let fallbackInterval: number | null = null;
+        refresh();
 
-        const handleRealtimeNotification = (event: Event) => {
-            if (!mounted) return;
-            const messageEvent = event as MessageEvent<string>;
-            if (!messageEvent.data) return;
-
-            try {
-                const payload = JSON.parse(messageEvent.data) as Notification;
-                if (!payload?.id) return;
-
-                if (matchesFilter(payload)) {
-                    setNotifications((prev) => {
-                        if (prev.some((n) => n.id === payload.id)) {
-                            return prev;
-                        }
-                        return [payload, ...prev];
-                    });
-                }
-
-                if (!payload.is_read) {
-                    fetchUnreadCount();
-                }
-            } catch (error) {
-                console.warn('Invalid notification event payload', error);
-                refreshSafe();
+        const unsubscribe = notificationStream.subscribe((payload) => {
+            if (matchesFilter(payload)) {
+                setNotifications((prev) => {
+                    if (prev.some((n) => n.id === payload.id)) {
+                        return prev;
+                    }
+                    return [payload, ...prev];
+                });
             }
-        };
-
-        const refreshSafe = () => {
-            if (!mounted) return;
-            refresh();
-        };
-
-        const startFallback = () => {
-            if (fallbackInterval !== null) return;
-            fallbackInterval = window.setInterval(refreshSafe, 30000);
-        };
-
-        const baseUrl = import.meta.env.VITE_FILE_BASE_URL || '';
-        const streamUrl = `${baseUrl}/api/v1/notifications/stream`;
-
-        try {
-            eventSource = new EventSource(streamUrl, { withCredentials: true });
-            eventSource.addEventListener('notification', handleRealtimeNotification);
-            eventSource.onerror = () => {
-                if (eventSource) {
-                    eventSource.close();
-                    eventSource = null;
-                }
-                startFallback();
-            };
-        } catch {
-            startFallback();
-        }
+        });
 
         return () => {
-            mounted = false;
-            if (eventSource) {
-                eventSource.removeEventListener('notification', handleRealtimeNotification);
-                eventSource.close();
-            }
-            if (fallbackInterval !== null) {
-                clearInterval(fallbackInterval);
-            }
+            unsubscribe();
         };
-    }, [fetchUnreadCount, matchesFilter, refresh]);
+    }, [matchesFilter, refresh]);
 
     // ── Actions ────────────────────────────────────────────────────
     const handleMarkAsRead = async (id: string) => {
@@ -145,6 +84,7 @@ const NotificationList: React.FC = () => {
             await notificationApi.markAsRead(id);
             notificationService.alert(t('common.success'), t('admin.notifications.mark_read_success'), 'success');
             refresh();
+            void refreshUnreadNotificationCount();
         } catch (err) {
             console.error('Failed to mark as read:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.mark_read_error'), 'error');
@@ -162,6 +102,7 @@ const NotificationList: React.FC = () => {
             await notificationApi.markAllAsRead();
             notificationService.alert(t('common.success'), t('admin.notifications.mark_all_success'), 'success');
             refresh();
+            void refreshUnreadNotificationCount();
         } catch (err) {
             console.error('Failed to mark all as read:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.mark_all_error'), 'error');
@@ -179,6 +120,7 @@ const NotificationList: React.FC = () => {
             await notificationApi.deleteAllNotifications();
             notificationService.alert(t('common.success'), t('admin.notifications.delete_all_success'), 'success');
             refresh();
+            void refreshUnreadNotificationCount();
         } catch (err) {
             console.error('Failed to delete all notifications:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.delete_all_error'), 'error');
@@ -196,6 +138,7 @@ const NotificationList: React.FC = () => {
             await notificationApi.deleteNotification(id);
             notificationService.alert(t('common.success'), t('admin.notifications.delete_success'), 'success');
             refresh();
+            void refreshUnreadNotificationCount();
         } catch (err) {
             console.error('Failed to delete notification:', err);
             notificationService.alert(t('common.error'), t('admin.notifications.delete_error'), 'error');
@@ -216,7 +159,7 @@ const NotificationList: React.FC = () => {
         if (!item.is_read) {
             try {
                 await notificationApi.markAsRead(item.id);
-                fetchUnreadCount();
+                void refreshUnreadNotificationCount();
             } catch (err) {
                 console.error('Failed to mark as read:', err);
             }
