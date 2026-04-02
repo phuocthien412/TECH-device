@@ -73,6 +73,7 @@ export const usePermissions = (userRole: string | null) => {
             { pattern: /^\/admin\/hrm\/departments/, permission: 'departments.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/roles/, permission: 'roles.manage' as PermissionKey, roles: [USER_ROLES.ADMIN] },
             { pattern: /^\/admin\/settings\/prompts/, permission: 'configs.manage' as PermissionKey },
+            { pattern: /^\/admin\/settings\/smtp/, permission: 'smtp.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/reports/, permission: 'configs.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/export/, permission: 'settings.export' as PermissionKey },
             { pattern: /^\/admin\/settings\/maintenance/, permission: 'maintenance.manage' as PermissionKey, roles: [USER_ROLES.ADMIN] },

@@ -138,3 +138,35 @@ def create_refresh_token(subject: Any, expires_delta: Optional[timedelta] = None
     to_encode = {"exp": expire, "sub": str(subject), "type": "refresh", "jti": str(uuid.uuid4())}
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
+
+# --- SMTP Password Encryption (for storing sensitive data) ---
+
+from cryptography.fernet import Fernet
+import base64
+
+def _get_cipher_key() -> bytes:
+    """Get encryption key from SECRET_KEY (needs to be 32 bytes for Fernet)"""
+    # Use first 32 chars of SECRET_KEY, then pad/hash to get valid key
+    key_material = settings.SECRET_KEY[:32].encode() if len(settings.SECRET_KEY) >= 32 else settings.SECRET_KEY.encode()
+    # Pad to exactly 32 bytes
+    key_material = (key_material * 4)[:32]
+    # Fernet requires URL-safe base64 encoded 32-byte key
+    return base64.urlsafe_b64encode(key_material)
+
+def encrypt_password(plain_password: str) -> str:
+    """Encrypt password for storage"""
+    try:
+        cipher = Fernet(_get_cipher_key())
+        encrypted = cipher.encrypt(plain_password.encode())
+        return encrypted.decode()
+    except Exception as e:
+        raise ValueError(f"Failed to encrypt password: {str(e)}")
+
+def decrypt_password(encrypted_password: str) -> str:
+    """Decrypt password from storage"""
+    try:
+        cipher = Fernet(_get_cipher_key())
+        decrypted = cipher.decrypt(encrypted_password.encode())
+        return decrypted.decode()
+    except Exception as e:
+        raise ValueError(f"Failed to decrypt password: {str(e)}")

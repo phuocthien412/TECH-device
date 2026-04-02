@@ -13,6 +13,7 @@ from app.core.database import get_database
 DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
     "admin": [
         "configs.manage",
+        "smtp.manage",
         "users.manage", "users.create", "users.edit", "users.delete",
         "employees.manage", "employees.create", "employees.edit", "employees.delete",
         "departments.manage", "departments.create", "departments.edit", "departments.delete",
@@ -29,6 +30,7 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
     ],
     "manager": [
         "configs.manage",
+        "smtp.manage",
         "users.manage", "users.edit",
         "employees.manage", "employees.create", "employees.edit",
         "departments.manage",

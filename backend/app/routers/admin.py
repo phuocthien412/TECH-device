@@ -5,6 +5,9 @@ from fastapi.responses import StreamingResponse
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.core.auth import require_permissions
+from app.schemas.smtp_config import SMTPConfigUpdate, SMTPConfigResponse, SMTPTestRequest, SMTPTestResponse
+from app.services.email_service import EmailService
+from app.core.security import encrypt_password, decrypt_password
 from typing import Any, Dict
 from datetime import datetime
 
@@ -139,3 +142,125 @@ async def stream_system_stats(
     }
 
     return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)
+
+
+# --- SMTP Configuration Endpoints ---
+
+@router.get("/smtp-config", response_model=APIResponse[SMTPConfigResponse | None])
+async def get_smtp_config(
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Get current SMTP configuration (password not included)"""
+    db = get_database()
+    config = await db["smtp_config"].find_one({})
+    
+    if not config:
+        return success(data=None, message="No SMTP configuration found")
+    
+    # Remove encrypted password from response
+    response_data = SMTPConfigResponse(
+        smtp_host=config['smtp_host'],
+        smtp_port=config['smtp_port'],
+        smtp_user=config['smtp_user'],
+        from_email=config['from_email'],
+        use_tls=config.get('use_tls', True),
+        enabled=config.get('enabled', False),
+        created_at=config.get('created_at'),
+        updated_at=config.get('updated_at')
+    )
+    
+    return success(data=response_data, message="Get SMTP config success")
+
+
+@router.put("/smtp-config", response_model=APIResponse[SMTPConfigResponse])
+async def update_smtp_config(
+    payload: SMTPConfigUpdate,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Update SMTP configuration"""
+    db = get_database()
+    
+    try:
+        # Encrypt the password before storing
+        encrypted_password = encrypt_password(payload.smtp_password)
+        
+        config_data = {
+            "smtp_host": payload.smtp_host,
+            "smtp_port": payload.smtp_port,
+            "smtp_user": payload.smtp_user,
+            "smtp_password_encrypted": encrypted_password,
+            "from_email": payload.from_email,
+            "use_tls": payload.use_tls,
+            "enabled": payload.enabled,
+            "updated_at": datetime.now(),
+            "created_by": current_user.email if hasattr(current_user, 'email') else current_user.get('email')
+        }
+        
+        # Upsert (update if exists, create if not)
+        result = await db["smtp_config"].update_one(
+            {},
+            {"$set": config_data},
+            upsert=True
+        )
+        
+        # Activity Log
+        from app.services.logger import activity_logger
+        await activity_logger.log_activity(
+            action="UPDATE_SMTP_CONFIG",
+            user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), 
+                  "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+            target="SMTP Configuration",
+            details={"smtp_host": payload.smtp_host, "smtp_user": payload.smtp_user}
+        )
+        
+        response_data = SMTPConfigResponse(
+            smtp_host=payload.smtp_host,
+            smtp_port=payload.smtp_port,
+            smtp_user=payload.smtp_user,
+            from_email=payload.from_email,
+            use_tls=payload.use_tls,
+            enabled=payload.enabled
+        )
+        
+        return success(data=response_data, message="SMTP config updated successfully")
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update SMTP config: {str(e)}")
+
+
+@router.post("/smtp-config/test", response_model=APIResponse[SMTPTestResponse])
+async def test_smtp_config(
+    payload: SMTPTestRequest,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Test SMTP connection with provided credentials"""
+    
+    try:
+        email_service = EmailService(
+            smtp_host=payload.smtp_host,
+            smtp_port=payload.smtp_port,
+            smtp_user=payload.smtp_user,
+            smtp_password=payload.smtp_password,
+            from_email=payload.from_email,
+            use_tls=payload.use_tls
+        )
+        
+        success_flag, message = await email_service.test_connection()
+        
+        test_response = SMTPTestResponse(success=success_flag, message=message)
+        
+        # Log test attempt
+        from app.services.logger import activity_logger
+        await activity_logger.log_activity(
+            action="TEST_SMTP_CONFIG",
+            user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), 
+                  "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
+            target="SMTP Configuration",
+            details={"success": success_flag, "smtp_host": payload.smtp_host}
+        )
+        
+        return success(data=test_response, message="SMTP test completed")
+    
+    except Exception as e:
+        test_response = SMTPTestResponse(success=False, message=str(e))
+        return success(data=test_response, message="SMTP test completed")

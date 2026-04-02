@@ -31,6 +31,7 @@ const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const SystemReport = lazy(() => import('./modules/admin/SystemReport'));
 const MaintenancePage = lazy(() => import('./modules/admin/MaintenancePage'));
+const SMTPSettings = lazy(() => import('./modules/admin/SMTPSettings'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
@@ -140,6 +141,7 @@ const R = {
   RolePermissions:         s(<RolePermissions />),
   SystemReport:            s(<SystemReport />),
   MaintenancePage:         s(<MaintenancePage />),
+  SMTPSettings:            s(<SMTPSettings />),
   ExportExcel:             s(<ExportExcel />),
   DataBackup:              s(<DataBackup />),
   // Utility pages
@@ -216,6 +218,7 @@ const App: React.FC = () => {
             <Route path="settings/roles"        element={R.RolePermissions} />
             <Route path="settings/reports"      element={R.SystemReport} />
             <Route path="settings/maintenance"  element={R.MaintenancePage} />
+            <Route path="settings/smtp"         element={R.SMTPSettings} />
             <Route path="settings/export"       element={R.ExportExcel} />
             <Route path="settings/backup"       element={R.DataBackup} />
           </Route>

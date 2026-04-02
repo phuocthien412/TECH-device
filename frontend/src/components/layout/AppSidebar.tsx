@@ -143,6 +143,11 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                         requiredPermission: 'configs.manage',
                     },
                     {
+                        key: '/admin/settings/smtp',
+                        label: t('admin.smtp.menu', 'Email (SMTP)'),
+                        requiredPermission: 'smtp.manage',
+                    },
+                    {
                         key: '/admin/settings/export',
                         label: t('admin.export.menu'),
                         requiredPermission: 'settings.export',

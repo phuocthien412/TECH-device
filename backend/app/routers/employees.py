@@ -4,6 +4,7 @@
 import asyncio
 import json
 from typing import List, Any
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
 from datetime import datetime
 from fastapi.responses import StreamingResponse
@@ -16,8 +17,10 @@ from app.schemas.employee import EmployeeCreate, EmployeeUpdate, EmployeeRespons
 from app.models.user import UserInDB, UserRole
 from app.services.notification_service import create_crud_notification
 from app.models.notification import NotificationAction, NotificationModule
+from app.services.email_service import send_account_created_email
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 def _get_role(user: Any) -> str:
     if hasattr(user, "role"):
@@ -67,6 +70,19 @@ async def create_employee(
         upsert=True
     )
 
+    # Send account credentials email if SMTP is configured and enabled.
+    # This should not block account creation when email sending fails.
+    email_sent = False
+    try:
+        email_sent = await send_account_created_email(
+            db=db,
+            to_email=payload.email,
+            full_name=payload.full_name,
+            plain_password=payload.password,
+        )
+    except Exception as exc:
+        logger.exception("Unexpected error while sending account-created email to %s: %s", payload.email, exc)
+
     # Create notification
     user_id = None
     if hasattr(current_user, "id"):
@@ -92,7 +108,7 @@ async def create_employee(
     )
 
     return success(
-        data={"id": str(result.inserted_id), "code": new_emp.employee_code},
+        data={"id": str(result.inserted_id), "code": new_emp.employee_code, "email_sent": email_sent},
         message="Tạo nhân viên thành công"
     )
 
@@ -252,3 +268,64 @@ async def update_employee(
     )
 
     return success(data={"employee_code": employee_code}, message="Cập nhật thành công")
+
+
+@router.delete("/{employee_code}", response_model=APIResponse[dict])
+async def delete_employee(
+    employee_code: str,
+    current_user = Depends(require_permissions(["employees.delete"]))
+) -> Any:
+    """Delete employee and the corresponding user account (same email)."""
+    db = get_database()
+
+    employee = await db["employees"].find_one({"employee_code": employee_code})
+    if not employee:
+        raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+
+    # Delete employee first
+    employee_delete_result = await db["employees"].delete_one({"employee_code": employee_code})
+    if employee_delete_result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+
+    # Delete matching user account by email (if exists)
+    user_deleted = 0
+    employee_email = employee.get("email")
+    if employee_email:
+        user_delete_result = await db["users"].delete_one({"email": employee_email})
+        user_deleted = user_delete_result.deleted_count
+
+    # Create notification
+    user_id = None
+    if hasattr(current_user, "id"):
+        user_id = str(current_user.id)
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id", ""))
+
+    employee_name = employee.get("full_name", "Employee")
+    await create_crud_notification(
+        action=NotificationAction.DELETE,
+        module=NotificationModule.EMPLOYEES,
+        resource_name=employee_name,
+        resource_id=employee_code,
+        user_id=user_id
+    )
+
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="DELETE_EMPLOYEE",
+        user={
+            "id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')),
+            "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')
+        },
+        target=employee_code,
+        details={
+            "employee_email": employee_email,
+            "user_deleted": user_deleted == 1
+        }
+    )
+
+    return success(
+        data={"employee_code": employee_code, "user_deleted": user_deleted == 1},
+        message="Xóa nhân viên thành công"
+    )
