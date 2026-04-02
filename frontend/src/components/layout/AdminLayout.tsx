@@ -36,6 +36,7 @@ interface NotificationItem {
     action?: string;
     target_id?: string | number;
     target_name?: string;
+    metadata?: Notification['metadata'];
 }
 import { usePermissions } from '../../hooks/usePermissions';
 import AppSidebar from './AppSidebar';
@@ -145,7 +146,8 @@ const AdminLayout: React.FC = () => {
                         module: notif.module,
                         action: notif.action,
                         target_id: notif.target_id,
-                        target_name: notif.target_name
+                        target_name: notif.target_name,
+                        metadata: notif.metadata,
                     }))
                 );
             } else {
@@ -167,6 +169,20 @@ const AdminLayout: React.FC = () => {
         }
     }, [setUnreadNotificationCount]);
 
+    const toHeaderNotification = useCallback((notif: Notification): NotificationItem => ({
+        id: notif.id,
+        type: notif.type,
+        title: notif.title,
+        message: notif.message,
+        time: new Date(notif.created_at).toLocaleString(),
+        created_at: notif.created_at,
+        module: notif.module,
+        action: notif.action,
+        target_id: notif.target_id,
+        target_name: notif.target_name,
+        metadata: notif.metadata,
+    }), []);
+
     useEffect(() => {
         let mounted = true;
         let eventSource: EventSource | null = null;
@@ -176,6 +192,31 @@ const AdminLayout: React.FC = () => {
             if (!mounted) return;
             fetchNotifications();
             fetchUnreadCount();
+        };
+
+        const handleRealtimeNotification = (event: Event) => {
+            if (!mounted) return;
+            const messageEvent = event as MessageEvent<string>;
+            if (!messageEvent.data) return;
+
+            try {
+                const payload = JSON.parse(messageEvent.data) as Notification;
+                if (!payload?.id) return;
+
+                setNotifications((prev) => {
+                    if (prev.some((n) => n.id === payload.id)) {
+                        return prev;
+                    }
+                    return [toHeaderNotification(payload), ...prev].slice(0, 10);
+                });
+
+                if (!payload.is_read) {
+                    fetchUnreadCount();
+                }
+            } catch (error) {
+                console.warn('Invalid notification event payload', error);
+                refresh();
+            }
         };
 
         const startFallback = () => {
@@ -190,7 +231,7 @@ const AdminLayout: React.FC = () => {
 
         try {
             eventSource = new EventSource(streamUrl, { withCredentials: true });
-            eventSource.addEventListener('notification', refresh);
+            eventSource.addEventListener('notification', handleRealtimeNotification);
             eventSource.onerror = () => {
                 if (eventSource) {
                     eventSource.close();
@@ -206,13 +247,14 @@ const AdminLayout: React.FC = () => {
         return () => {
             mounted = false;
             if (eventSource) {
+                eventSource.removeEventListener('notification', handleRealtimeNotification);
                 eventSource.close();
             }
             if (fallbackInterval !== null) {
                 clearInterval(fallbackInterval);
             }
         };
-    }, [fetchNotifications, fetchUnreadCount]);
+    }, [fetchNotifications, fetchUnreadCount, toHeaderNotification]);
 
     useEffect(() => {
         let mounted = true;
@@ -286,6 +328,20 @@ const AdminLayout: React.FC = () => {
     };
 
     const getNotificationContent = (notif: NotificationItem) => {
+        if (notif.metadata?.title_translation_key && i18n.exists(notif.metadata.title_translation_key)) {
+            const title = t(notif.metadata.title_translation_key, notif.metadata.title_translation_params);
+            const baseMessage = notif.metadata.translation_key && i18n.exists(notif.metadata.translation_key)
+                ? t(notif.metadata.translation_key, notif.metadata.translation_params)
+                : notif.message;
+
+            const firstChange = Array.isArray(notif.metadata.changes) ? notif.metadata.changes[0] : undefined;
+            const detail = firstChange
+                ? ` ${firstChange.field}: ${firstChange.from ?? '-'} -> ${firstChange.to ?? '-'}`
+                : '';
+
+            return { title, message: `${baseMessage}${detail}`.trim() };
+        }
+
         if (notif.module && notif.action) {
             const resourceKey = `admin.notifications.module_${notif.module}`;
             const actionKeyTitle = `admin.notifications.crud.${notif.action}_title`;

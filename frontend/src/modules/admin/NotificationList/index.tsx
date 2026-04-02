@@ -55,8 +55,89 @@ const NotificationList: React.FC = () => {
         fetchUnreadCount();
     }, [fetchNotifications, fetchUnreadCount]);
 
+    const matchesFilter = useCallback((notif: Notification) => {
+        if (filter.is_read !== undefined && notif.is_read !== filter.is_read) {
+            return false;
+        }
+        if (filter.module && notif.module !== filter.module) {
+            return false;
+        }
+        return true;
+    }, [filter]);
+
     useEffect(() => { refresh(); }, [refresh]);
     useEffect(() => { setCurrentPage(1); }, [notifications.length, filter]);
+
+    useEffect(() => {
+        let mounted = true;
+        let eventSource: EventSource | null = null;
+        let fallbackInterval: number | null = null;
+
+        const handleRealtimeNotification = (event: Event) => {
+            if (!mounted) return;
+            const messageEvent = event as MessageEvent<string>;
+            if (!messageEvent.data) return;
+
+            try {
+                const payload = JSON.parse(messageEvent.data) as Notification;
+                if (!payload?.id) return;
+
+                if (matchesFilter(payload)) {
+                    setNotifications((prev) => {
+                        if (prev.some((n) => n.id === payload.id)) {
+                            return prev;
+                        }
+                        return [payload, ...prev];
+                    });
+                }
+
+                if (!payload.is_read) {
+                    fetchUnreadCount();
+                }
+            } catch (error) {
+                console.warn('Invalid notification event payload', error);
+                refreshSafe();
+            }
+        };
+
+        const refreshSafe = () => {
+            if (!mounted) return;
+            refresh();
+        };
+
+        const startFallback = () => {
+            if (fallbackInterval !== null) return;
+            fallbackInterval = window.setInterval(refreshSafe, 30000);
+        };
+
+        const baseUrl = import.meta.env.VITE_FILE_BASE_URL || '';
+        const streamUrl = `${baseUrl}/api/v1/notifications/stream`;
+
+        try {
+            eventSource = new EventSource(streamUrl, { withCredentials: true });
+            eventSource.addEventListener('notification', handleRealtimeNotification);
+            eventSource.onerror = () => {
+                if (eventSource) {
+                    eventSource.close();
+                    eventSource = null;
+                }
+                startFallback();
+            };
+        } catch {
+            startFallback();
+        }
+
+        return () => {
+            mounted = false;
+            if (eventSource) {
+                eventSource.removeEventListener('notification', handleRealtimeNotification);
+                eventSource.close();
+            }
+            if (fallbackInterval !== null) {
+                clearInterval(fallbackInterval);
+            }
+        };
+    }, [fetchUnreadCount, matchesFilter, refresh]);
 
     // ── Actions ────────────────────────────────────────────────────
     const handleMarkAsRead = async (id: string) => {

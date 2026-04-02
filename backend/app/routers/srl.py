@@ -34,6 +34,14 @@ def normalize_action(doc: Dict[str, Any]) -> Dict[str, Any]:
         doc["device_id"] = str(doc["device_id"])
     return doc
 
+def get_note_key_and_value(display: Optional[Dict[str, Any]]) -> tuple[Optional[str], Optional[Any]]:
+    if not isinstance(display, dict):
+        return None, None
+    for key, value in display.items():
+        if str(key).strip().lower() == "note":
+            return key, value
+    return None, None
+
 # ... (Upload Endpoint - Keep existing)
 
 @router.post("/import/save", response_model=APIResponse[Any])
@@ -45,6 +53,8 @@ async def save_import(
     
     items = payload if isinstance(payload, list) else [payload]
     results = []
+    note_updated_devices: List[str] = []
+    note_change_details: List[Dict[str, str]] = []
     brand_cache: Dict[str, Dict[str, str]] = {}
     category_cache: Dict[str, Dict[str, str]] = {}
     
@@ -205,6 +215,36 @@ async def save_import(
         existing = await db["srl_devices"].find_one({"name": device_name})
         
         if existing:
+            # Preserve note edited on web: do not overwrite existing non-empty note from import.
+            existing_display = existing.get("display") if isinstance(existing.get("display"), dict) else {}
+            incoming_display = device_doc.get("display") if isinstance(device_doc.get("display"), dict) else {}
+
+            existing_note_key, existing_note_val = get_note_key_and_value(existing_display)
+            incoming_note_key, _ = get_note_key_and_value(incoming_display)
+
+            if isinstance(existing_note_val, str):
+                should_preserve_note = bool(existing_note_val.strip())
+            else:
+                should_preserve_note = existing_note_val is not None
+
+            if should_preserve_note and existing_note_key:
+                target_note_key = incoming_note_key or existing_note_key
+                incoming_display[target_note_key] = existing_note_val
+
+                if target_note_key not in device_doc.get("spec_order", []):
+                    device_doc["spec_order"] = [*device_doc.get("spec_order", []), target_note_key]
+
+                device_doc["display"] = incoming_display
+
+            _, final_note_val = get_note_key_and_value(device_doc.get("display"))
+            if existing_note_val != final_note_val:
+                note_updated_devices.append(device_name)
+                note_change_details.append({
+                    "field": f"{device_name} / Note",
+                    "from": "" if existing_note_val is None else str(existing_note_val),
+                    "to": "" if final_note_val is None else str(final_note_val),
+                })
+
             await db["srl_devices"].update_one(
                 {"_id": existing["_id"]},
                 {"$set": device_doc}
@@ -237,6 +277,34 @@ async def save_import(
             "translation_params": {"count": len(results)}
         }
     )
+
+    if note_updated_devices:
+        await create_notification(
+            type=NotificationType.SUCCESS,
+            action=NotificationAction.UPDATE,
+            module=NotificationModule.DEVICES,
+            title="Device Notes Updated",
+            message=f"Updated notes for {len(note_updated_devices)} device(s)",
+            user_id=user_id,
+            metadata={
+                "title_translation_key": "admin.notifications.note_update_title",
+                "translation_key": "admin.notifications.note_update_message",
+                "translation_params": {
+                    "count": len(note_updated_devices),
+                    "devices": note_updated_devices[:10],
+                },
+                "devices": note_updated_devices[:10],
+                "changes": note_change_details[:10],
+                "note_changes": [
+                    {
+                        "device": d["field"].replace(" / Note", ""),
+                        "from": d["from"],
+                        "to": d["to"],
+                    }
+                    for d in note_change_details[:10]
+                ],
+            }
+        )
     
     # Activity Log
     from app.services.logger import activity_logger

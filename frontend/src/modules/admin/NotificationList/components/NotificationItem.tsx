@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Bell, Check, CheckCircle, AlertTriangle, Info, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Tag from '../../../../components/ui/Tag';
@@ -38,6 +38,35 @@ interface NotificationItemProps {
 
 const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMarkRead, onDelete }) => {
     const { t, i18n } = useTranslation();
+    const metadata = item.metadata;
+    const [showAllChanges, setShowAllChanges] = useState(false);
+
+    const hasTranslatedTitle = !!metadata?.title_translation_key && i18n.exists(metadata.title_translation_key);
+    const hasTranslatedMessage = !!metadata?.translation_key && i18n.exists(metadata.translation_key);
+
+    const noteChanges = useMemo(
+        () => (Array.isArray(metadata?.note_changes)
+            ? metadata.note_changes as Array<{ device?: string; from?: string; to?: string }>
+            : []),
+        [metadata],
+    );
+
+    const detailChanges = useMemo(
+        () => (Array.isArray(metadata?.changes) ? metadata.changes : []),
+        [metadata],
+    );
+
+    const hasAnyChanges = detailChanges.length > 0 || noteChanges.length > 0;
+
+    const visibleDetailChanges = useMemo(
+        () => (showAllChanges ? detailChanges : []),
+        [detailChanges, showAllChanges],
+    );
+
+    const visibleNoteChanges = useMemo(
+        () => (showAllChanges ? noteChanges : []),
+        [noteChanges, showAllChanges],
+    );
 
     const renderChanges = (changes?: Array<{ field: string; from?: string; to?: string }>) => {
         if (!changes?.length) return null;
@@ -52,7 +81,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
         );
     };
 
-    const renderExpiryInfo = (metadata?: any) => {
+    const renderExpiryInfo = (metadata?: Notification['metadata']) => {
         if (!metadata?.threshold) return null;
         const tone = metadata.threshold <= 10 ? 'red' : 'orange';
         return (
@@ -76,8 +105,8 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
                     <Space size="middle" wrap>
                         <span className="notification-title">
                             <strong className="notification-title-strong">
-                                {item.metadata?.title_translation_key
-                                    ? t(item.metadata.title_translation_key, item.metadata.title_translation_params)
+                                {hasTranslatedTitle && metadata?.title_translation_key
+                                    ? t(metadata.title_translation_key, metadata.title_translation_params)
                                     : item.title}
                             </strong>
                         </span>
@@ -116,12 +145,33 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
 
                 <div className="notification-message-wrapper">
                     <p className="notification-message">
-                        {item.metadata?.translation_key
-                            ? t(item.metadata.translation_key, item.metadata.translation_params)
+                        {hasTranslatedMessage && metadata?.translation_key
+                            ? t(metadata.translation_key, metadata.translation_params)
                             : item.message}
                     </p>
-                    {renderChanges(item.metadata?.changes)}
-                    {renderExpiryInfo(item.metadata)}
+                    {renderChanges(visibleDetailChanges)}
+                    {visibleNoteChanges.length > 0 && (
+                        <div className="notification-changes">
+                            {visibleNoteChanges.map((change, index) => (
+                                <span key={`${change.device || 'device'}-${index}`} className="notification-change-item">
+                                    {change.device || t('admin.notifications.device_label')}: {change.from ?? '-'} {'→'} {change.to ?? '-'}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                    {hasAnyChanges && (
+                        <button
+                            type="button"
+                            className="notification-toggle-changes"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setShowAllChanges((prev) => !prev);
+                            }}
+                        >
+                            {showAllChanges ? t('admin.notifications.collapse_changes') : t('admin.notifications.expand_changes')}
+                        </button>
+                    )}
+                    {renderExpiryInfo(metadata)}
                     <div className="notification-meta">
                         <span>
                             {new Date(item.created_at).toLocaleString(

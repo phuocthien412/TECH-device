@@ -371,6 +371,21 @@
   color: var(--notif-text-color);
 }
 
+.notification-toggle-changes {
+  border: none;
+  background: transparent;
+  color: var(--notif-button-unread-color);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 0;
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.notification-toggle-changes:hover {
+  text-decoration: underline;
+}
+
 /* Meta */
 .notification-meta {
   display: flex;

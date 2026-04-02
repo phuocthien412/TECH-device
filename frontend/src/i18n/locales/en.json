@@ -881,6 +881,11 @@
             "expiring_title": "{{name}} is expiring soon",
             "import_title": "Devices Imported",
             "import_success": "Successfully imported {{count}} device(s)",
+            "note_update_title": "Device notes updated",
+            "note_update_message": "Updated notes for {{count}} device(s)",
+            "expand_changes": "View update details",
+            "collapse_changes": "Collapse",
+            "device_label": "Device",
             "crud": {
                 "create_title": "{{resource}} Created",
                 "create_message": "{{resource}} has been created successfully",

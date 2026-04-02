@@ -221,6 +221,11 @@
             "expiring_title": "{{name}} sắp hết hạn",
             "import_title": "Đã nhập thiết bị",
             "import_success": "Đã nhập thành công {{count}} thiết bị",
+            "note_update_title": "Đã cập nhật ghi chú thiết bị",
+            "note_update_message": "Đã cập nhật ghi chú cho {{count}} thiết bị",
+            "expand_changes": "Xem chi tiết cập nhật",
+            "collapse_changes": "Thu gọn",
+            "device_label": "Thiết bị",
             "crud": {
                 "create_title": "Tạo {{resource}}",
                 "create_message": "{{resource}} đã được tạo thành công",
