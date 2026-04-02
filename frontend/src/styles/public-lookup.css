@@ -261,7 +261,9 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.07);
   animation: lookup-fade-up 0.45s 0.15s ease both;
 }
@@ -269,6 +271,7 @@
 /* ─── Table ──────────────────────────────────────────────── */
 .lookup-table {
   width: 100%;
+  min-width: 860px;
   border-collapse: collapse;
   table-layout: auto;
 }
@@ -569,6 +572,14 @@
 @media (max-width: 600px) {
   .lookup-header {
     padding: 36px 0 24px;
+  }
+
+  .lookup-table-wrap {
+    border-radius: 12px;
+  }
+
+  .lookup-table {
+    min-width: 720px;
   }
 
   .lookup-table th:nth-child(1) {

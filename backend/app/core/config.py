@@ -38,6 +38,7 @@ class Settings(BaseSettings):
 
     # --- Public Lookup Security ---
     LOOKUP_TOKEN: str = "" 
+    LOOKUP_SESSION_TTL_MINUTES: int = 30
     LOOKUP_RATE_LIMIT_MAX: int = 20
     LOOKUP_RATE_LIMIT_WINDOW: int = 60
     LOOKUP_BAN_DURATION: int = 1800 

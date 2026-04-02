@@ -1,9 +1,12 @@
 # app/routers/srl.py
 import asyncio
+import hashlib
 import json
+import secrets
 from typing import Any, List, Optional, Dict
 import re
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body, Request
+from fastapi.responses import Response
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
@@ -13,12 +16,13 @@ from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.schemas.service_action import ServiceActionCreate, ServiceActionUpdate, ServiceActionResponse
 from app.services.notification_service import create_crud_notification, create_notification, ensure_expiry_notifications
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from bson import ObjectId
 from app.core.config import settings
 from app.core.security import validate_lookup_query, lookup_limiter, get_client_ip
 
 router = APIRouter()
+LOOKUP_SESSION_COOKIE = "lookup_session"
 
 def build_slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]", "", re.sub(r"\s+", "-", value.strip().lower()))
@@ -81,6 +85,55 @@ async def _get_expiring_count(db) -> int:
             count += 1
 
     return count
+
+
+def _hash_lookup_session_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+async def _validate_lookup_session(request: Request, db) -> bool:
+    raw_token = request.cookies.get(LOOKUP_SESSION_COOKIE)
+    if not raw_token:
+        return False
+
+    session_hash = _hash_lookup_session_token(raw_token)
+    now = datetime.utcnow()
+    session_doc = await db["public_lookup_sessions"].find_one({
+        "session_hash": session_hash,
+        "expires_at": {"$gt": now},
+    })
+    if not session_doc:
+        return False
+
+    await db["public_lookup_sessions"].update_one(
+        {"session_hash": session_hash},
+        {"$set": {"last_seen_at": now, "expires_at": now + timedelta(minutes=settings.LOOKUP_SESSION_TTL_MINUTES)}}
+    )
+    return True
+
+
+async def _issue_lookup_session_cookie(response: Response, db) -> None:
+    raw_token = secrets.token_urlsafe(32)
+    session_hash = _hash_lookup_session_token(raw_token)
+    now = datetime.utcnow()
+    expires_at = now + timedelta(minutes=settings.LOOKUP_SESSION_TTL_MINUTES)
+
+    await db["public_lookup_sessions"].insert_one({
+        "session_hash": session_hash,
+        "created_at": now,
+        "last_seen_at": now,
+        "expires_at": expires_at,
+    })
+
+    response.set_cookie(
+        key=LOOKUP_SESSION_COOKIE,
+        value=raw_token,
+        max_age=settings.LOOKUP_SESSION_TTL_MINUTES * 60,
+        httponly=True,
+        secure=not settings.DEBUG_MODE,
+        samesite="none" if not settings.DEBUG_MODE else "lax",
+        path="/api/v1/srl/public",
+    )
 
 # ... (Upload Endpoint - Keep existing)
 
@@ -1082,10 +1135,10 @@ async def public_lookup(
     if email or request.query_params.get("hp_trap"):
         raise HTTPException(status_code=403, detail="Bot interaction detected.")
 
-    # ── Layer 2: Secure Token Header ─────────────────────────────────────
-    token = request.headers.get("X-Lookup-Token")
-    if token != settings.LOOKUP_TOKEN:
-        raise HTTPException(status_code=403, detail="Invalid request origin.")
+    # ── Layer 2: HttpOnly session cookie ─────────────────────────────────
+    db = get_database()
+    if not await _validate_lookup_session(request, db):
+        raise HTTPException(status_code=403, detail="Invalid lookup session.")
 
     # ── Layer 3: Rate limit + Ban ────────────────────────────────────────
     client_ip = get_client_ip(request)
@@ -1097,7 +1150,6 @@ async def public_lookup(
         raise HTTPException(status_code=400, detail="Query is required.")
 
     # ── Layer 5: Database Query ──────────────────────────────────────────
-    db = get_database()
     terms = clean_q.split()
     and_conditions = []
     for term in terms:
@@ -1164,3 +1216,18 @@ async def public_lookup(
         })
 
     return {"success": True, "data": results, "message": "OK"}
+
+
+@router.get("/public/lookup/session")
+async def public_lookup_session(
+    request: Request,
+    response: Response,
+) -> Any:
+    """Create or refresh the public lookup session cookie."""
+    db = get_database()
+
+    if await _validate_lookup_session(request, db):
+        return success(message="Lookup session already active")
+
+    await _issue_lookup_session_cookie(response, db)
+    return success(message="Lookup session created")

@@ -108,6 +108,12 @@
   - Giam giat lag nho stream dung chung + debounce unread refresh + store dung chung.
   - Help Guide va i18n da cap nhat day du theo yeu cau.
 
+## Public lookup hardening moi
+- Bo lookup token nhung trong frontend bundle.
+- Them session cookie HttpOnly ky ngan han cho trang tra cuu cong khai.
+- Frontend se xin session truoc khi tra cuu va goi lookup bang `withCredentials`.
+- Doc `docs/public_lookup.md` da duoc cap nhat theo cach deploy moi.
+
 ## Realtime SSE rollout bo sung (toan du an)
 
 ### Da chuyen tu polling sang SSE

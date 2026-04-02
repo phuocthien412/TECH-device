@@ -12,8 +12,6 @@ interface LookupResult {
   end_date?: string;
 }
 
-const SECURE_TOKEN = import.meta.env.VITE_LOOKUP_TOKEN || "";
-
 type LookupStatus = {
   label: string;
   tone: "green" | "red";
@@ -75,9 +73,24 @@ const PublicLookupPage: React.FC = () => {
   const [tableKey, setTableKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [retryAfter, setRetryAfter] = useState(0); // countdown seconds
+  const [sessionReady, setSessionReady] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const ensureLookupSession = useCallback(async () => {
+    await axios.get(`${API_BASE}/srl/public/lookup/session`, {
+      withCredentials: true,
+    });
+    setSessionReady(true);
+  }, []);
+
+  useEffect(() => {
+    void ensureLookupSession().catch((err) => {
+      console.error('Failed to create lookup session', err);
+      setError('Không thể khởi tạo phiên tra cứu. Vui lòng tải lại trang.');
+    });
+  }, [ensureLookupSession]);
 
   // Countdown timer khi bị rate-limit hoặc banned
   const startCountdown = (seconds: number) => {
@@ -102,8 +115,9 @@ const PublicLookupPage: React.FC = () => {
     [],
   );
 
-  const fetchResults = useCallback(async (q: string) => {
+  const fetchResults = useCallback(async (q: string, retrying = false) => {
     if (!q.trim() || q.trim().length < 2) return; // min 2 chars
+    if (!sessionReady) return;
     setLoading(true);
     setError(null);
     try {
@@ -111,10 +125,7 @@ const PublicLookupPage: React.FC = () => {
         `${API_BASE}/srl/public/lookup`,
         {
           params: { q: q.trim() },
-          headers: {
-            "X-Lookup-Token": SECURE_TOKEN,
-          },
-          withCredentials: false,
+          withCredentials: true,
         },
       );
       setResults(res.data?.data ?? []);
@@ -133,7 +144,6 @@ const PublicLookupPage: React.FC = () => {
           setError(`⚠️ Quá nhiều yêu cầu. Vui lòng chờ`);
           startCountdown(ra);
         } else if (status === 403) {
-          // Banned or invalid token
           const detail = err.response?.data?.detail || "";
           if (detail.includes("Banned")) {
             setError(`🚫 ${detail}`);
@@ -142,6 +152,9 @@ const PublicLookupPage: React.FC = () => {
               10,
             );
             startCountdown(ra);
+          } else if (!retrying && detail.toLowerCase().includes("session")) {
+            await ensureLookupSession();
+            return fetchResults(q, true);
           } else {
             setError("❌ Truy cập bị từ chối.");
           }
@@ -154,8 +167,7 @@ const PublicLookupPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ensureLookupSession, sessionReady]);
 
   // Debounce search khi gõ
   useEffect(() => {
@@ -167,13 +179,14 @@ const PublicLookupPage: React.FC = () => {
       setError(null);
       return;
     }
+    if (!sessionReady) return;
     debounceRef.current = setTimeout(() => {
       fetchResults(query);
     }, 400); // 400ms debounce
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, fetchResults]);
+  }, [query, fetchResults, sessionReady]);
 
   const handleClear = () => {
     setQuery("");
