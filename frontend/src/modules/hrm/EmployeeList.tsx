@@ -1,7 +1,7 @@
 // src/modules/hrm/EmployeeList.tsx
 // Version: 2.0 - Custom UI with responsive cards
-import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Edit2, Plus, RefreshCw, Users, Layers } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Eye, Edit2, Plus, RefreshCw, Users, Layers, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -24,6 +24,11 @@ interface ApiResponse<T> {
     data: T;
     message?: string;
     success?: boolean;
+}
+
+interface RoleOption {
+    key: string;
+    name?: string;
 }
 
 interface ApiError {
@@ -87,6 +92,8 @@ const useBreakpoints = (): Breakpoints => {
 };
 
 const EmployeeList: React.FC = () => {
+    const DELETE_CONFIRM_PHRASE = 'i want to delete this';
+
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [loading, setLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
@@ -95,6 +102,7 @@ const EmployeeList: React.FC = () => {
     const [detailVisible, setDetailVisible] = useState(false);
     const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
+    const deleteConfirmInputRef = useRef('');
 
 
     const { notify, contextHolder } = useNotify();
@@ -109,11 +117,11 @@ const EmployeeList: React.FC = () => {
     const isMobile = !screens.md;
     const isTablet = screens.md && !screens.lg;
 
-    const getImageUrl = (path?: string) => {
+    const getImageUrl = useCallback((path?: string) => {
         if (!path || path.trim() === '') return '';
         if (path.startsWith('http')) return path;
         return `${FILE_BASE_URL}${path}`;
-    };
+    }, [FILE_BASE_URL]);
 
     const initialsFor = (fullName?: string, email?: string) => {
         const source = (fullName || email || '').trim();
@@ -175,8 +183,9 @@ const EmployeeList: React.FC = () => {
 
         const fetchRoles = async () => {
             try {
-                const res = await axiosClient.get('/roles');
-                const list = (res as any).data as { key: string; name?: string }[];
+                const res = await axiosClient.get<ApiResponse<RoleOption[]>>('/roles');
+                const data = res as unknown as ApiResponse<RoleOption[]>;
+                const list = data.data ?? [];
                 const map: Record<string, string> = {};
                 list?.forEach((r) => {
                     if (r?.key) {
@@ -254,6 +263,62 @@ const EmployeeList: React.FC = () => {
         setSelectedEmployeeCode(employeeCode);
         setDetailVisible(true);
     };
+
+    const openDeleteModal = useCallback((record: Employee) => {
+        deleteConfirmInputRef.current = '';
+
+        confirm({
+            title: t('hrm.confirm_delete_employee_title', 'Delete employee'),
+            content: (
+                <div>
+                    <p style={{ margin: '0 0 8px 0' }}>
+                        {t('hrm.confirm_delete_employee_message', 'You are deleting {{name}}. This action cannot be undone.', {
+                            name: record.full_name || record.employee_code,
+                        })}
+                    </p>
+                    <p style={{ margin: '0 0 10px 0', fontWeight: 600 }}>
+                        {t('hrm.delete_type_phrase_instruction', 'Type "{{phrase}}" to confirm deletion.', {
+                            phrase: DELETE_CONFIRM_PHRASE,
+                        })}
+                    </p>
+                    <input
+                        type="text"
+                        defaultValue=""
+                        onChange={(event) => {
+                            deleteConfirmInputRef.current = event.target.value;
+                        }}
+                        placeholder={t('hrm.delete_type_phrase_placeholder', 'Enter confirmation phrase')}
+                        style={{
+                            width: '100%',
+                            padding: '8px 10px',
+                            borderRadius: 8,
+                            border: '1px solid #d1d5db',
+                            fontSize: 14,
+                        }}
+                    />
+                </div>
+            ),
+            okType: 'danger',
+            okText: t('common.delete', 'Delete'),
+            onConfirm: async () => {
+                const typed = deleteConfirmInputRef.current.trim().toLowerCase();
+                if (typed !== DELETE_CONFIRM_PHRASE) {
+                    notify('error', t('common.error'), t('hrm.delete_phrase_mismatch', 'Confirmation phrase does not match'));
+                    throw new Error('Delete confirmation phrase mismatch');
+                }
+
+                try {
+                    await axiosClient.delete(`/employees/${record.employee_code}`);
+                    notify('success', t('common.success'), t('hrm.delete_success', 'Employee deleted'));
+                    await fetchEmployees();
+                } catch (error: unknown) {
+                    const apiError = error as ApiError;
+                    notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.delete_error', 'Failed to delete employee'));
+                    throw error;
+                }
+            },
+        });
+    }, [confirm, fetchEmployees, notify, t]);
 
     const columns: ColumnType<Employee>[] = useMemo(() => {
         const cols: ColumnType<Employee>[] = [
@@ -361,12 +426,20 @@ const EmployeeList: React.FC = () => {
                             className="hrm-employee-list-edit-button"
                         />
                     )}
+                    {hasPermission('employees.delete') && !(isManagerUser && record.role === 'admin') && (
+                        <Button
+                            variant="text"
+                            icon={<Trash2 size={16} />}
+                            onClick={() => openDeleteModal(record)}
+                            className="hrm-employee-list-delete-button"
+                        />
+                    )}
                 </div>
             ),
         });
 
         return cols;
-    }, [t, screens, roleNames, isManagerUser, FILE_BASE_URL, hasPermission]);
+    }, [t, screens, roleNames, isManagerUser, hasPermission, getImageUrl, openDeleteModal]);
 
     const nextEmployeeCode = useMemo(() => {
         const codes = employees
