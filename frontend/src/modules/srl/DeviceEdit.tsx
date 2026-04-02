@@ -316,8 +316,9 @@ const DeviceEdit: React.FC = () => {
                 initialImages.push(sanitized.image);
             }
             setLocalImages(initialImages);
-        } catch (error: any) {
-            notify('error', t('common.error'), `${t('cmp.device_detail.fetch_failed')}: ${error.message || error}`);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            notify('error', t('common.error'), `${t('cmp.device_detail.fetch_failed')}: ${message}`);
         } finally {
             setLoading(false);
         }
@@ -404,6 +405,7 @@ const DeviceEdit: React.FC = () => {
                         if (img instanceof File) {
                             const formData = new FormData();
                             formData.append('file', img);
+                            formData.append('folder', 'srl/device');
                             try {
                                 const response = await axiosClient.post('/uploads/images', formData, {
                                     headers: { 'Content-Type': 'multipart/form-data' },
@@ -412,7 +414,7 @@ const DeviceEdit: React.FC = () => {
                                 if (data?.data?.url) {
                                     finalImageUrls.push(data.data.url);
                                 }
-                            } catch (uploadErr) {
+                            } catch {
                                 notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
                                 setLoading(false);
                                 return;
@@ -478,13 +480,13 @@ const DeviceEdit: React.FC = () => {
                             for (const action of actions) {
                                 await axiosClient.delete(`/srl/service-actions/${action._id}`);
                             }
-                        } catch (error) {
+                        } catch {
                             // Silent failure for service actions cleanup
                         }
                     } else if (serviceStatus && startDate) {
                         try {
                             await syncServiceAction(device._id, serviceStatus, startDate, endDate || undefined);
-                        } catch (error) {
+                        } catch {
                             // Silent failure for service actions sync
                         }
                     }

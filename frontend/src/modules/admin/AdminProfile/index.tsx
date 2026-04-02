@@ -118,6 +118,7 @@ const AdminProfile: React.FC = () => {
     const handleAvatarUpload = async (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
+        formData.append('folder', 'admin/profile');
         setUploadingAvatar(true);
         try {
             const uploadRes = await axiosClient.post('/uploads/images', formData, { headers: { 'Content-Type': 'multipart/form-data' } });

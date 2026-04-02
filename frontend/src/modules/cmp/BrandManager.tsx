@@ -91,6 +91,7 @@ const BrandManager: React.FC = () => {
             if (selectedLogoFile) {
                 const formData = new FormData();
                 formData.append('file', selectedLogoFile);
+                formData.append('folder', 'cmp/brand');
                 const response = await axiosClient.post('/uploads/images', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' },
                 });

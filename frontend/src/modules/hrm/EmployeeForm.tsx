@@ -256,6 +256,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     if (avatarFile) {
                         const formData = new FormData();
                         formData.append('file', avatarFile);
+                        formData.append('folder', 'hrm/employee');
                         const response = await axiosClient.post('/uploads/images', formData, {
                             headers: { 'Content-Type': 'multipart/form-data' },
                         });

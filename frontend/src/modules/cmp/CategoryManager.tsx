@@ -119,6 +119,7 @@ const CategoryManager: React.FC = () => {
             if (selectedImageFile) {
                 const formData = new FormData();
                 formData.append('file', selectedImageFile);
+                formData.append('folder', 'cmp/category');
                 const response = await axiosClient.post('/uploads/images', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' },
                 });

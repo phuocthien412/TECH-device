@@ -1,7 +1,7 @@
 # app/routers/uploads.py
 # Version: 2.1 - Professional Naming + Log DB
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Request
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Request, Form
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
@@ -29,15 +29,42 @@ def slugify(text: str) -> str:
     text = re.sub(r'_+', '_', text)
     return text.strip('_')
 
+
+def normalize_folder(folder: str | None) -> str:
+    """Normalize folder path to safe relative segments.
+
+    Accepts values like:
+    - admin/profile
+    - hrm/employee
+    - srl/device
+
+    Rejects traversal and collapses invalid characters to hyphens.
+    """
+    if not folder:
+        return "general"
+
+    safe_parts = []
+    for part in str(folder).replace('\\', '/').split('/'):
+        part = part.strip().lower()
+        if not part or part in {'.', '..'}:
+            continue
+        part = re.sub(r'[^a-z0-9._-]', '-', part)
+        part = re.sub(r'-+', '-', part).strip('-_.')
+        if part:
+            safe_parts.append(part)
+
+    return "/".join(safe_parts) if safe_parts else "general"
+
 @router.post("/images", response_model=APIResponse[dict])
 async def upload_image(
     request: Request,
     file: UploadFile = File(...),
+    folder: str | None = Form(None),
     current_user = Depends(get_current_user) # Bắt buộc đăng nhập để log
 ):
     """
     Upload image chuyên nghiệp:
-    1. Organize theo Folder ngày tháng: uploads/2026/01/19/
+    1. Organize theo Folder chức năng + ngày tháng: uploads/<folder>/2026/01/19/
     2. Naming: timestamp_random_slug.ext
     3. Log: Lưu thông tin vào collection 'files'
     """
@@ -57,9 +84,11 @@ async def upload_image(
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="File quá lớn! Dung lượng tối đa cho phép là 20MB.")
         
-    # 1. Tạo đường dẫn theo ngày
+    safe_folder = normalize_folder(folder)
+
+    # 1. Tạo đường dẫn theo mục/chức + ngày
     today_str = datetime.now().strftime("%Y/%m/%d") # 2026/01/19
-    upload_subdir = BASE_UPLOAD_DIR / today_str
+    upload_subdir = BASE_UPLOAD_DIR / safe_folder / today_str
     upload_subdir.mkdir(parents=True, exist_ok=True)
     
     # 2. Tạo tên file chuyên nghiệp
@@ -86,9 +115,9 @@ async def upload_image(
             shutil.copyfileobj(file.file, buffer)
             
         # 4. Tạo URL công khai
-        # URL dạng: /uploads/2026/01/19/filename.jpg
+        # URL dạng: /uploads/<folder>/2026/01/19/filename.jpg
         # Lưu ý: Windows dùng backward slash, ta cần replace thành forward slash cho URL
-        relative_path = f"{today_str}/{new_filename}"
+        relative_path = f"{safe_folder}/{today_str}/{new_filename}"
         url = f"/uploads/{relative_path}"
         
         # 5. Log vào Database
@@ -116,7 +145,8 @@ async def upload_image(
                 "email": current_user.email,
                 "name": current_user.full_name
             },
-            "folder": today_str
+            "folder": safe_folder,
+            "folder_date": today_str
         }
         
         result = await db["files"].insert_one(file_doc)
@@ -130,6 +160,7 @@ async def upload_image(
             details={
                 "filename": new_filename,
                 "url": url,
+                "folder": safe_folder,
                 "size_kb": round(file_doc["size"] / 1024, 2)
             }
         )

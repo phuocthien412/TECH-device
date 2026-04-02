@@ -191,6 +191,7 @@ const ManualDeviceForm: React.FC = () => {
                         if (img instanceof File) {
                             const formData = new FormData();
                             formData.append('file', img);
+                            formData.append('folder', 'srl/manual-device');
                             try {
                                 const response = await axiosClient.post('/uploads/images', formData, {
                                     headers: { 'Content-Type': 'multipart/form-data' },
