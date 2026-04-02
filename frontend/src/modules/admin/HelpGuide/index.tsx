@@ -7,7 +7,6 @@ import {
     Lock,
     Settings,
     Laptop,
-    User,
     Users,
     Server,
     Building2,
@@ -17,7 +16,6 @@ import './helpGuide.css';
 
 import OverviewTab from './tabs/OverviewTab';
 import DashboardTab from './tabs/DashboardTab';
-import UsersTab from './tabs/UsersTab';
 import RolesTab from './tabs/RolesTab';
 import HrmTab from './tabs/HrmTab';
 import DepartmentsTab from './tabs/DepartmentsTab';
@@ -29,7 +27,7 @@ import TipsTab from './tabs/TipsTab';
 import FaqTab from './tabs/FaqTab';
 
 type TabKey =
-    | 'overview' | 'dashboard' | 'users' | 'roles'
+    | 'overview' | 'dashboard' | 'roles'
     | 'hrm' | 'departments' | 'devices' | 'customers'
     | 'system' | 'settings' | 'tips' | 'faq';
 
@@ -43,7 +41,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
     { key: 'overview', icon: <HelpCircle size={16} />, labelKey: 'admin.layout.help.tabs.overview', component: <OverviewTab /> },
     { key: 'dashboard', icon: <LayoutDashboard size={16} />, labelKey: 'admin.layout.help.tabs.dashboard', component: <DashboardTab /> },
-    { key: 'users', icon: <User size={16} />, labelKey: 'admin.layout.help.tabs.users', component: <UsersTab /> },
     { key: 'roles', icon: <Lock size={16} />, labelKey: 'admin.layout.help.tabs.roles_permissions', component: <RolesTab /> },
     { key: 'hrm', icon: <Users size={16} />, labelKey: 'admin.layout.help.tabs.hrm', component: <HrmTab /> },
     { key: 'departments', icon: <Building2 size={16} />, labelKey: 'admin.layout.help.tabs.departments', component: <DepartmentsTab /> },
