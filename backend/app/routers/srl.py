@@ -274,6 +274,8 @@ async def save_import(
         service_status = item.get("service_status")
         if service_status:
             device_doc["service_status"] = service_status
+        else:
+            device_doc["service_status"] = "normal"
         
         # Handle brand - could be ID or name
         brand_value = item.get("brand_id") or item.get("brand")

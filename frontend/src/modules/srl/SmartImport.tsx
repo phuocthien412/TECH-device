@@ -295,6 +295,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                     ...item,
                     display: display,
                     spec_order: item.spec_order || Object.keys(display),
+                    service_status: item.service_status || 'normal',
                 };
                 if (brandId) {
                     (merged as Record<string, unknown>)['brand_id'] = brandId;
