@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Loader2, Save, Trash2, Upload, User, Layers } from 'lucide-react';
+import { Loader2, Save, Trash2, Upload, User, Layers, Phone } from 'lucide-react';
 import axiosClient from '../../../api/axiosClient';
 import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../../store/useAppStore';
@@ -22,7 +22,7 @@ const AdminProfile: React.FC = () => {
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const [avatarPreview, setAvatarPreview] = useState<string | undefined>(undefined);
     const [formValues, setFormValues] = useState<ProfileFormValues>({
-        full_name: '', old_password: '', password: '', confirm_password: '', email: '', avatar: ''
+        full_name: '', old_password: '', password: '', confirm_password: '', email: '', avatar: '', phone: ''
     });
     const [errors, setErrors] = useState<FieldErrors>({});
     const [initialData, setInitialData] = useState<UserData | null>(null);
@@ -62,7 +62,8 @@ const AdminProfile: React.FC = () => {
                     ...prev,
                     full_name: userData.full_name ?? '',
                     email: userData.email ?? '',
-                    avatar: userData.avatar ?? ''
+                    avatar: userData.avatar ?? '',
+                    phone: userData.phone ?? ''
                 }));
                 setDepartmentName(userData.department || '');
                 if (user && userData) {
@@ -111,6 +112,7 @@ const AdminProfile: React.FC = () => {
         setIsDirty(
             formValues.full_name !== (initialData.full_name || '') ||
             formValues.avatar !== (initialData.avatar || '') ||
+            formValues.phone !== (initialData.phone || '') ||
             (showPasswordSection && (formValues.password !== '' || formValues.old_password !== ''))
         );
     }, [formValues, initialData, showPasswordSection]);
@@ -172,6 +174,7 @@ const AdminProfile: React.FC = () => {
             const updateData: Partial<UserData> = {};
             if (formValues.full_name !== initialData?.full_name) updateData.full_name = formValues.full_name;
             if (formValues.avatar !== initialData?.avatar) updateData.avatar = formValues.avatar;
+            if (formValues.phone !== initialData?.phone) updateData.phone = formValues.phone;
 
             const requestPayload: Partial<UserData & { password?: string; old_password?: string }> = { ...updateData };
             if (formValues.password) { requestPayload.password = formValues.password; requestPayload.old_password = formValues.old_password; }
@@ -294,6 +297,19 @@ const AdminProfile: React.FC = () => {
                                 className="admin-input-control" />
                         </div>
                         {errors.full_name && <span className="admin-profile-error">{errors.full_name}</span>}
+                    </div>
+                    
+                    {/* Phone number */}
+                    <div className="admin-profile-field">
+                        <label className="admin-profile-label" htmlFor="admin-phone">{t('admin.profile.phone_label')}</label>
+                        <div className={`admin-input ${errors.phone ? 'is-error' : ''}`}>
+                            <Phone className="admin-input-icon" />
+                            <input id="admin-phone" type="text" value={formValues.phone}
+                                onChange={handleInputChange('phone')}
+                                placeholder={t('admin.profile.phone_placeholder')}
+                                className="admin-input-control" />
+                        </div>
+                        {errors.phone && <span className="admin-profile-error">{errors.phone}</span>}
                     </div>
 
                     {/* Password section toggle */}

@@ -101,9 +101,19 @@ const ExportExcel: React.FC = () => {
             // === Sheet 1: Customer_Requests ===
             const wsCustomer = wb.addWorksheet('Customer_Requests');
             wsCustomer.addRow([
-                'Contract_ID', 'Deal_Name', 'ENDUSER', 'NAME PIC', 'Email', 'Phone',
-                'SI', 'NAME PIC (SI)', 'Email (SI)', 'Phone (SI)',
-                'DISTRIBUTOR', 'Email (Distributor)', 'Phone (Distributor)'
+                'Contract_ID',
+                'Deal_Name',
+                'ENDUSER',
+                'NAME PIC',
+                // 'Email',
+                // 'Phone',
+                'SI',
+                'NAME PIC (SI)',
+                'Email (SI)',
+                'Phone (SI)',
+                'DISTRIBUTOR',
+                // 'Email (Distributor)',
+                // 'Phone (Distributor)'
             ]);
             wsCustomer.getRow(1).font = { bold: true };
 
@@ -127,15 +137,15 @@ const ExportExcel: React.FC = () => {
                     getVal(['Deal Name', 'deal_name']),
                     getVal(['End User', 'end_user', 'ENDUSER']),
                     getVal(['Customer PIC', 'customer_pic', 'NAME PIC']),
-                    getVal(['Customer Email', 'customer_email', 'Email']),
-                    getVal(['Customer Phone', 'customer_phone', 'Phone']),
+                    // getVal(['Customer Email', 'customer_email', 'Email']),
+                    // getVal(['Customer Phone', 'customer_phone', 'Phone']),
                     getVal(['SI', 'si']),
                     getVal(['SI PIC', 'si_pic', 'NAME PIC (SI)']),
                     getVal(['SI Email', 'si_email', 'Email (SI)']),
                     getVal(['SI Phone', 'si_phone', 'Phone (SI)']),
                     getVal(['Distributor', 'distributor']),
-                    getVal(['Distributor Email', 'distributor_email', 'Email (Distributor)']),
-                    getVal(['Distributor Phone', 'distributor_phone', 'Phone (Distributor)'])
+                    // getVal(['Distributor Email', 'distributor_email', 'Email (Distributor)']),
+                    // getVal(['Distributor Phone', 'distributor_phone', 'Phone (Distributor)'])
                 ]);
             });
             wsCustomer.columns.forEach((col) => { col.width = 20; });
@@ -174,8 +184,8 @@ const ExportExcel: React.FC = () => {
                     })(),
                     (() => {
                         const note = getVal(['Note', 'note']);
-                    const noteStr = (note !== null && note !== undefined) ? String(note) : '';
-                    return noteStr.trim().startsWith('=') ? '' : note;
+                        const noteStr = (note !== null && note !== undefined) ? String(note) : '';
+                        return noteStr.trim().startsWith('=') ? '' : note;
                     })(),
                 ]);
             });
@@ -189,7 +199,7 @@ const ExportExcel: React.FC = () => {
             wsDropdowns.addRow(['', 'Progress', '', '3Y']);
             wsDropdowns.addRow(['', 'Done', '', '5Y']);
             wsDropdowns.addRow(['', 'Close']);
-            
+
             wsDropdowns.addRow([]); // Blank row
             wsDropdowns.addRow(['Stage_Map']);
             wsDropdowns.addRow(['Stage', 'Percent_Complete']);
@@ -441,37 +451,37 @@ const ExportExcel: React.FC = () => {
         description: string;
         onExport: () => void;
     }> = [
-        {
-            key: 'srl',
-            label: t('admin.export.srl_label'),
-            description: t('admin.export.srl_desc'),
-            onExport: exportSrlDevices,
-        },
-        {
-            key: 'cmp',
-            label: t('admin.export.cmp_label'),
-            description: t('admin.export.cmp_desc'),
-            onExport: exportCmpDevices,
-        },
-        {
-            key: 'expiring',
-            label: t('admin.export.expiring_label'),
-            description: t('admin.export.expiring_desc'),
-            onExport: exportExpiringDevices,
-        },
-        {
-            key: 'brands',
-            label: t('admin.export.brands_label'),
-            description: t('admin.export.brands_desc'),
-            onExport: exportBrands,
-        },
-        {
-            key: 'categories',
-            label: t('admin.export.categories_label'),
-            description: t('admin.export.categories_desc'),
-            onExport: exportCategories,
-        },
-    ];
+            {
+                key: 'srl',
+                label: t('admin.export.srl_label'),
+                description: t('admin.export.srl_desc'),
+                onExport: exportSrlDevices,
+            },
+            {
+                key: 'cmp',
+                label: t('admin.export.cmp_label'),
+                description: t('admin.export.cmp_desc'),
+                onExport: exportCmpDevices,
+            },
+            {
+                key: 'expiring',
+                label: t('admin.export.expiring_label'),
+                description: t('admin.export.expiring_desc'),
+                onExport: exportExpiringDevices,
+            },
+            {
+                key: 'brands',
+                label: t('admin.export.brands_label'),
+                description: t('admin.export.brands_desc'),
+                onExport: exportBrands,
+            },
+            {
+                key: 'categories',
+                label: t('admin.export.categories_label'),
+                description: t('admin.export.categories_desc'),
+                onExport: exportCategories,
+            },
+        ];
 
     return (
         <div className="client-profile-page">

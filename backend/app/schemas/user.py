@@ -24,6 +24,7 @@ class UserUpdate(BaseModel):
     password: Optional[str] = Field(None, min_length=6)
     old_password: Optional[str] = Field(None, min_length=6, description="Current password (required when changing password)")
     avatar: Optional[str] = None
+    phone: Optional[str] = None
 
 class UserResponse(BaseModel):
     id: PyObjectId = Field(alias="_id")  # Map _id from Mongo to id in JSON

@@ -117,6 +117,8 @@ async def update_user_me(
         update_data["hashed_password"] = get_password_hash(payload.password)
     if payload.avatar is not None:
         update_data["avatar"] = payload.avatar
+    if payload.phone is not None:
+        update_data["phone"] = payload.phone
     if update_data:
         update_data["updated_at"] = datetime.now()
 
@@ -138,6 +140,8 @@ async def update_user_me(
             employee_update["hashed_password"] = get_password_hash(payload.password)
         if payload.avatar is not None:
             employee_update["avatar"] = payload.avatar
+        if payload.phone is not None:
+            employee_update["phone"] = payload.phone
         if employee_update:
             employee_update["updated_at"] = datetime.now()
             await db["employees"].update_one(

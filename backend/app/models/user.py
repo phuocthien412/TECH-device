@@ -1,4 +1,4 @@
-﻿# app/models/user.py
+# app/models/user.py
 # Version: 4.0 - Native Mongo Model (No Beanie)
 
 from pydantic import BaseModel, EmailStr, Field
@@ -22,6 +22,7 @@ class UserInDB(BaseModel):
     role: str = "client"
     is_active: bool = True
     avatar: Optional[str] = None  # Relative/absolute path to avatar image
+    phone: Optional[str] = None
     
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)

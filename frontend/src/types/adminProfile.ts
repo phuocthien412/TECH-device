@@ -7,6 +7,7 @@ export interface ProfileFormValues {
     confirm_password?: string;
     email?: string;
     avatar?: string;
+    phone?: string;
 }
 
 export interface ApiResponse<T> {
@@ -22,4 +23,5 @@ export interface UserData {
     avatar?: string;
     role?: UserRole;
     department?: string;
+    phone?: string;
 }

@@ -55,8 +55,8 @@ const CATEGORY_RULES = [
 ];
 
 const SLA_RULES = [
-    { name: 'NBD', keywords: ['nbd', 'next business day', 'next businessday'] },
-    { name: 'SBD', keywords: ['sbd', 'same business day', 'same businessday'] },
+    { name: 'Next Businessday', keywords: ['nbd', 'next business day', 'next businessday'] },
+    { name: 'Same Businessday', keywords: ['sbd', 'same business day', 'same businessday'] },
     { name: '24x7', keywords: ['24x7', '24/7', '4 hour response', '4hr'] },
     { name: '9x5', keywords: ['9x5', 'business hours', 'business-hours'] }
 ];

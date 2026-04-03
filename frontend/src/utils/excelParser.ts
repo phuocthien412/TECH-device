@@ -758,6 +758,7 @@ const processTrackingRow = (
     let resolvedShortSla = currentProvidedShortSla || state.lastShortSla;
     if ((!resolvedShortSla || resolvedShortSla.toLowerCase() === 'next businessday') && resolvedFullSla) {
         const detected = detectSla(resolvedFullSla);
+        // If detected is meaningful but current is empty, or if we want to ensure full name
         if (detected) resolvedShortSla = detected;
     }
 

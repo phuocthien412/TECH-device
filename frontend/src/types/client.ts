@@ -14,6 +14,7 @@ export interface ClientUserProfile {
     avatar?: string;
     is_active?: boolean;
     department?: string;
+    phone?: string;
 }
 
 export interface BrandOption {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers, Eye, EyeOff } from 'lucide-react';
+import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers, Eye, EyeOff, Phone } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { ApiResponse, ClientUserProfile } from '../../types/client';
@@ -29,6 +29,7 @@ type FormState = {
     old_password: string;
     password: string;
     confirm_password: string;
+    phone: string;
 };
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
@@ -53,6 +54,7 @@ const ClientProfile: React.FC = () => {
         old_password: '',
         password: '',
         confirm_password: '',
+        phone: '',
     });
 
     const fetchProfile = async () => {
@@ -68,6 +70,7 @@ const ClientProfile: React.FC = () => {
                 old_password: '',
                 password: '',
                 confirm_password: '',
+                phone: data.phone || '',
             });
         } catch (error) {
             console.error('Fetch profile failed', error);
@@ -162,6 +165,7 @@ const ClientProfile: React.FC = () => {
         const isChanged =
             form.full_name !== (profile.full_name || '') ||
             form.avatar !== (profile.avatar || '') ||
+            form.phone !== (profile.phone || '') ||
             (showPasswordSection && (form.password !== '' || form.old_password !== ''));
 
         setIsDirty(isChanged);
@@ -213,6 +217,7 @@ const ClientProfile: React.FC = () => {
                     // Always send full_name and avatar if dirty, or check specifically
                     if (form.full_name !== profile?.full_name) payload.full_name = form.full_name;
                     if (form.avatar !== profile?.avatar) payload.avatar = form.avatar;
+                    if (form.phone !== profile?.phone) payload.phone = form.phone;
 
                     if (form.password) {
                         payload.password = form.password;
@@ -331,7 +336,6 @@ const ClientProfile: React.FC = () => {
                                     className="profile-input"
                                 />
                             </div>
-
                             <div className="client-profile-field">
                                 <label>{t('client.profile.full_name')}</label>
                                 <Input
@@ -347,6 +351,16 @@ const ClientProfile: React.FC = () => {
 
                         <div className="form-row">
                             <div className="client-profile-field">
+                                <label>{t('client.profile.phone')}</label>
+                                <Input
+                                    value={form.phone}
+                                    onChange={(event) => handleFieldChange('phone', event.target.value)}
+                                    placeholder={t('client.profile.phone_placeholder')}
+                                    prefix={<Phone size={18} className="text-gray-400" />}
+                                    className="profile-input"
+                                />
+                            </div>
+                            <div className="client-profile-field">
                                 <label>{t('hrm.department', 'Department')}</label>
                                 <Input
                                     value={profile?.department || ''}
@@ -356,7 +370,6 @@ const ClientProfile: React.FC = () => {
                                     placeholder={t('hrm.departments.unassigned', 'Unassigned')}
                                 />
                             </div>
-                            <div className="client-profile-field empty-spacer"></div>
                         </div>
 
                         <div className="form-divider" />
