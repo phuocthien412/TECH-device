@@ -8,9 +8,15 @@ import { useNavigate } from 'react-router-dom';
 import '../../../styles/admin-dashboard.css';
 import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../../types/admin';
 import Spinner from '../../../components/ui/Spinner';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
+import { Settings2 } from 'lucide-react';
+import { useDashboardLayout } from './hooks/useDashboardLayout';
+import SortableWidgetWrapper from './components/SortableWidgetWrapper';
+import WidgetRenderer from './components/WidgetRenderer';
+import WidgetSettingsPanel from './components/WidgetSettingsPanel';
 import StatCards from './components/StatCards';
-import ProgressWidgets from './components/ProgressWidgets';
-import BottomCards from './components/BottomCards';
 
 const Dashboard: React.FC = () => {
     const { t } = useTranslation();
@@ -26,6 +32,23 @@ const Dashboard: React.FC = () => {
     const [dateTo, setDateTo] = useState('');
     const [progressWidth, setProgressWidth] = useState(160);
     const [trendInnerHeight, setTrendInnerHeight] = useState(150);
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [showSettings, setShowSettings] = useState(false);
+
+    const { layout, reorderWidgets, toggleWidgetVisibility, resetLayout } = useDashboardLayout();
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
+    const handleDragEnd = (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            reorderWidgets(active.id.toString(), over.id.toString());
+        }
+    };
+
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
 
     const cpuContainerRef = useRef<HTMLDivElement | null>(null);
@@ -225,9 +248,30 @@ const Dashboard: React.FC = () => {
                                 >×</button>
                             )}
                         </div>
-                        <div className="admin-dashboard-live">
-                            <span className="admin-dashboard-live-dot" />
-                            <span className="admin-dashboard-live-text">{lastUpdated || ''}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div className="admin-dashboard-live" style={{ alignSelf: 'stretch' }}>
+                                <span className="admin-dashboard-live-dot" />
+                                <span className="admin-dashboard-live-text">{lastUpdated || ''}</span>
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                                <button
+                                    type="button"
+                                    className={`ui-button ui-button-icon-only ${isEditMode ? 'ui-button-primary' : 'ui-button-outline'}`}
+                                    onClick={() => { setIsEditMode(!isEditMode); setShowSettings(!isEditMode); }}
+                                    title={isEditMode ? t('common.done', 'Done') : t('admin.dashboard.edit_layout', 'Edit Layout')}
+                                    style={{ padding: '8px' }}
+                                >
+                                    <Settings2 size={18} />
+                                </button>
+                                {showSettings && (
+                                    <WidgetSettingsPanel
+                                        layout={layout}
+                                        onToggleVisibility={toggleWidgetVisibility}
+                                        onReset={resetLayout}
+                                        onClose={() => setShowSettings(false)}
+                                    />
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -246,36 +290,59 @@ const Dashboard: React.FC = () => {
                 </defs>
             </svg>
 
-            <StatCards
-                stats={stats}
-                brands={brands}
-                categories={categories}
-                activeBrands={activeBrands}
-                activeCategories={activeCategories}
-                totalDevices={totalDevices}
-            />
+            <div style={{ marginBottom: '24px' }}>
+                <StatCards
+                    stats={stats}
+                    brands={brands}
+                    categories={categories}
+                    activeBrands={activeBrands}
+                    activeCategories={activeCategories}
+                    totalDevices={totalDevices}
+                />
+            </div>
 
-            <ProgressWidgets
-                stats={stats}
-                progressWidth={progressWidth}
-                trendInnerHeight={trendInnerHeight}
-                monthlyTrend={monthlyTrend}
-                dailyDeviceGrowth={dailyDeviceGrowth}
-                brandStatusData={brandStatusData}
-                categoryStatusData={categoryStatusData}
-                cpuContainerRef={cpuContainerRef}
-                trendContainerRef={trendContainerRef}
-            />
-
-            <BottomCards
-                recentDevices={recentDevices}
-                topCategories={topCategories}
-                topBrands={topBrands}
-                totalDevices={totalDevices}
-                onDeviceClick={(id) => id && navigate(`/admin/srl/devices/${id}`)}
-                onCategoriesClick={() => navigate('/admin/cmp/categories')}
-                onBrandsClick={() => navigate('/admin/cmp/brands')}
-            />
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext items={layout.map(w => w.id)} strategy={rectSortingStrategy}>
+                    <div className="admin-dashboard-dnd-grid">
+                        {layout.map((widget) => {
+                            if (!widget.visible && !isEditMode) return null;
+                            
+                            return (
+                                <SortableWidgetWrapper key={widget.id} id={widget.id} colSpan={widget.colSpan} isEditMode={isEditMode}>
+                                    {!widget.visible && isEditMode && (
+                                        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.05)', zIndex: 10, backdropFilter: 'grayscale(1)', borderRadius: 16 }} />
+                                    )}
+                                    <div style={{ height: '100%', opacity: !widget.visible && isEditMode ? 0.5 : 1 }}>
+                                        <WidgetRenderer
+                                            id={widget.id}
+                                            stats={stats}
+                                            brands={brands}
+                                            categories={categories}
+                                            activeBrands={activeBrands}
+                                            activeCategories={activeCategories}
+                                            totalDevices={totalDevices}
+                                            progressWidth={progressWidth}
+                                            trendInnerHeight={trendInnerHeight}
+                                            monthlyTrend={monthlyTrend}
+                                            dailyDeviceGrowth={dailyDeviceGrowth}
+                                            brandStatusData={brandStatusData}
+                                            categoryStatusData={categoryStatusData}
+                                            recentDevices={recentDevices}
+                                            topCategories={topCategories}
+                                            topBrands={topBrands}
+                                            cpuContainerRef={cpuContainerRef}
+                                            trendContainerRef={trendContainerRef}
+                                            onDeviceClick={(id) => id && navigate(`/admin/srl/devices/${id}`)}
+                                            onCategoriesClick={() => navigate('/admin/cmp/categories')}
+                                            onBrandsClick={() => navigate('/admin/cmp/brands')}
+                                        />
+                                    </div>
+                                </SortableWidgetWrapper>
+                            );
+                        })}
+                    </div>
+                </SortableContext>
+            </DndContext>
         </div>
     );
 };
