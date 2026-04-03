@@ -1,337 +1,342 @@
 /* frontend/src/modules/admin/styles/smtp-settings.css */
 
 .smtp-settings-container {
-  max-width: 700px;
-  margin: 0 auto;
-  padding: 24px 16px;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+    animation: smtp-fade-in 0.5s ease-out;
 }
 
-.smtp-settings-card {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-  transition: box-shadow 0.3s ease;
+@keyframes smtp-fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
-.smtp-settings-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-}
-
-.card-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 32px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.header-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.header-icon {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
-  opacity: 0.9;
-}
-
-.card-header h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-}
-
-.card-header p {
-  margin: 4px 0 0 0;
-  font-size: 14px;
-  opacity: 0.9;
-  font-weight: 400;
-}
-
-.card-body {
-  padding: 32px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 16px;
-  align-items: flex-end;
-}
-
-.form-group label {
-  font-weight: 500;
-  color: #333;
-  font-size: 14px;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-  cursor: pointer;
-  user-select: none;
-  color: #333;
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-  accent-color: #667eea;
-}
-
-.checkbox-group {
-  display: flex;
-  align-items: center;
-}
-
-.form-input {
-  padding: 10px 12px;
-  border: 1px solid #e0e0e0;
-  border-radius: 6px;
-  font-size: 14px;
-  font-family: inherit;
-  transition: all 0.2s ease;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.form-input:disabled {
-  background-color: #f5f5f5;
-  color: #999;
-  cursor: not-allowed;
-}
-
-.form-group small {
-  font-size: 12px;
-  color: #999;
-  margin-top: 4px;
-}
-
-.password-input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.password-input-wrapper input {
-  flex: 1;
-  padding-right: 40px;
-}
-
-.show-password-btn {
-  position: absolute;
-  right: 10px;
-  background: none;
-  border: none;
-  color: #667eea;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 8px;
-  transition: color 0.2s ease;
-}
-
-.show-password-btn:hover {
-  color: #764ba2;
-}
-
-.test-result {
-  padding: 16px 12px;
-  border-radius: 6px;
-  border-left: 4px solid;
-  animation: slideDown 0.3s ease;
-}
-
-.test-result.success {
-  background-color: #ecf5e9;
-  border-left-color: #4caf50;
-}
-
-.test-result.error {
-  background-color: #ffebee;
-  border-left-color: #f44336;
-}
-
-.test-result-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.test-icon {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  margin-top: 2px;
-}
-
-.test-result.success .test-icon {
-  color: #4caf50;
-}
-
-.test-result.error .test-icon {
-  color: #f44336;
-}
-
-.test-result strong {
-  font-size: 13px;
-  display: block;
-  color: #333;
-  margin-bottom: 4px;
-}
-
-.test-result p {
-  font-size: 12px;
-  color: #666;
-  margin: 0;
-  word-break: break-word;
-}
-
-.card-footer {
-  padding: 20px 24px;
-  background-color: #f9f9f9;
-  border-top: 1px solid #e0e0e0;
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-}
-
-.btn-test,
-.btn-save {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  background-color: #f0f0f0;
-  color: #333;
-}
-
-.btn-test:hover:not(:disabled) {
-  background-color: #e0e0e0;
-}
-
-.btn-save {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
-
-.btn-save:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.btn-save:disabled,
-.btn-test:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.btn-icon.spin {
-  animation: spin 1s linear infinite;
-}
-
-.loading-spinner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 400px;
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  animation: spin 1s linear infinite;
-  color: #667eea;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Responsive */
-@media (max-width: 600px) {
-  .smtp-settings-container {
-    padding: 16px 8px;
-  }
-
-  .card-header {
-    padding: 24px 16px;
-  }
-
-  .card-body {
-    padding: 20px 16px;
+/* ── Header ─────────────────────────────────────────────── */
+.smtp-settings-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 20px;
-  }
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
 
-  .form-group-row {
-    grid-template-columns: 1fr;
-  }
-
-  .card-footer {
-    flex-direction: column;
+.smtp-settings-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
     gap: 12px;
-  }
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+}
 
-  .btn-test,
-  .btn-save {
-    width: 100%;
-    justify-content: center;
-  }
+.smtp-settings-title svg {
+    color: var(--accent, #2563eb);
+}
 
-  .card-header h2 {
-    font-size: 20px;
-  }
+.smtp-settings-subtitle {
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+}
 
-  .header-content {
+.smtp-settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 640px) {
+    .smtp-settings-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .smtp-settings-actions > button {
+        flex: 1;
+    }
+}
+
+.smtp-settings-layout {
+    display: flex;
     flex-direction: column;
+    gap: 32px;
+}
+
+.smtp-settings-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 32px;
+    align-items: stretch;
+}
+
+.smtp-settings-full {
+    width: 100%;
+}
+
+@media (max-width: 1024px) {
+    .smtp-settings-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.smtp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.smtp-form-group-row {
+    display: grid;
+    grid-template-columns: 2fr 130px;
+    gap: 24px;
     align-items: flex-start;
-  }
+}
+
+.smtp-form-grid-2-1 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 640px) {
+    .smtp-form-grid-2-1 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.smtp-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.smtp-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.smtp-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    background: var(--bg-surface, #fff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px;
+    font-size: 14px;
+    transition: all 0.2s ease;
+    color: var(--text-primary);
+    box-sizing: border-box;
+}
+
+.smtp-input:focus {
+    outline: none;
+    border-color: var(--accent, #2563eb);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+.smtp-input-hint {
+    font-size: 13px;
+    color: var(--text-muted, #94a3b8);
+    margin-top: 10px;
+    margin-bottom: 4px;
+    line-height: 1.6;
+}
+
+/* ── Specific Elements ──────────────────────────────────── */
+.smtp-password-toggle {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.smtp-password-toggle:hover {
+    color: var(--accent);
+    background: rgba(37, 99, 235, 0.05);
+}
+
+.smtp-checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 0 12px;
+    height: 44px;
+    background: var(--hover-bg, #f8fafc);
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    transition: all 0.2s;
+    box-sizing: border-box;
+}
+
+.smtp-checkbox-group:hover {
+    border-color: var(--accent);
+    background: white;
+}
+
+.smtp-checkbox-group input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: var(--accent, #2563eb);
+}
+
+/* Ensure checkbox row content alignment */
+.smtp-form-group-row .smtp-checkbox-group {
+    height: 44px; /* Align with standard input height if possible */
+    box-sizing: border-box;
+}
+
+.smtp-checkbox-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ── Test Result Card ────────────────────────────────────── */
+.smtp-test-result {
+    padding: 16px;
+    border-radius: 12px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    border: 1px solid transparent;
+    animation: smtp-slide-down 0.3s ease;
+}
+
+@keyframes smtp-slide-down {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.smtp-test-result.is-success {
+    background: rgba(16, 185, 129, 0.08);
+    border-color: rgba(16, 185, 129, 0.2);
+}
+
+.smtp-test-result.is-error {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.2);
+}
+
+.smtp-test-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.smtp-test-result.is-success .smtp-test-icon { color: #10b981; }
+.smtp-test-result.is-error .smtp-test-icon { color: #ef4444; }
+
+.smtp-test-content strong {
+    display: block;
+    font-size: 14px;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.smtp-test-content p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+/* ── Action Buttons ──────────────────────────────────────── */
+.smtp-footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* ── Loading Spinner ───────────────────────────────────── */
+.smtp-loading-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+}
+
+/* ── Animations ────────────────────────────────────────── */
+.smtp-card {
+    animation: admin-fade-up 0.5s ease both;
+}
+
+.smtp-card .ui-card-body {
+    padding: 32px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+@keyframes admin-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ── Mobile Overrides ────────────────────────────────────── */
+@media (max-width: 768px) {
+    .smtp-settings-container {
+        padding: 20px 16px;
+        gap: 20px;
+    }
+
+    .smtp-settings-title {
+        font-size: 22px;
+    }
+
+    .smtp-settings-subtitle {
+        font-size: 13px;
+    }
+
+    .smtp-settings-grid {
+        gap: 16px;
+    }
+
+    .smtp-form-section {
+        gap: 16px;
+    }
+
+    .smtp-input {
+        padding: 12px;
+    }
+
+    .smtp-label {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .smtp-settings-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .smtp-settings-actions {
+        flex-direction: row;
+        width: 100%;
+    }
 }
