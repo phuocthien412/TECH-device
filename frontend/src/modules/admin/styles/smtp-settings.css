@@ -11,8 +11,15 @@
 }
 
 @keyframes smtp-fade-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ── Header ─────────────────────────────────────────────── */
@@ -58,7 +65,8 @@
         width: 100%;
         justify-content: space-between;
     }
-    .smtp-settings-actions > button {
+
+    .smtp-settings-actions>button {
         flex: 1;
     }
 }
@@ -200,7 +208,8 @@
 
 /* Ensure checkbox row content alignment */
 .smtp-form-group-row .smtp-checkbox-group {
-    height: 44px; /* Align with standard input height if possible */
+    height: 44px;
+    /* Align with standard input height if possible */
     box-sizing: border-box;
 }
 
@@ -222,8 +231,15 @@
 }
 
 @keyframes smtp-slide-down {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .smtp-test-result.is-success {
@@ -241,8 +257,13 @@
     margin-top: 2px;
 }
 
-.smtp-test-result.is-success .smtp-test-icon { color: #10b981; }
-.smtp-test-result.is-error .smtp-test-icon { color: #ef4444; }
+.smtp-test-result.is-success .smtp-test-icon {
+    color: #10b981;
+}
+
+.smtp-test-result.is-error .smtp-test-icon {
+    color: #ef4444;
+}
 
 .smtp-test-content strong {
     display: block;
@@ -291,6 +312,7 @@
         opacity: 0;
         transform: translateY(15px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);

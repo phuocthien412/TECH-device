@@ -506,7 +506,15 @@
             "more_events": "+{{count}} more",
             "start_label": "Start",
             "end_label": "End",
-            "weeks": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+            "weeks": [
+                "Sun",
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat"
+            ],
             "form": {
                 "device": "Device",
                 "device_placeholder": "Select device",
@@ -1174,6 +1182,35 @@
             "brands_desc": "Export the complete list of brands in the system.",
             "categories_label": "Categories",
             "categories_desc": "Export the complete list of product categories in the system."
+        },
+        "smtp": {
+            "title": "SMTP Configuration",
+            "subtitle": "Set up the email server to send automated notifications from the system.",
+            "server_info": "Server Information",
+            "host": "SMTP Host",
+            "host_hint": "Hint: smtp.gmail.com (Gmail), smtp.office365.com (Outlook)",
+            "port": "Port",
+            "encryption": "Encryption",
+            "status": "Service Status",
+            "enabled": "Service is ON",
+            "disabled": "Service is OFF",
+            "disabled_hint": "When disabled, the system will not send any email notifications.",
+            "test_connection": "Test Connection",
+            "test_success": "Connection Successful",
+            "test_failed": "Connection Failed",
+            "auth_info": "Authentication & Sender",
+            "user": "SMTP User (Email)",
+            "password": "Password / App Password",
+            "password_hint": "For Gmail, please use an App Password.",
+            "from_email": "Sender Email (From)",
+            "load_error": "Failed to load SMTP configuration",
+            "save_success": "SMTP configuration saved successfully",
+            "save_error": "Failed to save configuration",
+            "test_error": "Error testing connection",
+            "host_required": "SMTP Host is required",
+            "port_required": "SMTP Port is required",
+            "user_required": "SMTP User is required",
+            "from_required": "Sender email is required"
         }
     },
     "client": {

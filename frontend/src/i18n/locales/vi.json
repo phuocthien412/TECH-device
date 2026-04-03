@@ -22,7 +22,15 @@
             "more_events": "+{{count}} nữa",
             "start_label": "Bắt đầu",
             "end_label": "Kết thúc",
-            "weeks": ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+            "weeks": [
+                "CN",
+                "T2",
+                "T3",
+                "T4",
+                "T5",
+                "T6",
+                "T7"
+            ],
             "form": {
                 "device": "Thiết bị",
                 "device_placeholder": "Chọn thiết bị",
@@ -680,6 +688,35 @@
                 "import_success": "Đã nhập dữ liệu thành công",
                 "import_failed": "Nhập dữ liệu thất bại"
             }
+        },
+        "smtp": {
+            "title": "Cấu hình SMTP",
+            "subtitle": "Thiết lập máy chủ email để gửi thông báo tự động từ hệ thống.",
+            "server_info": "Thông tin máy chủ",
+            "host": "SMTP Host",
+            "host_hint": "Gợi ý: smtp.gmail.com (Gmail), smtp.office365.com (Outlook)",
+            "port": "Cổng (Port)",
+            "encryption": "Bảo mật",
+            "status": "Trạng thái hoạt động",
+            "enabled": "Dịch vụ đang BẬT",
+            "disabled": "Dịch vụ đang TẮT",
+            "disabled_hint": "Khi tắt, hệ thống sẽ không gửi bất kỳ email thông báo nào.",
+            "test_connection": "Kiểm tra kết nối",
+            "test_success": "Kết nối thành công",
+            "test_failed": "Kết nối thất bại",
+            "auth_info": "Xác thực & Người gửi",
+            "user": "SMTP User (Email)",
+            "password": "Mật khẩu / App Password",
+            "password_hint": "Với Gmail, vui lòng sử dụng Mật khẩu ứng dụng (App Password).",
+            "from_email": "Email gửi đi (From)",
+            "load_error": "Không thể tải cấu hình SMTP",
+            "save_success": "Đã lưu cấu hình SMTP thành công",
+            "save_error": "Lưu cấu hình thất bại",
+            "test_error": "Lỗi khi kiểm tra kết nối",
+            "host_required": "SMTP Host là bắt buộc",
+            "port_required": "SMTP Port là bắt buộc",
+            "user_required": "SMTP User là bắt buộc",
+            "from_required": "Email người gửi là bắt buộc"
         }
     },
     "common": {
