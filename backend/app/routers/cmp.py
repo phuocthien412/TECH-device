@@ -395,7 +395,7 @@ async def get_devices(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(require_permissions(["cmp.devices.manage"]))
+    current_user = Depends(get_current_user)
 ) -> Any:
     db = get_database()
     
@@ -513,7 +513,7 @@ async def get_devices_count(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(require_permissions(["cmp.devices.manage"]))
+    current_user = Depends(get_current_user)
 ) -> Any:
     db = get_database()
     and_conditions = []
@@ -578,7 +578,7 @@ async def get_devices_count(
 @router.get("/devices/{device_id}", response_model=APIResponse[DeviceResponse])
 async def get_device_detail(
     device_id: str,
-    current_user = Depends(require_permissions(["cmp.devices.manage"]))
+    current_user = Depends(get_current_user)
 ) -> Any:
     db = get_database()
     device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})

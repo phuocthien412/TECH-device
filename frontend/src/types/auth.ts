@@ -16,6 +16,7 @@ export interface User {
     role: UserRole;
     is_active: boolean;
     avatar?: string;
+    permissions?: string[];
 }
 
 export interface AuthResponse {

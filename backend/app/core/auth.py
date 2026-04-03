@@ -53,6 +53,10 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
         "uploads.manage",
     ],
     "client": [
+        "client.overview.view",
+        "client.products.view",
+        "client.customers.view",
+        "client.expiring.view",
         "client.comparison.view",
     ],
 }

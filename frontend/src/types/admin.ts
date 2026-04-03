@@ -114,6 +114,9 @@ export type PermissionKey =
     | 'client.customers.view'
     | 'client.comparison.view';
 
+
+
+
 export interface RoleItem {
     _id?: string;
     key: string;

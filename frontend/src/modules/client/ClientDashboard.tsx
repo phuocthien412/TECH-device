@@ -10,6 +10,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import { useTranslation } from "react-i18next";
+import { useAppStore } from "../../store/useAppStore";
+import { usePermissions } from "../../hooks/usePermissions";
 import "../../styles/client-dashboard.css";
 import "../../styles/client-dashboard-animations.css";
 import type { ApiResponse, BrandOption, CategoryOption } from "../../types/client";
@@ -95,6 +97,9 @@ const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
+  const { user } = useAppStore();
+  const { hasPermission } = usePermissions(user?.role || null);
+
   const [stats, setStats] = useState({
     srlCount: 0,
     cmpCount: 0,
@@ -102,27 +107,44 @@ const ClientDashboard: React.FC = () => {
     brands: 0,
   });
 
+
   useEffect(() => {
     fetchStats();
   }, []);
 
   const fetchStats = async () => {
     try {
-      const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.all([
+      const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.allSettled([
         axiosClient.get<ApiResponse<{ count: number }>>("/srl/devices/count"),
         axiosClient.get<ApiResponse<{ count: number }>>("/cmp/devices/count"),
         axiosClient.get<ApiResponse<CategoryOption[]>>("/categories?limit=10000"),
         axiosClient.get<ApiResponse<BrandOption[]>>("/brands?limit=10000"),
       ]);
 
-      const srlData = (srlCountRes as unknown as ApiResponse<{ count: number }>).data;
-      const cmpData = (cmpCountRes as unknown as ApiResponse<{ count: number }>).data;
+      const srlData = srlCountRes.status === "fulfilled" 
+        ? (srlCountRes.value as unknown as ApiResponse<{ count: number }>).data 
+        : null;
+
+      const cmpData = cmpCountRes.status === "fulfilled" 
+        ? (cmpCountRes.value as unknown as ApiResponse<{ count: number }>).data 
+        : null;
+
+      const categoriesData = categoriesRes.status === "fulfilled" 
+        ? (categoriesRes.value as unknown as ApiResponse<CategoryOption[]>).data 
+        : [];
+
+      const brandsData = brandsRes.status === "fulfilled" 
+        ? (brandsRes.value as unknown as ApiResponse<BrandOption[]>).data 
+        : [];
+
+      if (srlCountRes.status === 'rejected') console.error("Failed to fetch SRL stats:", srlCountRes.reason);
+      if (cmpCountRes.status === 'rejected') console.error("Failed to fetch CMP stats:", cmpCountRes.reason);
 
       setStats({
         srlCount: srlData?.count || 0,
         cmpCount: cmpData?.count || 0,
-        categories: (categoriesRes as unknown as ApiResponse<CategoryOption[]>).data?.length || 0,
-        brands: (brandsRes as unknown as ApiResponse<BrandOption[]>).data?.length || 0,
+        categories: categoriesData?.length || 0,
+        brands: brandsData?.length || 0,
       });
     } catch (error) {
       console.error("Failed to fetch stats:", error);
@@ -143,50 +165,62 @@ const ClientDashboard: React.FC = () => {
 
 
   const statCards = useMemo(
-    () => [
-      {
-        key: "srl_devices",
-        title: t("client.dashboard.stats.srl_devices"),
-        value: stats.srlCount,
-        icon: <Laptop size={22} />,
-        color: "#2563eb",
-        accent: "#22c55e",
-        max: 120,
-        shadow: "rgba(37, 99, 235, 0.18)",
-      },
-      {
-        key: "cmp_devices",
-        title: t("client.dashboard.stats.cmp_devices"),
-        value: stats.cmpCount,
-        icon: <Layers size={22} />,
-        color: "#6366f1",
-        accent: "#a855f7",
-        max: 120,
-        shadow: "rgba(99, 102, 241, 0.18)",
-      },
-      {
-        key: "categories",
-        title: t("client.dashboard.stats.categories"),
-        value: stats.categories,
-        icon: <LayoutGrid size={22} />,
-        color: "#0ea5e9",
-        accent: "#14b8a6",
-        max: 40,
-        shadow: "rgba(14, 165, 233, 0.18)",
-      },
-      {
-        key: "brands",
-        title: t("client.dashboard.stats.brands"),
-        value: stats.brands,
-        icon: <Users size={22} />,
-        color: "#f59e0b",
-        accent: "#f97316",
-        max: 80,
-        shadow: "rgba(245, 158, 11, 0.18)",
-      },
-    ],
-    [stats, t]
+    () => {
+      const cards = [
+        {
+          key: "srl_devices",
+          title: t("client.dashboard.stats.srl_devices"),
+          value: stats.srlCount,
+          icon: <Laptop size={22} />,
+          color: "#2563eb",
+          accent: "#22c55e",
+          max: 120,
+          shadow: "rgba(37, 99, 235, 0.18)",
+          permission: "client.products.view",
+          path: "/client/products"
+        },
+
+        {
+          key: "cmp_devices",
+          title: t("client.dashboard.stats.cmp_devices"),
+          value: stats.cmpCount,
+          icon: <Layers size={22} />,
+          color: "#6366f1",
+          accent: "#a855f7",
+          max: 120,
+          shadow: "rgba(99, 102, 241, 0.18)",
+          permission: "client.comparison.view",
+          path: "/client/search"
+        },
+
+        {
+          key: "categories",
+          title: t("client.dashboard.stats.categories"),
+          value: stats.categories,
+          icon: <LayoutGrid size={22} />,
+          color: "#0ea5e9",
+          accent: "#14b8a6",
+          max: 40,
+          shadow: "rgba(14, 165, 233, 0.18)",
+        },
+        {
+          key: "brands",
+          title: t("client.dashboard.stats.brands"),
+          value: stats.brands,
+          icon: <Users size={22} />,
+          color: "#f59e0b",
+          accent: "#f97316",
+          max: 80,
+          shadow: "rgba(245, 158, 11, 0.18)",
+        },
+      ];
+
+      return cards.filter(card => !card.permission || hasPermission(card.permission as any));
+    },
+    [stats, t, hasPermission]
   );
+
+
 
   return (
     <div className="client-dashboard-root">
@@ -240,8 +274,9 @@ const ClientDashboard: React.FC = () => {
           {statCards.map((card, index) => (
             <Card
               key={card.key}
-              className={`client-dashboard-stat-card animate-enter`}
+              className={`client-dashboard-stat-card animate-enter ${card.path ? 'is-clickable' : ''}`}
               style={{ animationDelay: `${300 + (index * 100)}ms` }}
+              onClick={card.path ? () => navigate(card.path) : undefined}
             >
               <div
                 className="client-dashboard-stat-bar"
