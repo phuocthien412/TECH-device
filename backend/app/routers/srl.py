@@ -72,19 +72,37 @@ def _days_remaining(end_date_value: Any) -> Optional[int]:
     return (parsed.date() - today).days
 
 
-async def _get_expiring_count(db) -> int:
+async def _get_expiring_count(db) -> Dict[str, int]:
     cursor = db["srl_devices"].find({}, {"display": 1})
     devices = await cursor.to_list(length=100000)
 
-    count = 0
+    within_30 = 0
+    within_90 = 0
+    within_180 = 0
+    expired_count = 0
     for device in devices:
         display = device.get("display") if isinstance(device.get("display"), dict) else {}
         end_value = display.get("End Date") or display.get("end_date")
         days = _days_remaining(end_value)
-        if days is not None and days <= 90:
-            count += 1
+        if days is None:
+            continue
+        if days < 0:
+            expired_count += 1
+        elif days <= 30:
+            within_30 += 1
+        elif days <= 90:
+            within_90 += 1
+        elif days <= 180:
+            within_180 += 1
 
-    return count
+    count = within_30 + within_90 + within_180
+    return {
+        "count": count,
+        "within_30": within_30,
+        "within_90": within_90,
+        "within_180": within_180,
+        "expired_count": expired_count,
+    }
 
 
 def _hash_lookup_session_token(raw_token: str) -> str:
@@ -664,14 +682,25 @@ async def get_devices_count(
     return success(data={"count": count}, message="Lấy số lượng thiết bị thành công")
 
 
-@router.get("/devices/expiring-count", response_model=APIResponse[Dict[str, int]])
+@router.get("/devices/expiring-count", response_model=APIResponse[Dict[str, Any]])
 async def get_expiring_devices_count(
     current_user = Depends(get_current_user)
 ) -> Any:
-    """Get count of devices whose end date is within 90 days."""
+    """Get expiring devices stats for 180/90/30 day milestones."""
     db = get_database()
-    count = await _get_expiring_count(db)
-    return success(data={"count": count}, message="Lấy số lượng thiết bị sắp hết hạn thành công")
+    stats = await _get_expiring_count(db)
+    return success(
+        data={
+            "count": stats["count"],
+            "milestones": {
+                "within_30": stats["within_30"],
+                "within_90": stats["within_90"],
+                "within_180": stats["within_180"],
+            },
+            "expired_count": stats["expired_count"],
+        },
+        message="Lấy số lượng thiết bị sắp hết hạn thành công"
+    )
 
 
 @router.get("/devices/expiring-count/stream")
@@ -683,7 +712,7 @@ async def stream_expiring_devices_count(
     db = get_database()
 
     async def event_generator():
-        last_count: Optional[int] = None
+        last_payload: Optional[Dict[str, Any]] = None
         heartbeat_seconds = 0
         client_ip = request.client.host if request.client else "unknown"
 
@@ -697,11 +726,20 @@ async def stream_expiring_devices_count(
                     print(f"DEBUG: SSE Client disconnected: {client_ip}")
                     break
 
-                count = await _get_expiring_count(db)
-                if count != last_count:
-                    last_count = count
-                    print(f"DEBUG: SSE Push expiring_count={count} to {client_ip}")
-                    yield f"event: expiring_count\ndata: {json.dumps({'count': count})}\n\n"
+                stats = await _get_expiring_count(db)
+                payload = {
+                    "count": stats["count"],
+                    "milestones": {
+                        "within_30": stats["within_30"],
+                        "within_90": stats["within_90"],
+                        "within_180": stats["within_180"],
+                    },
+                    "expired_count": stats["expired_count"],
+                }
+                if payload != last_payload:
+                    last_payload = payload
+                    print(f"DEBUG: SSE Push expiring_count={payload['count']} to {client_ip}")
+                    yield f"event: expiring_count\ndata: {json.dumps(payload)}\n\n"
 
                 await asyncio.sleep(60)
                 heartbeat_seconds += 60

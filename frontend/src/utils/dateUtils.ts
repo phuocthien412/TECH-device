@@ -46,6 +46,47 @@ export const getDaysRemaining = (endDateValue?: string): number | null => {
     return Math.floor(diffMs / (1000 * 60 * 60 * 24));
 };
 
+export interface ExpiringMilestoneCounts {
+    within30: number;
+    within90: number;
+    within180: number;
+    expired: number;
+    warningTotal: number;
+}
+
+export const createEmptyExpiringMilestones = (): ExpiringMilestoneCounts => ({
+    within30: 0,
+    within90: 0,
+    within180: 0,
+    expired: 0,
+    warningTotal: 0,
+});
+
+export const getExpiringMilestoneCounts = (daysValues: Array<number | null>): ExpiringMilestoneCounts => {
+    return daysValues.reduce<ExpiringMilestoneCounts>((acc, days) => {
+        if (days === null) return acc;
+        if (days < 0) {
+            acc.expired += 1;
+            return acc;
+        }
+        if (days <= 30) {
+            acc.within30 += 1;
+            acc.warningTotal += 1;
+            return acc;
+        }
+        if (days <= 90) {
+            acc.within90 += 1;
+            acc.warningTotal += 1;
+            return acc;
+        }
+        if (days <= 180) {
+            acc.within180 += 1;
+            acc.warningTotal += 1;
+        }
+        return acc;
+    }, createEmptyExpiringMilestones());
+};
+
 /**
  * PyMongo returns naive UTC datetimes — FastAPI serializes them without 'Z'.
  * JavaScript then treats the string as local time instead of UTC, causing off-by-timezone display.

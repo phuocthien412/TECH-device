@@ -7,6 +7,13 @@ import type { User } from '../types/auth';
 type ThemeType = 'light' | 'dark';
 type LanguageType = 'vi' | 'en';
 
+interface ExpiringMilestonesState {
+    within30: number;
+    within90: number;
+    within180: number;
+    expired: number;
+}
+
 interface AppState {
     theme: ThemeType;
     clientTheme: ThemeType;
@@ -32,6 +39,7 @@ interface AppState {
     };
     expiringCount: number;
     expiringCountLoaded: boolean;
+    expiringMilestones: ExpiringMilestonesState;
 
     setTheme: (theme: ThemeType) => void;
     setClientTheme: (theme: ThemeType) => void;
@@ -44,6 +52,7 @@ interface AppState {
     setAdminStats: (data: any) => void;
     setAdminEntities: (entities: { brands?: any[]; categories?: any[] }) => void;
     setExpiringCount: (count: number) => void;
+    setExpiringOverview: (payload: { count: number; milestones?: Partial<ExpiringMilestonesState>; expiredCount?: number }) => void;
     
     login: (user: User) => void;
     logout: () => void;
@@ -75,6 +84,12 @@ export const useAppStore = create<AppState>()(
             },
             expiringCount: 0,
             expiringCountLoaded: false,
+            expiringMilestones: {
+                within30: 0,
+                within90: 0,
+                within180: 0,
+                expired: 0,
+            },
 
             setTheme: (theme) => set({ theme }),
             setClientTheme: (clientTheme) => set({ clientTheme }),
@@ -99,6 +114,16 @@ export const useAppStore = create<AppState>()(
                 expiringCount, 
                 expiringCountLoaded: true 
             }),
+            setExpiringOverview: ({ count, milestones, expiredCount }) => set((state) => ({
+                expiringCount: count,
+                expiringCountLoaded: true,
+                expiringMilestones: {
+                    within30: milestones?.within30 ?? state.expiringMilestones.within30,
+                    within90: milestones?.within90 ?? state.expiringMilestones.within90,
+                    within180: milestones?.within180 ?? state.expiringMilestones.within180,
+                    expired: expiredCount ?? milestones?.expired ?? state.expiringMilestones.expired,
+                }
+            })),
 
             login: (user) => set({ user, isAuthenticated: true }),
             logout: () => set({ 
@@ -108,7 +133,13 @@ export const useAppStore = create<AppState>()(
                 clientStats: { srlCount: 0, cmpCount: 0, categories: 0, brands: 0, isLoaded: false },
                 adminStats: { data: null, brands: [], categories: [], isLoaded: false, entitiesLoaded: false },
                 expiringCount: 0,
-                expiringCountLoaded: false
+                expiringCountLoaded: false,
+                expiringMilestones: {
+                    within30: 0,
+                    within90: 0,
+                    within180: 0,
+                    expired: 0,
+                }
             }),
         }),
         {

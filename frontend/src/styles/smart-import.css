@@ -256,3 +256,37 @@
     font-size: 12px;
     color: #64748b;
 }
+
+/* Milestone Badges */
+.milestone-badge {
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 60px;
+}
+
+.milestone-30 { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+.milestone-90 { background: #ffedd5; color: #d97706; border: 1px solid #fed7aa; }
+.milestone-180 { background: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
+.milestone-expired { background: #450a0a; color: #ffffff; }
+.milestone-active { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+
+.smart-import-milestone-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #f1f5f9;
+}
+
+.smart-import-milestone-indicator.m30 { background-color: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+.smart-import-milestone-indicator.m90 { background-color: #ffedd5; color: #d97706; border: 1px solid #fed7aa; }
+.smart-import-milestone-indicator.m180 { background-color: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }

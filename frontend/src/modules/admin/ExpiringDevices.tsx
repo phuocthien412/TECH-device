@@ -1,15 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, RefreshCw, SearchX } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, Clock, RefreshCw, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse, Device } from '../../types/device';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import { getDaysRemaining } from '../../utils/dateUtils';
+import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
 import { useAppStore } from '../../store/useAppStore';
 import '../../styles/admin-expiring-devices.css';
 
+const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+type ExpiringSegment = 'within30' | 'within90' | 'within180' | 'expired';
+
+const getImageUrl = (path?: string) => {
+    if (!path) return '/images/customer-logo.png';
+    if (path.startsWith('http')) return path;
+    return `${FILE_BASE_URL}${path}`;
+};
 
 
 const ExpiringDevices: React.FC = () => {
@@ -18,11 +26,47 @@ const ExpiringDevices: React.FC = () => {
     const { confirm } = useConfirmPopup();
     
     // Selectors
-    const setExpiringCount = useAppStore(state => state.setExpiringCount);
+    const setExpiringOverview = useAppStore(state => state.setExpiringOverview);
     const [devices, setDevices] = useState<Array<Device & { daysRemaining: number | null; endDateValue?: string }>>([]);
     const [loading, setLoading] = useState(false);
     const fetchingRef = React.useRef(false);
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+    const [selectedSegments, setSelectedSegments] = useState<ExpiringSegment[]>(['within30', 'within90', 'within180', 'expired']);
+    const [sortMenuOpen, setSortMenuOpen] = useState(false);
+    const sortMenuRef = useRef<HTMLDivElement | null>(null);
+
+    const segmentOptions = useMemo(
+        () => ([
+            { key: 'within30' as const, label: t('admin.expiring.sort_30', 'Mốc 30 ngày') },
+            { key: 'within90' as const, label: t('admin.expiring.sort_90', 'Mốc 90 ngày') },
+            { key: 'within180' as const, label: t('admin.expiring.sort_180', 'Mốc 180 ngày') },
+            { key: 'expired' as const, label: t('admin.expiring.sort_expired', 'Đã hết hạn') },
+        ]),
+        [t]
+    );
+
+    useEffect(() => {
+        const onMouseDown = (event: MouseEvent) => {
+            if (!sortMenuRef.current) return;
+            if (!sortMenuRef.current.contains(event.target as Node)) {
+                setSortMenuOpen(false);
+            }
+        };
+        if (sortMenuOpen) {
+            document.addEventListener('mousedown', onMouseDown);
+        }
+        return () => document.removeEventListener('mousedown', onMouseDown);
+    }, [sortMenuOpen]);
+
+    const toggleSegment = (key: ExpiringSegment) => {
+        setSelectedSegments((prev) => {
+            const exists = prev.includes(key);
+            if (exists) {
+                return prev.length === 1 ? prev : prev.filter((item) => item !== key);
+            }
+            return [...prev, key];
+        });
+    };
 
     const fetchDevices = async () => {
         if (fetchingRef.current) return;
@@ -43,12 +87,17 @@ const ExpiringDevices: React.FC = () => {
                 };
             });
             setDevices(mapped);
-            
-            // Update global expiring count
-            const expiringSoon = mapped.filter(
-                (d) => d.daysRemaining !== null && d.daysRemaining >= 0 && d.daysRemaining <= 90
-            ).length;
-            setExpiringCount(expiringSoon);
+
+            const milestoneSummary = getExpiringMilestoneCounts(mapped.map((d) => d.daysRemaining));
+            setExpiringOverview({
+                count: milestoneSummary.warningTotal,
+                milestones: {
+                    within30: milestoneSummary.within30,
+                    within90: milestoneSummary.within90,
+                    within180: milestoneSummary.within180,
+                },
+                expiredCount: milestoneSummary.expired,
+            });
         } catch {
             setDevices([]);
         } finally {
@@ -61,10 +110,10 @@ const ExpiringDevices: React.FC = () => {
         fetchDevices();
     }, []);
 
-    const expiringDevices = useMemo(
+    const allExpiringDevices = useMemo(
         () =>
             devices
-                .filter((d) => d.daysRemaining !== null)
+                .filter((d) => d.daysRemaining !== null && ((d.daysRemaining ?? 0) < 0 || (d.daysRemaining ?? 0) <= 180))
                 .sort((a, b) => {
                     const aVal = a.daysRemaining ?? Number.POSITIVE_INFINITY;
                     const bVal = b.daysRemaining ?? Number.POSITIVE_INFINITY;
@@ -72,20 +121,27 @@ const ExpiringDevices: React.FC = () => {
                 }),
         [devices]
     );
+
+    const expiringDevices = useMemo(() => {
+        if (selectedSegments.length === 0) return allExpiringDevices;
+        return allExpiringDevices.filter((device) => {
+            const days = device.daysRemaining;
+            if (days === null) return false;
+            if (days < 0) return selectedSegments.includes('expired');
+            if (days <= 30) return selectedSegments.includes('within30');
+            if (days <= 90) return selectedSegments.includes('within90');
+            if (days <= 180) return selectedSegments.includes('within180');
+            return true;
+        });
+    }, [allExpiringDevices, selectedSegments]);
+
     const pagedExpiringDevices = useMemo(() => {
         const start = (pagination.current - 1) * pagination.pageSize;
         return expiringDevices.slice(start, start + pagination.pageSize);
     }, [expiringDevices, pagination.current, pagination.pageSize]);
-    const expiringSoonCount = useMemo(
-        () =>
-            devices.filter(
-                (d) => d.daysRemaining !== null && d.daysRemaining >= 0 && d.daysRemaining <= 90
-            ).length,
-        [devices]
-    );
-    const expiredCount = useMemo(
-        () => devices.filter((d) => d.daysRemaining !== null && d.daysRemaining < 0).length,
-        [devices]
+    const milestoneSummary = useMemo(
+        () => getExpiringMilestoneCounts(allExpiringDevices.map((d) => d.daysRemaining)),
+        [allExpiringDevices]
     );
     const totalPages = useMemo(
         () => Math.max(1, Math.ceil(expiringDevices.length / pagination.pageSize)),
@@ -105,11 +161,14 @@ const ExpiringDevices: React.FC = () => {
         if (daysRemaining < 0) {
             return { tone: 'danger', label: t('admin.expiring.expired') };
         }
-        if (daysRemaining <= 10) {
+        if (daysRemaining <= 30) {
             return { tone: 'danger', label: t('admin.expiring.soon_label', { days: daysRemaining }) };
         }
         if (daysRemaining <= 90) {
             return { tone: 'warning', label: t('admin.expiring.soon_label', { days: daysRemaining }) };
+        }
+        if (daysRemaining <= 180) {
+            return { tone: 'caution', label: t('admin.expiring.soon_label', { days: daysRemaining }) };
         }
         return { tone: 'success', label: t('admin.expiring.soon_label', { days: daysRemaining }) };
     };
@@ -124,35 +183,68 @@ const ExpiringDevices: React.FC = () => {
                         <div className="expiring-title-icon">
                             <Clock size={18} />
                         </div>
-                        <div>
+                        <div className="expiring-title-body">
                             <h2>{t('admin.expiring.title')}</h2>
                             <p>{t('admin.expiring.subtitle')}</p>
+                            <div className="expiring-header-toolbar">
+                                <div className="expiring-sort-menu" ref={sortMenuRef}>
+                                    <button
+                                        type="button"
+                                        className="expiring-sort-btn"
+                                        title={t('admin.expiring.sort_click_hint', 'Bấm để chọn mốc hiển thị')}
+                                        aria-label={t('common.sort', 'Sort')}
+                                        onClick={() => setSortMenuOpen((prev) => !prev)}
+                                    >
+                                        <ArrowUpDown size={14} />
+                                    </button>
+                                    {sortMenuOpen && (
+                                        <div className="expiring-sort-dropdown">
+                                            {segmentOptions.map((option) => (
+                                                <label key={option.key} className="expiring-sort-option">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedSegments.includes(option.key)}
+                                                        onChange={() => toggleSegment(option.key)}
+                                                    />
+                                                    <span>{option.label}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    className="expiring-refresh"
+                                    onClick={() => {
+                                        confirm({
+                                            title: t('common.confirm', 'Confirm'),
+                                            content: t('admin.expiring.confirm_refresh', 'Refresh expiring devices list?'),
+                                            onConfirm: fetchDevices,
+                                        });
+                                    }}
+                                    title={t('common.refresh')}
+                                    aria-label={t('common.refresh')}
+                                >
+                                    <RefreshCw size={18} />
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div className="expiring-header-actions">
                         <div className="expiring-counts">
-                            <span className={`expiring-pill ${expiringSoonCount > 0 ? 'expiring-pill--warning' : ''}`}>
-                                {t('admin.expiring.count_expiring', { count: expiringSoonCount })}
+                            <span className={`expiring-pill ${milestoneSummary.within30 > 0 ? 'expiring-pill--danger' : ''}`}>
+                                {t('admin.expiring.count_within_30', { count: milestoneSummary.within30, defaultValue: 'Mốc 30 ngày: {{count}}' })}
                             </span>
-                            <span className={`expiring-pill ${expiredCount > 0 ? 'expiring-pill--danger' : ''}`}>
-                                {t('admin.expiring.count_expired', { count: expiredCount })}
+                            <span className={`expiring-pill ${milestoneSummary.within90 > 0 ? 'expiring-pill--warning' : ''}`}>
+                                {t('admin.expiring.count_within_90', { count: milestoneSummary.within90, defaultValue: 'Mốc 90 ngày: {{count}}' })}
+                            </span>
+                            <span className={`expiring-pill ${milestoneSummary.within180 > 0 ? 'expiring-pill--caution' : ''}`}>
+                                {t('admin.expiring.count_within_180', { count: milestoneSummary.within180, defaultValue: 'Mốc 180 ngày: {{count}}' })}
+                            </span>
+                            <span className={`expiring-pill ${milestoneSummary.expired > 0 ? 'expiring-pill--danger' : ''}`}>
+                                {t('admin.expiring.count_expired', { count: milestoneSummary.expired })}
                             </span>
                         </div>
-                        <button
-                            type="button"
-                            className="expiring-refresh"
-                            onClick={() => {
-                                confirm({
-                                    title: t('common.confirm', 'Confirm'),
-                                    content: t('admin.expiring.confirm_refresh', 'Refresh expiring devices list?'),
-                                    onConfirm: fetchDevices,
-                                });
-                            }}
-                            title={t('common.refresh')}
-                            aria-label={t('common.refresh')}
-                        >
-                            <RefreshCw size={18} />
-                        </button>
                     </div>
                 </div>
 
@@ -179,6 +271,10 @@ const ExpiringDevices: React.FC = () => {
                             <tbody>
                                 {pagedExpiringDevices.map((device) => {
                                     const statusMeta = getStatusMeta(device.daysRemaining);
+                                    const fallbackImage = '/images/customer-logo.png';
+                                    const primaryImage = Array.isArray(device.images) && device.images.length > 0
+                                        ? getImageUrl(device.images[0])
+                                        : getImageUrl(device.image as string | undefined);
                                     return (
                                         <tr
                                             key={device._id}
@@ -187,18 +283,32 @@ const ExpiringDevices: React.FC = () => {
                                         >
                                             <td data-label={t('admin.expiring.product')}>
                                                 <div className="expiring-product">
-                                                    <span className="expiring-product-name">{device.name}</span>
-                                                    <div className="expiring-tags">
-                                                        {device.brand && (
-                                                            <span className="expiring-tag expiring-tag--blue">
-                                                                {device.brand}
-                                                            </span>
-                                                        )}
-                                                        {device.category && (
-                                                            <span className="expiring-tag expiring-tag--green">
-                                                                {device.category}
-                                                            </span>
-                                                        )}
+                                                    <div className="expiring-product-avatar">
+                                                        <img
+                                                            src={primaryImage || fallbackImage}
+                                                            alt={device.name}
+                                                            onError={(e) => {
+                                                                const target = e.target as HTMLImageElement;
+                                                                if (target.src !== window.location.origin + fallbackImage) {
+                                                                    target.src = fallbackImage;
+                                                                }
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div className="expiring-product-content">
+                                                        <span className="expiring-product-name">{device.name}</span>
+                                                        <div className="expiring-tags">
+                                                            {device.brand && (
+                                                                <span className="expiring-tag expiring-tag--blue">
+                                                                    {device.brand}
+                                                                </span>
+                                                            )}
+                                                            {device.category && (
+                                                                <span className="expiring-tag expiring-tag--green">
+                                                                    {device.category}
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </td>

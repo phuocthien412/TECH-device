@@ -26,6 +26,10 @@
             "no_changes": "No changes made",
             "changes_saved": "Changes saved"
         },
+        "done": "Done",
+        "reset_default": "Reset to Default",
+        "show": "Show",
+        "hide": "Hide",
         "change_password": "Change Password",
         "cancel_chg_password": "Cancel Change Password",
         "hrm": "HR Management",
@@ -578,6 +582,20 @@
                 "status_active": "Active",
                 "status_inactive": "Inactive",
                 "total": "Total"
+            },
+            "edit_layout": "Edit Layout",
+            "customize_layout": "Customize Layout",
+            "customize_layout_desc": "Toggle visibility and drag widgets to arrange.",
+            "date_clear": "Clear date filter",
+            "widgets": {
+                "device_growth": "Device Growth",
+                "brand_status": "Brand Status",
+                "category_status": "Category Status",
+                "cpu_usage": "CPU Usage",
+                "memory_usage": "Memory Usage",
+                "trend_chart": "Trend Chart",
+                "recent_devices": "Recent Devices",
+                "taxonomy_snapshot": "Taxonomy Snapshot"
             }
         },
         "profile": {
@@ -1046,7 +1064,9 @@
                     "brands_categories_title": "Brands & Categories",
                     "brands_categories_desc": "Manage device brands and categories separately. Create hierarchical category structures and organize devices by manufacturer and type.",
                     "expiring_title": "Expiring Devices",
-                    "expiring_desc": "Monitor devices that are approaching end of warranty or contract (within 90 days). View days remaining and take proactive actions.",
+                    "expiring_desc": "Monitor devices that are approaching end of warranty or contract (within 180 days). View days remaining and take proactive actions.",
+                    "status_milestones_title": "Status & Milestone Tracking",
+                    "status_milestones_desc": "Automatically tracks contract/warranty expiration with color-coded status: Red (≤ 30 days), Orange (31-90 days), Yellow (91-180 days), and Green (> 180 days). Hover over the ? icon next to Status header to view the legend.",
                     "notifications_title": "Import update notifications",
                     "notifications_desc": "Track import results in real time and inspect exactly which fields were updated.",
                     "notifications_step_1": "Use the bell icon in the header to monitor new notifications instantly (real-time updates).",
@@ -1144,7 +1164,7 @@
         },
         "expiring": {
             "title": "Expiring devices",
-            "subtitle": "Devices approaching end of warranty/contract, sorted by days left.",
+            "subtitle": "Devices nearing warranty/contract expiry within 180 days, sorted by remaining days.",
             "product": "Product",
             "end_date": "End date",
             "days_left": "Days left",
@@ -1154,7 +1174,10 @@
             "empty": "No expiring devices found",
             "menu": "Expiring devices",
             "count_expiring": "Expiring: {{count}}",
-            "count_expired": "Expired: {{count}}"
+            "count_expired": "Expired: {{count}}",
+            "count_within_30": "30-day tier: {{count}}",
+            "count_within_90": "90-day tier: {{count}}",
+            "count_within_180": "180-day tier: {{count}}"
         },
         "overview": {
             "menu": "Overview",
@@ -1360,7 +1383,7 @@
         },
         "expiring": {
             "title": "Expiring devices",
-            "subtitle": "Devices with 90 days or less remaining on warranty/contract.",
+            "subtitle": "Devices with 180 days or less remaining on warranty/contract.",
             "product": "Product",
             "end_date": "End date",
             "days_left": "Days left",
@@ -1370,7 +1393,9 @@
             "empty": "No expiring devices found",
             "menu": "Expiring devices",
             "count_expiring": "Expiring: {{count}}",
-            "count_expired": "Expired: {{count}}"
+            "count_expired": "Expired: {{count}}",
+            "header_warning_title": "Expiry warning",
+            "header_warning_total": "{{count}} devices need attention"
         },
         "dashboard": {
             "hero": {

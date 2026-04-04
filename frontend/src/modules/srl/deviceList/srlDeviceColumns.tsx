@@ -1,7 +1,7 @@
 import React from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Edit3, Trash2, HelpCircle } from 'lucide-react';
 import Tag from '../../../components/ui/Tag';
 import { type ColumnType } from '../../../components/common/SimpleTable';
 import type { Device } from '../../../types/device';
@@ -150,9 +150,14 @@ export const buildSrlDeviceColumns = ({
                     daysTone = 'red';
                     daysLabel = t('cmp.device_list.expired');
                 } else if (days <= 30) {
-                    daysTone = 'orange';
+                    daysTone = 'red';
                     daysLabel = t('cmp.device_list.expiring_soon', { days });
+                } else if (days <= 90) {
+                    daysTone = 'orange';
+                } else if (days <= 180) {
+                    daysTone = 'yellow';
                 }
+
                 const statusLabel = days === null
                     ? t('cmp.device_list.status_unknown')
                     : days < 0
@@ -160,8 +165,13 @@ export const buildSrlDeviceColumns = ({
                         : days <= 30
                             ? t('cmp.device_list.expiring_label')
                             : t('cmp.device_list.active_short');
-                const statusTone: React.ComponentProps<typeof Tag>['tone'] =
-                    days === null ? 'neutral' : days < 0 ? 'red' : days <= 90 ? 'orange' : 'green';
+                
+                let statusTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
+                if (days === null) statusTone = 'neutral';
+                else if (days < 0) statusTone = 'red';
+                else if (days <= 30) statusTone = 'red';
+                else if (days <= 90) statusTone = 'orange';
+                else if (days <= 180) statusTone = 'yellow';
 
                 const contractId = isMobile ? (getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id')) : null;
                 const serial = isMobile ? (getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number')) : null;
@@ -295,15 +305,46 @@ export const buildSrlDeviceColumns = ({
                         daysTone = 'red';
                         daysLabel = t('cmp.device_list.expired');
                     } else if (days <= 30) {
-                        daysTone = 'orange';
+                        daysTone = 'red';
                         daysLabel = t('cmp.device_list.expiring_soon', { days });
+                    } else if (days <= 90) {
+                        daysTone = 'orange';
+                    } else if (days <= 180) {
+                        daysTone = 'yellow';
                     }
                     return <Tag tone={daysTone} style={{ whiteSpace: 'nowrap' }}>{daysLabel}</Tag>;
                 },
             },
             {
-                title: t('cmp.device_list.status'),
+                title: (
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                        {t('cmp.device_list.status')}
+                        <div className="status-help-tooltip drop-down">
+                            <HelpCircle size={14} />
+                            <div className="tooltip-content">
+                                <div className="tooltip-title">{t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}</div>
+                                <div className="tooltip-row">
+                                    <div className="tooltip-dot" style={{ backgroundColor: '#dc2626' }}></div>
+                                    <span>{t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
+                                </div>
+                                <div className="tooltip-row">
+                                    <div className="tooltip-dot" style={{ backgroundColor: '#d97706' }}></div>
+                                    <span>{t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
+                                </div>
+                                <div className="tooltip-row">
+                                    <div className="tooltip-dot" style={{ backgroundColor: '#ca8a04' }}></div>
+                                    <span>{t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
+                                </div>
+                                <div className="tooltip-row">
+                                    <div className="tooltip-dot" style={{ backgroundColor: '#16a34a' }}></div>
+                                    <span>{t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ),
                 key: 'status',
+                width: 120,
                 render: (_value, record) => {
                     const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                     const days = getDaysRemaining(end);
@@ -314,8 +355,14 @@ export const buildSrlDeviceColumns = ({
                             : days <= 30
                                 ? t('cmp.device_list.expiring_label')
                                 : t('cmp.device_list.active_short');
-                    const statusTone: React.ComponentProps<typeof Tag>['tone'] =
-                        days === null ? 'neutral' : days < 0 ? 'red' : days <= 90 ? 'orange' : 'green';
+                    
+                    let statusTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
+                    if (days === null) statusTone = 'neutral';
+                    else if (days < 0) statusTone = 'red';
+                    else if (days <= 30) statusTone = 'red';
+                    else if (days <= 90) statusTone = 'orange';
+                    else if (days <= 180) statusTone = 'yellow';
+                    
                     return <Tag tone={statusTone}>{statusLabel}</Tag>;
                 },
             },

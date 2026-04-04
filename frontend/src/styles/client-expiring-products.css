@@ -41,7 +41,76 @@
 }
 
 .client-expiring-refresh-btn {
-    margin-top: 12px;
+    margin-top: 0;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+}
+
+.client-expiring-milestones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.client-expiring-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.client-expiring-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.client-expiring-sort-btn:hover {
+    border-color: #cbd5f5;
+    background: var(--hover-bg);
+}
+
+.client-expiring-sort-menu {
+    position: relative;
+}
+
+.client-expiring-sort-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 220px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    padding: 8px;
+    z-index: 20;
+}
+
+.client-expiring-sort-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.client-expiring-sort-option:hover {
+    background: var(--hover-bg);
 }
 
 .client-expiring-table {
@@ -106,6 +175,22 @@
 
     .client-expiring-title h2 {
         font-size: 18px;
+    }
+
+    .client-expiring-milestones {
+        gap: 6px;
+    }
+
+    .client-expiring-controls {
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .client-expiring-sort-dropdown {
+        left: 0;
+        right: auto;
+        min-width: 200px;
     }
 
     /* Target the SimpleTable Card View within this specific page */

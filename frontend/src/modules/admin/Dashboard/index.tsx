@@ -24,7 +24,7 @@ import { useAppStore } from '../../../store/useAppStore';
 const Dashboard: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    
+
     // Centralized State Selectors
     const adminStats = useAppStore(state => state.adminStats);
     const setAdminStats = useAppStore(state => state.setAdminStats);
@@ -62,9 +62,9 @@ const Dashboard: React.FC = () => {
     const fetchRealTimeStats = useCallback(async () => {
         try {
             const statsRes = await axiosClient.get<any, ApiResponse<SystemStats>>('/admin/stats');
-            if (statsRes?.data) { 
-                setAdminStats(statsRes.data); 
-                setLastUpdated(dayjs().format('HH:mm:ss')); 
+            if (statsRes?.data) {
+                setAdminStats(statsRes.data);
+                setLastUpdated(dayjs().format('HH:mm:ss'));
             }
         } catch (error) {
             console.error('Fetch stats error:', error);
@@ -79,12 +79,12 @@ const Dashboard: React.FC = () => {
                 axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
                 axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=10000')
             ]);
-            
+
             setAdminEntities({
                 brands: brandRes?.data || [],
                 categories: categoryRes?.data || []
             });
-            
+
             if (deviceRes?.data) setDevices(deviceRes.data || []);
             await fetchRealTimeStats();
         } catch (error) {
@@ -172,7 +172,7 @@ const Dashboard: React.FC = () => {
             if (bucket) bucket.value += 1;
         });
         return buckets;
-    }, [filteredDevices, dateTo]);
+    }, [filteredDevices, dateTo, t]);
 
     const dailyDeviceGrowth = useMemo(() => {
         const refDate = dateTo ? dayjs(dateTo) : dayjs();
@@ -189,7 +189,7 @@ const Dashboard: React.FC = () => {
             if (day) day.value += 1;
         });
         return days;
-    }, [filteredDevices, dateTo]);
+    }, [filteredDevices, dateTo, t]);
 
     const recentDevices = useMemo(() => {
         return [...filteredDevices].sort((a, b) => {
@@ -216,7 +216,7 @@ const Dashboard: React.FC = () => {
                     <Skeleton width={300} height={36} margin="0 0 12px 0" />
                     <Skeleton width={500} height={20} />
                 </div>
-                
+
                 <div className="admin-dashboard-grid-stats" style={{ marginBottom: 24 }}>
                     {[1, 2, 3, 4].map(i => (
                         <div key={i} className="ui-card" style={{ height: 120 }}>
@@ -274,7 +274,7 @@ const Dashboard: React.FC = () => {
                                 <button
                                     className="admin-dashboard-date-clear"
                                     onClick={() => { setDateFrom(''); setDateTo(''); }}
-                                    title="Xoá bộ lọc"
+                                    title={t('admin.dashboard.date_clear')}
                                 >×</button>
                             )}
                         </div>
@@ -336,7 +336,7 @@ const Dashboard: React.FC = () => {
                     <div className="admin-dashboard-dnd-grid">
                         {layout.map((widget) => {
                             if (!widget.visible && !isEditMode) return null;
-                            
+
                             return (
                                 <SortableWidgetWrapper key={widget.id} id={widget.id} colSpan={widget.colSpan} isEditMode={isEditMode}>
                                     {!widget.visible && isEditMode && (

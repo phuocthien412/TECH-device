@@ -84,6 +84,11 @@ const DevicesTab: React.FC = () => {
                         children: <p className="hg-collapse-text">{t('admin.layout.help.devices_guide.expiring_desc')}</p>,
                     },
                     {
+                        key: 'status_milestones',
+                        label: t('admin.layout.help.devices_guide.status_milestones_title'),
+                        children: <p className="hg-collapse-text">{t('admin.layout.help.devices_guide.status_milestones_desc')}</p>,
+                    },
+                    {
                         key: '6',
                         label: t('admin.layout.help.devices_guide.notifications_title'),
                         children: (

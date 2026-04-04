@@ -89,3 +89,110 @@ body {
 #root {
   height: 100vh;
 }
+
+/* Status Help Tooltip Legend */
+.status-help-tooltip {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  margin-left: 6px;
+  cursor: help;
+  color: #94a3b8;
+  transition: color 0.2s;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.status-help-tooltip:hover {
+  color: #3b82f6;
+}
+
+.status-help-tooltip .tooltip-content {
+  visibility: hidden;
+  width: 280px;
+  background-color: #1e293b;
+  color: #f8fafc;
+  text-align: left;
+  border-radius: 12px;
+  padding: 16px;
+  position: absolute;
+  z-index: 10000;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  opacity: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  font-size: 13px;
+  line-height: 1.6;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+  font-weight: 500;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.status-help-tooltip .tooltip-content::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border-width: 6px;
+  border-style: solid;
+  border-color: #1e293b transparent transparent transparent;
+}
+
+/* Downward tooltip for headers */
+.status-help-tooltip.drop-down .tooltip-content {
+  bottom: auto;
+  top: 140%;
+  transform: translateX(-50%) translateY(-10px);
+}
+
+.status-help-tooltip.drop-down .tooltip-content::after {
+  top: auto;
+  bottom: 100%;
+  border-color: transparent transparent #1e293b transparent;
+}
+
+.status-help-tooltip:hover .tooltip-content {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Fix for table headers clipping the tooltip */
+.simple-table th {
+  overflow: visible !important;
+  position: relative;
+}
+
+.tooltip-title {
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #60a5fa;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+.tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tooltip-row:last-child {
+  margin-bottom: 0;
+}
+
+.tooltip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+}

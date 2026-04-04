@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Edit2 } from 'lucide-react';
+import { Edit2, HelpCircle } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { ApiResponse, DeviceRecord } from '../../types/device';
@@ -141,11 +141,12 @@ const DeviceDetail: React.FC = () => {
     const endDate = getSpec(['End Date', 'end_date']);
     const daysRemaining = getDaysRemaining(endDate);
 
-    const getStatusTone = () => {
-        if (!endDate) return 'neutral';
-        if (daysRemaining === null) return 'neutral';
+    const getStatusTone = (): React.ComponentProps<typeof Tag>['tone'] => {
+        if (!endDate || daysRemaining === null) return 'neutral';
         if (daysRemaining < 0) return 'red';
+        if (daysRemaining <= 30) return 'red';
         if (daysRemaining <= 90) return 'orange';
+        if (daysRemaining <= 180) return 'yellow';
         return 'green';
     };
 
@@ -223,25 +224,35 @@ const DeviceDetail: React.FC = () => {
         const order = device.spec_order || Object.keys(displayData);
         // Deduplicate order
         const uniqueOrder = Array.from(new Set(order));
+        const seenNormalizedKeys = new Set<string>();
 
-        const rows: SpecRow[] = uniqueOrder.map(key => {
+        const rows: SpecRow[] = [];
+        for (const key of uniqueOrder) {
             const val = displayData[key];
-            if (val === undefined) return null;
+            if (val === undefined) continue;
 
             const normalizedKey = key.trim().toLowerCase();
+            
+            // Deduplicate: If we've already seen a semantic version of this key, skip it
+            if (seenNormalizedKeys.has(normalizedKey)) continue;
+            seenNormalizedKeys.add(normalizedKey);
+
             if (normalizedKey === 'status') {
-                return { label: key, value: statusLabel };
+                rows.push({ label: key, value: statusLabel });
+                continue;
             }
+            
             if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                return { label: key, value: serviceStatusLabel || String(val) };
+                rows.push({ label: key, value: serviceStatusLabel || String(val) });
+                continue;
             }
             
             // Format value: show N/A if null, undefined, or empty
             const strVal = String(val);
             const displayValue = (!val || strVal.trim() === '' || strVal === 'null' || strVal === 'undefined') ? 'N/A' : strVal;
             
-            return { label: key, value: displayValue };
-        }).filter((r): r is SpecRow => r !== null);
+            rows.push({ label: key, value: displayValue });
+        }
 
         // Append any keys not in spec_order? 
         // For now, let's just show what we have. 
@@ -253,8 +264,40 @@ const DeviceDetail: React.FC = () => {
                 <div className="device-detail-spec-list">
                     {rows.map((row) => (
                         <div key={row.label} className="device-detail-spec-row">
-                            <div className="device-detail-spec-label">{row.label}</div>
-                            <div className="device-detail-spec-value">{row.value}</div>
+                            <div className="device-detail-spec-label">
+                                {row.label}
+                                {row.label.trim().toLowerCase() === 'status' && (
+                                    <div className="status-help-tooltip">
+                                        <HelpCircle size={14} />
+                                        <div className="tooltip-content">
+                                            <div className="tooltip-title">{t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}</div>
+                                            <div className="tooltip-row">
+                                                <div className="tooltip-dot" style={{ backgroundColor: '#dc2626' }}></div>
+                                                <span>{t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
+                                            </div>
+                                            <div className="tooltip-row">
+                                                <div className="tooltip-dot" style={{ backgroundColor: '#d97706' }}></div>
+                                                <span>{t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
+                                            </div>
+                                            <div className="tooltip-row">
+                                                <div className="tooltip-dot" style={{ backgroundColor: '#ca8a04' }}></div>
+                                                <span>{t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
+                                            </div>
+                                            <div className="tooltip-row">
+                                                <div className="tooltip-dot" style={{ backgroundColor: '#16a34a' }}></div>
+                                                <span>{t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="device-detail-spec-value">
+                                {row.label.trim().toLowerCase() === 'status' ? (
+                                    <Tag tone={getStatusTone()}>{row.value}</Tag>
+                                ) : (
+                                    row.value
+                                )}
+                            </div>
                         </div>
                     ))}
                 </div>

@@ -16,6 +16,7 @@ import { SimpleTable } from '../../components/common/SimpleTable';
 import { SRL_TABLE_COLUMNS, mapSrlTableData } from '../../utils/smartImportConfig';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
+import { getDaysRemaining } from './deviceList/srlDeviceHelpers';
 import '../../styles/smart-import.css';
 
 
@@ -121,6 +122,24 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         try {
             const ExcelJS = await import('exceljs');
             const workbook = new ExcelJS.Workbook();
+            
+            // Current Date for dynamic milestones
+            const now = new Date();
+            const formatDate = (date: Date) => {
+                const d = String(date.getDate()).padStart(2, '0');
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const y = date.getFullYear();
+                return `${d}/${m}/${y}`;
+            };
+
+            const getDateOffset = (days: number) => {
+                const d = new Date(now);
+                d.setDate(d.getDate() + days);
+                return formatDate(d);
+            };
+
+            // Common start date: 1 year ago
+            const startYearDate = formatDate(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
 
             // === Sheet 1: Customer_Requests ===
             const customerSheet = workbook.addWorksheet('Customer_Requests');
@@ -142,17 +161,50 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             deviceSheet.addRow([
                 'Contract_ID', 'Deal_Name', 'SI', 'PRODUCT/MODEL', 'SERIAL NUMBER',
                 'QUANTITY', 'Service Level Agreement (SLA)', 'Year', 'SLA',
-                'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Status', 'Note'
+                'START DATE (DD/MM/YYYY)', 'END DATE (DD/MM/YYYY)', 'Note'
+            ]);
+            
+            // Milestone 2: 30-day Tier (0 - 30 days left)
+            deviceSheet.addRow([
+                'CT-0002', 'Project Beta', 'SI Beta', 'ArubaUXI-Series.11ax_EthernetSensor', 'SN-30D-001',
+                '2', 'HPE 3Y PBS NBD Support', '3Y', 'Next Businessday',
+                startYearDate, getDateOffset(15), 'Sắp hết hạn'
             ]);
             deviceSheet.addRow([
-                'CT-0001', 'Sample Deal', 'Sample SI', 'Aruba 7220 (RW) Controller', 'SN123456',
-                '1', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday',
-                '01/01/2025', '01/01/2026', 'Còn hạn', 'Demo note'
+                'CT-0002', 'Project Beta', 'SI Beta', 'ArubaUXI-Series.11ax_EthernetSensor', 'SN-30D-002',
+                '1', 'HPE 3Y PBS NBD Support', '3Y', 'Next Businessday',
+                startYearDate, getDateOffset(28), 'Sắp hết hạn'
+            ]);
+
+            // Milestone 3: 90-day Tier (31 - 90 days left)
+            deviceSheet.addRow([
+                'CT-0003', 'Project Gamma', 'SI Gamma', 'Aruba 6300M 24G 4SFP56 Switch', 'SN-90D-001',
+                '1', 'HPE 5Y PBS NBD Support', '5Y', 'Next Businessday',
+                startYearDate, getDateOffset(45), 'Còn hạn'
             ]);
             deviceSheet.addRow([
-                'CT-0001', 'Sample Deal', 'Sample SI', 'ArubaUXI-Series.11ax_EthernetSensor', 'SN654321',
-                '2', 'HPE 1Y PBS NBD Support', '1Y', 'Next Businessday',
-                '01/01/2025', '01/01/2026', 'Còn hạn', ''
+                'CT-0003', 'Project Gamma', 'SI Gamma', 'Aruba 6300M 24G 4SFP56 Switch', 'SN-90D-002',
+                '1', 'HPE 5Y PBS NBD Support', '5Y', 'Next Businessday',
+                startYearDate, getDateOffset(75), 'Còn hạn'
+            ]);
+
+            // Milestone 4: 180-day Tier (91 - 180 days left)
+            deviceSheet.addRow([
+                'CT-0004', 'Project Delta', 'SI Delta', 'Aruba AP-505 (RW) Unified AP', 'SN-180D-001',
+                '5', 'HPE 1Y Foundation Care', '1Y', 'Foundation Care',
+                startYearDate, getDateOffset(120), 'Còn hạn'
+            ]);
+            deviceSheet.addRow([
+                'CT-0004', 'Project Delta', 'SI Delta', 'Aruba AP-505 (RW) Unified AP', 'SN-180D-002',
+                '5', 'HPE 1Y Foundation Care', '1Y', 'Foundation Care',
+                startYearDate, getDateOffset(160), 'Còn hạn'
+            ]);
+
+            // Milestone 5: Active (> 180 days)
+            deviceSheet.addRow([
+                'CT-0005', 'Project Epsilon', 'SI Epsilon', 'Aruba 7030 (RW) Controller', 'SN-ACT-001',
+                '1', 'HPE 3Y Foundation Care', '3Y', 'Foundation Care',
+                startYearDate, getDateOffset(365), 'Còn hạn'
             ]);
             deviceSheet.getRow(1).font = { bold: true };
             deviceSheet.columns.forEach((col) => { col.width = 20; });
@@ -376,18 +428,57 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         const contracts = new Set<string>();
         const brands = new Set<string>();
         const categories = new Set<string>();
+
+        let m30 = 0, m90 = 0, m180 = 0, mExpired = 0, mActive = 0;
+
         tableData.forEach((row) => {
             if (row.contract_id) contracts.add(String(row.contract_id));
             if (row.brand) brands.add(String(row.brand));
             if (row.category) categories.add(String(row.category));
+
+            if (row.end_date) {
+                const days = getDaysRemaining(row.end_date as string);
+                if (days !== null) {
+                    if (days < 0) mExpired++;
+                    else if (days <= 30) m30++;
+                    else if (days <= 90) m90++;
+                    else if (days <= 180) m180++;
+                    else mActive++;
+                }
+            }
         });
         return {
             total: tableData.length,
             contracts: contracts.size,
             brands: brands.size,
             categories: categories.size,
+            milestones: { m30, m90, m180, mExpired, mActive }
         };
     }, [tableData]);
+
+    const srlPreviewColumns = useMemo(() => {
+        const cols = [...SRL_TABLE_COLUMNS];
+        const endDateIdx = cols.findIndex(c => c.key === 'end_date');
+        const milestoneCol = {
+            title: 'Milestone',
+            key: 'milestone',
+            width: 120,
+            render: (_: any, record: any) => {
+                const days = getDaysRemaining(record.end_date);
+                if (days === null) return <span className="milestone-badge milestone-active">N/A</span>;
+                if (days < 0) return <span className="milestone-badge milestone-expired">HẾT HẠN</span>;
+                if (days <= 30) return <span className="milestone-badge milestone-30">SẮP HẾT HẠN</span>;
+                if (days <= 90) return <span className="milestone-badge milestone-90">CÒN HẠN</span>;
+                return <span className="milestone-badge milestone-180">CÒN HẠN</span>;
+            }
+        };
+        if (endDateIdx !== -1) {
+            cols.splice(endDateIdx + 1, 0, milestoneCol);
+        } else {
+            cols.push(milestoneCol);
+        }
+        return cols;
+    }, []);
 
     return (
         <>
@@ -667,6 +758,26 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                     <Copy size={16} className="smart-import-stat-icon" />
                                     {t('cmp.smart_import.preview_categories', { count: summaryInfo.categories }) || `Số danh mục: ${summaryInfo.categories}`}
                                 </span>
+                                {summaryInfo.milestones && (summaryInfo.milestones.m30 > 0 || summaryInfo.milestones.m90 > 0 || summaryInfo.milestones.m180 > 0) && (
+                                    <>
+                                        <div style={{ width: 1, height: 20, background: '#e2e8f0', margin: '0 4px' }} />
+                                        {summaryInfo.milestones.m30 > 0 && (
+                                            <span className="smart-import-milestone-indicator m30">
+                                                30d: {summaryInfo.milestones.m30}
+                                            </span>
+                                        )}
+                                        {summaryInfo.milestones.m90 > 0 && (
+                                            <span className="smart-import-milestone-indicator m90">
+                                                90d: {summaryInfo.milestones.m90}
+                                            </span>
+                                        )}
+                                        {summaryInfo.milestones.m180 > 0 && (
+                                            <span className="smart-import-milestone-indicator m180">
+                                                180d: {summaryInfo.milestones.m180}
+                                            </span>
+                                        )}
+                                    </>
+                                )}
                             </div>
 
                             <Tabs
@@ -678,7 +789,12 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                         label: t('cmp.smart_import.table_preview') || 'Table',
                                         children: (
                                             <div style={{ maxHeight: 380 }}>
-                                                <SimpleTable columns={SRL_TABLE_COLUMNS} dataSource={tableData} pagination={false} emptyText={t('cmp.smart_import.no_preview_data') || 'No data'} />
+                                                <SimpleTable
+                                                    columns={srlPreviewColumns}
+                                                    dataSource={tableData}
+                                                    pagination={false}
+                                                    emptyText={t('cmp.smart_import.no_preview_data') || 'No data'}
+                                                />
                                             </div>
                                         ),
                                     },

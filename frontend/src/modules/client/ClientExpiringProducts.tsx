@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Eye, RefreshCw } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowUpDown, Eye, RefreshCw } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -9,12 +9,13 @@ import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
-import { getDaysRemaining } from '../../utils/dateUtils';
+import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
 import { useAppStore } from '../../store/useAppStore';
 import '../../styles/simple-table.css';
 import '../../styles/client-expiring-products.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+type ExpiringSegment = 'within30' | 'within90' | 'within180' | 'expired';
 
 const getImageUrl = (path?: string) => {
     if (!path) return '';
@@ -30,10 +31,46 @@ const ClientExpiringProducts: React.FC = () => {
     const { confirm } = useConfirmPopup();
     
     // Selectors
-    const setExpiringCount = useAppStore(state => state.setExpiringCount);
+    const setExpiringOverview = useAppStore(state => state.setExpiringOverview);
 
     const [devices, setDevices] = useState<ClientDevice[]>([]);
     const [loading, setLoading] = useState(false);
+    const [selectedSegments, setSelectedSegments] = useState<ExpiringSegment[]>(['within30', 'within90', 'within180', 'expired']);
+    const [sortMenuOpen, setSortMenuOpen] = useState(false);
+    const sortMenuRef = useRef<HTMLDivElement | null>(null);
+
+    const segmentOptions = useMemo(
+        () => ([
+            { key: 'within30' as const, label: t('client.expiring.sort_30', 'Mốc 30 ngày') },
+            { key: 'within90' as const, label: t('client.expiring.sort_90', 'Mốc 90 ngày') },
+            { key: 'within180' as const, label: t('client.expiring.sort_180', 'Mốc 180 ngày') },
+            { key: 'expired' as const, label: t('client.expiring.sort_expired', 'Đã hết hạn') },
+        ]),
+        [t]
+    );
+
+    useEffect(() => {
+        const onMouseDown = (event: MouseEvent) => {
+            if (!sortMenuRef.current) return;
+            if (!sortMenuRef.current.contains(event.target as Node)) {
+                setSortMenuOpen(false);
+            }
+        };
+        if (sortMenuOpen) {
+            document.addEventListener('mousedown', onMouseDown);
+        }
+        return () => document.removeEventListener('mousedown', onMouseDown);
+    }, [sortMenuOpen]);
+
+    const toggleSegment = (key: ExpiringSegment) => {
+        setSelectedSegments((prev) => {
+            const exists = prev.includes(key);
+            if (exists) {
+                return prev.length === 1 ? prev : prev.filter((item) => item !== key);
+            }
+            return [...prev, key];
+        });
+    };
     
     const fetchDevices = async () => {
         setLoading(true);
@@ -45,13 +82,20 @@ const ClientExpiringProducts: React.FC = () => {
             const data = apiResponse.data || [];
             setDevices(data);
 
-            // Update global expiring count
-            const expiringSoon = data.filter((d) => {
+            const milestoneSummary = getExpiringMilestoneCounts(data.map((d) => {
                 const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
-                const days = getDaysRemaining(end);
-                return days !== null && days >= 0 && days <= 90;
-            }).length;
-            setExpiringCount(expiringSoon);
+                return getDaysRemaining(end);
+            }));
+
+            setExpiringOverview({
+                count: milestoneSummary.warningTotal,
+                milestones: {
+                    within30: milestoneSummary.within30,
+                    within90: milestoneSummary.within90,
+                    within180: milestoneSummary.within180,
+                },
+                expiredCount: milestoneSummary.expired,
+            });
         } catch (err) {
             console.error('Failed to fetch devices:', err);
             setDevices([]);
@@ -64,20 +108,38 @@ const ClientExpiringProducts: React.FC = () => {
         fetchDevices();
     }, []);
 
-    const expiringDevices = useMemo(() => {
+    const allExpiringDevices = useMemo(() => {
         return devices
             .map((d) => {
                 const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
                 const days = getDaysRemaining(end);
                 return { ...d, daysRemaining: days, endDateValue: end };
             })
-            .filter((d) => d.daysRemaining !== null && d.daysRemaining <= 90)
+            .filter((d) => d.daysRemaining !== null && (d.daysRemaining < 0 || d.daysRemaining <= 180))
             .sort((a, b) => {
                 const aVal = a.daysRemaining ?? Number.POSITIVE_INFINITY;
                 const bVal = b.daysRemaining ?? Number.POSITIVE_INFINITY;
                 return aVal - bVal;
             });
     }, [devices]);
+
+    const expiringDevices = useMemo(() => {
+        if (selectedSegments.length === 0) return allExpiringDevices;
+        return allExpiringDevices.filter((device) => {
+            const days = device.daysRemaining;
+            if (days === null) return false;
+            if (days < 0) return selectedSegments.includes('expired');
+            if (days <= 30) return selectedSegments.includes('within30');
+            if (days <= 90) return selectedSegments.includes('within90');
+            if (days <= 180) return selectedSegments.includes('within180');
+            return true;
+        });
+    }, [allExpiringDevices, selectedSegments]);
+
+    const milestoneSummary = useMemo(
+        () => getExpiringMilestoneCounts(allExpiringDevices.map((d) => d.daysRemaining)),
+        [allExpiringDevices]
+    );
 
     const columns: ColumnType<ClientDevice & { daysRemaining: number | null, endDateValue: string }>[] = useMemo(() => [
         {
@@ -138,8 +200,20 @@ const ClientExpiringProducts: React.FC = () => {
                 } else if (record.daysRemaining < 0) {
                     statusTone = 'red';
                     statusLabel = t('client.expiring.expired', 'Đã hết hạn');
+                } else if (record.daysRemaining <= 30) {
+                    statusTone = 'red';
+                    statusLabel = t('client.expiring.soon_label', {
+                        days: record.daysRemaining,
+                        defaultValue: `Còn ${record.daysRemaining} ngày`,
+                    });
                 } else if (record.daysRemaining <= 90) {
-                    statusTone = record.daysRemaining <= 10 ? 'red' : 'orange';
+                    statusTone = 'orange';
+                    statusLabel = t('client.expiring.soon_label', {
+                        days: record.daysRemaining,
+                        defaultValue: `Còn ${record.daysRemaining} ngày`,
+                    });
+                } else if (record.daysRemaining <= 180) {
+                    statusTone = 'yellow';
                     statusLabel = t('client.expiring.soon_label', {
                         days: record.daysRemaining,
                         defaultValue: `Còn ${record.daysRemaining} ngày`,
@@ -175,20 +249,64 @@ const ClientExpiringProducts: React.FC = () => {
                         </span>
                         <div>
                             <h2>{t('client.expiring.title', 'Sản phẩm sắp hết hạn')}</h2>
-                            <p>{t('client.expiring.subtitle', 'Danh sách thiết bị còn 90 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.')}</p>
-                            <button
-                                type="button"
-                                className="ui-button ui-button-outline client-expiring-refresh-btn"
-                                onClick={() =>
-                                    confirm({
-                                        title: t('common.confirm', 'Confirm'),
-                                        content: t('client.expiring.confirm_refresh', 'Refresh expiring products?'),
-                                        onConfirm: fetchDevices,
-                                    })
-                                }
-                            >
-                                <RefreshCw size={16} />
-                            </button>
+                            <p>{t('client.expiring.subtitle', 'Danh sách thiết bị còn 180 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.')}</p>
+
+                            <div className="client-expiring-milestones">
+                                <Tag tone="red">30d: {milestoneSummary.within30}</Tag>
+                                <Tag tone="orange">90d: {milestoneSummary.within90}</Tag>
+                                <Tag tone="yellow">180d: {milestoneSummary.within180}</Tag>
+                                {milestoneSummary.expired > 0 && (
+                                    <Tag tone="magenta">
+                                        {t('client.expiring.count_expired', {
+                                            count: milestoneSummary.expired,
+                                            defaultValue: 'Đã hết hạn: {{count}}',
+                                        })}
+                                    </Tag>
+                                )}
+                            </div>
+
+                            <div className="client-expiring-controls">
+                                <div className="client-expiring-sort-menu" ref={sortMenuRef}>
+                                    <button
+                                        type="button"
+                                        className="client-expiring-sort-btn"
+                                        title={t('client.expiring.sort_click_hint', 'Bấm để chọn mốc hiển thị')}
+                                        aria-label={t('common.sort', 'Sort')}
+                                        onClick={() => setSortMenuOpen((prev) => !prev)}
+                                    >
+                                        <ArrowUpDown size={14} />
+                                    </button>
+
+                                    {sortMenuOpen && (
+                                        <div className="client-expiring-sort-dropdown">
+                                            {segmentOptions.map((option) => (
+                                                <label key={option.key} className="client-expiring-sort-option">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedSegments.includes(option.key)}
+                                                        onChange={() => toggleSegment(option.key)}
+                                                    />
+                                                    <span>{option.label}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="ui-button ui-button-outline client-expiring-refresh-btn"
+                                    onClick={() =>
+                                        confirm({
+                                            title: t('common.confirm', 'Confirm'),
+                                            content: t('client.expiring.confirm_refresh', 'Refresh expiring products?'),
+                                            onConfirm: fetchDevices,
+                                        })
+                                    }
+                                >
+                                    <RefreshCw size={16} />
+                                </button>
+                            </div>
                         </div>
                     </div>
                 }
