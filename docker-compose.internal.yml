@@ -1,0 +1,55 @@
+services:
+  db:
+    image: mongo:7
+    container_name: mongodb
+    restart: always
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=aitc-jsc
+      - MONGO_INITDB_ROOT_PASSWORD=AITC@2025
+    volumes:
+      - mongo_internal_data:/data/db
+    networks:
+      - internal_net
+
+  warranty-backend:
+    build: ./backend
+    container_name: warranty-be-internal
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "55001:8000" # Mở port backend cho mạng nội bộ
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/static:/app/static
+      - ./backend_data_internal/uploads:/app/data/uploads
+    environment:
+      - UPLOAD_DIR=/app/data/uploads
+      - MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
+      - DEBUG_MODE=${DEBUG_MODE:-True}
+    networks:
+      - internal_net
+
+  warranty-frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_FILE_BASE_URL: ${VITE_FILE_BASE_URL:-http://10.141.20.96:55001}
+    container_name: warranty-fe-internal
+    restart: always
+    depends_on:
+      - warranty-backend
+    env_file:
+      - ./frontend/.env
+    ports:
+      - "44001:80" # Mở port frontend cho mạng nội bộ
+    networks:
+      - internal_net
+
+volumes:
+  mongo_internal_data:
+
+networks:
+  internal_net:
+    driver: bridge
