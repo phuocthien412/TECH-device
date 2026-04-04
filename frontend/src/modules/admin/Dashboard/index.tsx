@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import '../../../styles/admin-dashboard.css';
 import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../../types/admin';
-import Spinner from '../../../components/ui/Spinner';
+import Skeleton from '../../../components/ui/Skeleton';
+import { useAsyncInit } from '../../../hooks/useAsyncInit';
+import { useStream } from '../../../hooks/useStream';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
@@ -17,16 +19,19 @@ import SortableWidgetWrapper from './components/SortableWidgetWrapper';
 import WidgetRenderer from './components/WidgetRenderer';
 import WidgetSettingsPanel from './components/WidgetSettingsPanel';
 import StatCards from './components/StatCards';
+import { useAppStore } from '../../../store/useAppStore';
 
 const Dashboard: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    
+    // Centralized State Selectors
+    const adminStats = useAppStore(state => state.adminStats);
+    const setAdminStats = useAppStore(state => state.setAdminStats);
+    const setAdminEntities = useAppStore(state => state.setAdminEntities);
 
-    const [stats, setStats] = useState<SystemStats | null>(null);
-    const [brands, setBrands] = useState<BrandSummary[]>([]);
-    const [categories, setCategories] = useState<CategorySummary[]>([]);
     const [devices, setDevices] = useState<DeviceSummary[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const [lastUpdated, setLastUpdated] = useState('');
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
@@ -57,11 +62,14 @@ const Dashboard: React.FC = () => {
     const fetchRealTimeStats = useCallback(async () => {
         try {
             const statsRes = await axiosClient.get<any, ApiResponse<SystemStats>>('/admin/stats');
-            if (statsRes?.data) { setStats(statsRes.data); setLastUpdated(dayjs().format('HH:mm:ss')); }
+            if (statsRes?.data) { 
+                setAdminStats(statsRes.data); 
+                setLastUpdated(dayjs().format('HH:mm:ss')); 
+            }
         } catch (error) {
             console.error('Fetch stats error:', error);
         }
-    }, []);
+    }, [setAdminStats]);
 
     const fetchStaticData = useCallback(async () => {
         setLoading(true);
@@ -71,8 +79,12 @@ const Dashboard: React.FC = () => {
                 axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
                 axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=10000')
             ]);
-            if (brandRes?.data) setBrands(brandRes.data || []);
-            if (categoryRes?.data) setCategories(categoryRes.data || []);
+            
+            setAdminEntities({
+                brands: brandRes?.data || [],
+                categories: categoryRes?.data || []
+            });
+            
             if (deviceRes?.data) setDevices(deviceRes.data || []);
             await fetchRealTimeStats();
         } catch (error) {
@@ -81,33 +93,24 @@ const Dashboard: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [t, fetchRealTimeStats]);
+    }, [t, fetchRealTimeStats, setAdminEntities]);
 
-    useEffect(() => {
-        fetchStaticData();
+    useAsyncInit(async () => {
+        await fetchStaticData();
+    });
 
-        const streamUrl = `${FILE_BASE_URL}/api/v1/admin/stats/stream`;
-        const source = new EventSource(streamUrl, { withCredentials: true });
-
-        source.addEventListener('stats', (event) => {
-            const messageEvent = event as MessageEvent<string>;
-            if (!messageEvent.data) return;
-
+    useStream(`${FILE_BASE_URL}/api/v1/admin/stats/stream`, {
+        stats: (event: MessageEvent<string>) => {
+            if (!event.data) return;
             try {
-                const payload = JSON.parse(messageEvent.data) as SystemStats;
-                setStats(payload);
+                const payload = JSON.parse(event.data) as SystemStats;
+                setAdminStats(payload);
                 setLastUpdated(dayjs().format('HH:mm:ss'));
             } catch (error) {
                 console.warn('Invalid stats stream payload', error);
             }
-        });
-
-        source.onerror = () => {
-            // EventSource auto-reconnect is enabled by browser.
-        };
-
-        return () => source.close();
-    }, [FILE_BASE_URL, fetchStaticData]);
+        }
+    }, { withCredentials: true });
 
     // Responsive sizing
     useEffect(() => {
@@ -138,9 +141,9 @@ const Dashboard: React.FC = () => {
     }, [devices, dateFrom, dateTo]);
 
     // Derived stats
-    const activeBrands = useMemo(() => brands.filter((b) => b.is_active).length, [brands]);
-    const activeCategories = useMemo(() => categories.filter((c) => c.is_active).length, [categories]);
-    const totalDevices = (dateFrom || dateTo) ? filteredDevices.length : (stats?.devices || devices.length);
+    const activeBrands = useMemo(() => (adminStats.brands || []).filter((b: BrandSummary) => b.is_active).length, [adminStats.brands]);
+    const activeCategories = useMemo(() => (adminStats.categories || []).filter((c: CategorySummary) => c.is_active).length, [adminStats.categories]);
+    const totalDevices = (dateFrom || dateTo) ? filteredDevices.length : (adminStats.data?.devices || devices.length);
 
     const topCategories = useMemo(() => {
         const counts = new Map<string, number>();
@@ -198,18 +201,45 @@ const Dashboard: React.FC = () => {
 
     const brandStatusData = useMemo(() => [
         { name: t('admin.dashboard.charts.status_active'), value: activeBrands },
-        { name: t('admin.dashboard.charts.status_inactive'), value: brands.length - activeBrands }
-    ], [activeBrands, brands, t]);
+        { name: t('admin.dashboard.charts.status_inactive'), value: (adminStats.brands || []).length - activeBrands }
+    ], [activeBrands, adminStats.brands, t]);
 
     const categoryStatusData = useMemo(() => [
         { name: t('admin.dashboard.charts.status_active'), value: activeCategories },
-        { name: t('admin.dashboard.charts.status_inactive'), value: categories.length - activeCategories }
-    ], [activeCategories, categories, t]);
+        { name: t('admin.dashboard.charts.status_inactive'), value: (adminStats.categories || []).length - activeCategories }
+    ], [activeCategories, adminStats.categories, t]);
 
-    if (loading && !stats) {
+    if (loading && !adminStats.isLoaded) {
         return (
-            <div className="admin-dashboard-spinner">
-                <Spinner size={40} label={t('common.loading')} />
+            <div className="admin-dashboard-container">
+                <div className="admin-dashboard-header">
+                    <Skeleton width={300} height={36} margin="0 0 12px 0" />
+                    <Skeleton width={500} height={20} />
+                </div>
+                
+                <div className="admin-dashboard-grid-stats" style={{ marginBottom: 24 }}>
+                    {[1, 2, 3, 4].map(i => (
+                        <div key={i} className="ui-card" style={{ height: 120 }}>
+                            <Skeleton width="40%" height={16} margin="0 0 12px 0" />
+                            <Skeleton width="80%" height={32} />
+                        </div>
+                    ))}
+                </div>
+
+                <div className="admin-dashboard-dnd-grid">
+                    <div className="widget-span-6">
+                        <div className="ui-card" style={{ height: 320 }}>
+                            <Skeleton width="30%" height={24} margin="0 0 20px 0" />
+                            <Skeleton height={200} />
+                        </div>
+                    </div>
+                    <div className="widget-span-6">
+                        <div className="ui-card" style={{ height: 320 }}>
+                            <Skeleton width="30%" height={24} margin="0 0 20px 0" />
+                            <Skeleton height={200} />
+                        </div>
+                    </div>
+                </div>
             </div>
         );
     }
@@ -292,9 +322,9 @@ const Dashboard: React.FC = () => {
 
             <div style={{ marginBottom: '24px' }}>
                 <StatCards
-                    stats={stats}
-                    brands={brands}
-                    categories={categories}
+                    stats={adminStats.data}
+                    brands={adminStats.brands || []}
+                    categories={adminStats.categories || []}
                     activeBrands={activeBrands}
                     activeCategories={activeCategories}
                     totalDevices={totalDevices}
@@ -315,9 +345,9 @@ const Dashboard: React.FC = () => {
                                     <div style={{ height: '100%', opacity: !widget.visible && isEditMode ? 0.5 : 1 }}>
                                         <WidgetRenderer
                                             id={widget.id}
-                                            stats={stats}
-                                            brands={brands}
-                                            categories={categories}
+                                            stats={adminStats.data}
+                                            brands={adminStats.brands || []}
+                                            categories={adminStats.categories || []}
                                             activeBrands={activeBrands}
                                             activeCategories={activeCategories}
                                             totalDevices={totalDevices}

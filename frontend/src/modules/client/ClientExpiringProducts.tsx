@@ -9,6 +9,8 @@ import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
+import { getDaysRemaining } from '../../utils/dateUtils';
+import { useAppStore } from '../../store/useAppStore';
 import '../../styles/simple-table.css';
 import '../../styles/client-expiring-products.css';
 
@@ -20,40 +22,19 @@ const getImageUrl = (path?: string) => {
     return `${FILE_BASE_URL}${path}`;
 };
 
-const parseDateSafe = (value?: string): Date | null => {
-    if (!value) return null;
-    const iso = new Date(value);
-    if (!Number.isNaN(iso.getTime())) return iso;
 
-    const parts = value.split(/[/-]/).map((p) => Number(p));
-    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-        const [a, b, c] = parts;
-        const day = a > 12 ? a : b;
-        const month = a > 12 ? b : a;
-        const year = c;
-        const parsed = new Date(Date.UTC(year, month - 1, day));
-        if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-    return null;
-};
-
-const getDaysRemaining = (endDateValue?: string): number | null => {
-    if (!endDateValue) return null;
-    const end = parseDateSafe(endDateValue);
-    if (!end) return null;
-    const today = new Date();
-    const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-    const diffMs = end.getTime() - todayUTC;
-    return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-};
 
 const ClientExpiringProducts: React.FC = () => {
-    const [devices, setDevices] = useState<ClientDevice[]>([]);
-    const [loading, setLoading] = useState(false);
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
+    
+    // Selectors
+    const setExpiringCount = useAppStore(state => state.setExpiringCount);
 
+    const [devices, setDevices] = useState<ClientDevice[]>([]);
+    const [loading, setLoading] = useState(false);
+    
     const fetchDevices = async () => {
         setLoading(true);
         try {
@@ -61,7 +42,16 @@ const ClientExpiringProducts: React.FC = () => {
                 params: { limit: 10000 },
             });
             const apiResponse = response as unknown as ApiResponse<ClientDevice[]>;
-            setDevices(apiResponse.data || []);
+            const data = apiResponse.data || [];
+            setDevices(data);
+
+            // Update global expiring count
+            const expiringSoon = data.filter((d) => {
+                const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
+                const days = getDaysRemaining(end);
+                return days !== null && days >= 0 && days <= 90;
+            }).length;
+            setExpiringCount(expiringSoon);
         } catch (err) {
             console.error('Failed to fetch devices:', err);
             setDevices([]);

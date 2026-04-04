@@ -57,6 +57,7 @@ const CustomerInsights: React.FC = () => {
     const { notify, contextHolder } = useNotify();
     const { confirm } = useConfirmPopup();
     const [loading, setLoading] = useState(false);
+    const fetchingRef = React.useRef(false);
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
     const [detailVisible, setDetailVisible] = useState(false);
@@ -135,6 +136,8 @@ const CustomerInsights: React.FC = () => {
     };
 
     const fetchDevices = async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
         setLoading(true);
         try {
             const countResp = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count');
@@ -177,6 +180,7 @@ const CustomerInsights: React.FC = () => {
             notify('error', t('common.error'), t('cmp.customers.errors.parse_failed'));
         } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
     };
 

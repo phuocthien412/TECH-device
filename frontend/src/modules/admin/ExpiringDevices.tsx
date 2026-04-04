@@ -6,43 +6,27 @@ import axiosClient from '../../api/axiosClient';
 import type { ApiResponse, Device } from '../../types/device';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { getDaysRemaining } from '../../utils/dateUtils';
+import { useAppStore } from '../../store/useAppStore';
 import '../../styles/admin-expiring-devices.css';
 
-const parseDateSafe = (value?: string): Date | null => {
-    if (!value) return null;
-    const iso = new Date(value);
-    if (!Number.isNaN(iso.getTime())) return iso;
-    const parts = value.split(/[/-]/).map((p) => Number(p));
-    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-        const [a, b, c] = parts;
-        const day = a > 12 ? a : b;
-        const month = a > 12 ? b : a;
-        const year = c;
-        const parsed = new Date(Date.UTC(year, month - 1, day));
-        if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-    return null;
-};
 
-const getDaysRemaining = (endDateValue?: string): number | null => {
-    if (!endDateValue) return null;
-    const end = parseDateSafe(endDateValue);
-    if (!end) return null;
-    const today = new Date();
-    const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-    const diffMs = end.getTime() - todayUTC;
-    return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-};
 
 const ExpiringDevices: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
+    
+    // Selectors
+    const setExpiringCount = useAppStore(state => state.setExpiringCount);
     const [devices, setDevices] = useState<Array<Device & { daysRemaining: number | null; endDateValue?: string }>>([]);
     const [loading, setLoading] = useState(false);
+    const fetchingRef = React.useRef(false);
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
 
     const fetchDevices = async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
         setLoading(true);
         try {
             const resp = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
@@ -59,10 +43,17 @@ const ExpiringDevices: React.FC = () => {
                 };
             });
             setDevices(mapped);
+            
+            // Update global expiring count
+            const expiringSoon = mapped.filter(
+                (d) => d.daysRemaining !== null && d.daysRemaining >= 0 && d.daysRemaining <= 90
+            ).length;
+            setExpiringCount(expiringSoon);
         } catch {
             setDevices([]);
         } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
     };
 

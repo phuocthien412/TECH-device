@@ -13,6 +13,7 @@ import Spinner from '../../components/ui/Spinner';
 import Empty from '../../components/ui/Empty';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { getSpecValue } from '../../utils/commonHelpers';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -92,14 +93,7 @@ const ClientProductList: React.FC = () => {
         return devices.slice(start, start + pagination.pageSize);
     }, [devices, pagination.current, pagination.pageSize]);
 
-    const getSpecValue = (record: ClientDevice, key: string): string => {
-        const rawValue = record.display?.[key];
-        if (rawValue === null || rawValue === undefined) return '';
-        if (typeof rawValue === 'string') return rawValue;
-        if (typeof rawValue === 'number') return String(rawValue);
-        if (Array.isArray(rawValue)) return rawValue.join(', ');
-        return String(rawValue);
-    };
+
 
     return (
         <div className={`client-product-list-container ${isMobile ? 'client-product-list-container-mobile' : ''}`}>

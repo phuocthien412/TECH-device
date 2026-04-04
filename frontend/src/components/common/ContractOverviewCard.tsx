@@ -44,6 +44,7 @@ const ContractOverviewCard = <T extends BaseRow>({
     const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState(false);
+    const fetchingRef = React.useRef(false);
     const [searchText, setSearchText] = useState('');
     const [showSearch, setShowSearch] = useState(false);
 
@@ -60,6 +61,8 @@ const ContractOverviewCard = <T extends BaseRow>({
     });
 
     const fetchData = async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
         setLoading(true);
         try {
             const resp = await axiosClient.get<ApiResp<T[]>>(fetchUrl, {
@@ -71,6 +74,7 @@ const ContractOverviewCard = <T extends BaseRow>({
             setData([]);
         } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
     };
 

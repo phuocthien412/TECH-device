@@ -67,3 +67,16 @@ export const isEmpty = (value: unknown): boolean => {
     if (typeof value === 'object') return Object.keys(value).length === 0;
     return false;
 };
+
+// Safely extract a value from the dynamic 'display' object of a device/record
+export const getSpecValue = (record: { display?: Record<string, any> } | null | undefined, key: string): string => {
+    const display = record?.display;
+    if (!display) return '';
+    const val = display[key];
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string') return val.trim();
+    if (typeof val === 'number') return String(val);
+    if (Array.isArray(val)) return val.join(', ');
+    if (typeof val === 'object') return JSON.stringify(val);
+    return String(val);
+};

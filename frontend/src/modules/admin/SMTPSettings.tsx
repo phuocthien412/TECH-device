@@ -46,6 +46,7 @@ const SMTPSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<SMTPTestResult | null>(null);
+  const fetchingRef = React.useRef(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const [formValues, setFormValues] = useState<SMTPConfig & { smtp_password?: string }>({
@@ -62,6 +63,8 @@ const SMTPSettings: React.FC = () => {
 
   // Fetch current SMTP config
   const fetchSMTPConfig = useCallback(async (): Promise<void> => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
       setLoading(true);
       const response = (await axiosClient.get<ApiResponse<SMTPConfig | null>>('/admin/smtp-config')) as unknown as ApiResponse<SMTPConfig | null>;
@@ -84,6 +87,7 @@ const SMTPSettings: React.FC = () => {
       notify('error', t('common.error'), t('admin.smtp.load_error', 'Không thể tải cấu hình SMTP'));
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
   }, [notify, t]);
 

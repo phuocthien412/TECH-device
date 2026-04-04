@@ -12,12 +12,15 @@ const PromptManager: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const { t } = useTranslation();
+    const fetchingRef = React.useRef(false);
 
     useEffect(() => {
         fetchPrompt();
     }, []);
 
     const fetchPrompt = async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
         try {
             setLoading(true);
             const response = await axiosClient.get('/srl/import/standard-prompt');
@@ -31,6 +34,7 @@ const PromptManager: React.FC = () => {
             );
         } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
     };
 

@@ -18,7 +18,8 @@ const UserList: React.FC = () => {
     const [pageSize, setPageSize] = useState(10);
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
-    const { user: currentUser } = useAppStore();
+    const fetchingRef = React.useRef(false);
+    const currentUser = useAppStore(state => state.user);
     const { hasPermission } = usePermissions(currentUser?.role || null);
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const pageSizes = [5, 10, 20];
@@ -45,6 +46,8 @@ const UserList: React.FC = () => {
     };
 
     const fetchUsers = async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
         setLoading(true);
         try {
             const [userRes, roleRes] = await Promise.all([
@@ -72,6 +75,7 @@ const UserList: React.FC = () => {
             notify('error', t('common.error'), t('admin.user_list.fetch_failed'));
         } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
     };
 

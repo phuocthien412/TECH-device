@@ -97,22 +97,20 @@ const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
-  const { user } = useAppStore();
+  const user = useAppStore(state => state.user);
   const { hasPermission } = usePermissions(user?.role || null);
 
-  const [stats, setStats] = useState({
-    srlCount: 0,
-    cmpCount: 0,
-    categories: 0,
-    brands: 0,
-  });
-
+  const clientStats = useAppStore(state => state.clientStats);
+  const setClientStats = useAppStore(state => state.setClientStats);
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    if (!clientStats.isLoaded) {
+      fetchStats();
+    }
+  }, [clientStats.isLoaded]);
 
   const fetchStats = async () => {
+    if (clientStats.isLoaded) return;
     try {
       const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.allSettled([
         axiosClient.get<ApiResponse<{ count: number }>>("/srl/devices/count"),
@@ -140,11 +138,12 @@ const ClientDashboard: React.FC = () => {
       if (srlCountRes.status === 'rejected') console.error("Failed to fetch SRL stats:", srlCountRes.reason);
       if (cmpCountRes.status === 'rejected') console.error("Failed to fetch CMP stats:", cmpCountRes.reason);
 
-      setStats({
+      setClientStats({
         srlCount: srlData?.count || 0,
         cmpCount: cmpData?.count || 0,
         categories: categoriesData?.length || 0,
         brands: brandsData?.length || 0,
+        isLoaded: true
       });
     } catch (error) {
       console.error("Failed to fetch stats:", error);
@@ -170,7 +169,7 @@ const ClientDashboard: React.FC = () => {
         {
           key: "srl_devices",
           title: t("client.dashboard.stats.srl_devices"),
-          value: stats.srlCount,
+          value: clientStats.srlCount,
           icon: <Laptop size={22} />,
           color: "#2563eb",
           accent: "#22c55e",
@@ -179,11 +178,10 @@ const ClientDashboard: React.FC = () => {
           permission: "client.products.view",
           path: "/client/products"
         },
-
         {
           key: "cmp_devices",
           title: t("client.dashboard.stats.cmp_devices"),
-          value: stats.cmpCount,
+          value: clientStats.cmpCount,
           icon: <Layers size={22} />,
           color: "#6366f1",
           accent: "#a855f7",
@@ -192,11 +190,10 @@ const ClientDashboard: React.FC = () => {
           permission: "client.comparison.view",
           path: "/client/search"
         },
-
         {
           key: "categories",
           title: t("client.dashboard.stats.categories"),
-          value: stats.categories,
+          value: clientStats.categories,
           icon: <LayoutGrid size={22} />,
           color: "#0ea5e9",
           accent: "#14b8a6",
@@ -206,7 +203,7 @@ const ClientDashboard: React.FC = () => {
         {
           key: "brands",
           title: t("client.dashboard.stats.brands"),
-          value: stats.brands,
+          value: clientStats.brands,
           icon: <Users size={22} />,
           color: "#f59e0b",
           accent: "#f97316",
@@ -217,7 +214,7 @@ const ClientDashboard: React.FC = () => {
 
       return cards.filter(card => !card.permission || hasPermission(card.permission as any));
     },
-    [stats, t, hasPermission]
+    [clientStats, t, hasPermission]
   );
 
 

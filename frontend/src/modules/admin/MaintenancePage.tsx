@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Wrench, Shield, AlertTriangle, Plus, Trash2, RefreshCw, Activity, Lock, Globe, Server, Wifi, WifiOff } from 'lucide-react';
 import { maintenanceApi } from '../../api/maintenanceApi';
@@ -11,15 +11,16 @@ import Tag from '../../components/ui/Tag';
 import '../../styles/admin-maintenance.css';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import AppPagination from '../../components/common/AppPagination';
-
-// PyMongo returns naive UTC datetimes — FastAPI serializes them without 'Z'.
-// JavaScript then treats the string as local time instead of UTC, causing off-by-timezone display.
-// This helper forces correct UTC parsing regardless of whether 'Z' is present.
-const parseUTC = (ts: string) => new Date(ts.endsWith('Z') ? ts : ts + 'Z');
+import { parseUTC } from '../../utils/dateUtils';
+import { useAsyncInit } from '../../hooks/useAsyncInit';
+import { useStream } from '../../hooks/useStream';
+import Skeleton from '../../components/ui/Skeleton';
 
 const MaintenancePage: React.FC = () => {
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
+    
+    // Selectors
 
     const [config, setConfig] = useState<MaintenanceConfig | null>(null);
     const [configLoading, setConfigLoading] = useState(true);
@@ -39,9 +40,8 @@ const MaintenancePage: React.FC = () => {
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
     const logsLimit = 50;
 
-    // Guards against race conditions: skip interval tick if previous request is still in-flight
+    // Guards against race conditions
     const logsInFlightRef = React.useRef(false);
-    // Track latest log ID to detect new entries without triggering pulse on every poll
     const latestLogIdRef = React.useRef<string | null>(null);
 
     const loadConfig = useCallback(async () => {
@@ -85,15 +85,12 @@ const MaintenancePage: React.FC = () => {
         }
     }, [logsPage, logActionFilter]);
 
-    // Initial load: config once, logs immediately
-    useEffect(() => {
-        loadConfig();
-    }, [loadConfig]);
+    useAsyncInit(async () => {
+        await loadConfig();
+        await loadLogs();
+    });
 
-    // Realtime logs via SSE, scoped by current page/filter.
-    useEffect(() => {
-        loadLogs();
-
+    const streamParams = useMemo(() => {
         const params = new URLSearchParams({
             page: String(logsPage),
             limit: String(logsLimit),
@@ -101,16 +98,14 @@ const MaintenancePage: React.FC = () => {
         if (logActionFilter && logActionFilter !== 'ALL') {
             params.set('action', logActionFilter);
         }
+        return params.toString();
+    }, [logsPage, logsLimit, logActionFilter]);
 
-        const streamUrl = `${FILE_BASE_URL}/api/v1/admin/maintenance/logs/stream?${params.toString()}`;
-        const source = new EventSource(streamUrl, { withCredentials: true });
-
-        source.addEventListener('logs', (event) => {
-            const messageEvent = event as MessageEvent<string>;
-            if (!messageEvent.data) return;
-
+    useStream(`${FILE_BASE_URL}/api/v1/admin/maintenance/logs/stream?${streamParams}`, {
+        logs: (event: MessageEvent<string>) => {
+            if (!event.data) return;
             try {
-                const payload = JSON.parse(messageEvent.data) as { logs: MaintenanceLogEntry[]; total: number };
+                const payload = JSON.parse(event.data) as { logs: MaintenanceLogEntry[]; total: number };
                 setLogs(payload.logs || []);
                 setLogsTotal(payload.total || 0);
                 setLastSync(new Date());
@@ -124,14 +119,8 @@ const MaintenancePage: React.FC = () => {
             } catch (error) {
                 console.warn('Invalid maintenance stream payload', error);
             }
-        });
-
-        source.onerror = () => {
-            // EventSource auto-reconnect is enabled by browser.
-        };
-
-        return () => source.close();
-    }, [FILE_BASE_URL, loadLogs, logActionFilter, logsLimit, logsPage]);
+        }
+    }, { withCredentials: true });
 
     const handleToggleLockdown = async (currentState: boolean) => {
         const title = currentState
@@ -203,9 +192,26 @@ const MaintenancePage: React.FC = () => {
 
     if (configLoading && !config) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-                <Spinner size={40} />
-                <p className="text-secondary animate-pulse">Đang tải cấu hình hệ thống...</p>
+            <div className="mnt-page">
+                <div className="mnt-header">
+                    <Skeleton width={40} height={40} borderRadius={12} margin="0 16px 0 0" />
+                    <div style={{ flex: 1 }}>
+                        <Skeleton width={300} height={28} margin="0 0 8px 0" />
+                        <Skeleton width={450} height={18} />
+                    </div>
+                </div>
+
+                <div className="mnt-layout">
+                    <aside className="mnt-sidebar">
+                        <Skeleton height={200} borderRadius={16} margin="0 0 16px 0" />
+                        <Skeleton height={80} borderRadius={12} margin="0 0 16px 0" />
+                        <Skeleton height={100} borderRadius={12} />
+                    </aside>
+                    <div className="mnt-content">
+                        <Skeleton height={300} borderRadius={16} margin="0 0 24px 0" />
+                        <Skeleton height={400} borderRadius={16} />
+                    </div>
+                </div>
             </div>
         );
     }

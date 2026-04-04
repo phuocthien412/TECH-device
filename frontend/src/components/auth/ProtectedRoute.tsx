@@ -1,30 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
+import { useAppStore } from '../../store/useAppStore';
 
 const ProtectedRoute: React.FC = () => {
-    const [loading, setLoading] = useState(true);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const user = useAppStore(state => state.user);
+    const login = useAppStore(state => state.login);
+    const isAuthenticated = useAppStore(state => state.isAuthenticated);
+    const setAuthenticated = useAppStore(state => state.setAuthenticated);
+    const [loading, setLoading] = useState(!isAuthenticated);
 
     useEffect(() => {
+        // If already authenticated in store, we can skip verification
+        if (isAuthenticated && user) {
+            setLoading(false);
+            return;
+        }
+
         const verify = async () => {
             const isLoggedIn = localStorage.getItem('isLoggedIn');
             if (!isLoggedIn) {
                 setLoading(false);
+                setAuthenticated(false);
                 return;
             }
             try {
-                await axiosClient.get('/users/me');
-                setIsAuthenticated(true);
+                const response = await axiosClient.get('/users/me');
+                const userData = (response as any).data;
+                login(userData);
             } catch {
                 localStorage.removeItem('isLoggedIn');
                 localStorage.removeItem('userRole');
+                setAuthenticated(false);
             } finally {
                 setLoading(false);
             }
         };
         verify();
-    }, []);
+    }, [isAuthenticated, user, login, setAuthenticated]);
 
     if (loading) {
         return (

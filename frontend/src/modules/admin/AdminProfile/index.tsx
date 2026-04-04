@@ -34,6 +34,7 @@ const AdminProfile: React.FC = () => {
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
     const [departmentName, setDepartmentName] = useState<string>('');
     const [avatarSize, setAvatarSize] = useState<number>(96);
+    const fetchingRef = useRef(false);
 
     const avatarWrapRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -51,46 +52,45 @@ const AdminProfile: React.FC = () => {
         return `${FILE_BASE_URL}${path}`;
     };
 
+    const initData = async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
+        setLoading(true);
+        try {
+            const [profileRes, rolesRes] = await Promise.all([
+                axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me'),
+                axiosClient.get('/roles').catch(() => ({ data: [] }))
+            ]);
+
+            const userData = profileRes.data;
+            setInitialData(userData);
+            setFormValues((prev) => ({
+                ...prev,
+                full_name: userData.full_name ?? '',
+                email: userData.email ?? '',
+                avatar: userData.avatar ?? '',
+                phone: userData.phone ?? ''
+            }));
+            setDepartmentName(userData.department || '');
+            if (user && userData) {
+                login({ ...user, full_name: userData.full_name ?? user.full_name ?? '', avatar: userData.avatar ?? user.avatar, role: userData.role ?? user.role });
+            }
+
+            const roleList = (rolesRes as any).data as { key: string; name?: string }[];
+            const map: Record<string, string> = {};
+            roleList?.forEach((r) => { if (r?.key) map[r.key] = r.name || r.key; });
+            setRoleNames(map);
+        } catch (error) {
+            console.error('Failed to initialize profile data:', error);
+            notificationService.alert(t('common.error'), t('admin.profile.fetch_error'), 'error');
+        } finally {
+            setLoading(false);
+            fetchingRef.current = false;
+        }
+    };
+
     useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                setLoading(true);
-                const response = await axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me');
-                const userData = response.data;
-                setInitialData(userData);
-                setFormValues((prev) => ({
-                    ...prev,
-                    full_name: userData.full_name ?? '',
-                    email: userData.email ?? '',
-                    avatar: userData.avatar ?? '',
-                    phone: userData.phone ?? ''
-                }));
-                setDepartmentName(userData.department || '');
-                if (user && userData) {
-                    login({ ...user, full_name: userData.full_name ?? user.full_name ?? '', avatar: userData.avatar ?? user.avatar, role: userData.role ?? user.role });
-                }
-            } catch (error) {
-                console.error('Failed to fetch profile:', error);
-                notificationService.alert(t('common.error'), t('admin.profile.fetch_error'), 'error');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        const fetchRoles = async () => {
-            try {
-                const res = await axiosClient.get('/roles');
-                const list = (res as any).data as { key: string; name?: string }[];
-                const map: Record<string, string> = {};
-                list?.forEach((r) => { if (r?.key) map[r.key] = r.name || r.key; });
-                setRoleNames(map);
-            } catch (error) {
-                console.error('Failed to fetch role names', error);
-            }
-        };
-
-        fetchProfile();
-        fetchRoles();
+        initData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

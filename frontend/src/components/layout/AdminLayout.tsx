@@ -25,6 +25,7 @@ import { clearUserRole, getUserRole } from '../../utils/auth';
 import { notificationService, notificationStream } from '../../services/notificationService';
 import { notificationApi, type Notification } from '../../api/notificationApi';
 import { useNotificationStore } from '../../store/useNotificationStore';
+import { useAsyncInit } from '../../hooks/useAsyncInit';
 
 interface NotificationItem {
     id: string;
@@ -58,6 +59,8 @@ const AdminLayout: React.FC = () => {
 
     const [activeMenu, setActiveMenu] = useState<'notifications' | 'settings' | 'user' | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
+    const notificationFetchingRef = useRef(false);
+    const pingFetchingRef = useRef(false);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -137,6 +140,8 @@ const AdminLayout: React.FC = () => {
     }, []);
 
     const fetchNotifications = useCallback(async () => {
+        if (notificationFetchingRef.current) return;
+        notificationFetchingRef.current = true;
         try {
             const data = await notificationApi.getNotifications({ limit: 10, is_read: false });
             if (data && Array.isArray(data) && data.length > 0) {
@@ -158,9 +163,8 @@ const AdminLayout: React.FC = () => {
             } else {
                 setNotifications([]);
             }
-        } catch (err) {
-            console.error('Failed to fetch notifications:', err);
-            setNotifications([]);
+        } finally {
+            notificationFetchingRef.current = false;
         }
     }, []);
 
@@ -182,22 +186,23 @@ const AdminLayout: React.FC = () => {
         fetchNotifications();
     }, [fetchNotifications]);
 
+    useAsyncInit(async () => {
+        refreshNotifications();
+        startUnreadNotificationSync();
+        notificationService.checkFlash();
+    });
+
     useEffect(() => {
         let mounted = true;
 
-        refreshNotifications();
-        startUnreadNotificationSync();
-
         const unsubscribe = notificationStream.subscribe((payload) => {
             if (!mounted) return;
-
             setNotifications((prev) => {
                 if (prev.some((n) => n.id === payload.id)) {
                     return prev;
                 }
                 return [toHeaderNotification(payload), ...prev].slice(0, 10);
             });
-
         });
 
         const handleFocus = () => refreshNotifications();
@@ -217,17 +222,21 @@ const AdminLayout: React.FC = () => {
             window.removeEventListener('focus', handleFocus);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [refreshNotifications, startUnreadNotificationSync, stopUnreadNotificationSync, toHeaderNotification]);
+    }, [refreshNotifications, stopUnreadNotificationSync, toHeaderNotification]);
 
     useEffect(() => {
         let mounted = true;
         const ping = async () => {
+            if (pingFetchingRef.current) return;
+            pingFetchingRef.current = true;
             try {
                 await axiosClient.get('/health/keep-alive');
             } catch (err) {
                 if (mounted) {
                     console.warn('Keep-alive ping failed', err);
                 }
+            } finally {
+                pingFetchingRef.current = false;
             }
         };
         const interval = setInterval(ping, 60_000);

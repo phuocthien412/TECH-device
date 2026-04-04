@@ -23,6 +23,7 @@ import Spinner from '../../components/ui/Spinner';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { notificationService } from '../../services/notificationService';
+import { getSpecValue } from '../../utils/commonHelpers';
 
 const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
 
@@ -44,13 +45,7 @@ const CustomerOverview: React.FC = () => {
         [t]
     );
 
-    const getSpecValue = (device: Device, key: string): string => {
-        const raw = device.display?.[key];
-        if (raw === null || raw === undefined) return '';
-        if (typeof raw === 'string') return raw.trim();
-        if (typeof raw === 'number') return String(raw);
-        return '';
-    };
+
 
     const mapDeviceToRow = (device: Device): CustomerRow => {
         const getByKeys = (keys: string[]): string | undefined => {

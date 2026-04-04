@@ -4,16 +4,10 @@ import type { ClientDevice } from '../../types/client';
 import ContractOverviewCard from '../../components/common/ContractOverviewCard';
 import type { ColumnType } from '../../components/common/SimpleTable';
 import EmptyData from '../../components/common/EmptyData';
+import { getSpecValue } from '../../utils/commonHelpers';
 import '../../styles/client-contract-overview.css';
 
-const getSpecValue = (record: ClientDevice, key: string): string => {
-    const raw = record.display?.[key];
-    if (raw === null || raw === undefined) return '';
-    if (typeof raw === 'string') return raw;
-    if (typeof raw === 'number') return String(raw);
-    if (Array.isArray(raw)) return raw.join(', ');
-    return String(raw);
-};
+
 
 const ClientContractOverview: React.FC = () => {
     const { t } = useTranslation();

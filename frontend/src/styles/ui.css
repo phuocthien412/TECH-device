@@ -680,3 +680,47 @@
         transform: rotate(360deg);
     }
 }
+
+/* ── Skeleton ────────────────────────────────────────────── */
+.ui-skeleton {
+    display: block;
+    background: var(--hover-bg);
+    position: relative;
+    overflow: hidden;
+}
+
+[data-theme="dark"] .ui-skeleton {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.ui-skeleton-circle {
+    border-radius: 50%;
+}
+
+.ui-skeleton-animation-pulse {
+    animation: ui-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+.ui-skeleton-animation-wave::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.08),
+        transparent
+    );
+    animation: ui-skeleton-wave 1.6s linear infinite;
+}
+
+@keyframes ui-skeleton-pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
+}
+
+@keyframes ui-skeleton-wave {
+    100% { transform: translateX(100%); }
+}

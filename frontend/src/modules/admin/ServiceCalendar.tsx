@@ -54,6 +54,8 @@ const ServiceCalendar: React.FC = () => {
         startDate: null,
         endDate: null
     });
+    const devicesFetchingRef = React.useRef(false);
+    const actionsFetchingRef = React.useRef(false);
 
     const weeks = t('admin.calendar.weeks', { returnObjects: true }) as string[];
 
@@ -81,17 +83,23 @@ const ServiceCalendar: React.FC = () => {
 
     useEffect(() => {
         (async () => {
+            if (devicesFetchingRef.current) return;
+            devicesFetchingRef.current = true;
             try {
                 const res = await axiosClient.get('/srl/devices', { params: { limit: 10000 } }) as ApiResponse<DeviceRecord[]>;
                 setDevices(Array.isArray(res.data) ? res.data : []);
             } catch (error) {
                 console.error('Failed to load devices', error);
                 setDevices([]);
+            } finally {
+                devicesFetchingRef.current = false;
             }
         })();
     }, []);
 
     const fetchActions = useCallback(async () => {
+        if (actionsFetchingRef.current) return;
+        actionsFetchingRef.current = true;
         try {
             const params: Record<string, string> = {};
             if (selectedDeviceId) params.device_id = selectedDeviceId;
@@ -106,6 +114,8 @@ const ServiceCalendar: React.FC = () => {
         } catch (error) {
             console.error('Failed to load service actions', error);
             setActions([]);
+        } finally {
+            actionsFetchingRef.current = false;
         }
     }, [selectedDeviceId, currentDate]);
 

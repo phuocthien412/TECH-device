@@ -157,8 +157,11 @@ const SystemReport: React.FC = () => {
     const [compareRange, setCompareRange] = useState<1 | 3>(3);
     const [srlMonthly, setSrlMonthly] = useState<Map<string, number>>(new Map());
     const [cmpMonthly, setCmpMonthly] = useState<Map<string, number>>(new Map());
+    const fetchingRef = React.useRef(false);
 
     const fetchSummary = useCallback(async () => {
+        if (fetchingRef.current) return;
+        fetchingRef.current = true;
         setLoading(true);
         try {
             const settled = await Promise.allSettled(ENDPOINTS.map((item) => axiosClient.get(item.path)));
@@ -238,6 +241,7 @@ const SystemReport: React.FC = () => {
             notify('error', t('common.error'), t('admin.reports.fetch_error', 'Không thể tải báo cáo tổng hợp'));
         } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
     }, [notify, selectedMonth, t]);
 

@@ -39,7 +39,10 @@ const ClientLayout: React.FC = () => {
     const location = useLocation();
     const { notify } = useNotify();
     const { t, i18n } = useTranslation();
-    const { language, setLanguage, clientTheme, setClientTheme } = useAppStore();
+    const language = useAppStore(state => state.language);
+    const setLanguage = useAppStore(state => state.setLanguage);
+    const clientTheme = useAppStore(state => state.clientTheme);
+    const setClientTheme = useAppStore(state => state.setClientTheme);
     const { confirm } = useConfirmPopup();
 
     // Apply theme to DOM
@@ -78,7 +81,10 @@ const ClientLayout: React.FC = () => {
             mqLG.removeEventListener('change', handlerLG);
         };
     }, []);
-    const [expiringCount, setExpiringCount] = useState(0);
+    const expiringCount = useAppStore(state => state.expiringCount);
+    const expiringCountLoaded = useAppStore(state => state.expiringCountLoaded);
+    const setExpiringCount = useAppStore(state => state.setExpiringCount);
+
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
 
     // Permissions
@@ -91,6 +97,7 @@ const ClientLayout: React.FC = () => {
 
     // Helpers
     const fetchExpiringCount = useCallback(async () => {
+        if (expiringCountLoaded) return;
         try {
             const response = await axiosClient.get<{ success?: boolean; data?: { count?: number } }>('/srl/devices/expiring-count');
             const payload = response as unknown as { success?: boolean; data?: { count?: number } };
@@ -100,14 +107,20 @@ const ClientLayout: React.FC = () => {
         } catch (error) {
             console.error('Failed to fetch expiring count', error);
         }
-    }, []);
+    }, [expiringCountLoaded, setExpiringCount]);
+
+    const streamRef = React.useRef<EventSource | null>(null);
 
     useEffect(() => {
-        if (!canSeeExpiring) return;
-        (async () => { await fetchExpiringCount(); })();
+        if (!canSeeExpiring || streamRef.current) return;
+        
+        if (!expiringCountLoaded) {
+            (async () => { await fetchExpiringCount(); })();
+        }
 
         const streamUrl = `${FILE_BASE_URL}/api/v1/srl/devices/expiring-count/stream`;
         const source = new EventSource(streamUrl, { withCredentials: true });
+        streamRef.current = source;
 
         source.addEventListener('expiring_count', (event) => {
             const messageEvent = event as MessageEvent<string>;
@@ -122,11 +135,16 @@ const ClientLayout: React.FC = () => {
         });
 
         source.onerror = () => {
-            // EventSource auto-reconnect is enabled by browser.
+            // EventSource auto-reconnect is handled by browser
         };
 
-        return () => source.close();
-    }, [FILE_BASE_URL, canSeeExpiring, fetchExpiringCount]);
+        return () => {
+            if (streamRef.current) {
+                streamRef.current.close();
+                streamRef.current = null;
+            }
+        };
+    }, [FILE_BASE_URL, canSeeExpiring, fetchExpiringCount, expiringCountLoaded, setExpiringCount]);
 
     // Handlers
     const handleLogout = () => {

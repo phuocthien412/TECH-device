@@ -685,29 +685,41 @@ async def stream_expiring_devices_count(
     async def event_generator():
         last_count: Optional[int] = None
         heartbeat_seconds = 0
+        client_ip = request.client.host if request.client else "unknown"
 
-        yield "retry: 5000\n"
+        print(f"DEBUG: SSE Client connected from {client_ip} for expiring-count")
+        yield "retry: 10000\n"
         yield "event: connected\ndata: {}\n\n"
 
-        while True:
-            if await request.is_disconnected():
-                break
+        try:
+            while True:
+                if await request.is_disconnected():
+                    print(f"DEBUG: SSE Client disconnected: {client_ip}")
+                    break
 
-            count = await _get_expiring_count(db)
-            if count != last_count:
-                last_count = count
-                yield f"event: expiring_count\ndata: {json.dumps({'count': count})}\n\n"
+                count = await _get_expiring_count(db)
+                if count != last_count:
+                    last_count = count
+                    print(f"DEBUG: SSE Push expiring_count={count} to {client_ip}")
+                    yield f"event: expiring_count\ndata: {json.dumps({'count': count})}\n\n"
 
-            await asyncio.sleep(60)
-            heartbeat_seconds += 60
-            if heartbeat_seconds >= 120:
-                heartbeat_seconds = 0
-                yield ": keep-alive\n\n"
+                await asyncio.sleep(60)
+                heartbeat_seconds += 60
+                if heartbeat_seconds >= 120:
+                    heartbeat_seconds = 0
+                    yield ": keep-alive\n\n"
+        except asyncio.CancelledError:
+            print(f"DEBUG: SSE Task cancelled for {client_ip}")
+        except Exception as e:
+            print(f"DEBUG: SSE Error for {client_ip}: {str(e)}")
 
     headers = {
-        "Cache-Control": "no-cache, no-transform",
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform, must-revalidate",
         "Connection": "keep-alive",
         "X-Accel-Buffering": "no",
+        "Access-Control-Allow-Origin": request.headers.get("Origin", "*"),
+        "Access-Control-Allow-Credentials": "true",
     }
 
     return StreamingResponse(event_generator(), media_type="text/event-stream", headers=headers)

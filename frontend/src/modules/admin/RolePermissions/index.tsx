@@ -91,6 +91,8 @@ const RolePermissions: React.FC = () => {
     const [editForm, setEditForm] = useState<RoleFormState>(EMPTY_FORM);
     const [createErrors, setCreateErrors] = useState<RoleFormErrors>({});
     const [editErrors, setEditErrors] = useState<RoleFormErrors>({});
+    const roleFetchingRef = React.useRef(false);
+    const deptFetchingRef = React.useRef(false);
 
     const filteredRoles = useMemo(() => {
         if (!user?.role) return roles;
@@ -103,6 +105,8 @@ const RolePermissions: React.FC = () => {
     );
 
     const loadRoles = async () => {
+        if (roleFetchingRef.current) return;
+        roleFetchingRef.current = true;
         setLoading(true);
         try {
             const res = await axiosClient.get('/roles');
@@ -119,15 +123,20 @@ const RolePermissions: React.FC = () => {
             notificationService.alert(t('admin.role_permissions.msg.fetch_error'), t('admin.role_permissions.msg.fetch_error'), 'error');
         } finally {
             setLoading(false);
+            roleFetchingRef.current = false;
         }
     };
 
     const loadDepartments = async () => {
+        if (deptFetchingRef.current) return;
+        deptFetchingRef.current = true;
         try {
             const res = await axiosClient.get('/departments');
             setDepartments((res as any).data || []);
         } catch (error) {
             console.error('Fetch departments failed', error);
+        } finally {
+            deptFetchingRef.current = false;
         }
     };
 

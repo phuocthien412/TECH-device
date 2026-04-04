@@ -2,17 +2,25 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { PermissionKey, RoleItem } from '../types/admin';
 import { USER_ROLES } from '../utils/auth';
 import axiosClient from '../api/axiosClient';
+import { useAppStore } from '../store/useAppStore';
 
 export const usePermissions = (userRole: string | null) => {
-    const [permissions, setPermissions] = useState<PermissionKey[] | null>(null);
+    const permissions = useAppStore(state => state.permissions);
+    const setPermissions = useAppStore(state => state.setPermissions);
     const [permissionsLoading, setPermissionsLoading] = useState(false);
 
     // Load permissions from backend
-    const loadPermissions = useCallback(async () => {
+    const loadPermissions = useCallback(async (force = false) => {
         if (!userRole) {
             setPermissions([]);
             return;
         }
+        
+        // Skip if already loaded and not forced
+        if (permissions !== null && !force) {
+            return;
+        }
+
         setPermissionsLoading(true);
         try {
             const res = await axiosClient.get('/roles');
@@ -27,7 +35,7 @@ export const usePermissions = (userRole: string | null) => {
         } finally {
             setPermissionsLoading(false);
         }
-    }, [userRole]);
+    }, [userRole, permissions, setPermissions]);
 
     useEffect(() => {
         loadPermissions();
