@@ -9,7 +9,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import Spinner from '../../components/ui/Spinner';
 import { useNotify } from '../../hooks/useNotify';
-import './styles/smtp-settings.css';
+import '../../styles/smtp-settings.css';
 
 interface SMTPConfig {
   smtp_host: string;
