@@ -1285,24 +1285,28 @@
             }
         },
         "profile": {
-            "title": "Profile",
+            "title": "My Profile",
             "subtitle": "View and update your personal information.",
             "email": "Email",
-            "phone": "Phone",
             "full_name": "Full Name",
-            "full_name_required": "Please enter your name",
+            "phone": "Phone Number",
+            "phone_placeholder": "Enter your phone number",
+            "full_name_required": "Full name is required",
             "avatar": "Avatar",
             "change_avatar": "Change Avatar",
             "current_password": "Current Password",
             "new_password": "New Password",
             "confirm_password": "Confirm New Password",
-            "password_placeholder": "Leave blank if unchanged",
+            "password_placeholder": "Leave empty if not changing",
             "save_changes": "Save Changes",
             "success_update": "Profile updated successfully",
             "error_update": "Update failed",
-            "password_mismatch": "Confirmation password does not match",
-            "upload_avatar_success": "Avatar updated successfully",
-            "upload_avatar_error": "Avatar upload failed"
+            "password_mismatch": "Passwords do not match",
+            "upload_avatar_success": "Avatar uploaded successfully",
+            "upload_avatar_error": "Avatar upload failed",
+            "personal_info": "Personal Information",
+            "security": "Security",
+            "confirm_update": "Save profile changes?"
         },
         "footer": {
             "tagline": "TRUSTED PARTNER FOR SUCCESS",
@@ -1502,78 +1506,6 @@
             "start_date": "Start Date",
             "end_date": "End Date",
             "note": "Note"
-        },
-        "client": {
-            "dashboard": {
-                "hero": {
-                    "title_prefix": "Search",
-                    "title_highlight": "Tech Devices",
-                    "description_line1": "Quickly lookup information, specifications, and warranty status.",
-                    "description_line2": "Centralized device management system for enterprise.",
-                    "search_hints": "Hints"
-                },
-                "stats": {
-                    "srl_devices": "SRL Devices",
-                    "cmp_devices": "CMP Devices",
-                    "categories": "Categories",
-                    "brands": "Brands"
-                }
-            },
-            "product_list": {
-                "title": "Product Catalog",
-                "subtitle": "Discover and compare network devices",
-                "advanced_search": "Advanced Search",
-                "search_confirm": "Go to advanced search?",
-                "empty_state": "No products found",
-                "items": "products"
-            },
-            "layout": {
-                "logout": "Logout",
-                "menu_dashboard": "Dashboard",
-                "menu_overview": "Overview",
-                "menu_products": "Products",
-                "menu_customers": "Customers",
-                "menu_expiring": "Expiring Soon",
-                "search_placeholder": "Search...",
-                "home": "Home",
-                "breadcrumb": {
-                    "dashboard": "Dashboard",
-                    "overview": "Overview",
-                    "products": "Products",
-                    "customers": "Customers",
-                    "expiring": "Expiring",
-                    "profile": "Profile",
-                    "search": "Search"
-                },
-                "admin_portal": "Admin Portal"
-            },
-            "common": {
-                "logout_confirm": "Are you sure you want to log out?"
-            },
-            "profile": {
-                "title": "My Profile",
-                "subtitle": "View and update your personal information.",
-                "email": "Email",
-                "full_name": "Full Name",
-                "phone": "Phone Number",
-                "phone_placeholder": "Enter your phone number",
-                "full_name_required": "Full name is required",
-                "avatar": "Avatar",
-                "change_avatar": "Change Avatar",
-                "current_password": "Current Password",
-                "new_password": "New Password",
-                "confirm_password": "Confirm New Password",
-                "password_placeholder": "Leave empty if not changing",
-                "save_changes": "Save Changes",
-                "success_update": "Profile updated successfully",
-                "error_update": "Update failed",
-                "password_mismatch": "Passwords do not match",
-                "upload_avatar_success": "Avatar uploaded successfully",
-                "upload_avatar_error": "Avatar upload failed",
-                "personal_info": "Personal Information",
-                "security": "Security",
-                "confirm_update": "Save profile changes?"
-            }
         }
     }
 }

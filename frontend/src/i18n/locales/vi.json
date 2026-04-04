@@ -96,7 +96,7 @@
             }
         },
         "profile": {
-            "fetch_error": "Không thể tải prompt",
+            "fetch_error": "Không thể tải hồ sơ",
             "password_mismatch": "Mật khẩu không trùng khớp",
             "update_success": "Cập nhật hồ sơ thành công",
             "update_error": "Cập nhật hồ sơ thất bại",
@@ -110,10 +110,14 @@
             "phone_placeholder": "Nhập số điện thoại của bạn",
             "password_section_title": "Đổi mật khẩu",
             "password_section_hint": "Để trống nếu bạn không muốn đổi mật khẩu.",
+            "current_password_label": "Mật khẩu hiện tại",
+            "current_password_placeholder": "Mật khẩu hiện tại",
+            "current_password_required": "Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu",
+            "current_password_incorrect": "Mật khẩu hiện tại không chính xác",
             "new_password_label": "Mật khẩu mới",
             "new_password_placeholder": "Mật khẩu mới",
+            "new_password_required": "Vui lòng nhập mật khẩu mới",
             "password_min_length": "Mật khẩu phải có ít nhất 6 ký tự",
-            "current_password_placeholder": "Mật khẩu hiện tại",
             "confirm_password_label": "Xác nhận mật khẩu mới",
             "confirm_password_placeholder": "Xác nhận mật khẩu mới",
             "confirm_password_mismatch": "Hai mật khẩu bạn nhập không trùng khớp!",
@@ -123,16 +127,7 @@
             "upload_avatar": "Tải ảnh đại diện",
             "remove_avatar": "Xóa ảnh đại diện",
             "avatar_upload_success": "Tải ảnh thành công",
-            "avatar_upload_failed": "Tải ảnh thất bại",
-            "current_password_label": "Mật khẩu hiện tại",
-            "card_title": "Prompt hướng dẫn nhập (Chuẩn)",
-            "alert_title": "Prompt có thể chỉnh sửa",
-            "alert_description": "Prompt này được lưu trong cơ sở dữ liệu. Thay đổi sẽ áp dụng ngay cho quy trình nhập.",
-            "save_success": "Lưu prompt thành công",
-            "save_error": "Lưu prompt thất bại",
-            "notifications": {
-                "title": "Quản lý Prompt"
-            }
+            "avatar_upload_failed": "Tải ảnh thất bại"
         },
         "prompt_manager": {
             "title": "Quản lý Prompt",
@@ -1463,9 +1458,10 @@
         "profile": {
             "title": "Hồ sơ cá nhân",
             "subtitle": "Xem và cập nhật thông tin của bạn.",
-            "phone": "Số điện thoại",
             "email": "Email",
             "full_name": "Họ và tên",
+            "phone": "Số điện thoại",
+            "phone_placeholder": "Nhập số điện thoại của bạn",
             "full_name_required": "Vui lòng nhập họ tên",
             "avatar": "Avatar",
             "change_avatar": "Đổi avatar",
@@ -1478,7 +1474,10 @@
             "error_update": "Cập nhật thất bại",
             "password_mismatch": "Mật khẩu xác nhận không khớp",
             "upload_avatar_success": "Cập nhật avatar thành công",
-            "upload_avatar_error": "Tải avatar thất bại"
+            "upload_avatar_error": "Tải avatar thất bại",
+            "personal_info": "Thông tin cá nhân",
+            "security": "Bảo mật",
+            "confirm_update": "Lưu thay đổi hồ sơ?"
         },
         "expiring": {
             "title": "Thiết bị sắp hết hạn",
@@ -1522,80 +1521,6 @@
             "start_date": "Start Date",
             "end_date": "End Date",
             "note": "Ghi chú"
-        },
-        "client": {
-            "dashboard": {
-                "hero": {
-                    "title_prefix": "Tìm kiếm",
-                    "title_highlight": "Thiết bị Công nghệ",
-                    "description_line1": "Tra cứu nhanh thông tin, thông số kỹ thuật và tình trạng bảo hành.",
-                    "description_line2": "Hệ thống quản lý thiết bị tập trung cho doanh nghiệp.",
-                    "search_hints": "Gợi ý"
-                },
-                "stats": {
-                    "srl_devices": "Thiết bị SRL",
-                    "cmp_devices": "Thiết bị CMP",
-                    "categories": "Danh mục",
-                    "brands": "Thương hiệu"
-                }
-            },
-            "product_list": {
-                "title": "Danh mục sản phẩm",
-                "subtitle": "Khám phá và so sánh thiết bị mạng",
-                "advanced_search": "Tìm kiếm nâng cao",
-                "search_confirm": "Chuyển đến tìm kiếm nâng cao?",
-                "empty_state": "Không có sản phẩm",
-                "items": "sản phẩm"
-            },
-            "layout": {
-                "logout": "Đăng xuất",
-                "menu_dashboard": "Bảng điều khiển",
-                "menu_overview": "Tổng quan",
-                "menu_products": "Sản phẩm",
-                "menu_customers": "Khách hàng",
-                "menu_expiring": "Sắp hết hạn",
-                "search_placeholder": "Tìm kiếm...",
-                "home": "Trang chủ",
-                "breadcrumb": {
-                    "dashboard": "Bảng điều khiển",
-                    "overview": "Tổng quan",
-                    "products": "Sản phẩm",
-                    "customers": "Khách hàng",
-                    "expiring": "Sắp hết hạn",
-                    "profile": "Hồ sơ",
-                    "search": "Tìm kiếm"
-                },
-                "admin_portal": "Cổng Admin"
-            },
-            "common": {
-                "logout_confirm": "Bạn có chắc chắn muốn đăng xuất ngay bây giờ?",
-                "more": "Thêm",
-                "menu": "Menu"
-            },
-            "profile": {
-                "title": "Hồ sơ cá nhân",
-                "subtitle": "Xem và cập nhật thông tin của bạn.",
-                "email": "Email",
-                "full_name": "Họ và tên",
-                "phone": "Số điện thoại",
-                "phone_placeholder": "Nhập số điện thoại của bạn",
-                "full_name_required": "Vui lòng nhập họ tên",
-                "avatar": "Avatar",
-                "change_avatar": "Đổi avatar",
-                "current_password": "Mật khẩu hiện tại",
-                "new_password": "Mật khẩu mới",
-                "confirm_password": "Xác nhận mật khẩu mới",
-                "password_placeholder": "Để trống nếu không đổi",
-                "save_changes": "Lưu thay đổi",
-                "success_update": "Cập nhật hồ sơ thành công",
-                "error_update": "Cập nhật thất bại",
-                "password_mismatch": "Mật khẩu xác nhận không khớp",
-                "upload_avatar_success": "Cập nhật avatar thành công",
-                "upload_avatar_error": "Tải avatar thất bại",
-                "personal_info": "Thông tin cá nhân",
-                "security": "Bảo mật",
-                "confirm_update": "Lưu thay đổi hồ sơ?"
-            }
         }
     }
 }
