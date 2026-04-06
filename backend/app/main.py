@@ -1,7 +1,8 @@
 # app/main.py
 # Version: 4.3 - Fix Upload Directory Path
 
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+import asyncio
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +15,7 @@ from app.core.database import db_manager, get_database
 from app.core.config import settings
 from app.core.response import success, fail
 from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons, maintenance
+from app.services.expiry_email_service import run_expiry_email_scheduler
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -24,9 +26,18 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting up...")
     await db_manager.connect()
+    expiry_email_stop_event = asyncio.Event()
+    expiry_email_task = None
+    if settings.EXPIRY_EMAIL_ENABLED:
+        expiry_email_task = asyncio.create_task(run_expiry_email_scheduler(expiry_email_stop_event))
     yield
     # Shutdown
     logger.info("Shutting down...")
+    if expiry_email_task:
+        expiry_email_stop_event.set()
+        expiry_email_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await expiry_email_task
     await db_manager.close()
 
 app = FastAPI(

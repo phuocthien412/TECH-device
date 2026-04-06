@@ -48,7 +48,7 @@ A complete **SMTP configuration management system** that allows admins to:
 ### Frontend Files
 
 #### Components
-- **[frontend/src/modules/admin/SMTPSettings.tsx](../frontend/src/modules/admin/SMTPSettings.tsx)** - Main settings form
+- **[frontend/src/modules/admin/email/SMTPSettings.tsx](../frontend/src/modules/admin/email/SMTPSettings.tsx)** - Main settings form
 - **[frontend/src/modules/admin/styles/smtp-settings.css](../frontend/src/modules/admin/styles/smtp-settings.css)** - Styling
 
 #### Routing

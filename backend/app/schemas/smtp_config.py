@@ -3,11 +3,13 @@
 
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
+from typing import Literal
 from datetime import datetime
 
 
 class SMTPConfigUpdate(BaseModel):
     """Request schema for updating SMTP config"""
+    mail_provider: Literal["gmail", "outlookmail"] = "gmail"
     smtp_host: str = Field(..., min_length=1)
     smtp_port: int = Field(..., ge=1, le=65535)
     smtp_user: str = Field(..., min_length=1)
@@ -19,6 +21,7 @@ class SMTPConfigUpdate(BaseModel):
 
 class SMTPConfigResponse(BaseModel):
     """Response schema - password is NOT included"""
+    mail_provider: Literal["gmail", "outlookmail"] = "gmail"
     smtp_host: str
     smtp_port: int
     smtp_user: str
@@ -31,6 +34,7 @@ class SMTPConfigResponse(BaseModel):
 
 class SMTPTestRequest(BaseModel):
     """Request schema for testing SMTP connection"""
+    mail_provider: Literal["gmail", "outlookmail"] = "gmail"
     smtp_host: str
     smtp_port: int
     smtp_user: str
@@ -43,3 +47,40 @@ class SMTPTestResponse(BaseModel):
     """Response schema for SMTP test"""
     success: bool
     message: str
+
+
+class SMTPEmailHistoryItem(BaseModel):
+    id: Optional[str] = None
+    mail_provider: Optional[str] = None
+    smtp_user: Optional[str] = None
+    from_email: Optional[EmailStr] = None
+    to_emails: list[str] = Field(default_factory=list)
+    subject: str
+    status: Literal["sent", "failed"]
+    error: Optional[str] = None
+    context: dict = Field(default_factory=dict)
+    created_at: Optional[datetime] = None
+
+
+class ExpiryEmailManualSendRequest(BaseModel):
+    recipients: list[EmailStr] = Field(default_factory=list)
+
+
+class ExpiryEmailManualSendResponse(BaseModel):
+    success: bool
+    sent: int = 0
+    skipped: bool = False
+    reason: Optional[str] = None
+
+
+class SavedEmailRecipientItem(BaseModel):
+    id: Optional[str] = None
+    email: EmailStr
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    last_sent_at: Optional[datetime] = None
+    send_count: int = 0
+
+
+class SavedEmailRecipientUpsertRequest(BaseModel):
+    email: EmailStr

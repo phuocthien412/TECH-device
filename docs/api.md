@@ -115,6 +115,12 @@
 |--------|----------|-------|------|
 | GET | `/admin/dashboard` | Thống kê dashboard | Admin |
 | GET | `/admin/users` | Quản lý users | Admin |
+| GET | `/admin/smtp-config` | Lấy cấu hình SMTP | `smtp.manage` |
+| PUT | `/admin/smtp-config` | Cập nhật cấu hình SMTP | `smtp.manage` |
+| POST | `/admin/smtp-config/test` | Test SMTP | `smtp.manage` |
+| GET | `/admin/smtp-email-history` | Lịch sử gửi email SMTP | `smtp.manage` |
+| POST | `/admin/expiry-email/run` | Chạy tay gửi email sắp hết hạn | `smtp.manage` |
+| POST | `/admin/expiry-email/send` | Gửi tay email thông báo thiết bị đến danh sách email nhập vào | `smtp.manage` |
 
 ## Uploads (`/uploads`)
 

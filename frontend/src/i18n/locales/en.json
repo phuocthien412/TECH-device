@@ -99,6 +99,9 @@
         "cmp_devices": "CMP Devices",
         "more": "More",
         "menu": "Menu",
+        "yes": "Yes",
+        "no": "No",
+        "info": "Info",
         "columns": "Columns",
         "select_all": "Select All",
         "deselect_all": "Deselect All",
@@ -964,7 +967,11 @@
                 "compare": "Compare",
                 "settings": "Settings",
                 "prompts": "AI Prompts",
-                "reports": "Summary Reports"
+                "reports": "Summary Reports",
+                "email": "Email",
+                "smtp": "SMTP",
+                "send_mail": "Send Mail",
+                "email_history": "Mail History"
             },
             "help": {
                 "title": "Admin Portal Guide",
@@ -1234,6 +1241,48 @@
             "port_required": "SMTP Port is required",
             "user_required": "SMTP User is required",
             "from_required": "Sender email is required"
+        },
+        "email": {
+            "menu": "Email",
+            "send_menu": "Send Mail",
+            "history_menu": "Mail History",
+            "send": {
+                "title": "Send device notification mail",
+                "subtitle": "Enter Gmail addresses, save the recipients list, and send the expiry from the system.",
+                "recipient_card": "Saved Gmail list",
+                "input_label": "Gmail address",
+                "placeholder": "a@example.com",
+                "total": "Saved Gmail count",
+                "invalid_count": "Invalid email count",
+                "invalid_list": "Invalid emails",
+                "action": "Send notification",
+                "success": "Notification email sent successfully",
+                "error": "Failed to send email",
+                "skipped": "The system skipped sending email",
+                "empty": "Please add at least 1 Gmail",
+                "result": "Send result",
+                "sent": "Successfully sent",
+                "skipped_state": "Skipped",
+                "load_error": "Failed to load email history"
+            },
+            "saved": {
+                "invalid": "Please enter a valid Gmail address",
+                "exists": "This Gmail already exists in the list",
+                "empty": "No Gmail addresses saved yet"
+            },
+            "history": {
+                "title": "Email activity history",
+                "subtitle": "Activities related to SMTP, digest sending, and connection tests.",
+                "hint": "View all email activities, statuses, and recipients in the system.",
+                "empty": "No email history yet",
+                "load_error": "Failed to load email history",
+                "recipients": "Recipients",
+                "provider": "Provider",
+                "sender": "Sender",
+                "module": "Activity type",
+                "time": "Time",
+                "status": "Status"
+            }
         }
     },
     "client": {

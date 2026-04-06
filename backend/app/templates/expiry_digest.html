@@ -1,0 +1,30 @@
+<html>
+  <body style="margin:0;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+    <div style="max-width:1120px;margin:0 auto;padding:24px;">
+      <div style="background:linear-gradient(135deg,#0f172a 0%,#0b5d4e 100%);color:#fff;border-radius:20px;padding:28px 30px;box-shadow:0 18px 60px rgba(15,23,42,.18);">
+        <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.9;">AITC TECH-device</div>
+        <h1 style="margin:10px 0 8px 0;font-size:28px;line-height:1.2;">Báo cáo thiết bị sắp hết hạn</h1>
+        <p style="margin:0;font-size:15px;line-height:1.6;max-width:800px;opacity:.92;">
+          Email này tổng hợp các thiết bị gần đến hạn bảo hành, license hoặc SLA để người quản lý xử lý kịp thời.
+          Người nhận: {{recipient}}
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;">{{cards}}</div>
+        <div style="margin-top:22px;">
+          <a href="{{link}}" style="display:inline-block;background:#f97316;color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:999px;">Xem chi tiết thiết bị sắp hết hạn</a>
+        </div>
+      </div>
+
+      <div style="background:#fff;border-radius:20px;padding:22px 24px;margin-top:18px;border:1px solid #e2e8f0;">
+        <p style="margin:0;font-size:14px;color:#475569;line-height:1.6;">
+          Nội dung bên dưới được gom theo mốc vàng, tổng hợp tuần và tổng hợp tháng để giảm spam nhưng vẫn giữ tính liên tục cho vận hành.
+        </p>
+        {{body_sections}}
+      </div>
+
+      <div style="padding:16px 6px 0;color:#64748b;font-size:12px;line-height:1.6;">
+        <div>Khuyến nghị hành động: liên hệ nhà cung cấp, tạo yêu cầu gia hạn, hoặc escalate cho bộ phận phụ trách tùy theo mức độ quan trọng.</div>
+        <div>Email này được gửi tự động từ hệ thống TECH-device. Vui lòng không trả lời trực tiếp.</div>
+      </div>
+    </div>
+  </body>
+</html>

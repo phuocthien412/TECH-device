@@ -5,8 +5,19 @@ from fastapi.responses import StreamingResponse
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.core.auth import require_permissions
-from app.schemas.smtp_config import SMTPConfigUpdate, SMTPConfigResponse, SMTPTestRequest, SMTPTestResponse
+from app.schemas.smtp_config import (
+    SMTPConfigUpdate,
+    SMTPConfigResponse,
+    SMTPTestRequest,
+    SMTPTestResponse,
+    SMTPEmailHistoryItem,
+    ExpiryEmailManualSendRequest,
+    ExpiryEmailManualSendResponse,
+    SavedEmailRecipientItem,
+    SavedEmailRecipientUpsertRequest,
+)
 from app.services.email_service import EmailService
+from app.services.expiry_email_service import run_expiry_email_once_forced, run_expiry_email_once_for_recipients
 from app.core.security import encrypt_password, decrypt_password
 from typing import Any, Dict
 from datetime import datetime
@@ -159,6 +170,7 @@ async def get_smtp_config(
     
     # Remove encrypted password from response
     response_data = SMTPConfigResponse(
+        mail_provider=config.get('mail_provider', 'gmail'),
         smtp_host=config['smtp_host'],
         smtp_port=config['smtp_port'],
         smtp_user=config['smtp_user'],
@@ -185,6 +197,7 @@ async def update_smtp_config(
         encrypted_password = encrypt_password(payload.smtp_password)
         
         config_data = {
+            "mail_provider": payload.mail_provider,
             "smtp_host": payload.smtp_host,
             "smtp_port": payload.smtp_port,
             "smtp_user": payload.smtp_user,
@@ -214,6 +227,7 @@ async def update_smtp_config(
         )
         
         response_data = SMTPConfigResponse(
+            mail_provider=payload.mail_provider,
             smtp_host=payload.smtp_host,
             smtp_port=payload.smtp_port,
             smtp_user=payload.smtp_user,
@@ -237,6 +251,7 @@ async def test_smtp_config(
     
     try:
         email_service = EmailService(
+            mail_provider=payload.mail_provider,
             smtp_host=payload.smtp_host,
             smtp_port=payload.smtp_port,
             smtp_user=payload.smtp_user,
@@ -264,3 +279,122 @@ async def test_smtp_config(
     except Exception as e:
         test_response = SMTPTestResponse(success=False, message=str(e))
         return success(data=test_response, message="SMTP test completed")
+
+
+@router.post("/expiry-email/run", response_model=APIResponse[dict])
+async def run_expiry_email_now(
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Run expiry email digest immediately for manual validation."""
+    result = await run_expiry_email_once_forced()
+    return success(data=result, message="Expiry email run completed")
+
+
+@router.post("/expiry-email/send", response_model=APIResponse[ExpiryEmailManualSendResponse])
+async def send_expiry_email_to_recipients(
+    payload: ExpiryEmailManualSendRequest,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Send expiry digest immediately to manually provided recipient emails."""
+    db = get_database()
+    recipients = [str(email).strip().lower() for email in payload.recipients if str(email).strip()]
+    if not recipients:
+        raise HTTPException(status_code=400, detail="At least one recipient email is required")
+
+    result = await run_expiry_email_once_for_recipients(recipients)
+    if not bool(result.get("skipped")) and int(result.get("sent", 0) or 0) > 0:
+        now = datetime.utcnow()
+        await db["email_recipients"].update_many(
+            {"email": {"$in": recipients}},
+            {
+                "$set": {"last_sent_at": now, "updated_at": now},
+                "$inc": {"send_count": 1},
+            },
+        )
+    response_data = ExpiryEmailManualSendResponse(
+        success=not bool(result.get("skipped")),
+        sent=int(result.get("sent", 0) or 0),
+        skipped=bool(result.get("skipped", False)),
+        reason=result.get("reason"),
+    )
+    return success(data=response_data, message="Expiry email send completed")
+
+
+@router.get("/email-recipients", response_model=APIResponse[list[SavedEmailRecipientItem]])
+async def list_saved_email_recipients(
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Get saved email recipients that can be reused for future sends."""
+    db = get_database()
+    cursor = db["email_recipients"].find({}).sort("updated_at", -1)
+    rows = await cursor.to_list(length=500)
+    normalized: list[SavedEmailRecipientItem] = []
+    for row in rows:
+        row["id"] = str(row.get("_id"))
+        row.pop("_id", None)
+        normalized.append(SavedEmailRecipientItem(**row))
+    return success(data=normalized, message="Saved email recipients retrieved")
+
+
+@router.post("/email-recipients", response_model=APIResponse[SavedEmailRecipientItem])
+async def upsert_saved_email_recipient(
+    payload: SavedEmailRecipientUpsertRequest,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Save or update a reusable recipient email."""
+    db = get_database()
+    now = datetime.utcnow()
+    email = str(payload.email).strip().lower()
+    existing = await db["email_recipients"].find_one({"email": email})
+    created_at = existing.get("created_at") if existing else now
+    last_sent_at = existing.get("last_sent_at") if existing else None
+    send_count = int(existing.get("send_count", 0)) if existing else 0
+
+    await db["email_recipients"].update_one(
+        {"email": email},
+        {
+            "$set": {
+                "email": email,
+                "updated_at": now,
+                "last_sent_at": last_sent_at,
+                "send_count": send_count,
+            },
+            "$setOnInsert": {"created_at": now},
+        },
+        upsert=True,
+    )
+
+    saved = await db["email_recipients"].find_one({"email": email})
+    saved["id"] = str(saved.get("_id"))
+    saved.pop("_id", None)
+    return success(data=SavedEmailRecipientItem(**saved), message="Saved email recipient upserted")
+
+
+@router.delete("/email-recipients/{email}", response_model=APIResponse[dict])
+async def delete_saved_email_recipient(
+    email: str,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Delete a reusable recipient email."""
+    db = get_database()
+    normalized_email = email.strip().lower()
+    await db["email_recipients"].delete_one({"email": normalized_email})
+    return success(data={"email": normalized_email}, message="Saved email recipient deleted")
+
+
+@router.get("/smtp-email-history", response_model=APIResponse[list[SMTPEmailHistoryItem]])
+async def get_smtp_email_history(
+    skip: int = 0,
+    limit: int = 100,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Get SMTP email send history for audit and troubleshooting."""
+    db = get_database()
+    cursor = db["smtp_email_history"].find({}).sort("created_at", -1).skip(skip).limit(limit)
+    rows = await cursor.to_list(length=limit)
+    normalized: list[SMTPEmailHistoryItem] = []
+    for row in rows:
+        row["id"] = str(row.get("_id"))
+        row.pop("_id", None)
+        normalized.append(SMTPEmailHistoryItem(**row))
+    return success(data=normalized, message="SMTP email history retrieved")

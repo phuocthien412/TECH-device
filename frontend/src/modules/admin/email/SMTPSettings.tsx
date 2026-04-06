@@ -1,17 +1,16 @@
-// frontend/src/modules/admin/SMTPSettings.tsx
-
 import React, { useEffect, useState, useCallback } from 'react';
 import { Save, Mail, CheckCircle, AlertCircle, RefreshCw, Eye, EyeOff, Settings, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
-import axiosClient from '../../api/axiosClient';
+import axiosClient from '../../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import Button from '../../components/ui/Button';
-import Card from '../../components/ui/Card';
-import Spinner from '../../components/ui/Spinner';
-import { useNotify } from '../../hooks/useNotify';
-import '../../styles/smtp-settings.css';
+import Button from '../../../components/ui/Button';
+import Card from '../../../components/ui/Card';
+import Spinner from '../../../components/ui/Spinner';
+import { useNotify } from '../../../hooks/useNotify';
+import '../../../styles/smtp-settings.css';
 
 interface SMTPConfig {
+  mail_provider: 'gmail' | 'outlookmail';
   smtp_host: string;
   smtp_port: number;
   smtp_user: string;
@@ -50,6 +49,7 @@ const SMTPSettings: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   const [formValues, setFormValues] = useState<SMTPConfig & { smtp_password?: string }>({
+    mail_provider: 'gmail',
     smtp_host: 'smtp.gmail.com',
     smtp_port: 587,
     smtp_user: '',
@@ -61,7 +61,6 @@ const SMTPSettings: React.FC = () => {
 
   const [isDirty, setIsDirty] = useState(false);
 
-  // Fetch current SMTP config
   const fetchSMTPConfig = useCallback(async (): Promise<void> => {
     if (fetchingRef.current) return;
     fetchingRef.current = true;
@@ -72,10 +71,11 @@ const SMTPSettings: React.FC = () => {
 
       if (data) {
         setFormValues({
+          mail_provider: data.mail_provider || 'gmail',
           smtp_host: data.smtp_host,
           smtp_port: data.smtp_port,
           smtp_user: data.smtp_user,
-          smtp_password: '', // Password is not returned for security
+          smtp_password: '',
           from_email: data.from_email,
           use_tls: data.use_tls,
           enabled: data.enabled,
@@ -84,7 +84,7 @@ const SMTPSettings: React.FC = () => {
       setIsDirty(false);
     } catch (error) {
       console.error('Failed to fetch SMTP config:', error);
-      notify('error', t('common.error'), t('admin.smtp.load_error', 'Không thể tải cấu hình SMTP'));
+      notify('error', t('common.error'), t('admin.smtp.load_error', 'Khong the tai cau hinh SMTP'));
     } finally {
       setLoading(false);
       fetchingRef.current = false;
@@ -112,21 +112,20 @@ const SMTPSettings: React.FC = () => {
       setSaving(true);
       setTestResult(null);
 
-      // Validation
       if (!formValues.smtp_host?.trim()) {
-        notify('error', t('common.error'), t('admin.smtp.host_required', 'SMTP Host là bắt buộc'));
+        notify('error', t('common.error'), t('admin.smtp.host_required', 'SMTP Host la bat buoc'));
         return;
       }
       if (!formValues.smtp_port) {
-        notify('error', t('common.error'), t('admin.smtp.port_required', 'SMTP Port là bắt buộc'));
+        notify('error', t('common.error'), t('admin.smtp.port_required', 'SMTP Port la bat buoc'));
         return;
       }
       if (!formValues.smtp_user?.trim()) {
-        notify('error', t('common.error'), t('admin.smtp.user_required', 'SMTP User là bắt buộc'));
+        notify('error', t('common.error'), t('admin.smtp.user_required', 'SMTP User la bat buoc'));
         return;
       }
       if (!formValues.from_email?.trim()) {
-        notify('error', t('common.error'), t('admin.smtp.from_required', 'Email người gửi là bắt buộc'));
+        notify('error', t('common.error'), t('admin.smtp.from_required', 'Email nguoi gui la bat buoc'));
         return;
       }
 
@@ -135,14 +134,14 @@ const SMTPSettings: React.FC = () => {
       const response = (await axiosClient.put<ApiResponse<SMTPConfig>>('/admin/smtp-config', payload)) as unknown as ApiResponse<SMTPConfig>;
 
       if (response.success) {
-        notify('success', t('common.success'), t('admin.smtp.save_success', 'Đã lưu cấu hình SMTP thành công'));
+        notify('success', t('common.success'), t('admin.smtp.save_success', 'Da luu cau hinh SMTP thanh cong'));
         setIsDirty(false);
       }
     } catch (error) {
       console.error('Failed to save SMTP config:', error);
       const errorMessage = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.smtp.save_error', 'Lưu cấu hình thất bại')
-        : t('admin.smtp.save_error', 'Lưu cấu hình thất bại');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.smtp.save_error', 'Luu cau hinh that bai')
+        : t('admin.smtp.save_error', 'Luu cau hinh that bai');
       notify('error', t('common.error'), errorMessage);
     } finally {
       setSaving(false);
@@ -155,6 +154,7 @@ const SMTPSettings: React.FC = () => {
       setTestResult(null);
 
       const payload = {
+        mail_provider: formValues.mail_provider,
         smtp_host: formValues.smtp_host,
         smtp_port: formValues.smtp_port,
         smtp_user: formValues.smtp_user,
@@ -171,13 +171,13 @@ const SMTPSettings: React.FC = () => {
       if (result?.success) {
         notify('success', t('common.success'), result.message);
       } else {
-        notify('error', t('common.error'), result?.message || t('admin.smtp.test_failed', 'Kiểm tra kết nối thất bại'));
+        notify('error', t('common.error'), result?.message || t('admin.smtp.test_failed', 'Kiem tra ket noi that bai'));
       }
     } catch (error) {
       console.error('Failed to test SMTP connection:', error);
       const errorMsg = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.smtp.test_error', 'Lỗi khi kiểm tra kết nối')
-        : t('admin.smtp.test_error', 'Lỗi khi kiểm tra kết nối');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.smtp.test_error', 'Loi khi kiem tra ket noi')
+        : t('admin.smtp.test_error', 'Loi khi kiem tra ket noi');
       setTestResult({ success: false, message: errorMsg });
       notify('error', t('common.error'), errorMsg);
     } finally {
@@ -199,10 +199,10 @@ const SMTPSettings: React.FC = () => {
         <div>
           <h2 className="smtp-settings-title">
             <Settings size={26} />
-            {t('admin.smtp.title', 'Cấu hình SMTP')}
+            {t('admin.smtp.title', 'Cau hinh SMTP')}
           </h2>
           <p className="smtp-settings-subtitle">
-            {t('admin.smtp.subtitle', 'Thiết lập máy chủ email để gửi thông báo tự động từ hệ thống.')}
+            {t('admin.smtp.subtitle', 'Thiet lap may chu email de gui thong bao tu dong tu he thong.')}
           </p>
         </div>
 
@@ -213,7 +213,7 @@ const SMTPSettings: React.FC = () => {
             onClick={fetchSMTPConfig}
             loading={loading}
           >
-            {t('common.refresh', 'Làm mới')}
+            {t('common.refresh', 'Lam moi')}
           </Button>
           <Button
             variant="primary"
@@ -222,15 +222,14 @@ const SMTPSettings: React.FC = () => {
             disabled={!isDirty || saving || testing}
             loading={saving}
           >
-            {t('common.save', 'Lưu thay đổi')}
+            {t('common.save', 'Luu thay doi')}
           </Button>
         </div>
       </div>
 
       <div className="smtp-settings-layout">
-        {/* Row 1: Server Info & Status */}
         <div className="smtp-settings-row">
-          <Card title={t('admin.smtp.server_info', 'Thông tin máy chủ')} className="smtp-card">
+          <Card title={t('admin.smtp.server_info', 'Thong tin may chu')} className="smtp-card">
             <div className="smtp-form-group">
               <label className="smtp-label">{t('admin.smtp.host', 'SMTP Host')}</label>
               <input
@@ -241,10 +240,23 @@ const SMTPSettings: React.FC = () => {
                 onChange={handleChange}
                 className="smtp-input"
               />
-              <span className="smtp-input-hint">{t('admin.smtp.host_hint', 'Gợi ý: smtp.gmail.com (Gmail), smtp.office365.com (Outlook)')}</span>
+              <span className="smtp-input-hint">{t('admin.smtp.host_hint', 'Goi y: smtp.gmail.com (Gmail), smtp.office365.com (Outlook)')}</span>
             </div>
 
             <div className="smtp-form-group-row">
+              <div className="smtp-form-group">
+                <label className="smtp-label">Gmail / Outlookmail</label>
+                <select
+                  name="mail_provider"
+                  value={formValues.mail_provider}
+                  onChange={handleChange}
+                  className="smtp-input"
+                >
+                  <option value="gmail">Gmail</option>
+                  <option value="outlookmail">Outlookmail</option>
+                </select>
+              </div>
+
               <div className="smtp-form-group">
                 <label className="smtp-label">{t('admin.smtp.port', 'Port')}</label>
                 <input
@@ -257,7 +269,7 @@ const SMTPSettings: React.FC = () => {
                 />
               </div>
               <div className="smtp-form-group">
-                <label className="smtp-label">{t('admin.smtp.encryption', 'Bảo mật')}</label>
+                <label className="smtp-label">{t('admin.smtp.encryption', 'Bao mat')}</label>
                 <label className="smtp-checkbox-group">
                   <input
                     type="checkbox"
@@ -271,7 +283,7 @@ const SMTPSettings: React.FC = () => {
             </div>
           </Card>
 
-          <Card title={t('admin.smtp.status', 'Trạng thái hoạt động')} className="smtp-card">
+          <Card title={t('admin.smtp.status', 'Trang thai hoat dong')} className="smtp-card">
             <div className="smtp-form-group">
               <label className="smtp-checkbox-group">
                 <input
@@ -282,11 +294,11 @@ const SMTPSettings: React.FC = () => {
                 />
                 <span className="smtp-checkbox-label">
                   {formValues.enabled
-                    ? t('admin.smtp.enabled', 'Dịch vụ đang BẬT')
-                    : t('admin.smtp.disabled', 'Dịch vụ đang TẮT')}
+                    ? t('admin.smtp.enabled', 'Dich vu dang BAT')
+                    : t('admin.smtp.disabled', 'Dich vu dang TAT')}
                 </span>
               </label>
-              <span className="smtp-input-hint">{t('admin.smtp.disabled_hint', 'Khi tắt, hệ thống sẽ không gửi bất kỳ email thông báo nào.')}</span>
+              <span className="smtp-input-hint">{t('admin.smtp.disabled_hint', 'Khi tat, he thong se khong gui bat ky email thong bao nao.')}</span>
             </div>
 
             <div className="smtp-footer-actions">
@@ -303,7 +315,7 @@ const SMTPSettings: React.FC = () => {
                   borderRadius: '10px'
                 }}
               >
-                {t('admin.smtp.test_connection', 'Kiểm tra kết nối')}
+                {t('admin.smtp.test_connection', 'Kiem tra ket noi')}
               </Button>
             </div>
 
@@ -319,8 +331,8 @@ const SMTPSettings: React.FC = () => {
                 <div className="smtp-test-content">
                   <strong>
                     {testResult.success
-                      ? t('admin.smtp.test_success', 'Kết nối thành công')
-                      : t('admin.smtp.test_failed', 'Kết nối thất bại')}
+                      ? t('admin.smtp.test_success', 'Ket noi thanh cong')
+                      : t('admin.smtp.test_failed', 'Ket noi that bai')}
                   </strong>
                   <p>{testResult.message}</p>
                 </div>
@@ -329,9 +341,8 @@ const SMTPSettings: React.FC = () => {
           </Card>
         </div>
 
-        {/* Row 2: Auth Info (Full Width) */}
         <div className="smtp-settings-full">
-          <Card title={t('admin.smtp.auth_info', 'Xác thực & Người gửi')} className="smtp-card">
+          <Card title={t('admin.smtp.auth_info', 'Xac thuc & Nguoi gui')} className="smtp-card">
             <div className="smtp-form-grid-2-1">
               <div className="smtp-form-group">
                 <label className="smtp-label">{t('admin.smtp.user', 'SMTP User (Email)')}</label>
@@ -364,7 +375,7 @@ const SMTPSettings: React.FC = () => {
                 <label className="smtp-label">{t('admin.smtp.password', 'Password / App Password')}</label>
                 <div className="smtp-input-wrapper">
                   <input
-                    type={showPassword ? "text" : "password"}
+                    type={showPassword ? 'text' : 'password'}
                     name="smtp_password"
                     placeholder="••••••••"
                     value={formValues.smtp_password}
@@ -383,11 +394,11 @@ const SMTPSettings: React.FC = () => {
             </div>
 
             <div className="smtp-form-group" style={{ marginTop: '4px' }}>
-              <span className="smtp-input-hint">{t('admin.smtp.password_hint', 'Với Gmail, vui lòng sử dụng Mật khẩu ứng dụng (App Password).')}</span>
+              <span className="smtp-input-hint">{t('admin.smtp.password_hint', 'Voi Gmail, vui long su dung Mat khau ung dung (App Password).')}</span>
             </div>
 
             <div className="smtp-form-group">
-              <label className="smtp-label">{t('admin.smtp.from_email', 'Email gửi đi (From)')}</label>
+              <label className="smtp-label">{t('admin.smtp.from_email', 'Email gui di (From)')}</label>
               <input
                 type="email"
                 name="from_email"
@@ -399,7 +410,6 @@ const SMTPSettings: React.FC = () => {
             </div>
           </Card>
         </div>
-
       </div>
     </div>
   );

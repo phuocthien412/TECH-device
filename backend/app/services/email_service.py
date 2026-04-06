@@ -7,6 +7,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.image import MIMEImage
 from typing import Optional, List, Dict
 import logging
+from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -21,14 +22,52 @@ _LOGO_PATH = _STATIC_DIR / "images" / "aitc.png"
 class EmailService:
     """Email service using SMTP protocol"""
     
-    def __init__(self, smtp_host: str, smtp_port: int, smtp_user: str, 
-                 smtp_password: str, from_email: str, use_tls: bool = True):
+    def __init__(
+        self,
+        smtp_host: str,
+        smtp_port: int,
+        smtp_user: str,
+        smtp_password: str,
+        from_email: str,
+        use_tls: bool = True,
+        mail_provider: str = "gmail",
+        db=None,
+    ):
         self.smtp_host = smtp_host
         self.smtp_port = smtp_port
         self.smtp_user = smtp_user
         self.smtp_password = smtp_password
         self.from_email = from_email
         self.use_tls = use_tls
+        self.mail_provider = mail_provider
+        self.db = db
+
+    async def _log_email_history(
+        self,
+        to_email: List[str],
+        subject: str,
+        status: str,
+        error: Optional[str] = None,
+        context: Optional[dict] = None,
+    ) -> None:
+        if self.db is None:
+            return
+        try:
+            await self.db["smtp_email_history"].insert_one(
+                {
+                    "mail_provider": self.mail_provider,
+                    "smtp_user": self.smtp_user,
+                    "from_email": self.from_email,
+                    "to_emails": to_email,
+                    "subject": subject,
+                    "status": status,
+                    "error": error,
+                    "context": context or {},
+                    "created_at": datetime.utcnow(),
+                }
+            )
+        except Exception as exc:
+            logger.error("Failed to write smtp email history: %s", exc)
     
     async def send_email(
         self,
@@ -36,7 +75,8 @@ class EmailService:
         subject: str,
         html_content: Optional[str] = None,
         text_content: Optional[str] = None,
-        inline_images: Optional[Dict[str, bytes]] = None
+        inline_images: Optional[Dict[str, bytes]] = None,
+        context: Optional[dict] = None,
     ) -> bool:
         """Send email using configured SMTP"""
         try:
@@ -92,10 +132,16 @@ class EmailService:
                 await smtp.sendmail(self.from_email, to_email, msg.as_string())
             
             logger.info(f"Email sent to {to_email} with subject: {subject}")
+            await self._log_email_history(to_email=to_email, subject=subject, status="sent", context=context)
             return True
         
         except Exception as e:
             logger.error(f"Failed to send email: {str(e)}")
+            try:
+                safe_to = to_email if isinstance(to_email, list) else [to_email]
+            except Exception:
+                safe_to = []
+            await self._log_email_history(to_email=safe_to, subject=subject, status="failed", error=str(e), context=context)
             return False
     
     async def test_connection(self) -> tuple[bool, str]:
@@ -136,12 +182,14 @@ async def get_email_service(db) -> Optional[EmailService]:
         decrypted_password = decrypt_password(config['smtp_password_encrypted'])
         
         return EmailService(
+            mail_provider=config.get('mail_provider', 'gmail'),
             smtp_host=config['smtp_host'],
             smtp_port=config['smtp_port'],
             smtp_user=config['smtp_user'],
             smtp_password=decrypted_password,
             from_email=config['from_email'],
-            use_tls=config.get('use_tls', True)
+            use_tls=config.get('use_tls', True),
+            db=db,
         )
     
     except Exception as e:
@@ -226,7 +274,8 @@ async def send_account_created_email(
         subject="[AITC] Thông tin tài khoản và hướng dẫn đăng nhập",
         html_content=html_content,
         text_content=text_content,
-        inline_images=None
+        inline_images=None,
+        context={"module": "account_created"}
     )
     if not sent:
         logger.error("Failed to send account-created email to %s", to_email)

@@ -31,7 +31,9 @@ const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const SystemReport = lazy(() => import('./modules/admin/SystemReport'));
 const MaintenancePage = lazy(() => import('./modules/admin/MaintenancePage'));
-const SMTPSettings = lazy(() => import('./modules/admin/SMTPSettings'));
+const SMTPSettings = lazy(() => import('./modules/admin/email/SMTPSettings'));
+const SendMail = lazy(() => import('./modules/admin/email/SendMail'));
+const EmailHistory = lazy(() => import('./modules/admin/email/EmailHistory'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
@@ -142,6 +144,8 @@ const R = {
   SystemReport:            s(<SystemReport />),
   MaintenancePage:         s(<MaintenancePage />),
   SMTPSettings:            s(<SMTPSettings />),
+  SendMail:                s(<SendMail />),
+  EmailHistory:            s(<EmailHistory />),
   ExportExcel:             s(<ExportExcel />),
   DataBackup:              s(<DataBackup />),
   // Utility pages
@@ -218,7 +222,14 @@ const App: React.FC = () => {
             <Route path="settings/roles"        element={R.RolePermissions} />
             <Route path="settings/reports"      element={R.SystemReport} />
             <Route path="settings/maintenance"  element={R.MaintenancePage} />
-            <Route path="settings/smtp"         element={R.SMTPSettings} />
+            <Route path="settings/smtp"         element={<Navigate to="/admin/email/smtp" replace />} />
+            <Route path="settings/email"        element={<Navigate to="/admin/email" replace />} />
+            <Route path="settings/email/smtp"   element={<Navigate to="/admin/email/smtp" replace />} />
+            <Route path="settings/email/send"   element={<Navigate to="/admin/email/send" replace />} />
+            <Route path="email"                 element={<Navigate to="/admin/email/smtp" replace />} />
+            <Route path="email/smtp"            element={R.SMTPSettings} />
+            <Route path="email/send"            element={R.SendMail} />
+            <Route path="email/history"          element={R.EmailHistory} />
             <Route path="settings/export"       element={R.ExportExcel} />
             <Route path="settings/backup"       element={R.DataBackup} />
           </Route>

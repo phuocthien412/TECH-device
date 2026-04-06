@@ -8,6 +8,7 @@ import {
     Users,
     ShieldCheck,
     Settings,
+    Mail,
     CalendarDays,
     ChevronDown,
     ChevronRight,
@@ -57,7 +58,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 icon: <Bell size={18} />,
                 label: t('admin.notifications.title'),
             },
-        ]
+        ],
     },
     {
         key: 'g_services',
@@ -82,7 +83,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 label: t('common.customers'),
                 requiredPermission: 'customers.manage',
             },
-        ]
+        ],
     },
     {
         key: 'g_assets',
@@ -102,7 +103,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                     { key: '/admin/cmp/categories', label: t('common.categories'), requiredPermission: 'categories.manage' },
                 ],
             },
-        ]
+        ],
     },
     {
         key: 'g_hr',
@@ -125,7 +126,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 requiredPermission: 'roles.manage',
                 forceRoles: [USER_ROLES.ADMIN],
             },
-        ]
+        ],
     },
     {
         key: 'g_system',
@@ -143,11 +144,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                         requiredPermission: 'configs.manage',
                     },
                     {
-                        key: '/admin/settings/smtp',
-                        label: t('admin.smtp.menu', 'Email (SMTP)'),
-                        requiredPermission: 'smtp.manage',
-                    },
-                    {
                         key: '/admin/settings/export',
                         label: t('admin.export.menu'),
                         requiredPermission: 'settings.export',
@@ -163,16 +159,33 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                         label: t('admin.maintenance.menu', 'Bảo trì Hệ thống'),
                         requiredPermission: 'maintenance.manage',
                     },
-                    // TODO: báo cáo tổng hợp — tạm ẩn
-                    // {
-                    //     key: '/admin/settings/reports',
-                    //     label: t('admin.reports.menu', 'Báo cáo tổng hợp'),
-                    //     requiredPermission: 'configs.manage',
-                    // },
                 ],
             },
-        ]
-    }
+        ],
+    },
+    {
+        key: '/admin/email',
+        icon: <Mail size={18} />,
+        label: t('admin.email.menu', 'Email'),
+        requiredPermission: 'smtp.manage',
+        children: [
+            {
+                key: '/admin/email/smtp',
+                label: t('admin.smtp.menu', 'SMTP'),
+                requiredPermission: 'smtp.manage',
+            },
+            {
+                key: '/admin/email/send',
+                label: t('admin.email.send_menu', 'Gửi mail'),
+                requiredPermission: 'smtp.manage',
+            },
+            {
+                key: '/admin/email/history',
+                label: t('admin.email.history_menu', 'Lịch sử mail'),
+                requiredPermission: 'smtp.manage',
+            },
+        ],
+    },
 ];
 
 const filterMenuItems = (
@@ -216,7 +229,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
         () => filterMenuItems(buildMenuItems(t), userRole, hasPermission),
         [hasPermission, t, userRole]
     );
-    const [openGroups, setOpenGroups] = useState<string[]>(['cmp', 'settings', 'hrm']);
+    const [openGroups, setOpenGroups] = useState<string[]>(['cmp', 'settings', 'hrm', '/admin/email']);
 
     const toggleGroup = (key: string) => {
         setOpenGroups((prev) =>

@@ -430,7 +430,11 @@
                 "calendar": "Lịch dịch vụ",
                 "settings": "Cài đặt",
                 "prompts": "AI Prompts",
-                "reports": "Báo cáo tổng hợp"
+                "reports": "Báo cáo tổng hợp",
+                "email": "Email",
+                "smtp": "SMTP",
+                "send_mail": "Gửi mail",
+                "email_history": "Lịch sử mail"
             },
             "help": {
                 "title": "Hướng dẫn Cổng Quản Trị",
@@ -731,6 +735,48 @@
             "port_required": "SMTP Port là bắt buộc",
             "user_required": "SMTP User là bắt buộc",
             "from_required": "Email người gửi là bắt buộc"
+        },
+        "email": {
+            "menu": "Email",
+            "send_menu": "Gửi mail",
+            "history_menu": "Lịch sử mail",
+            "send": {
+                "title": "Gửi mail thông báo thiết bị",
+                "subtitle": "Nhập Gmail, lưu lại danh sách nhận và gửi ngay thiết bị sắp hết hạn từ hệ thống.",
+                "recipient_card": "Danh sách Gmail đã lưu",
+                "input_label": "Địa chỉ Gmail",
+                "placeholder": "a@example.com",
+                "total": "Tổng Gmail đã lưu",
+                "invalid_count": "Số email không hợp lệ",
+                "invalid_list": "Các email không hợp lệ",
+                "action": "Gửi thông báo",
+                "success": "Gửi email thông báo thành công",
+                "error": "Gửi email thất bại",
+                "skipped": "Hệ thống đã bỏ qua gửi email",
+                "empty": "Vui lòng thêm ít nhất 1 Gmail",
+                "result": "Kết quả gửi",
+                "sent": "Đã gửi thành công",
+                "skipped_state": "Bỏ qua",
+                "load_error": "Không thể tải lịch sử email"
+            },
+            "saved": {
+                "invalid": "Vui lòng nhập Gmail hợp lệ",
+                "exists": "Gmail này đã tồn tại trong danh sách",
+                "empty": "Chưa có Gmail nào được lưu"
+            },
+            "history": {
+                "title": "Lịch sử hoạt động gửi mail",
+                "subtitle": "Các hoạt động liên quan tới SMTP, gửi digest và kiểm tra kết nối.",
+                "hint": "Xem tất cả hoạt động gửi mail, trạng thái và người nhận trong hệ thống.",
+                "empty": "Chưa có lịch sử gửi mail nào",
+                "load_error": "Không thể tải lịch sử email",
+                "recipients": "Người nhận",
+                "provider": "Nhà cung cấp",
+                "sender": "Người gửi",
+                "module": "Loại hoạt động",
+                "time": "Thời gian",
+                "status": "Trạng thái"
+            }
         }
     },
     "common": {
@@ -741,6 +787,9 @@
         "dashboard": "Bảng điều khiển",
         "more": "Thêm",
         "menu": "Menu",
+        "yes": "Có",
+        "no": "Không",
+        "info": "Thông tin",
         "toast": {
             "create_success": "Tạo mới thành công",
             "update_success": "Cập nhật thành công",

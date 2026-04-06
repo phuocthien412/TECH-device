@@ -46,12 +46,33 @@ const AppBreadcrumb: React.FC = () => {
                     breadcrumbKey = 'admin.layout.breadcrumb.roles';
                 } else if (parent === 'settings' && item === 'reports') {
                     breadcrumbKey = 'admin.layout.breadcrumb.reports';
+                } else if (parent === 'admin' && item === 'email') {
+                    breadcrumbKey = 'admin.layout.breadcrumb.email';
+                } else if (parent === 'email' && item === 'smtp') {
+                    breadcrumbKey = 'admin.layout.breadcrumb.smtp';
+                } else if (parent === 'email' && item === 'send') {
+                    breadcrumbKey = 'admin.layout.breadcrumb.send_mail';
+                } else if (parent === 'email' && item === 'history') {
+                    breadcrumbKey = 'admin.layout.breadcrumb.email_history';
                 }
             }
 
-            const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey
+            let breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey
                 ? t(breadcrumbKey)
                 : item.charAt(0).toUpperCase() + item.slice(1).replace(/_/g, ' ');
+
+            if (index > 0) {
+                const parent = arr[index - 1];
+                if (parent === 'admin' && item === 'email') {
+                    breadcrumbLabel = t('admin.email.menu', 'Email');
+                } else if (parent === 'email' && item === 'smtp') {
+                    breadcrumbLabel = t('admin.smtp.menu', 'SMTP');
+                } else if (parent === 'email' && item === 'send') {
+                    breadcrumbLabel = t('admin.email.send_menu', 'Gửi mail');
+                } else if (parent === 'email' && item === 'history') {
+                    breadcrumbLabel = t('admin.email.history_menu', 'Lịch sử mail');
+                }
+            }
 
             return {
                 title: isLast ? (
