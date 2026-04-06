@@ -443,7 +443,7 @@ const ClientLayout: React.FC = () => {
                 <main className="client-content">
                     <div className="client-content-inner">
                         {/* Breadcrumbs */}
-                        {!location.pathname.includes('/products/') && (
+                        {true && (
                             <div className="client-breadcrumb">
                                 <Link to="/client/dashboard">{t('client.layout.home')}</Link>
                                 {breadcrumbItems.map((item) => (

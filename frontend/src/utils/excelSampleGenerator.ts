@@ -111,6 +111,22 @@ const SPECIFICATION_CATEGORIES: CategoryData[] = [
           'Wi-Fi 6 Certified (Release 2), WPA3',
           'N/A'
         ]
+      },
+      {
+        key: 'Wifi 6',
+        values: ['No', 'Yes', 'No']
+      },
+      {
+        key: 'Wifi 6E',
+        values: ['No', 'No', 'No']
+      },
+      {
+        key: 'Wifi 7',
+        values: ['No', 'No', 'No']
+      },
+      {
+        key: 'MIMO',
+        values: ['N/A', '4x4:4', 'N/A']
       }
     ]
   },
@@ -153,6 +169,26 @@ const SPECIFICATION_CATEGORIES: CategoryData[] = [
           'PoE (802.3at/bt) or 48V DC',
           '100-240 VAC'
         ]
+      },
+      {
+        key: 'DC',
+        values: ['No', 'Yes (48V)', 'No']
+      },
+      {
+        key: '802.3af',
+        values: ['Yes', 'Yes', 'Yes']
+      },
+      {
+        key: '802.3at',
+        values: ['Yes', 'Yes', 'Yes']
+      },
+      {
+        key: '802.3bt, Type 3',
+        values: ['No', 'Yes', 'No']
+      },
+      {
+        key: '802.3bt, Type 4',
+        values: ['No', 'No', 'No']
       }
     ]
   },
@@ -190,6 +226,14 @@ const SPECIFICATION_CATEGORIES: CategoryData[] = [
           '0',
           '0'
         ]
+      },
+      {
+        key: 'Internal Antenna',
+        values: ['No', 'Yes (Integrated)', 'No']
+      },
+      {
+        key: 'External Antenna',
+        values: ['No', 'No', 'No']
       }
     ]
   },

@@ -23,7 +23,7 @@ import Spinner from '../../components/ui/Spinner';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { notificationService } from '../../services/notificationService';
-import { getSpecValue } from '../../utils/commonHelpers';
+import { getSpecValue, getCustomerName } from '../../utils/commonHelpers';
 
 const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
 
@@ -67,7 +67,7 @@ const CustomerOverview: React.FC = () => {
             detectCategoryFromModel(model);
 
         return {
-            customer: getByKeys(KEY_ALIASES.customer) || '',
+            customer: getCustomerName(device) || '',
             brand: brand || undefined,
             category: category || undefined,
             model

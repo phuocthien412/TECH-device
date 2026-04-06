@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin-device-detail.css';
@@ -57,7 +57,6 @@ const getImageUrl = (path?: string) => {
 
 const ClientDeviceDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<ClientDevice | null>(null);
     const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
@@ -251,20 +250,7 @@ const ClientDeviceDetail: React.FC = () => {
         <div className={`device-detail-container ${isMobile ? 'mobile' : ''} ${isMobile ? 'is-mobile' : ''}`}>
             {contextHolder}
 
-            {/* Breadcrumb section reused with minimal styling or inherited */}
-            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#64748b' }}>
-                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/client/dashboard')}>
-                    {t('client.layout.home')}
-                </span>
-                <span>/</span>
-                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/client/products')}>
-                    {t('client.layout.menu_products')}
-                </span>
-                <span>/</span>
-                <span style={{ color: '#0f172a', fontWeight: 600 }}>
-                    {device?.name || 'Product Details'}
-                </span>
-            </div>
+
 
             <div className={`device-detail-header ${isMobile ? 'mobile' : ''}`}>
                 <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>

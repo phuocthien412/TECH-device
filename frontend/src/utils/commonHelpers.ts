@@ -1,4 +1,5 @@
 // Common utility functions and constants
+import { KEY_ALIASES } from './analyticsConstants';
 export const RESPONSIVE_BREAKPOINTS = {
     xs: 480,
     sm: 576,
@@ -79,4 +80,29 @@ export const getSpecValue = (record: { display?: Record<string, any> } | null | 
     if (Array.isArray(val)) return val.join(', ');
     if (typeof val === 'object') return JSON.stringify(val);
     return String(val);
+};
+
+/**
+ * Get customer name using multiple fallback fields:
+ * End User (and aliases) -> Deal Name -> SI
+ */
+export const getCustomerName = (record: { display?: Record<string, any> } | null | undefined): string => {
+    if (!record?.display) return '';
+
+    // 1. Try common Customer aliases (End User, customer_name, etc.)
+    const customerAliases = KEY_ALIASES.customer || [];
+    for (const key of customerAliases) {
+        const val = getSpecValue(record, key);
+        if (val) return val;
+    }
+
+    // 2. Try Deal Name
+    const dealName = getSpecValue(record, 'Deal Name');
+    if (dealName) return dealName;
+
+    // 3. Try SI
+    const si = getSpecValue(record, 'SI');
+    if (si) return si;
+
+    return '';
 };

@@ -1,6 +1,3 @@
-// src/modules/cmp/utils/jsonSampleDataCMP.ts
-// JSON Sample Data for Smart Import based on Device JSON Standard
-
 export const minSample = [
     {
         "general_info": {
@@ -34,7 +31,8 @@ export const fullSample = [
             "Brand": "Aruba",
             "Site": "indoor",
             "Part Number": "JL262A",
-            "Product Type": "Switch"
+            "Product Type": "Switch",
+            "Unit": "Piece"
         },
         "specifications": [
             {
@@ -48,6 +46,10 @@ export const fullSample = [
                 "category": "Wireless",
                 "attributes": [
                     { "key": "Wi-fi Alliance Certification", "value": "N/A" },
+                    { "key": "Wifi 6", "value": "No" },
+                    { "key": "Wifi 6E", "value": "No" },
+                    { "key": "Wifi 7", "value": "No" },
+                    { "key": "MIMO", "value": "N/A" },
                     { "key": "Spatial Streams", "value": "N/A" }
                 ]
             },
@@ -62,13 +64,20 @@ export const fullSample = [
                 "category": "Power",
                 "attributes": [
                     { "key": "Maximum Power Rating", "value": "459 W" },
-                    { "key": "Power Inputs", "value": "AC 100-240V" }
+                    { "key": "Power Inputs", "value": "AC 100-240V" },
+                    { "key": "DC", "value": "N/A" },
+                    { "key": "802.3af", "value": "Yes" },
+                    { "key": "802.3at", "value": "Yes" },
+                    { "key": "802.3bt, Type 3", "value": "No" },
+                    { "key": "802.3bt, Type 4", "value": "No" }
                 ]
             },
             {
                 "category": "Antenna",
                 "attributes": [
                     { "key": "Antenna", "value": "N/A" },
+                    { "key": "Internal Antenna", "value": "0" },
+                    { "key": "External Antenna", "value": "0" },
                     { "key": "Number of Internal Antennas", "value": "0" },
                     { "key": "Number of External Antennas", "value": "0" }
                 ]

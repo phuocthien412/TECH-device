@@ -197,20 +197,6 @@ const CmpDeviceDetail: React.FC = () => {
     return (
         <div className={`device-detail-container ${isMobile ? 'mobile' : ''} ${isMobile ? 'is-mobile' : ''}`}>
             {contextHolder}
-            {/* Breadcrumb section */}
-            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#64748b' }}>
-                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/admin/dashboard')}>
-                    {t('admin.layout.home', 'Home')}
-                </span>
-                <span>/</span>
-                <span style={{ cursor: 'pointer', fontWeight: 500 }} onClick={() => navigate('/admin/cmp/devices')}>
-                    CMP Devices
-                </span>
-                <span>/</span>
-                <span style={{ color: '#0f172a', fontWeight: 600 }}>
-                    {device.name || 'Device Details'}
-                </span>
-            </div>
 
             <div className={`device-detail-header ${isMobile ? 'mobile' : ''}`}>
                 <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>

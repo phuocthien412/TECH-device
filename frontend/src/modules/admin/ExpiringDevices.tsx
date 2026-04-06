@@ -7,6 +7,7 @@ import type { ApiResponse, Device } from '../../types/device';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
+import { getCustomerName } from '../../utils/commonHelpers';
 import { useAppStore } from '../../store/useAppStore';
 import '../../styles/admin-expiring-devices.css';
 
@@ -265,6 +266,7 @@ const ExpiringDevices: React.FC = () => {
                             <thead>
                                 <tr>
                                     <th>{t('admin.expiring.product')}</th>
+                                    <th>{t('admin.expiring.customer', 'Khách hàng')}</th>
                                     <th>{t('admin.expiring.days_left')}</th>
                                 </tr>
                             </thead>
@@ -311,6 +313,11 @@ const ExpiringDevices: React.FC = () => {
                                                         </div>
                                                     </div>
                                                 </div>
+                                            </td>
+                                            <td data-label={t('admin.expiring.customer', 'Khách hàng')}>
+                                                <span className="expiring-customer-name">
+                                                    {getCustomerName(device) || '-'}
+                                                </span>
                                             </td>
                                             <td data-label={t('admin.expiring.days_left')}>
                                                 <span className={`expiring-status expiring-status--${statusMeta.tone}`}>

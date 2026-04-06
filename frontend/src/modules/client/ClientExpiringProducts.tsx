@@ -10,6 +10,7 @@ import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
+import { getCustomerName } from '../../utils/commonHelpers';
 import { useAppStore } from '../../store/useAppStore';
 import '../../styles/simple-table.css';
 import '../../styles/client-expiring-products.css';
@@ -180,6 +181,11 @@ const ClientExpiringProducts: React.FC = () => {
                     </div>
                 );
             }
+        },
+        {
+            title: t('client.expiring.customer', 'Khách hàng'),
+            key: 'customer',
+            render: (_: any, record) => getCustomerName(record) || '-'
         },
         {
             title: t('client.expiring.end_date', 'Ngày hết hạn'),
