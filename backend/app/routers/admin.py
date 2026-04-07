@@ -283,7 +283,7 @@ async def test_smtp_config(
 
 @router.post("/expiry-email/run", response_model=APIResponse[dict])
 async def run_expiry_email_now(
-    current_user = Depends(require_permissions(["smtp.manage"]))
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Run expiry email digest immediately for manual validation."""
     result = await run_expiry_email_once_forced()
@@ -293,7 +293,7 @@ async def run_expiry_email_now(
 @router.post("/expiry-email/send", response_model=APIResponse[ExpiryEmailManualSendResponse])
 async def send_expiry_email_to_recipients(
     payload: ExpiryEmailManualSendRequest,
-    current_user = Depends(require_permissions(["smtp.manage"]))
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Send expiry digest immediately to manually provided recipient emails."""
     db = get_database()
@@ -322,7 +322,7 @@ async def send_expiry_email_to_recipients(
 
 @router.get("/email-recipients", response_model=APIResponse[list[SavedEmailRecipientItem]])
 async def list_saved_email_recipients(
-    current_user = Depends(require_permissions(["smtp.manage"]))
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Get saved email recipients that can be reused for future sends."""
     db = get_database()
@@ -339,7 +339,7 @@ async def list_saved_email_recipients(
 @router.post("/email-recipients", response_model=APIResponse[SavedEmailRecipientItem])
 async def upsert_saved_email_recipient(
     payload: SavedEmailRecipientUpsertRequest,
-    current_user = Depends(require_permissions(["smtp.manage"]))
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Save or update a reusable recipient email."""
     db = get_database()
@@ -373,7 +373,7 @@ async def upsert_saved_email_recipient(
 @router.delete("/email-recipients/{email}", response_model=APIResponse[dict])
 async def delete_saved_email_recipient(
     email: str,
-    current_user = Depends(require_permissions(["smtp.manage"]))
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Delete a reusable recipient email."""
     db = get_database()
@@ -386,7 +386,7 @@ async def delete_saved_email_recipient(
 async def get_smtp_email_history(
     skip: int = 0,
     limit: int = 100,
-    current_user = Depends(require_permissions(["smtp.manage"]))
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Get SMTP email send history for audit and troubleshooting."""
     db = get_database()

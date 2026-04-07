@@ -261,9 +261,14 @@
   padding: 24px;
 }
 
-.client-dashboard-stat-card.is-hovered {
+.client-dashboard-stat-card.is-clickable {
+  cursor: pointer;
+}
+
+.client-dashboard-stat-card.is-clickable:hover {
   transform: translateY(-8px);
-  border-color: transparent;
+  border-color: var(--color-primary-light, #3b82f6);
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.15);
 }
 
 .client-dashboard-stat-bar {

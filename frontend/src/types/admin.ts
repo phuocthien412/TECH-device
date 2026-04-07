@@ -104,6 +104,7 @@ export type PermissionKey =
     | 'uploads.manage'
     | 'configs.manage'
     | 'smtp.manage'
+    | 'expiry.email.manage'
     | 'settings.export'
     | 'settings.backup'
     | 'maintenance.manage'

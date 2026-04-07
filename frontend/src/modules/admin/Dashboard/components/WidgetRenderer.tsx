@@ -16,6 +16,7 @@ import type { WidgetId } from '../hooks/useDashboardLayout';
 
 const DeviceGrowthChart = lazy(() => import('../../../../components/chart/DeviceGrowthChart'));
 const StatusPieChart = lazy(() => import('../../../../components/chart/StatusPieChart'));
+const TrendBarChart = lazy(() => import('../../../../components/chart/TrendBarChart'));
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
 
@@ -110,29 +111,23 @@ const WidgetRenderer: React.FC<WidgetRendererProps> = (props) => {
             );
 
         case 'trend-chart':
-            const maxTrendValue = Math.max(...props.monthlyTrend.map((p) => p.value), 1);
+            const latestMonth = props.monthlyTrend[props.monthlyTrend.length - 1];
+            const totalGrowth = props.monthlyTrend.reduce((acc, curr) => acc + curr.value, 0);
             return (
-                <Card title={t('admin.dashboard.device_growth')} tone="borderless" className="admin-dashboard-trend-card"
-                    extra={<Tag tone="blue">{t('admin.dashboard.trend')}</Tag>}>
-                    <div ref={props.trendContainerRef} className="admin-dashboard-trend-container">
-                        {props.monthlyTrend.length === 0 ? (
-                            <Empty description={t('admin.dashboard.no_data')} className="admin-dashboard-empty" />
-                        ) : (
-                            <div className="admin-dashboard-trend-bar-container">
-                                {props.monthlyTrend.map((point) => (
-                                    <div key={point.key} className="admin-dashboard-trend-bar-item">
-                                        <div className="admin-dashboard-trend-bar-wrapper" style={{ height: props.trendInnerHeight }}>
-                                            <div className="admin-dashboard-trend-bar"
-                                                style={{ height: `${Math.max((point.value / maxTrendValue) * (props.trendInnerHeight - 30), 8)}px` }} />
-                                        </div>
-                                        <span className="admin-dashboard-trend-label">{point.label}</span>
-                                        <span className="admin-dashboard-trend-value">{point.value}</span>
-                                    </div>
-                                ))}
+                <Suspense fallback={<div className="admin-dashboard-chart-container"><Spinner /></div>}>
+                    <TrendBarChart 
+                        title={t('admin.dashboard.device_growth')}
+                        data={props.monthlyTrend}
+                        tagLabel={t('admin.dashboard.trend')}
+                        icon={<TrendingUp size={14} />}
+                        footer={
+                            <div className="admin-dashboard-trend-footer-content">
+                                <TrendingUp size={14} />
+                                <span>{latestMonth?.value || 0} {t('admin.dashboard.devices')} ({t('common.total')}: {totalGrowth})</span>
                             </div>
-                        )}
-                    </div>
-                </Card>
+                        }
+                    />
+                </Suspense>
             );
 
         case 'recent-devices':

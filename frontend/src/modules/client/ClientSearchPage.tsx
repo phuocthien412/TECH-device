@@ -96,7 +96,7 @@ const ClientSearchPage: React.FC = () => {
     const fetchDevices = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices');
+            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices');
             setDevices((response as unknown as ApiResponse<ClientDevice[]>).data || []);
         } catch {
             notify('error', t('common.error'), t('client.search.fetch_error'));

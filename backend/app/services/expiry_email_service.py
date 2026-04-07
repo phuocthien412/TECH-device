@@ -4,10 +4,12 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 from collections import defaultdict
 from contextlib import suppress
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from app.core.config import settings
 from app.core.database import get_database
@@ -22,6 +24,25 @@ logger = logging.getLogger(__name__)
 
 EXPIRY_LINK_PATH = "/admin/srl/expiring"
 LOOKAHEAD_DAYS = 180
+EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+def _get_business_timezone() -> ZoneInfo:
+    timezone_name = settings.EXPIRY_EMAIL_TIMEZONE or "Asia/Bangkok"
+    try:
+        return ZoneInfo(timezone_name)
+    except Exception:
+        logger.warning("Invalid EXPIRY_EMAIL_TIMEZONE=%s, fallback to Asia/Bangkok", timezone_name)
+        return ZoneInfo("Asia/Bangkok")
+
+
+def _to_business_now(now: Optional[datetime] = None) -> datetime:
+    tz = _get_business_timezone()
+    if now is None:
+        return datetime.now(tz)
+    if now.tzinfo is None:
+        return now.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz)
+    return now.astimezone(tz)
 
 
 def _normalize_text(value: Any) -> str:
@@ -64,7 +85,7 @@ def _days_remaining(value: Any) -> Optional[int]:
     parsed = _parse_date_any(value)
     if not parsed:
         return None
-    return (parsed - datetime.utcnow().date()).days
+    return (parsed - _to_business_now().date()).days
 
 
 def _get_display_value(display: Dict[str, Any], *keys: str) -> str:
@@ -174,18 +195,34 @@ def _suggest_action(days_left: Optional[int], is_core: bool) -> str:
     return "Theo dõi định kỳ"
 
 
-def _format_recipient_list(recipients_override: Optional[List[str]] = None) -> List[str]:
+def _normalize_recipient_list(raw_recipients: List[str]) -> List[str]:
+    normalized: List[str] = []
+    seen = set()
+    for raw in raw_recipients:
+        email = _lower_text(raw)
+        if not email or email in seen:
+            continue
+        if not EMAIL_PATTERN.match(email):
+            continue
+        seen.add(email)
+        normalized.append(email)
+    return normalized
+
+
+async def _format_recipient_list(db, recipients_override: Optional[List[str]] = None) -> List[str]:
     if recipients_override is not None:
-        normalized = []
-        seen = set()
-        for raw in recipients_override:
-            email = _lower_text(raw)
-            if not email or email in seen:
-                continue
-            seen.add(email)
-            normalized.append(email)
-        return normalized
-    return settings.get_expiry_email_recipients()
+        return _normalize_recipient_list(recipients_override)
+
+    try:
+        if db is not None:
+            saved_rows = await db["email_recipients"].find({}, {"email": 1}).to_list(length=1000)
+            saved_recipients = _normalize_recipient_list([str(row.get("email") or "") for row in saved_rows])
+            if saved_recipients:
+                return saved_recipients
+    except Exception as exc:
+        logger.warning("Failed to load saved email recipients from DB, fallback to env: %s", exc)
+
+    return _normalize_recipient_list(settings.get_expiry_email_recipients())
 
 
 def _build_admin_link() -> str:
@@ -304,13 +341,13 @@ async def send_expiry_email_digest(
     force: bool = False,
     recipients_override: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
-    now = now or datetime.utcnow()
+    now = _to_business_now(now)
     db = get_database()
 
     if not settings.EXPIRY_EMAIL_ENABLED and not force:
         return {"enabled": False, "sent": 0, "skipped": True}
 
-    recipients = _format_recipient_list(recipients_override)
+    recipients = await _format_recipient_list(db, recipients_override)
     if not recipients:
         logger.warning("Expiry email notifications are enabled but no recipients are configured")
         return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_recipients"}
@@ -328,24 +365,25 @@ async def send_expiry_email_digest(
     stats = _build_summary_stats(items)
 
     daily_sections: List[Dict[str, Any]] = []
-    if grouped.get("180"):
-        daily_sections.append({"title": "Mốc 180 ngày", "subtitle": "Thiết bị chạm vùng vàng 180 ngày.", "items": grouped["180"]})
-    if grouped.get("90"):
-        daily_sections.append({"title": "Mốc 90 ngày", "subtitle": "Thiết bị cần vào kế hoạch ngân sách quý tới.", "items": grouped["90"]})
-    if grouped.get("30"):
-        daily_sections.append({"title": "Mốc 30 ngày", "subtitle": "Nhắc nhở các thiết bị chưa xử lý.", "items": grouped["30"]})
-    if grouped.get("7"):
-        daily_sections.append({"title": "Mốc 7 ngày", "subtitle": "Cảnh báo đỏ cho thiết bị quan trọng.", "items": grouped["7"]})
-    if grouped.get("0"):
-        daily_sections.append({"title": "Ngày cuối cùng", "subtitle": "Dịch vụ/hỗ trợ sẽ kết thúc vào cuối ngày hôm nay.", "items": grouped["0"]})
-    overdue_items: List[Dict[str, Any]] = []
-    for day in range(1, 8):
-        overdue_items.extend(grouped.get(f"overdue_{day}", []))
-    if overdue_items:
-        daily_sections.append({"title": "Quá hạn 1-7 ngày", "subtitle": "Thiết bị đang hoạt động trong trạng thái không còn bảo vệ/hỗ trợ.", "items": overdue_items})
+    if force or now.hour >= settings.EXPIRY_EMAIL_DAILY_HOUR:
+        if grouped.get("180"):
+            daily_sections.append({"title": "Mốc 180 ngày", "subtitle": "Thiết bị chạm vùng vàng 180 ngày.", "items": grouped["180"]})
+        if grouped.get("90"):
+            daily_sections.append({"title": "Mốc 90 ngày", "subtitle": "Thiết bị cần vào kế hoạch ngân sách quý tới.", "items": grouped["90"]})
+        if grouped.get("30"):
+            daily_sections.append({"title": "Mốc 30 ngày", "subtitle": "Nhắc nhở các thiết bị chưa xử lý.", "items": grouped["30"]})
+        if grouped.get("7"):
+            daily_sections.append({"title": "Mốc 7 ngày", "subtitle": "Cảnh báo đỏ cho thiết bị quan trọng.", "items": grouped["7"]})
+        if grouped.get("0"):
+            daily_sections.append({"title": "Ngày cuối cùng", "subtitle": "Dịch vụ/hỗ trợ sẽ kết thúc vào cuối ngày hôm nay.", "items": grouped["0"]})
+        overdue_items: List[Dict[str, Any]] = []
+        for day in range(1, 8):
+            overdue_items.extend(grouped.get(f"overdue_{day}", []))
+        if overdue_items:
+            daily_sections.append({"title": "Quá hạn 1-7 ngày", "subtitle": "Thiết bị đang hoạt động trong trạng thái không còn bảo vệ/hỗ trợ.", "items": overdue_items})
 
     weekly_sections: List[Dict[str, Any]] = []
-    if now.weekday() == settings.EXPIRY_EMAIL_WEEKLY_DAY and now.hour >= settings.EXPIRY_EMAIL_WEEKLY_HOUR:
+    if force or (now.weekday() == settings.EXPIRY_EMAIL_WEEKLY_DAY and now.hour >= settings.EXPIRY_EMAIL_WEEKLY_HOUR):
         weekly_items = grouped.get("weekly_30", [])
         core_items = grouped.get("core_weekly", [])
         if weekly_items:
@@ -354,7 +392,7 @@ async def send_expiry_email_digest(
             weekly_sections.append({"title": "Core devices - nhắc định kỳ", "subtitle": "Thiết bị hạ tầng trọng yếu cần follow mỗi tuần từ 60 ngày trở xuống.", "items": core_items})
 
     monthly_sections: List[Dict[str, Any]] = []
-    if now.day == settings.EXPIRY_EMAIL_MONTHLY_DAY and now.hour >= settings.EXPIRY_EMAIL_MONTHLY_HOUR:
+    if force or (now.day == settings.EXPIRY_EMAIL_MONTHLY_DAY and now.hour >= settings.EXPIRY_EMAIL_MONTHLY_HOUR):
         monthly_items = grouped.get("monthly_180", [])
         if monthly_items:
             monthly_sections.append({"title": "Tổng hợp tháng - 180 ngày tới", "subtitle": "Danh sách thiết bị cần đưa vào kế hoạch ngân sách hoặc gia hạn.", "items": monthly_items})
@@ -379,6 +417,10 @@ async def send_expiry_email_digest(
         return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_sections"}
 
     sent_count = 0
+    iso_week = now.isocalendar().week
+    daily_bucket = now.date().isoformat() if daily_sections else None
+    weekly_bucket = f"{now.year}-W{iso_week:02d}" if weekly_sections else None
+    monthly_bucket = f"{now.year}-{now.month:02d}" if monthly_sections else None
     for recipient in recipients:
         sections = [*daily_sections, *weekly_sections, *monthly_sections]
         total_items = len({item["device_id"] for section in sections for item in section["items"]})
@@ -393,7 +435,10 @@ async def send_expiry_email_digest(
                 for section in sections
             ],
             "stats": stats,
-            "generated_at": now.isoformat(),
+            "daily_bucket": daily_bucket,
+            "weekly_bucket": weekly_bucket,
+            "monthly_bucket": monthly_bucket,
+            "timezone": settings.EXPIRY_EMAIL_TIMEZONE,
         }
         hash_key = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
         if await _was_email_sent(db, hash_key):

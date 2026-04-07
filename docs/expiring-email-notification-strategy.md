@@ -292,7 +292,7 @@ Payload config gợi ý:
 
 ## 14. Ghi chú kỹ thuật quan trọng
 
-- Luôn ưu tiên timezone `Asia/Ho_Chi_Minh` để tính đúng mốc ngày ở VN.
+- Luôn ưu tiên timezone `Asia/Bangkok` (UTC+7) để tính đúng mốc ngày ở VN.
 - Không phụ thuộc hoàn toàn vào `datetime.fromisoformat` cho `End Date`; cần parser đa định dạng như logic hiện có ở SRL router.
 - Cần tách rõ:
   - in-app notifications (realtime UX)
@@ -310,6 +310,7 @@ Các phần sau đã được bổ sung trong backend để có thể triển kh
   - `EXPIRY_EMAIL_WEEKLY_HOUR`
   - `EXPIRY_EMAIL_MONTHLY_DAY`
   - `EXPIRY_EMAIL_MONTHLY_HOUR`
+  - `EXPIRY_EMAIL_TIMEZONE`
   - `EXPIRY_EMAIL_LOOKAHEAD_DAYS`
   - `EXPIRY_EMAIL_CORE_THRESHOLD_DAYS`
   - `EXPIRY_EMAIL_CORE_KEYWORDS`
@@ -330,11 +331,29 @@ Các phần sau đã được bổ sung trong backend để có thể triển kh
 - Danh sách recipient có thể lưu và quản lý lại trong collection:
   - `email_recipients`
   - Endpoint quản lý: `GET/POST/DELETE /api/v1/admin/email-recipients`
+- Khi gửi tự động, hệ thống ưu tiên lấy recipient từ `email_recipients`; nếu danh sách trống hoặc DB tạm thời lỗi thì fallback về `EXPIRY_EMAIL_RECIPIENTS` trong `.env`
+- Lịch weekly digest hiện tại có thể chạy vào sáng thứ Hai theo cấu hình:
+  - `EXPIRY_EMAIL_WEEKLY_DAY=0`
+  - `EXPIRY_EMAIL_WEEKLY_HOUR=8`
+  - `EXPIRY_EMAIL_TIMEZONE=Asia/Bangkok`
 - Khi gửi tay qua trang Email, hệ thống cập nhật lại `last_sent_at` và `send_count` cho recipient đã lưu để hỗ trợ gửi lại về sau
 
 Để bật thử nghiệm nhanh, chỉ cần set `EXPIRY_EMAIL_ENABLED=true`, khai báo `EXPIRY_EMAIL_RECIPIENTS`, cấu hình SMTP, rồi gọi endpoint chạy tay ở trên.
 
 ---
+
+Đổi các endpoint vận hành email sang quyền mới:
+admin.py:284 /expiry-email/run
+admin.py:293 /expiry-email/send
+admin.py:323 /email-recipients (GET)
+admin.py:340 /email-recipients (POST)
+admin.py:374 /email-recipients/{email} (DELETE)
+admin.py:387 /smtp-email-history (GET)
+
+Các role đang lưu trong database roles không tự nhận quyền mới nếu đã có record permissions riêng.
+Bạn cần vào màn phân quyền và bật expiry.email.manage cho role cần dùng (ví dụ manager/staff phù hợp nghiệp vụ).
+Nếu role chỉ có smtp.manage thì vẫn vào SMTP được, nhưng không gửi manual/không xem history email hết hạn.
+
 
 ## Kết luận
 

@@ -177,12 +177,12 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
             {
                 key: '/admin/email/send',
                 label: t('admin.email.send_menu', 'Gửi mail'),
-                requiredPermission: 'smtp.manage',
+                requiredPermission: 'expiry.email.manage',
             },
             {
                 key: '/admin/email/history',
                 label: t('admin.email.history_menu', 'Lịch sử mail'),
-                requiredPermission: 'smtp.manage',
+                requiredPermission: 'expiry.email.manage',
             },
         ],
     },

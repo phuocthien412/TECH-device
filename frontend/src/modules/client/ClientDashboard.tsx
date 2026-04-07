@@ -188,7 +188,7 @@ const ClientDashboard: React.FC = () => {
           max: 120,
           shadow: "rgba(99, 102, 241, 0.18)",
           permission: "client.comparison.view",
-          path: "/client/search"
+          path: "/client/comparison"
         },
         {
           key: "categories",
@@ -199,6 +199,7 @@ const ClientDashboard: React.FC = () => {
           accent: "#14b8a6",
           max: 40,
           shadow: "rgba(14, 165, 233, 0.18)",
+          path: "/client/search"
         },
         {
           key: "brands",
@@ -209,6 +210,7 @@ const ClientDashboard: React.FC = () => {
           accent: "#f97316",
           max: 80,
           shadow: "rgba(245, 158, 11, 0.18)",
+          path: "/client/search"
         },
       ];
 

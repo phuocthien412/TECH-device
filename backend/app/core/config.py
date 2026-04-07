@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     EXPIRY_EMAIL_WEEKLY_HOUR: int = 8
     EXPIRY_EMAIL_MONTHLY_DAY: int = 1
     EXPIRY_EMAIL_MONTHLY_HOUR: int = 8
+    EXPIRY_EMAIL_TIMEZONE: str = "Asia/Bangkok"
     EXPIRY_EMAIL_LOOKAHEAD_DAYS: int = 180
     EXPIRY_EMAIL_CORE_THRESHOLD_DAYS: int = 60
     EXPIRY_EMAIL_CORE_KEYWORDS: str = "core switch,firewall,server,core,router,wan"
