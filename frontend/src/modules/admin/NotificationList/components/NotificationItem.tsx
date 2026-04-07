@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Tag from '../../../../components/ui/Tag';
 import Space from '../../../../components/ui/Space';
 import type { Notification } from '../../../../api/notificationApi';
+import { formatToVietnamTime } from '../../../../utils/timeZoneUtils';
 
 const MODULE_COLORS: Record<string, string> = {
     users: 'blue',
@@ -174,10 +175,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
                     {renderExpiryInfo(metadata)}
                     <div className="notification-meta">
                         <span>
-                            {new Date(item.created_at).toLocaleString(
-                                i18n.language === 'vi' ? 'vi-VN' : 'en-US',
-                                { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }
-                            )}
+                            {formatToVietnamTime(item.created_at)}
                         </span>
                         {item.target_name && (
                             <>

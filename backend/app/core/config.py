@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     EXPIRY_EMAIL_CORE_KEYWORDS: str = "core switch,firewall,server,core,router,wan"
     EXPIRY_EMAIL_RETRY_DELAY_MINUTES: int = 60
     EXPIRY_EMAIL_BATCH_LIMIT: int = 500
+    SRL_EXPORT_DEPARTMENT_CODE: str = "TEC"
+    SRL_EXPORT_DOC_TYPE_CODE: str = "DOC"
+    SRL_EXPORT_SPECIFIC_NAME: str = "ThietBiSRL"
 
     @model_validator(mode='after')
     def set_cors_origins(self):

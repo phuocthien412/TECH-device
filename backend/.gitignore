@@ -1,4 +1,5 @@
 .env
 static/uploads/
 uploads/
+exports/
 

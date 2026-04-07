@@ -10,6 +10,7 @@ import { SimpleTable, type ColumnType } from '../../components/common/SimpleTabl
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
+import { formatDateOnly } from '../../utils/timeZoneUtils';
 import '../../styles/simple-table.css';
 import '../../styles/brand-manager.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
@@ -249,14 +250,14 @@ const BrandManager: React.FC = () => {
                     title: t('cmp.device_list.created_at'),
                     key: 'created_at',
                     render: (_value, brand) => (
-                        brand.created_at ? new Date(brand.created_at).toLocaleDateString() : '-'
+                        brand.created_at ? formatDateOnly(brand.created_at) : '-'
                     )
                 },
                 {
                     title: t('cmp.device_list.updated_at'),
                     key: 'updated_at',
                     render: (_value, brand) => (
-                        brand.updated_at ? new Date(brand.updated_at).toLocaleDateString() : '-'
+                        brand.updated_at ? formatDateOnly(brand.updated_at) : '-'
                     )
                 }
             );

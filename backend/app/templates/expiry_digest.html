@@ -1,31 +1,36 @@
+<!doctype html>
 <html>
-  <body style="margin:0;background:#f3f6fb;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#0f172a;">
-    <div style="max-width:1120px;margin:0 auto;padding:30px 18px;">
-      <div style="background:#ffffff;border:1px solid #d5dee9;border-radius:20px;overflow:hidden;box-shadow:0 14px 42px rgba(15,23,42,.08);">
-        <div style="background:linear-gradient(120deg,#f8fcff 0%,#f4fdf9 100%);padding:30px 32px 26px 32px;color:#0f172a;border-bottom:1px solid #d7e1ec;">
-          <div style="display:inline-block;background:#eaf7f3;color:#0b5d4e;border:1px solid #cde8df;border-radius:999px;padding:6px 10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;">AITC TECH-DEVICE</div>
-          <h1 style="margin:14px 0 10px 0;font-size:34px;line-height:1.16;font-weight:750;color:#0f172a;">Báo cáo thiết bị sắp hết hạn</h1>
-          <p style="margin:0;font-size:15px;line-height:1.72;max-width:860px;color:#334155;">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body style="margin:0;background:#0b1220;color:#e5e7eb;font-family:'Segoe UI',Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
+    <div style="max-width:1120px;margin:0 auto;padding:30px 18px;background:#0b1220;">
+      <div style="background:#111827;border:1px solid #1f2a3d;border-radius:20px;overflow:hidden;box-shadow:0 14px 42px rgba(2,6,23,.45);">
+        <div style="padding:30px 32px 26px 32px;color:#e5e7eb;background:#111827;border-bottom:1px solid #243041;">
+          <div style="display:inline-block;background:#0f2f2a;color:#9af0de;border:1px solid #1d4d45;border-radius:999px;padding:6px 10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;">AITC TECH-DEVICE</div>
+          <h1 style="margin:14px 0 10px 0;font-size:34px;line-height:1.16;font-weight:750;color:#f8fafc !important;-webkit-text-fill-color:#f8fafc;">Báo cáo thiết bị sắp hết hạn</h1>
+          <p style="margin:0;font-size:15px;line-height:1.72;max-width:860px;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1;">
             Email tổng hợp tình trạng bảo hành, license và SLA để đội vận hành theo dõi và xử lý đúng hạn.
           </p>
-          <div style="margin-top:14px;display:inline-block;background:#ffffff;border:1px solid #d7e1ec;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.04);">
+          <div style="margin-top:14px;display:inline-block;background:#0f1a2b;border:1px solid #2a3a52;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;color:#e2e8f0 !important;-webkit-text-fill-color:#e2e8f0;box-shadow:0 2px 8px rgba(2,6,23,.35);">
             Người nhận: <strong>{{recipient}}</strong>
           </div>
           <div style="margin-top:20px;">{{cards}}</div>
           <div style="margin-top:20px;">
-            <a href="{{link}}" style="display:inline-block;background:#0b6a59;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px;box-shadow:0 8px 18px rgba(11,106,89,.28);">Mở trang Expiring Devices</a>
+            <a href="{{link}}" style="display:inline-block;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px;background:#0d9488;color:#ffffff !important;-webkit-text-fill-color:#ffffff;box-shadow:0 8px 18px rgba(13,148,136,.35);">Mở trang Expiring Devices</a>
           </div>
         </div>
 
-        <div style="padding:24px;background:#ffffff;">
-          <div style="margin:0 0 4px 0;font-size:14px;color:#334155;line-height:1.7;">
+        <div style="padding:24px;background:#111827;color:#e5e7eb;">
+          <div style="margin:0 0 4px 0;font-size:14px;line-height:1.7;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1;">
             Nội dung bên dưới được gom theo mốc quan trọng và các nhóm digest định kỳ để vừa đủ cảnh báo nhưng không gây spam.
           </div>
           {{body_sections}}
         </div>
       </div>
 
-      <div style="padding:14px 6px 0;color:#64748b;font-size:12px;line-height:1.65;">
+      <div style="padding:14px 6px 0;font-size:12px;line-height:1.65;color:#94a3b8 !important;-webkit-text-fill-color:#94a3b8;">
         <div>Khuyến nghị: liên hệ nhà cung cấp, tạo yêu cầu gia hạn, hoặc escalate bộ phận phụ trách tùy theo mức độ ưu tiên.</div>
         <div>Email này được gửi tự động từ hệ thống TECH-device. Vui lòng không trả lời trực tiếp email này.</div>
       </div>

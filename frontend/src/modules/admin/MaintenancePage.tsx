@@ -11,7 +11,7 @@ import Tag from '../../components/ui/Tag';
 import '../../styles/admin-maintenance.css';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import AppPagination from '../../components/common/AppPagination';
-import { parseUTC } from '../../utils/dateUtils';
+import { formatToVietnamTime, formatDateOnly } from '../../utils/timeZoneUtils';
 import { useAsyncInit } from '../../hooks/useAsyncInit';
 import { useStream } from '../../hooks/useStream';
 import Skeleton from '../../components/ui/Skeleton';
@@ -282,7 +282,7 @@ const MaintenancePage: React.FC = () => {
                                     <span className="mnt-meta-label">Bắt đầu</span>
                                     <span className="mnt-meta-val">
                                         {config.lockdown_enabled_at
-                                            ? parseUTC(config.lockdown_enabled_at).toLocaleString('vi-VN')
+                                            ? formatToVietnamTime(config.lockdown_enabled_at)
                                             : '—'}
                                     </span>
                                 </div>
@@ -462,7 +462,7 @@ const MaintenancePage: React.FC = () => {
                                     </span>
                                     {lastSync && (
                                         <span className="mnt-last-sync">
-                                            synced {lastSync.toLocaleTimeString('vi-VN')}
+                                            synced {formatToVietnamTime(lastSync, false)}
                                         </span>
                                     )}
                                 </div>
@@ -494,10 +494,10 @@ const MaintenancePage: React.FC = () => {
                                                 <tr key={log._id}>
                                                     <td className="mnt-time-cell">
                                                         <span className="mnt-time-date">
-                                                            {parseUTC(log.ts).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}
+                                                            {formatDateOnly(log.ts)}
                                                         </span>
                                                         <span className="mnt-time-hour">
-                                                            {parseUTC(log.ts).toLocaleTimeString('vi-VN')}
+                                                            {formatToVietnamTime(log.ts, false)}
                                                         </span>
                                                     </td>
                                                     <td>

@@ -946,6 +946,16 @@
                 "delete_message": "{{resource}} has been deleted successfully",
                 "status_change_title": "{{resource}} Status Changed",
                 "status_change_message": "{{resource}} status has been changed successfully"
+            },
+            "email": {
+                "manual_send_blocked_title": "{{group}} manual send blocked",
+                "manual_send_blocked": "{{group}} flow is blocked by cooldown. {{blocked}} email(s) are still within 1 hour.",
+                "manual_send_done_title": "{{group}} manual send completed",
+                "manual_send_done": "{{group}}: sent {{sent}}, allowed {{allowed}}, blocked {{blocked}}.",
+                "recipient_saved_title": "{{group}} recipient saved",
+                "recipient_saved": "Email {{email}} has been saved for {{group}} flow.",
+                "recipient_deleted_title": "{{group}} recipient deleted",
+                "recipient_deleted": "Email {{email}} has been removed from {{group}} flow."
             }
         },
         "layout": {
@@ -1266,12 +1276,33 @@
                 "result": "Send result",
                 "sent": "Successfully sent",
                 "skipped_state": "Skipped",
-                "load_error": "Failed to load email history"
+                "load_error": "Failed to load email history",
+                "confirm": "Are you sure you want to send notifications? Emails in cooldown will be skipped.",
+                "cooldown_all": "All emails are currently in the 1-hour cooldown period",
+                "cooldown_hint": "{{blocked}} email(s) are in 1-hour cooldown. The system will send only {{ready}} ready email(s).",
+                "accepted": "Sent to",
+                "blocked": "Blocked by cooldown"
             },
             "saved": {
                 "invalid": "Please enter a valid Gmail address",
                 "exists": "This Gmail already exists in the list",
-                "empty": "No Gmail addresses saved yet"
+                "empty": "No Gmail addresses saved yet",
+                "save_success": "Gmail has been saved",
+                "save_error": "Unable to save Gmail",
+                "load_error": "Unable to load saved email list",
+                "delete_success": "Gmail has been removed",
+                "delete_error": "Unable to remove Gmail",
+                "delete_confirm": "Are you sure you want to delete this email?",
+                "send_count": "Usage count",
+                "last_sent": "Last sent",
+                "cooldown": "Send status",
+                "cooldown_left": "Wait {{duration}}",
+                "ready": "Ready",
+                "edit_title": "Edit email",
+                "edit_form_title": "Gmail edit form",
+                "edit_select_hint": "Select an email from the list to edit.",
+                "badge_ready": "Will send",
+                "badge_cooldown": "In cooldown"
             },
             "history": {
                 "title": "Email activity history",

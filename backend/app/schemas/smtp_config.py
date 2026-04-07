@@ -64,6 +64,7 @@ class SMTPEmailHistoryItem(BaseModel):
 
 class ExpiryEmailManualSendRequest(BaseModel):
     recipients: list[EmailStr] = Field(default_factory=list)
+    send_type: Literal["expiry", "srl"] = "expiry"
 
 
 class ExpiryEmailManualSendResponse(BaseModel):
@@ -71,16 +72,24 @@ class ExpiryEmailManualSendResponse(BaseModel):
     sent: int = 0
     skipped: bool = False
     reason: Optional[str] = None
+    attempted: int = 0
+    accepted_recipients: list[str] = Field(default_factory=list)
+    blocked_recipients: list[str] = Field(default_factory=list)
+    blocked_cooldown_seconds: dict[str, int] = Field(default_factory=dict)
 
 
 class SavedEmailRecipientItem(BaseModel):
     id: Optional[str] = None
     email: EmailStr
+    recipient_group: Literal["expiry", "srl"] = "expiry"
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     last_sent_at: Optional[datetime] = None
     send_count: int = 0
+    can_send_now: bool = True
+    cooldown_remaining_seconds: int = 0
 
 
 class SavedEmailRecipientUpsertRequest(BaseModel):
     email: EmailStr
+    recipient_group: Literal["expiry", "srl"] = "expiry"

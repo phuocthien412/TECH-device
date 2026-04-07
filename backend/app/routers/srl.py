@@ -15,6 +15,7 @@ from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.schemas.service_action import ServiceActionCreate, ServiceActionUpdate, ServiceActionResponse
 from app.services.notification_service import create_crud_notification, create_notification, ensure_expiry_notifications
+from app.services.expiry_email_service import queue_expiry_email_for_data_change
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from datetime import datetime, date, timedelta
 from bson import ObjectId
@@ -427,6 +428,9 @@ async def save_import(
         target="BATCH_IMPORT",
         details={"count": len(results), "items": [r["name"] for r in results[:10]]} # Log first 10 names
     )
+
+    if results:
+        queue_expiry_email_for_data_change()
         
     return success(
         data=results,
@@ -894,6 +898,8 @@ async def update_device(
         target=device_id,
         details={"device_name": device_name, "changes": changes}
     )
+
+    queue_expiry_email_for_data_change()
         
     return success(message="Device updated successfully")
 
@@ -927,6 +933,8 @@ async def delete_device(
         resource_id=device_id,
         user_id=user_id
     )
+
+    queue_expiry_email_for_data_change()
         
     return success(message="Device deleted successfully")
 

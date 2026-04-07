@@ -5,7 +5,8 @@ import aiosmtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.image import MIMEImage
-from typing import Optional, List, Dict
+from email.mime.application import MIMEApplication
+from typing import Optional, List, Dict, Any
 import logging
 from datetime import datetime
 from html import escape
@@ -76,29 +77,37 @@ class EmailService:
         html_content: Optional[str] = None,
         text_content: Optional[str] = None,
         inline_images: Optional[Dict[str, bytes]] = None,
+        attachments: Optional[List[Dict[str, Any]]] = None,
         context: Optional[dict] = None,
     ) -> bool:
         """Send email using configured SMTP"""
         try:
             if isinstance(to_email, str):
                 to_email = [to_email]
-            
+
+            has_attachments = bool(attachments)
+
             # Create the root message
-            if inline_images:
+            if has_attachments:
+                msg = MIMEMultipart('mixed')
+                body_root = MIMEMultipart('related' if inline_images else 'alternative')
+                msg.attach(body_root)
+                if inline_images:
+                    msg_alt = MIMEMultipart('alternative')
+                    body_root.attach(msg_alt)
+                else:
+                    msg_alt = body_root
+            elif inline_images:
                 msg = MIMEMultipart('related')
-            else:
-                msg = MIMEMultipart('alternative')
-                
-            msg['Subject'] = subject
-            msg['From'] = self.from_email
-            msg['To'] = ', '.join(to_email)
-            
-            # Create the alternative part for text and html
-            if inline_images:
                 msg_alt = MIMEMultipart('alternative')
                 msg.attach(msg_alt)
             else:
+                msg = MIMEMultipart('alternative')
                 msg_alt = msg
+
+            msg['Subject'] = subject
+            msg['From'] = self.from_email
+            msg['To'] = ', '.join(to_email)
 
             # Add text content
             if text_content:
@@ -114,7 +123,19 @@ class EmailService:
                     image = MIMEImage(img_data)
                     image.add_header('Content-ID', f'<{cid}>')
                     image.add_header('Content-Disposition', 'inline', filename=cid)
-                    msg.attach(image)
+                    target = body_root if has_attachments else msg
+                    target.attach(image)
+
+            if attachments:
+                for attachment in attachments:
+                    filename = str(attachment.get("filename") or "attachment.bin")
+                    content_bytes = attachment.get("content_bytes") or b""
+                    mime_type = str(attachment.get("mime_type") or "application/octet-stream")
+                    subtype = mime_type.split("/", 1)[1] if "/" in mime_type else "octet-stream"
+
+                    part = MIMEApplication(content_bytes, _subtype=subtype)
+                    part.add_header('Content-Disposition', 'attachment', filename=filename)
+                    msg.attach(part)
             
             # Determine if using implicit SSL (port 465) or explicit TLS (port 587)
             use_ssl = (self.smtp_port == 465)

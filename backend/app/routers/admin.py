@@ -17,12 +17,49 @@ from app.schemas.smtp_config import (
     SavedEmailRecipientUpsertRequest,
 )
 from app.services.email_service import EmailService
-from app.services.expiry_email_service import run_expiry_email_once_forced, run_expiry_email_once_for_recipients
+from app.services.expiry_email_service import (
+    run_expiry_email_once_forced,
+    run_expiry_email_once_for_recipients,
+    run_srl_export_once_for_recipients,
+)
+from app.services.notification_service import create_notification
+from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from app.core.security import encrypt_password, decrypt_password
 from typing import Any, Dict
+from typing import Literal
 from datetime import datetime
 
 router = APIRouter()
+MANUAL_SEND_COOLDOWN_SECONDS = 60 * 60
+MANUAL_SEND_MAX_RECIPIENTS_PER_REQUEST = 50
+MANUAL_SEND_ACTOR_THROTTLE_SECONDS = 30
+
+
+def _normalize_recipient_group(group: str) -> Literal["expiry", "srl"]:
+    return "srl" if str(group).strip().lower() == "srl" else "expiry"
+
+
+def _extract_user_identity(current_user: Any) -> tuple[str, str]:
+    user_id = ""
+    user_email = ""
+    if hasattr(current_user, "id"):
+        user_id = str(getattr(current_user, "id", "") or "")
+        user_email = str(getattr(current_user, "email", "") or "")
+    elif isinstance(current_user, dict):
+        user_id = str(current_user.get("_id") or current_user.get("id") or "")
+        user_email = str(current_user.get("email") or "")
+    return user_id, user_email
+
+
+def _extract_client_ip(request: Request) -> str:
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        first_hop = forwarded_for.split(",")[0].strip()
+        if first_hop:
+            return first_hop
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
 
 
 async def _collect_system_stats(db) -> dict:
@@ -293,45 +330,242 @@ async def run_expiry_email_now(
 @router.post("/expiry-email/send", response_model=APIResponse[ExpiryEmailManualSendResponse])
 async def send_expiry_email_to_recipients(
     payload: ExpiryEmailManualSendRequest,
+    request: Request,
     current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
-    """Send expiry digest immediately to manually provided recipient emails."""
+    """Send manual email for expiry digest or SRL export to provided recipients."""
     db = get_database()
     recipients = [str(email).strip().lower() for email in payload.recipients if str(email).strip()]
+    recipients = list(dict.fromkeys(recipients))
     if not recipients:
         raise HTTPException(status_code=400, detail="At least one recipient email is required")
+    if len(recipients) > MANUAL_SEND_MAX_RECIPIENTS_PER_REQUEST:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximum {MANUAL_SEND_MAX_RECIPIENTS_PER_REQUEST} recipients per request",
+        )
 
-    result = await run_expiry_email_once_for_recipients(recipients)
+    recipient_group = _normalize_recipient_group(payload.send_type)
+
+    now = datetime.utcnow()
+    user_id, user_email = _extract_user_identity(current_user)
+    client_ip = _extract_client_ip(request)
+
+    actor_scope = user_id or user_email or client_ip
+    throttle_key = f"{recipient_group}:{actor_scope}".lower()
+    throttle_row = await db["email_manual_send_throttle"].find_one({"key": throttle_key})
+    if throttle_row and isinstance(throttle_row.get("last_sent_at"), datetime):
+        elapsed_seconds = int((now - throttle_row["last_sent_at"]).total_seconds())
+        if elapsed_seconds < MANUAL_SEND_ACTOR_THROTTLE_SECONDS:
+            remaining = max(0, MANUAL_SEND_ACTOR_THROTTLE_SECONDS - elapsed_seconds)
+            raise HTTPException(
+                status_code=429,
+                detail=f"Manual send rate limited. Try again in {remaining}s",
+            )
+
+    base_query: Dict[str, Any]
+    if recipient_group == "expiry":
+        base_query = {
+            "$or": [
+                {"recipient_group": "expiry"},
+                {"recipient_group": {"$exists": False}},
+            ]
+        }
+    else:
+        base_query = {"recipient_group": recipient_group}
+
+    saved_rows = await db["email_recipients"].find(
+        {
+            **base_query,
+            "email": {"$in": recipients},
+        },
+        {"email": 1, "last_sent_at": 1},
+    ).to_list(length=1000)
+
+    saved_email_set = {str(row.get("email") or "").strip().lower() for row in saved_rows}
+    unknown_recipients = [email for email in recipients if email not in saved_email_set]
+    if unknown_recipients:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Recipients must exist in saved list: {', '.join(unknown_recipients)}",
+        )
+
+    row_by_email = {str(row.get("email") or "").strip().lower(): row for row in saved_rows}
+    allowed_recipients: list[str] = []
+    blocked_recipients: list[str] = []
+    blocked_cooldown_seconds: dict[str, int] = {}
+
+    for email in recipients:
+        row = row_by_email.get(email)
+        last_sent_at = row.get("last_sent_at") if row else None
+        if not isinstance(last_sent_at, datetime):
+            allowed_recipients.append(email)
+            continue
+        elapsed_seconds = int((now - last_sent_at).total_seconds())
+        remaining = max(0, MANUAL_SEND_COOLDOWN_SECONDS - elapsed_seconds)
+        if remaining > 0:
+            blocked_recipients.append(email)
+            blocked_cooldown_seconds[email] = remaining
+        else:
+            allowed_recipients.append(email)
+
+    if not allowed_recipients:
+        await create_notification(
+            type=NotificationType.WARNING,
+            action=NotificationAction.STATUS_CHANGE,
+            module=NotificationModule.SYSTEM,
+            title="Manual email bị giới hạn theo thời gian",
+            message=(
+                f"{recipient_group.upper()} manual send bị chặn do cooldown 1 giờ. "
+                f"Blocked: {', '.join(blocked_recipients)}"
+            ),
+            user_id=user_id or None,
+            metadata={
+                "translation_key": "admin.notifications.email.manual_send_blocked",
+                "translation_params": {
+                    "group": recipient_group.upper(),
+                    "blocked": len(blocked_recipients),
+                },
+                "title_translation_key": "admin.notifications.email.manual_send_blocked_title",
+                "title_translation_params": {"group": recipient_group.upper()},
+                "recipient_group": recipient_group,
+                "blocked_recipients": blocked_recipients,
+                "actor": user_email,
+            },
+        )
+        return success(
+            data=ExpiryEmailManualSendResponse(
+                success=False,
+                sent=0,
+                skipped=True,
+                reason="cooldown_active",
+                attempted=len(recipients),
+                accepted_recipients=[],
+                blocked_recipients=blocked_recipients,
+                blocked_cooldown_seconds=blocked_cooldown_seconds,
+            ),
+            message="Expiry email send completed",
+        )
+
+    if recipient_group == "srl":
+        result = await run_srl_export_once_for_recipients(allowed_recipients)
+    else:
+        result = await run_expiry_email_once_for_recipients(allowed_recipients)
+
     if not bool(result.get("skipped")) and int(result.get("sent", 0) or 0) > 0:
-        now = datetime.utcnow()
+        update_query: Dict[str, Any]
+        if recipient_group == "expiry":
+            update_query = {
+                "email": {"$in": allowed_recipients},
+                "$or": [
+                    {"recipient_group": "expiry"},
+                    {"recipient_group": {"$exists": False}},
+                ],
+            }
+        else:
+            update_query = {"email": {"$in": allowed_recipients}, "recipient_group": recipient_group}
         await db["email_recipients"].update_many(
-            {"email": {"$in": recipients}},
+            update_query,
             {
-                "$set": {"last_sent_at": now, "updated_at": now},
+                "$set": {
+                    "last_sent_at": now,
+                    "updated_at": now,
+                    "recipient_group": recipient_group,
+                },
                 "$inc": {"send_count": 1},
             },
         )
+
+    await create_notification(
+        type=NotificationType.SUCCESS if int(result.get("sent", 0) or 0) > 0 else NotificationType.INFO,
+        action=NotificationAction.STATUS_CHANGE,
+        module=NotificationModule.SYSTEM,
+        title="Manual email đã thực thi",
+        message=(
+            f"{recipient_group.upper()} send: sent={int(result.get('sent', 0) or 0)}, "
+            f"allowed={len(allowed_recipients)}, blocked={len(blocked_recipients)}"
+        ),
+        user_id=user_id or None,
+        metadata={
+            "translation_key": "admin.notifications.email.manual_send_done",
+            "translation_params": {
+                "group": recipient_group.upper(),
+                "sent": int(result.get("sent", 0) or 0),
+                "allowed": len(allowed_recipients),
+                "blocked": len(blocked_recipients),
+            },
+            "title_translation_key": "admin.notifications.email.manual_send_done_title",
+            "title_translation_params": {"group": recipient_group.upper()},
+            "recipient_group": recipient_group,
+            "sent": int(result.get("sent", 0) or 0),
+            "allowed_recipients": allowed_recipients,
+            "blocked_recipients": blocked_recipients,
+            "actor": user_email,
+        },
+    )
+
     response_data = ExpiryEmailManualSendResponse(
         success=not bool(result.get("skipped")),
         sent=int(result.get("sent", 0) or 0),
         skipped=bool(result.get("skipped", False)),
         reason=result.get("reason"),
+        attempted=len(recipients),
+        accepted_recipients=allowed_recipients,
+        blocked_recipients=blocked_recipients,
+        blocked_cooldown_seconds=blocked_cooldown_seconds,
     )
+
+    await db["email_manual_send_throttle"].update_one(
+        {"key": throttle_key},
+        {
+            "$set": {
+                "key": throttle_key,
+                "recipient_group": recipient_group,
+                "actor_scope": actor_scope,
+                "client_ip": client_ip,
+                "last_sent_at": now,
+                "updated_at": now,
+            },
+            "$setOnInsert": {"created_at": now},
+        },
+        upsert=True,
+    )
+
     return success(data=response_data, message="Expiry email send completed")
 
 
 @router.get("/email-recipients", response_model=APIResponse[list[SavedEmailRecipientItem]])
 async def list_saved_email_recipients(
+    group: str = "expiry",
     current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Get saved email recipients that can be reused for future sends."""
     db = get_database()
-    cursor = db["email_recipients"].find({}).sort("updated_at", -1)
+    recipient_group = _normalize_recipient_group(group)
+    query: Dict[str, Any]
+    if recipient_group == "expiry":
+        query = {
+            "$or": [
+                {"recipient_group": "expiry"},
+                {"recipient_group": {"$exists": False}},
+            ]
+        }
+    else:
+        query = {"recipient_group": recipient_group}
+    cursor = db["email_recipients"].find(query).sort("updated_at", -1)
     rows = await cursor.to_list(length=500)
     normalized: list[SavedEmailRecipientItem] = []
+    now = datetime.utcnow()
     for row in rows:
         row["id"] = str(row.get("_id"))
         row.pop("_id", None)
+        last_sent_at = row.get("last_sent_at")
+        cooldown_remaining_seconds = 0
+        if isinstance(last_sent_at, datetime):
+            elapsed_seconds = int((now - last_sent_at).total_seconds())
+            cooldown_remaining_seconds = max(0, MANUAL_SEND_COOLDOWN_SECONDS - elapsed_seconds)
+        row["cooldown_remaining_seconds"] = cooldown_remaining_seconds
+        row["can_send_now"] = cooldown_remaining_seconds == 0
         normalized.append(SavedEmailRecipientItem(**row))
     return success(data=normalized, message="Saved email recipients retrieved")
 
@@ -345,16 +579,28 @@ async def upsert_saved_email_recipient(
     db = get_database()
     now = datetime.utcnow()
     email = str(payload.email).strip().lower()
-    existing = await db["email_recipients"].find_one({"email": email})
+    recipient_group = _normalize_recipient_group(payload.recipient_group)
+    if recipient_group == "expiry":
+        existing_query = {
+            "email": email,
+            "$or": [
+                {"recipient_group": "expiry"},
+                {"recipient_group": {"$exists": False}},
+            ],
+        }
+    else:
+        existing_query = {"email": email, "recipient_group": recipient_group}
+    existing = await db["email_recipients"].find_one(existing_query)
     created_at = existing.get("created_at") if existing else now
     last_sent_at = existing.get("last_sent_at") if existing else None
     send_count = int(existing.get("send_count", 0)) if existing else 0
 
     await db["email_recipients"].update_one(
-        {"email": email},
+        existing_query,
         {
             "$set": {
                 "email": email,
+                "recipient_group": recipient_group,
                 "updated_at": now,
                 "last_sent_at": last_sent_at,
                 "send_count": send_count,
@@ -364,22 +610,92 @@ async def upsert_saved_email_recipient(
         upsert=True,
     )
 
-    saved = await db["email_recipients"].find_one({"email": email})
+    user_id, user_email = _extract_user_identity(current_user)
+    await create_notification(
+        type=NotificationType.SUCCESS,
+        action=NotificationAction.UPDATE if existing else NotificationAction.CREATE,
+        module=NotificationModule.SYSTEM,
+        title="Recipient đã được lưu",
+        message=f"{recipient_group.upper()} recipient: {email}",
+        user_id=user_id or None,
+        target_name=email,
+        metadata={
+            "translation_key": "admin.notifications.email.recipient_saved",
+            "translation_params": {
+                "group": recipient_group.upper(),
+                "email": email,
+            },
+            "title_translation_key": "admin.notifications.email.recipient_saved_title",
+            "title_translation_params": {"group": recipient_group.upper()},
+            "recipient_group": recipient_group,
+            "email": email,
+            "actor": user_email,
+        },
+    )
+
+    saved = await db["email_recipients"].find_one({"email": email, "recipient_group": recipient_group})
     saved["id"] = str(saved.get("_id"))
     saved.pop("_id", None)
+    last_sent_at = saved.get("last_sent_at")
+    cooldown_remaining_seconds = 0
+    if isinstance(last_sent_at, datetime):
+        elapsed_seconds = int((datetime.utcnow() - last_sent_at).total_seconds())
+        cooldown_remaining_seconds = max(0, MANUAL_SEND_COOLDOWN_SECONDS - elapsed_seconds)
+    saved["cooldown_remaining_seconds"] = cooldown_remaining_seconds
+    saved["can_send_now"] = cooldown_remaining_seconds == 0
     return success(data=SavedEmailRecipientItem(**saved), message="Saved email recipient upserted")
 
 
 @router.delete("/email-recipients/{email}", response_model=APIResponse[dict])
 async def delete_saved_email_recipient(
     email: str,
+    group: str = "expiry",
     current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Delete a reusable recipient email."""
     db = get_database()
     normalized_email = email.strip().lower()
-    await db["email_recipients"].delete_one({"email": normalized_email})
-    return success(data={"email": normalized_email}, message="Saved email recipient deleted")
+    recipient_group = _normalize_recipient_group(group)
+    deleted_count = 0
+    if recipient_group == "expiry":
+        result = await db["email_recipients"].delete_one(
+            {
+                "email": normalized_email,
+                "$or": [
+                    {"recipient_group": "expiry"},
+                    {"recipient_group": {"$exists": False}},
+                ],
+            }
+        )
+        deleted_count = result.deleted_count
+    else:
+        result = await db["email_recipients"].delete_one({"email": normalized_email, "recipient_group": recipient_group})
+        deleted_count = result.deleted_count
+
+    if deleted_count > 0:
+        user_id, user_email = _extract_user_identity(current_user)
+        await create_notification(
+            type=NotificationType.WARNING,
+            action=NotificationAction.DELETE,
+            module=NotificationModule.SYSTEM,
+            title="Recipient đã bị xóa",
+            message=f"{recipient_group.upper()} recipient: {normalized_email}",
+            user_id=user_id or None,
+            target_name=normalized_email,
+            metadata={
+                "translation_key": "admin.notifications.email.recipient_deleted",
+                "translation_params": {
+                    "group": recipient_group.upper(),
+                    "email": normalized_email,
+                },
+                "title_translation_key": "admin.notifications.email.recipient_deleted_title",
+                "title_translation_params": {"group": recipient_group.upper()},
+                "recipient_group": recipient_group,
+                "email": normalized_email,
+                "actor": user_email,
+            },
+        )
+    return success(data={"email": normalized_email, "recipient_group": recipient_group}, message="Saved email recipient deleted")
 
 
 @router.get("/smtp-email-history", response_model=APIResponse[list[SMTPEmailHistoryItem]])

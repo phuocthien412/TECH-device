@@ -10,6 +10,7 @@ import { SimpleTable, type ColumnType } from '../../components/common/SimpleTabl
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
+import { formatDateOnly } from '../../utils/timeZoneUtils';
 import '../../styles/simple-table.css';
 import '../../styles/category-manager.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
@@ -290,13 +291,13 @@ const CategoryManager: React.FC = () => {
                     title: t('cmp.device_list.created_at'),
                     key: 'created_at',
                     render: (_value, record) =>
-                        record.created_at ? new Date(record.created_at).toLocaleDateString() : '-',
+                        record.created_at ? formatDateOnly(record.created_at) : '-',
                 },
                 {
                     title: t('cmp.device_list.updated_at'),
                     key: 'updated_at',
                     render: (_value, record) =>
-                        record.updated_at ? new Date(record.updated_at).toLocaleDateString() : '-',
+                        record.updated_at ? formatDateOnly(record.updated_at) : '-',
                 }
             );
         }

@@ -261,6 +261,16 @@
                 "delete_message": "{{resource}} đã xóa thành công",
                 "status_change_title": "Thay đổi trạng thái {{resource}}",
                 "status_change_message": "Trạng thái {{resource}} đã thay đổi thành công"
+            },
+            "email": {
+                "manual_send_blocked_title": "Gửi tay {{group}} bị chặn",
+                "manual_send_blocked": "Luồng {{group}} bị chặn do cooldown. Có {{blocked}} email chưa đủ 1 giờ.",
+                "manual_send_done_title": "Gửi tay {{group}} hoàn tất",
+                "manual_send_done": "{{group}}: gửi {{sent}}, hợp lệ {{allowed}}, bị chặn {{blocked}}.",
+                "recipient_saved_title": "Đã lưu recipient {{group}}",
+                "recipient_saved": "Đã lưu email {{email}} cho luồng {{group}}.",
+                "recipient_deleted_title": "Đã xóa recipient {{group}}",
+                "recipient_deleted": "Đã xóa email {{email}} khỏi luồng {{group}}."
             }
         },
         "role_permissions": {
@@ -759,12 +769,33 @@
                 "result": "Kết quả gửi",
                 "sent": "Đã gửi thành công",
                 "skipped_state": "Bỏ qua",
-                "load_error": "Không thể tải lịch sử email"
+                "load_error": "Không thể tải lịch sử email",
+                "confirm": "Bạn có chắc chắn muốn gửi thông báo không? Các email đang cooldown sẽ bị bỏ qua.",
+                "cooldown_all": "Tất cả email đang trong thời gian chờ 1 giờ",
+                "cooldown_hint": "Có {{blocked}} email đang cooldown 1 giờ. Hệ thống sẽ chỉ gửi {{ready}} email sẵn sàng.",
+                "accepted": "Đã gửi cho",
+                "blocked": "Bị chặn cooldown"
             },
             "saved": {
                 "invalid": "Vui lòng nhập Gmail hợp lệ",
                 "exists": "Gmail này đã tồn tại trong danh sách",
-                "empty": "Chưa có Gmail nào được lưu"
+                "empty": "Chưa có Gmail nào được lưu",
+                "save_success": "Đã lưu Gmail vào danh sách",
+                "save_error": "Không thể lưu Gmail",
+                "load_error": "Không thể tải danh sách email đã lưu",
+                "delete_success": "Đã xóa Gmail khỏi danh sách",
+                "delete_error": "Không thể xóa Gmail",
+                "delete_confirm": "Bạn có chắc chắn muốn xóa email này không?",
+                "send_count": "Lần dùng",
+                "last_sent": "Gửi cuối",
+                "cooldown": "Trạng thái gửi",
+                "cooldown_left": "Chờ {{duration}}",
+                "ready": "Sẵn sàng",
+                "edit_title": "Chỉnh sửa email",
+                "edit_form_title": "Form chỉnh sửa Gmail",
+                "edit_select_hint": "Chọn một email trong danh sách để chỉnh sửa.",
+                "badge_ready": "Sẽ gửi",
+                "badge_cooldown": "Đang cooldown"
             },
             "history": {
                 "title": "Lịch sử hoạt động gửi mail",

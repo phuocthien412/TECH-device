@@ -86,13 +86,3 @@ export const getExpiringMilestoneCounts = (daysValues: Array<number | null>): Ex
         return acc;
     }, createEmptyExpiringMilestones());
 };
-
-/**
- * PyMongo returns naive UTC datetimes — FastAPI serializes them without 'Z'.
- * JavaScript then treats the string as local time instead of UTC, causing off-by-timezone display.
- * This helper forces correct UTC parsing regardless of whether 'Z' is present.
- */
-export const parseUTC = (ts: string) => {
-    if (!ts) return new Date();
-    return new Date(ts.endsWith('Z') ? ts : ts + 'Z');
-};

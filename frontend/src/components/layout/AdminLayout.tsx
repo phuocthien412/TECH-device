@@ -26,6 +26,7 @@ import { notificationService, notificationStream } from '../../services/notifica
 import { notificationApi, type Notification } from '../../api/notificationApi';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { useAsyncInit } from '../../hooks/useAsyncInit';
+import { formatToVietnamTime } from '../../utils/timeZoneUtils';
 
 interface NotificationItem {
     id: string;
@@ -151,7 +152,7 @@ const AdminLayout: React.FC = () => {
                         type: notif.type,
                         title: notif.title,
                         message: notif.message,
-                        time: new Date(notif.created_at).toLocaleString(),
+                        time: formatToVietnamTime(notif.created_at),
                         created_at: notif.created_at,
                         module: notif.module,
                         action: notif.action,
@@ -173,7 +174,7 @@ const AdminLayout: React.FC = () => {
         type: notif.type,
         title: notif.title,
         message: notif.message,
-        time: new Date(notif.created_at).toLocaleString(),
+        time: formatToVietnamTime(notif.created_at),
         created_at: notif.created_at,
         module: notif.module,
         action: notif.action,
@@ -343,7 +344,7 @@ const AdminLayout: React.FC = () => {
                 {notifications.map((notif) => {
                     const content = getNotificationContent(notif);
                     const timeDisplay = notif.created_at
-                        ? new Date(notif.created_at).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')
+                        ? formatToVietnamTime(notif.created_at)
                         : notif.time;
 
                     return (
