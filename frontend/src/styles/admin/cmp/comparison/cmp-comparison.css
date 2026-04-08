@@ -1,49 +1,37 @@
 /* CMP Comparison Additional Styles */
 
-.client-comparison-card-title-content {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.client-comparison-card-title-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: #eff6ff;
-    color: #3b82f6;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.client-comparison-card-title-text {
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0;
-}
-
-.client-comparison-card-subtitle {
-    font-size: 13px;
-    color: #666;
-    margin: 0;
-}
-
 .client-comparison-card-extra-content {
     display: flex;
-    flex-direction: column;
-    /* Changed from row to column - stack vertically */
-    align-items: stretch;
-    /* Changed from center to stretch for full width */
-    gap: 12px;
-    /* Increased gap for vertical spacing */
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
     width: 100%;
-    /* Full width for vertical layout */
 }
 
 .client-comparison-search-wrapper {
+    width: 280px;
+    min-width: 220px;
+}
+
+.client-comparison-search-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.client-comparison-card .ui-card-extra {
+    margin-left: auto;
     width: 100%;
-    /* Changed from 250px to full width for vertical layout */
+}
+
+.client-comparison-filter-wrap {
+    padding: 0 20px 12px 20px;
+}
+
+.client-comparison-column-settings {
+    margin-left: 0;
 }
 
 .client-comparison-search-wrapper.mobile {
@@ -64,13 +52,6 @@
     font-size: 13px;
 }
 
-.client-comparison-table-image {
-    width: 40px;
-    height: 40px;
-    object-fit: cover;
-    border-radius: 4px;
-    cursor: pointer;
-}
 
 .client-comparison-table-product {
     cursor: pointer;
@@ -201,18 +182,6 @@
 }
 
 /* Dark mode (CMP comparison extras; table base lives in client-comparison.css) */
-[data-theme="dark"] .client-comparison-card-title-icon {
-    background: rgba(30, 58, 138, 0.4);
-    color: #93c5fd;
-}
-
-[data-theme="dark"] .client-comparison-card-title-text {
-    color: #e2e8f0;
-}
-
-[data-theme="dark"] .client-comparison-card-subtitle {
-    color: #94a3b8;
-}
 
 [data-theme="dark"] .client-comparison-pagination-wrapper {
     border-top-color: #334155;
