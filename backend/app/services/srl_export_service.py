@@ -13,6 +13,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from app.core.config import settings
+from app.services.system_config_service import system_config_service
 
 logger = logging.getLogger(__name__)
 
@@ -44,11 +45,19 @@ def _export_dir_path() -> Path:
     return export_dir
 
 
-def _next_version_for_prefix(export_dir: Path, prefix: str) -> Tuple[int, int]:
-    max_major = 0
-    max_minor = 0
+def _parse_base_version(raw_value: Any, fallback: Tuple[int, int] = (0, 1)) -> Tuple[int, int]:
+    text = str(raw_value or "").strip().lower().lstrip("v")
+    match = re.match(r"^(\d+)\.(\d+)$", text)
+    if not match:
+        return fallback
+    return int(match.group(1)), int(match.group(2))
 
-    for file_path in export_dir.glob(f"{prefix}-v*-*.xlsx"):
+
+def _next_version_for_prefix(export_dir: Path, prefix: str, date_tag: str, base_major: int, base_minor: int) -> Tuple[int, int]:
+    max_major = base_major
+    max_minor = base_minor - 1
+
+    for file_path in export_dir.glob(f"{prefix}-v*-{date_tag}.xlsx"):
         match = _VERSION_PATTERN.search(file_path.name)
         if not match:
             continue
@@ -57,18 +66,24 @@ def _next_version_for_prefix(export_dir: Path, prefix: str) -> Tuple[int, int]:
         if (major, minor) > (max_major, max_minor):
             max_major, max_minor = major, minor
 
-    if (max_major, max_minor) == (0, 0):
-        return 0, 1
+    if (max_major, max_minor) == (base_major, base_minor - 1):
+        return base_major, base_minor
     return max_major, max_minor + 1
 
 
-def _build_export_filename(now: datetime, export_dir: Path) -> Tuple[str, str]:
-    department = _normalize_filename_part(settings.SRL_EXPORT_DEPARTMENT_CODE, "TEC")
-    doc_type = _normalize_filename_part(settings.SRL_EXPORT_DOC_TYPE_CODE, "DOC")
-    specific_name = _normalize_filename_part(settings.SRL_EXPORT_SPECIFIC_NAME, "ThietBiSRL")
+async def _build_export_filename(now: datetime, export_dir: Path, db) -> Tuple[str, str]:
+    dept_code = await system_config_service.get_config("SRL_EXPORT_DEPARTMENT_CODE", settings.SRL_EXPORT_DEPARTMENT_CODE)
+    doc_type_code = await system_config_service.get_config("SRL_EXPORT_DOC_TYPE_CODE", settings.SRL_EXPORT_DOC_TYPE_CODE)
+    spec_name = await system_config_service.get_config("SRL_EXPORT_SPECIFIC_NAME", settings.SRL_EXPORT_SPECIFIC_NAME)
+    
+    department = _normalize_filename_part(dept_code, "TEC")
+    doc_type = _normalize_filename_part(doc_type_code, "DOC")
+    specific_name = _normalize_filename_part(spec_name, "ThietBiSRL")
     prefix = f"{department}-{doc_type}-{specific_name}"
-    major, minor = _next_version_for_prefix(export_dir, prefix)
     date_tag = now.strftime("%Y.%m.%d")
+    base_version_raw = await system_config_service.get_config("SRL_EXPORT_BASE_VERSION", settings.SRL_EXPORT_BASE_VERSION)
+    base_major, base_minor = _parse_base_version(base_version_raw)
+    major, minor = _next_version_for_prefix(export_dir, prefix, date_tag, base_major, base_minor)
     version = f"v{major}.{minor}"
     return f"{prefix}-{version}-{date_tag}.xlsx", version
 
@@ -344,7 +359,7 @@ async def build_srl_export_attachment(db, now: Optional[datetime] = None) -> Dic
     file_bytes = output.getvalue()
 
     export_dir = _export_dir_path()
-    filename, version = _build_export_filename(effective_now, export_dir)
+    filename, version = await _build_export_filename(effective_now, export_dir, db)
     file_path = export_dir / filename
     file_path.write_bytes(file_bytes)
 
