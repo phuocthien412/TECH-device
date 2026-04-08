@@ -1,6 +1,7 @@
 import React from 'react';
-import { RefreshCw, Search, Smartphone, X } from 'lucide-react';
+import { RefreshCw, Smartphone } from 'lucide-react';
 import ColumnSettingsDropdown from '../../../components/common/ColumnSettingsDropdown';
+import SearchActionInput from '../../../components/common/SearchActionInput';
 import type { TFunction } from 'i18next';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
@@ -69,35 +70,16 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 </Button>
                             )}
                             <div className="cmp-device-list-search-mobile">
-                                <div className="device-list-search">
-                                    <input
-                                        className="device-list-search-input"
-                                        value={searchValue}
-                                        placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                        onChange={(event) => onSearch(event.target.value)}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter') {
-                                                onSearch(searchValue);
-                                            }
-                                        }}
-                                    />
-                                    {searchValue && (
-                                        <button
-                                            type="button"
-                                            className="device-list-search-clear"
-                                            onClick={() => onSearch('')}
-                                        >
-                                            <X size={14} />
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        className="device-list-search-btn"
-                                        onClick={() => onSearch(searchValue)}
-                                    >
-                                        <Search size={16} />
-                                    </button>
-                                </div>
+                                <SearchActionInput
+                                    className="device-list-search"
+                                    inputClassName="device-list-search-input"
+                                    value={searchValue}
+                                    placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                    onChange={onSearch}
+                                    onClear={() => onSearch('')}
+                                    onSearch={onSearch}
+                                    size="small"
+                                />
                             </div>
                             <div className="cmp-device-list-column-settings-mobile">
                                 <ColumnSettingsDropdown
@@ -142,38 +124,7 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 {t('cmp.device_list.compare_btn')} ({selectedCount})
                             </Button>
                         )}
-                        <div className="cmp-device-list-search-desktop">
-                            <div className="device-list-search">
-                                <input
-                                    className="device-list-search-input"
-                                    value={searchValue}
-                                    placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                    onChange={(event) => onSearch(event.target.value)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter') {
-                                            onSearch(searchValue);
-                                        }
-                                    }}
-                                />
-                                {searchValue && (
-                                    <button
-                                        type="button"
-                                        className="device-list-search-clear"
-                                        onClick={() => onSearch('')}
-                                    >
-                                        <X size={14} />
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    className="device-list-search-btn"
-                                    onClick={() => onSearch(searchValue)}
-                                >
-                                    <Search size={16} />
-                                </button>
-                            </div>
-                        </div>
-                        <div style={{ marginRight: 8 }}>
+                        <div className="cmp-device-list-settings-desktop">
                             <ColumnSettingsDropdown
                                 columns={availableColumns}
                                 visibleColumns={new Set(visibleColumns)}
@@ -194,6 +145,18 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                         {hasPermission('cmp.devices.create') && (
                             <CmpSmartImport onSuccess={onImportSuccess} />
                         )}
+                        <div className="cmp-device-list-search-desktop">
+                            <SearchActionInput
+                                className="device-list-search"
+                                inputClassName="device-list-search-input"
+                                value={searchValue}
+                                placeholder={t('cmp.device_list.search_placeholder_simple')}
+                                onChange={onSearch}
+                                onClear={() => onSearch('')}
+                                onSearch={onSearch}
+                                size="medium"
+                            />
+                        </div>
                     </div>
                 ) : undefined
             }

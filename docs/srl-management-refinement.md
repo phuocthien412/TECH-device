@@ -58,3 +58,9 @@ Các cập nhật tập trung vào:
 
 ---
 **Ngày cập nhật**: 08/04/2026
+
+---
+
+## 7. Tìm nhanh thiết bị trên trang chi tiết (quick switch)
+
+Ô tìm nhỏ dưới ảnh chính trên **Client** và **Admin SRL** để gõ tên/model, chọn thiết bị khác và xem thông số kỹ thuật (so sánh nhanh). Chi tiết kỹ thuật và i18n: [device-detail-quick-search.md](./device-detail-quick-search.md).

@@ -75,10 +75,12 @@ const AppPagination: React.FC<AppPaginationProps> = ({
 }) => {
     useConfirmPopup();
     const [jumpValue, setJumpValue] = useState('');
+    const [activeEllipsis, setActiveEllipsis] = useState<string | null>(null);
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const safeCurrent = Math.min(Math.max(current, 1), totalPages);
     const pages = useMemo(() => buildPages(safeCurrent, totalPages), [safeCurrent, totalPages]);
     const sizes = pageSizeOptions && pageSizeOptions.length > 0 ? pageSizeOptions : DEFAULT_PAGE_SIZES;
+    const pageOptions = useMemo(() => Array.from({ length: totalPages }, (_, idx) => idx + 1), [totalPages]);
 
     const start = total === 0 ? 0 : (safeCurrent - 1) * pageSize + 1;
     const end = Math.min(total, safeCurrent * pageSize);
@@ -89,6 +91,8 @@ const AppPagination: React.FC<AppPaginationProps> = ({
 
     const handlePageChange = (page: number) => {
         const nextPage = Math.min(Math.max(page, 1), totalPages);
+        setActiveEllipsis(null);
+        setJumpValue('');
         onChange(nextPage, pageSize);
     };
 
@@ -115,31 +119,82 @@ const AppPagination: React.FC<AppPaginationProps> = ({
                 )}
 
                 <div className="app-pagination-controls">
-                    <button
-                        type="button"
-                        className="app-pagination-button"
-                        onClick={() => handlePageChange(1)}
-                        disabled={safeCurrent === 1}
-                        aria-label="First page"
-                    >
-                        <ChevronsLeft size={16} />
-                    </button>
-                    <button
-                        type="button"
-                        className="app-pagination-button"
-                        onClick={() => handlePageChange(safeCurrent - 1)}
-                        disabled={safeCurrent === 1}
-                        aria-label="Previous page"
-                    >
-                        <ChevronLeft size={16} />
-                    </button>
+                    <div className="app-pagination-nav-pair">
+                        <button
+                            type="button"
+                            className="app-pagination-button app-pagination-button-nav"
+                            onClick={() => handlePageChange(1)}
+                            disabled={safeCurrent === 1}
+                            aria-label="First page"
+                        >
+                            <ChevronsLeft size={16} />
+                        </button>
+                        <button
+                            type="button"
+                            className="app-pagination-button app-pagination-button-nav"
+                            onClick={() => handlePageChange(safeCurrent - 1)}
+                            disabled={safeCurrent === 1}
+                            aria-label="Previous page"
+                        >
+                            <ChevronLeft size={16} />
+                        </button>
+                    </div>
 
                     <div className="app-pagination-pages">
                         {pages.map((page, idx) =>
                             page === 'ellipsis' ? (
-                                <span key={`ellipsis-${idx}`} className="app-pagination-ellipsis">
-                                    ...
-                                </span>
+                                <div key={`ellipsis-${idx}`} className="app-pagination-ellipsis-wrap">
+                                    <button
+                                        type="button"
+                                        className="app-pagination-ellipsis"
+                                        aria-label="Jump to page"
+                                        onClick={() => {
+                                            const key = `ellipsis-${idx}`;
+                                            setActiveEllipsis((prev) => (prev === key ? null : key));
+                                        }}
+                                    >
+                                        ...
+                                    </button>
+
+                                    {activeEllipsis === `ellipsis-${idx}` && (
+                                        <div className="app-pagination-ellipsis-panel">
+                                            <input
+                                                type="number"
+                                                min={1}
+                                                max={totalPages}
+                                                placeholder="Page"
+                                                value={jumpValue}
+                                                onChange={(event) => setJumpValue(event.target.value)}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter') {
+                                                        const value = Number(jumpValue);
+                                                        if (!Number.isNaN(value)) {
+                                                            handlePageChange(value);
+                                                        }
+                                                    }
+                                                }}
+                                            />
+                                            <select
+                                                defaultValue=""
+                                                onChange={(event) => {
+                                                    const value = Number(event.target.value);
+                                                    if (!Number.isNaN(value) && value > 0) {
+                                                        handlePageChange(value);
+                                                    }
+                                                }}
+                                            >
+                                                <option value="" disabled>
+                                                    Chọn trang
+                                                </option>
+                                                {pageOptions.map((pageOption) => (
+                                                    <option key={pageOption} value={pageOption}>
+                                                        Trang {pageOption}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+                                </div>
                             ) : (
                                 <button
                                     key={page}
@@ -153,24 +208,26 @@ const AppPagination: React.FC<AppPaginationProps> = ({
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        className="app-pagination-button"
-                        onClick={() => handlePageChange(safeCurrent + 1)}
-                        disabled={safeCurrent === totalPages}
-                        aria-label="Next page"
-                    >
-                        <ChevronRight size={16} />
-                    </button>
-                    <button
-                        type="button"
-                        className="app-pagination-button"
-                        onClick={() => handlePageChange(totalPages)}
-                        disabled={safeCurrent === totalPages}
-                        aria-label="Last page"
-                    >
-                        <ChevronsRight size={16} />
-                    </button>
+                    <div className="app-pagination-nav-pair">
+                        <button
+                            type="button"
+                            className="app-pagination-button app-pagination-button-nav"
+                            onClick={() => handlePageChange(safeCurrent + 1)}
+                            disabled={safeCurrent === totalPages}
+                            aria-label="Next page"
+                        >
+                            <ChevronRight size={16} />
+                        </button>
+                        <button
+                            type="button"
+                            className="app-pagination-button app-pagination-button-nav"
+                            onClick={() => handlePageChange(totalPages)}
+                            disabled={safeCurrent === totalPages}
+                            aria-label="Last page"
+                        >
+                            <ChevronsRight size={16} />
+                        </button>
+                    </div>
                 </div>
 
                 {showSizeChanger && (

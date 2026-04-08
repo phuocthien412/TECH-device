@@ -14,6 +14,8 @@ import Empty from '../../components/ui/Empty';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getSpecValue } from '../../utils/commonHelpers';
+import ColumnSettingsDropdown from '../../components/common/ColumnSettingsDropdown';
+import DeviceFilter, { type FilterGroup } from '../../components/common/DeviceFilter';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -69,6 +71,65 @@ const ClientProductList: React.FC = () => {
     const isMobile = !screens.md;
     const { confirm } = useConfirmPopup();
 
+    const STORAGE_KEY_VISIBLE_COLUMNS = 'client_product_list_visible_columns';
+
+    type ColKey =
+        | 'brand'
+        | 'contract'
+        | 'serial'
+        | 'sla'
+        | 'timeline'
+        | 'days_remaining'
+        | 'status'
+        | 'service_status'
+        | 'note';
+
+    const defaultVisibleColumns = (): Set<string> =>
+        new Set<ColKey>(['brand', 'contract', 'serial', 'sla', 'timeline', 'days_remaining', 'status', 'service_status', 'note']);
+
+    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
+        const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
+        const defaults = defaultVisibleColumns();
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    const allowed = new Set(Array.from(defaults));
+                    return new Set(parsed.map(String).filter((key) => allowed.has(key)));
+                }
+            } catch {
+                // ignore
+            }
+        }
+        return defaults;
+    });
+
+    const persistVisibleColumns = (next: Set<string>) => {
+        localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify(Array.from(next)));
+    };
+
+    const handleColumnVisibilityChange = (columnKey: string, checked: boolean) => {
+        const next = new Set(visibleColumns);
+        if (checked) next.add(columnKey);
+        else next.delete(columnKey);
+        setVisibleColumns(next);
+        persistVisibleColumns(next);
+    };
+
+    const handleSelectAllColumns = (allKeys: string[]) => {
+        const next = new Set(allKeys);
+        setVisibleColumns(next);
+        persistVisibleColumns(next);
+    };
+
+    const handleDeselectAllColumns = () => {
+        const next = new Set<string>();
+        setVisibleColumns(next);
+        persistVisibleColumns(next);
+    };
+
+    const [filterState, setFilterState] = useState<Record<string, string[]>>({});
+
     const fetchDevices = async () => {
         try {
             setLoading(true);
@@ -88,10 +149,174 @@ const ClientProductList: React.FC = () => {
         fetchDevices();
     }, []);
 
+    const brandOptions = useMemo(() => {
+        const set = new Set<string>();
+        devices.forEach((d) => {
+            if (d.brand) set.add(d.brand);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }, [devices]);
+
+    const categoryOptions = useMemo(() => {
+        const set = new Set<string>();
+        devices.forEach((d) => {
+            if (d.category) set.add(d.category);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }, [devices]);
+
+    const filterGroups = useMemo<FilterGroup[]>(
+        () => [
+            {
+                key: 'brand',
+                label: t('common.brand', 'Brand'),
+                type: 'select',
+                options: brandOptions.map((b) => ({ label: b, value: b })),
+            },
+            {
+                key: 'category',
+                label: t('common.category', 'Category'),
+                type: 'select',
+                options: categoryOptions.map((c) => ({ label: c, value: c })),
+            },
+        ],
+        [t, brandOptions, categoryOptions],
+    );
+
+    const filteredDevices = useMemo(() => {
+        const selectedBrands = filterState.brand || [];
+        const selectedCategories = filterState.category || [];
+        const brandSet = new Set(selectedBrands.map((s) => s.trim().toLowerCase()));
+        const categorySet = new Set(selectedCategories.map((s) => s.trim().toLowerCase()));
+
+        return devices.filter((d) => {
+            if (brandSet.size > 0) {
+                const brandVal = (d.brand ?? d.display?.Brand ?? d.display?.brand ?? '').toString().trim().toLowerCase();
+                if (!brandSet.has(brandVal)) return false;
+            }
+            if (categorySet.size > 0) {
+                const categoryVal = (d.category ?? d.display?.Category ?? d.display?.category ?? '').toString().trim().toLowerCase();
+                if (!categorySet.has(categoryVal)) return false;
+            }
+            return true;
+        });
+    }, [devices, filterState]);
+
     const pagedDevices = useMemo(() => {
         const start = (pagination.current - 1) * pagination.pageSize;
-        return devices.slice(start, start + pagination.pageSize);
-    }, [devices, pagination.current, pagination.pageSize]);
+        return filteredDevices.slice(start, start + pagination.pageSize);
+    }, [filteredDevices, pagination]);
+
+    const showContract = !isMobile && visibleColumns.has('contract');
+    const showBrand = !isMobile && visibleColumns.has('brand');
+    const showSerial = !isMobile && visibleColumns.has('serial');
+    const showSla = !isMobile && visibleColumns.has('sla');
+    const showTimeline = !isMobile && visibleColumns.has('timeline');
+    const showDaysRemaining = !isMobile && visibleColumns.has('days_remaining');
+    const showStatus = !isMobile && visibleColumns.has('status');
+    const showServiceStatus = !isMobile && visibleColumns.has('service_status');
+    const showNote = !isMobile && visibleColumns.has('note');
+
+    const visibleColumnCount = isMobile
+        ? 1
+        : 1 +
+                    Number(showBrand) +
+          Number(showContract) +
+          Number(showSerial) +
+          Number(showSla) +
+          Number(showTimeline) +
+          Number(showDaysRemaining) +
+          Number(showStatus) +
+          Number(showServiceStatus) +
+          Number(showNote);
+
+    const hasFilterOptions = brandOptions.length > 0 || categoryOptions.length > 0;
+
+    const availableColumns = useMemo(
+        () => [
+            { key: 'brand', title: t('cmp.device_list.brand', 'Brand') },
+            { key: 'contract', title: t('cmp.device_list.contract', 'Contract') },
+            { key: 'serial', title: t('cmp.device_list.serial', 'Serial') },
+            { key: 'sla', title: t('cmp.device_list.sla', 'SLA') },
+            { key: 'timeline', title: t('cmp.device_list.timeline', 'Timeline') },
+            { key: 'days_remaining', title: t('cmp.device_list.days_remaining', 'Days remaining') },
+            { key: 'status', title: t('cmp.device_list.status', 'Status') },
+            { key: 'service_status', title: t('cmp.device_list.service_status', 'Service status') },
+            { key: 'note', title: t('cmp.device_list.note', 'Note') },
+        ],
+        [t],
+    );
+
+    const parseDateSafe = (value?: string): Date | null => {
+        if (!value) return null;
+        const iso = new Date(value);
+        if (!Number.isNaN(iso.getTime())) return iso;
+
+        const parts = value.split(/[/-]/).map((p) => Number(p));
+        if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+            const [a, b, c] = parts;
+            const day = a > 12 ? a : b;
+            const month = a > 12 ? b : a;
+            const year = c;
+            const parsed = new Date(Date.UTC(year, month - 1, day));
+            if (!Number.isNaN(parsed.getTime())) return parsed;
+        }
+
+        return null;
+    };
+
+    const getDaysRemaining = (endDateValue?: string): number | null => {
+        if (!endDateValue) return null;
+        const end = parseDateSafe(endDateValue);
+        if (!end) return null;
+        const today = new Date();
+        const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        const diffMs = end.getTime() - todayUTC;
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    };
+
+    const getDaysRemainingMeta = (days: number | null) => {
+        if (days === null) return { tone: 'neutral' as const, label: '-' };
+        if (days < 0) return { tone: 'red' as const, label: t('cmp.device_list.expired') };
+        if (days <= 30) return { tone: 'red' as const, label: t('cmp.device_list.expiring_soon', { days }) };
+        if (days <= 90) return { tone: 'orange' as const, label: t('cmp.device_list.active', { days }) };
+        if (days <= 180) return { tone: 'yellow' as const, label: t('cmp.device_list.active', { days }) };
+        return { tone: 'green' as const, label: t('cmp.device_list.active', { days }) };
+    };
+
+    const getStatusMeta = (days: number | null) => {
+        if (days === null) return { tone: 'neutral' as const, label: t('cmp.device_list.status_unknown') };
+        if (days < 0) return { tone: 'red' as const, label: t('cmp.device_list.expired') };
+        if (days <= 30) return { tone: 'red' as const, label: t('cmp.device_list.expiring_label') };
+        if (days <= 90) return { tone: 'orange' as const, label: t('cmp.device_list.active_short') };
+        if (days <= 180) return { tone: 'yellow' as const, label: t('cmp.device_list.active_short') };
+        return { tone: 'green' as const, label: t('cmp.device_list.active_short') };
+    };
+
+    const getServiceStatusMeta = (raw?: string) => {
+        if (!raw) return null;
+        switch (raw) {
+            case 'normal':
+                return { tone: 'green' as const, label: t('cmp.device_list.service_status_normal') };
+            case 'active':
+                return { tone: 'green' as const, label: t('cmp.device_list.service_status_active') };
+            case 'replaced':
+                return { tone: 'blue' as const, label: t('cmp.device_list.service_status_replaced') };
+            case 'exchanged':
+                return { tone: 'purple' as const, label: t('cmp.device_list.service_status_exchanged') };
+            case 'repaired':
+                return { tone: 'orange' as const, label: t('cmp.device_list.service_status_repaired') };
+            default:
+                return null;
+        }
+    };
+
+    const truncateText = (value?: string, maxLength = 40) => {
+        if (!value) return '';
+        const str = String(value);
+        if (str.length <= maxLength) return str;
+        return `${str.slice(0, maxLength - 1)}…`;
+    };
 
 
 
@@ -110,6 +335,21 @@ const ClientProductList: React.FC = () => {
                             </p>
                         </div>
                         <div className="client-product-list-actions">
+                            {!isMobile && (
+                                <div className="client-product-list-column-settings">
+                                    <ColumnSettingsDropdown
+                                        columns={availableColumns}
+                                        visibleColumns={visibleColumns}
+                                        onChange={handleColumnVisibilityChange}
+                                        onSelectAll={() => handleSelectAllColumns(availableColumns.map((c) => c.key))}
+                                        onDeselectAll={handleDeselectAllColumns}
+                                        label={t('common.columns', 'Columns')}
+                                        selectAllLabel={t('common.select_all', 'Select All')}
+                                        deselectAllLabel={t('common.deselect_all', 'Deselect All')}
+                                        title={t('common.column_settings', 'Column Settings')}
+                                    />
+                                </div>
+                            )}
                             <Button
                                 variant="secondary"
                                 icon={<Search size={16} />}
@@ -127,27 +367,49 @@ const ClientProductList: React.FC = () => {
                     </div>
                 </div>
 
+                {hasFilterOptions && (
+                    <div className="client-product-list-filters">
+                        <DeviceFilter
+                            filterGroups={filterGroups}
+                            selectedFilters={filterState}
+                            onFilterChange={(key, values) => {
+                                setFilterState((prev) => ({ ...prev, [key]: values }));
+                                setPagination((prev) => ({ ...prev, current: 1 }));
+                            }}
+                            onClearFilters={() => {
+                                setFilterState({});
+                                setPagination((prev) => ({ ...prev, current: 1 }));
+                            }}
+                        />
+                    </div>
+                )}
+
                 <div className="client-product-list-table">
                     <table className="simple-table">
                         <thead>
                             <tr>
                                 <th>{t('client.shared.product')}</th>
-                                <th>{t('cmp.device_list.contract')}</th>
-                                <th>{t('cmp.device_list.serial')}</th>
-                                {!isMobile && <th>{t('cmp.device_list.sla')}</th>}
-                                {!isMobile && <th>{t('cmp.device_list.timeline')}</th>}
+                                {showBrand && <th>{t('cmp.device_list.brand')}</th>}
+                                {showContract && <th>{t('cmp.device_list.contract')}</th>}
+                                {showSerial && <th>{t('cmp.device_list.serial')}</th>}
+                                {showSla && <th>{t('cmp.device_list.sla')}</th>}
+                                {showTimeline && <th>{t('cmp.device_list.timeline')}</th>}
+                                {showDaysRemaining && <th>{t('cmp.device_list.days_remaining')}</th>}
+                                {showStatus && <th>{t('cmp.device_list.status')}</th>}
+                                {showServiceStatus && <th>{t('cmp.device_list.service_status')}</th>}
+                                {showNote && <th>{t('cmp.device_list.note')}</th>}
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={isMobile ? 3 : 5} className="simple-table-loading">
+                                    <td colSpan={visibleColumnCount} className="simple-table-loading">
                                         <Spinner size={28} label={t('client.shared.loading_devices')} />
                                     </td>
                                 </tr>
                             ) : pagedDevices.length === 0 ? (
                                 <tr>
-                                    <td colSpan={isMobile ? 3 : 5} className="simple-table-empty">
+                                    <td colSpan={visibleColumnCount} className="simple-table-empty">
                                         <Empty description={t('client.product_list.empty_state')} />
                                     </td>
                                 </tr>
@@ -173,6 +435,16 @@ const ClientProductList: React.FC = () => {
                                     const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
                                     const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                                     const timelineValue = start && end ? `${start} → ${end}` : start || end || '-';
+
+                                    const daysRemaining = getDaysRemaining(end);
+                                    const daysMeta = getDaysRemainingMeta(daysRemaining);
+                                    const statusMeta = getStatusMeta(daysRemaining);
+                                    const serviceStatusRaw =
+                                        record.service_status ||
+                                        getSpecValue(record, 'Service Status') ||
+                                        getSpecValue(record, 'service_status');
+                                    const serviceMeta = getServiceStatusMeta(serviceStatusRaw);
+                                    const noteValue = getSpecValue(record, 'Note') || getSpecValue(record, 'note') || '';
 
                                     return (
                                         <tr key={record._id}>
@@ -214,13 +486,76 @@ const ClientProductList: React.FC = () => {
                                                                 </Tag>
                                                             )}
                                                         </div>
+
+                                                            {isMobile && (
+                                                                <>
+                                                                    <div className="client-product-list-mobile-status-tags">
+                                                                        <Tag tone={daysMeta.tone}>{daysMeta.label}</Tag>
+                                                                        <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
+                                                                    </div>
+                                                                    <div className="client-product-list-mobile-details">
+                                                                        {(contractValue || serialValue || slaValue) && (
+                                                                            <>
+                                                                                {contractValue && (
+                                                                                    <div className="client-product-list-mobile-detail-row">
+                                                                                        <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.contract')}:</span>
+                                                                                        <span className="client-product-list-mobile-detail-value">{contractValue}</span>
+                                                                                    </div>
+                                                                                )}
+                                                                                {serialValue && (
+                                                                                    <div className="client-product-list-mobile-detail-row">
+                                                                                        <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.serial')}:</span>
+                                                                                        <span className="client-product-list-mobile-detail-value">{serialValue}</span>
+                                                                                    </div>
+                                                                                )}
+                                                                                {slaValue && (
+                                                                                    <div className="client-product-list-mobile-detail-row">
+                                                                                        <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.sla')}:</span>
+                                                                                        <span className="client-product-list-mobile-detail-value">{slaValue}</span>
+                                                                                    </div>
+                                                                                )}
+                                                                            </>
+                                                                        )}
+                                                                    </div>
+                                                                </>
+                                                            )}
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="whitespace-nowrap font-medium">{contractValue || '-'}</td>
-                                            <td className="whitespace-nowrap">{serialValue || '-'}</td>
-                                            {!isMobile && <td>{slaValue || '-'}</td>}
-                                            {!isMobile && <td className="whitespace-nowrap font-medium">{timelineValue}</td>}
+                                            {showBrand && <td className="whitespace-nowrap">{record.brand || '-'}</td>}
+                                            {showContract && <td className="whitespace-nowrap font-medium">{contractValue || '-'}</td>}
+                                            {showSerial && <td className="whitespace-nowrap">{serialValue || '-'}</td>}
+                                            {showSla && <td>{slaValue || '-'}</td>}
+                                            {showTimeline && <td className="whitespace-nowrap font-medium">{timelineValue}</td>}
+                                            {showDaysRemaining && (
+                                                <td className="whitespace-nowrap">
+                                                    <Tag tone={daysMeta.tone}>{daysMeta.label}</Tag>
+                                                </td>
+                                            )}
+                                            {showStatus && (
+                                                <td className="whitespace-nowrap">
+                                                    <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
+                                                </td>
+                                            )}
+                                            {showServiceStatus && (
+                                                <td className="whitespace-nowrap">
+                                                    {serviceMeta ? <Tag tone={serviceMeta.tone}>{serviceMeta.label}</Tag> : '-'}
+                                                </td>
+                                            )}
+                                            {showNote && (
+                                                <td className="whitespace-nowrap">
+                                                    {noteValue ? (
+                                                        <span
+                                                            className="client-product-list-note-cell"
+                                                            title={noteValue}
+                                                        >
+                                                            {truncateText(noteValue, 60)}
+                                                        </span>
+                                                    ) : (
+                                                        '-'
+                                                    )}
+                                                </td>
+                                            )}
                                         </tr>
                                     );
                                 })
@@ -232,7 +567,7 @@ const ClientProductList: React.FC = () => {
                 <AppPagination
                     current={pagination.current}
                     pageSize={pagination.pageSize}
-                    total={devices.length}
+                    total={filteredDevices.length}
                     showSizeChanger={!isMobile}
                     showQuickJumper={!isMobile}
                     showTotal={(total, range) =>

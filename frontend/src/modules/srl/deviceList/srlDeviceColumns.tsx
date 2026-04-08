@@ -1,8 +1,9 @@
 import React from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Edit3, Trash2, HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
 import Tag from '../../../components/ui/Tag';
+import TooltipHelp from '../../../components/ui/TooltipHelp';
 import { type ColumnType } from '../../../components/common/SimpleTable';
 import type { Device } from '../../../types/device';
 
@@ -319,28 +320,27 @@ export const buildSrlDeviceColumns = ({
                 title: (
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                         {t('cmp.device_list.status')}
-                        <div className="status-help-tooltip drop-down">
-                            <HelpCircle size={14} />
-                            <div className="tooltip-content">
-                                <div className="tooltip-title">{t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}</div>
-                                <div className="tooltip-row">
-                                    <div className="tooltip-dot" style={{ backgroundColor: '#dc2626' }}></div>
-                                    <span>{t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
+                        <TooltipHelp 
+                            title={t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}
+                            content={`
+                                <div class="tooltip-row">
+                                    <div class="tooltip-dot" style="background-color: #dc2626"></div>
+                                    <span>${t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
                                 </div>
-                                <div className="tooltip-row">
-                                    <div className="tooltip-dot" style={{ backgroundColor: '#d97706' }}></div>
-                                    <span>{t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
+                                <div class="tooltip-row">
+                                    <div class="tooltip-dot" style="background-color: #d97706"></div>
+                                    <span>${t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
                                 </div>
-                                <div className="tooltip-row">
-                                    <div className="tooltip-dot" style={{ backgroundColor: '#ca8a04' }}></div>
-                                    <span>{t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
+                                <div class="tooltip-row">
+                                    <div class="tooltip-dot" style="background-color: #ca8a04"></div>
+                                    <span>${t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
                                 </div>
-                                <div className="tooltip-row">
-                                    <div className="tooltip-dot" style={{ backgroundColor: '#16a34a' }}></div>
-                                    <span>{t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
+                                <div class="tooltip-row">
+                                    <div class="tooltip-dot" style="background-color: #16a34a"></div>
+                                    <span>${t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
                                 </div>
-                            </div>
-                        </div>
+                            `}
+                        />
                     </div>
                 ),
                 key: 'status',

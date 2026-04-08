@@ -18,10 +18,23 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    position: relative;
     background: var(--hover-bg);
     border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 6px;
+}
+
+.app-pagination-nav-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.app-pagination-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .app-pagination-button,
@@ -37,6 +50,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+
+.app-pagination-button-nav {
+    padding: 6px;
+    min-width: 26px;
 }
 
 .app-pagination-button:disabled {
@@ -57,8 +75,50 @@
 }
 
 .app-pagination-ellipsis {
-    padding: 0 4px;
+    border: none;
+    background: transparent;
+    padding: 6px 8px;
+    border-radius: 8px;
     color: var(--text-muted);
+    cursor: pointer;
+}
+
+.app-pagination-ellipsis:hover {
+    background: var(--border-color);
+}
+
+.app-pagination-ellipsis-wrap {
+    position: relative;
+}
+
+.app-pagination-ellipsis-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    z-index: 10;
+}
+
+.app-pagination-ellipsis-panel input,
+.app-pagination-ellipsis-panel select {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+.app-pagination-ellipsis-panel input {
+    width: 68px;
 }
 
 .app-pagination-size,
@@ -94,6 +154,11 @@
     padding: 4px 6px;
     min-width: 24px;
     font-size: 12px;
+}
+
+.app-pagination-small .app-pagination-button-nav {
+    padding: 4px;
+    min-width: 22px;
 }
 
 @media (max-width: 576px) {

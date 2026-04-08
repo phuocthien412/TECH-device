@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     SRL_EXPORT_DEPARTMENT_CODE: str = "TEC"
     SRL_EXPORT_DOC_TYPE_CODE: str = "DOC"
     SRL_EXPORT_SPECIFIC_NAME: str = "ThietBiSRL"
+    SRL_EXPORT_BASE_VERSION: str = "0.1"
 
     @model_validator(mode='after')
     def set_cors_origins(self):

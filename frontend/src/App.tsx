@@ -34,6 +34,7 @@ const MaintenancePage = lazy(() => import('./modules/admin/MaintenancePage'));
 const SMTPSettings = lazy(() => import('./modules/admin/email/SMTPSettings'));
 const SendMail = lazy(() => import('./modules/admin/email/SendMail'));
 const EmailHistory = lazy(() => import('./modules/admin/email/EmailHistory'));
+const NotificationSettings = lazy(() => import('./modules/admin/email/NotificationSettings'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
@@ -146,6 +147,7 @@ const R = {
   SMTPSettings:            s(<SMTPSettings />),
   SendMail:                s(<SendMail />),
   EmailHistory:            s(<EmailHistory />),
+  NotificationSettings:    s(<NotificationSettings />),
   ExportExcel:             s(<ExportExcel />),
   DataBackup:              s(<DataBackup />),
   // Utility pages
@@ -229,7 +231,8 @@ const App: React.FC = () => {
             <Route path="email"                 element={<Navigate to="/admin/email/smtp" replace />} />
             <Route path="email/smtp"            element={R.SMTPSettings} />
             <Route path="email/send"            element={R.SendMail} />
-            <Route path="email/history"          element={R.EmailHistory} />
+            <Route path="email/history"         element={R.EmailHistory} />
+            <Route path="email/settings"        element={R.NotificationSettings} />
             <Route path="settings/export"       element={R.ExportExcel} />
             <Route path="settings/backup"       element={R.DataBackup} />
           </Route>

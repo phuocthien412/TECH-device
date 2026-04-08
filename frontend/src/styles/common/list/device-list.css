@@ -556,16 +556,23 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
 }
 
 /* Search input wrapper specific styles */
 .cmp-device-list-search-desktop {
     display: flex;
     align-items: center;
+    margin-left: auto;
 }
 
 .cmp-device-list-search-desktop .device-list-search {
     width: 100%;
+}
+
+.cmp-device-list-settings-desktop {
+    display: flex;
+    align-items: center;
 }
 
 .cursor-pointer {

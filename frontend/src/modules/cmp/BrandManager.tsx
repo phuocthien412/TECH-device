@@ -216,22 +216,22 @@ const BrandManager: React.FC = () => {
         ];
 
         if (!isMobile) {
-            baseColumns.push(
-                {
-                    title: 'ID',
-                    key: '_id',
-                    render: (_value, brand) => (
-                        <span className="brand-manager-id" title={brand._id}>
-                            {brand._id.substring(brand._id.length - 6)}
-                        </span>
-                    )
-                },
-                {
-                    title: t('common.slug'),
-                    key: 'slug',
-                    dataIndex: 'slug'
-                }
-            );
+            baseColumns.push({
+                title: 'ID',
+                key: '_id',
+                render: (_value, brand) => (
+                    <span className="brand-manager-id" title={brand._id}>
+                        {brand._id.substring(brand._id.length - 6)}
+                    </span>
+                )
+            });
+
+            // Temporarily hide slug column
+            // baseColumns.push({
+            //     title: t('common.slug'),
+            //     key: 'slug',
+            //     dataIndex: 'slug'
+            // });
         }
 
         baseColumns.push({

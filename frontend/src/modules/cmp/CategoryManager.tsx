@@ -257,22 +257,22 @@ const CategoryManager: React.FC = () => {
         ];
 
         if (!isMobile) {
-            baseColumns.push(
-                {
-                    title: 'ID',
-                    key: '_id',
-                    render: (_value, record) => (
-                        <span className="category-manager-id" title={record._id}>
-                            {record._id.substring(record._id.length - 6)}
-                        </span>
-                    ),
-                },
-                {
-                    title: t('common.slug'),
-                    key: 'slug',
-                    dataIndex: 'slug',
-                }
-            );
+            baseColumns.push({
+                title: 'ID',
+                key: '_id',
+                render: (_value, record) => (
+                    <span className="category-manager-id" title={record._id}>
+                        {record._id.substring(record._id.length - 6)}
+                    </span>
+                ),
+            });
+
+            // Temporarily hide slug column
+            // baseColumns.push({
+            //     title: t('common.slug'),
+            //     key: 'slug',
+            //     dataIndex: 'slug',
+            // });
         }
 
         baseColumns.push({

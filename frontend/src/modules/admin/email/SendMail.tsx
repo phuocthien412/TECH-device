@@ -62,6 +62,7 @@ const SendMail: React.FC = () => {
   const [editEmailInput, setEditEmailInput] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [sendOption, setSendOption] = useState<SendOption>('expiry');
+  const [syncing, setSyncing] = useState(false);
   const [savedRecipients, setSavedRecipients] = useState<SavedRecipientItem[]>([]);
   const [sending, setSending] = useState(false);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
@@ -226,6 +227,61 @@ const SendMail: React.FC = () => {
     setEditEmailOriginal(null);
     setEditEmailInput('');
     setShowEditModal(false);
+  };
+  
+  const handleSyncWithDefaults = async (): Promise<void> => {
+    try {
+      setSyncing(true);
+      const configKey = sendOption === 'srl' ? 'EXPIRY_EMAIL_RECIPIENTS' : 'EXPIRY_EMAIL_RECIPIENTS'; 
+      // Note: both use same for now, or srl uses different? 
+      // Actually srl usually uses different if we have srl recipients config, but currently we only have EXPIRY_EMAIL_RECIPIENTS in our new settings.
+      
+      const response = (await axiosClient.get<ApiResponse<{ key: string, value: string }>>(`/admin/configs/${configKey}`)) as unknown as ApiResponse<{ key: string, value: string }>;
+      
+      if (!response.data.value) {
+        notify('info', t('common.info', 'Thông tin'), t('admin.email.send.sync_empty_config', 'Cấu hình mặc định đang trống'));
+        return;
+      }
+
+      const defaultEmails = response.data.value
+        .split(',')
+        .map(e => e.trim().toLowerCase())
+        .filter(e => EMAIL_REGEX.test(e));
+      
+      if (defaultEmails.length === 0) {
+        notify('info', t('common.info'), t('admin.email.send.sync_empty_config', 'Cấu hình mặc định không chứa email hợp lệ'));
+        return;
+      }
+
+      const existingEmails = new Set(savedRecipients.map(r => r.email));
+      const newEmails = defaultEmails.filter(e => !existingEmails.has(e));
+
+      if (newEmails.length === 0) {
+        notify('info', t('common.info'), t('admin.email.send.sync_no_new', 'Tất cả email mặc định đã có trong danh sách'));
+        return;
+      }
+
+      let count = 0;
+      for (const email of newEmails) {
+        try {
+          await axiosClient.post('/admin/email-recipients', {
+            email,
+            recipient_group: sendOption,
+          });
+          count++;
+        } catch (e) {
+          console.error('Failed to sync individual email:', email, e);
+        }
+      }
+
+      await loadRecipients();
+      notify('success', t('common.success'), t('admin.email.send.sync_success', 'Đã đồng bộ {{count}} email từ cấu hình mặc định', { count }));
+    } catch (error) {
+      console.error('Sync failed:', error);
+      notify('error', t('common.error'), t('admin.email.send.sync_failed', 'Đồng bộ thất bại'));
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const executeSend = async (): Promise<void> => {
@@ -410,7 +466,7 @@ const SendMail: React.FC = () => {
                       <span className="email-send-saved-meta-label">{t('admin.email.saved.last_sent', 'Gửi cuối')}:</span>
                       <span className="email-send-saved-meta-value">{formatToVietnamTime(item.last_sent_at)}</span>
                     </span>
-                    <span className="email-send-saved-meta-item">
+                    <span className="email-send-saved-meta-item is-status">
                       <span className="email-send-saved-meta-label">{t('admin.email.saved.cooldown', 'Trạng thái gửi')}:</span>
                       <span className={`email-send-saved-meta-value ${item.can_send_now === false ? 'is-cooldown' : 'is-ready'}`}>
                         {item.can_send_now === false
@@ -468,6 +524,16 @@ const SendMail: React.FC = () => {
             disabled={sending}
           >
             {t('common.reset', 'Thiết lập lại')}
+          </Button>
+
+          <Button
+            variant="outline"
+            icon={<RefreshCw size={16} />}
+            onClick={handleSyncWithDefaults}
+            loading={syncing}
+            disabled={sending}
+          >
+            {t('admin.email.send.sync_btn', 'Đồng bộ mặc định')}
           </Button>
 
           <Button

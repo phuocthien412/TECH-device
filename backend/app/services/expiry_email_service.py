@@ -11,7 +11,9 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
+import contextvars
 from app.core.config import settings
+from app.services.system_config_service import system_config_service
 from app.core.database import get_database
 from app.services.email_service import get_email_service
 from app.services.expiry_email_renderer import (
@@ -31,9 +33,14 @@ EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 RECIPIENT_GROUP_EXPIRY = "expiry"
 RECIPIENT_GROUP_SRL = "srl"
 
+_run_configs = contextvars.ContextVar("run_configs", default={})
+
+def get_run_config(key: str, default: Any = None) -> Any:
+    return _run_configs.get().get(key, getattr(settings, key, default))
+
 
 def _get_business_timezone() -> ZoneInfo:
-    timezone_name = settings.EXPIRY_EMAIL_TIMEZONE or "Asia/Bangkok"
+    timezone_name = get_run_config("EXPIRY_EMAIL_TIMEZONE") or "Asia/Bangkok"
     try:
         return ZoneInfo(timezone_name)
     except Exception:
@@ -164,7 +171,15 @@ def _is_core_device(device: Dict[str, Any], display: Dict[str, Any]) -> bool:
             _lower_text(display.get("Description")),
         ]
     )
-    for keyword in settings.get_expiry_email_core_keywords():
+    
+    # Try keywords from run_config
+    keywords_raw = get_run_config("EXPIRY_EMAIL_CORE_KEYWORDS")
+    if isinstance(keywords_raw, str):
+        keywords = [item.strip().lower() for item in keywords_raw.split(",") if item.strip()]
+    else:
+        keywords = settings.get_expiry_email_core_keywords()
+        
+    for keyword in keywords:
         if keyword and keyword in haystack:
             return True
     return False
@@ -191,11 +206,11 @@ def _suggest_action(days_left: Optional[int], is_core: bool) -> str:
         return "Tạo yêu cầu gia hạn khẩn cấp"
     if days_left <= 30:
         return "Liên hệ nhà cung cấp và lấy báo giá"
-    if is_core and days_left <= settings.EXPIRY_EMAIL_CORE_THRESHOLD_DAYS:
+    if is_core and days_left <= get_run_config("EXPIRY_EMAIL_CORE_THRESHOLD_DAYS"):
         return "Theo dõi hàng tuần và chuẩn bị gia hạn"
     if days_left <= 90:
         return "Đưa vào kế hoạch ngân sách quý tới"
-    if days_left <= settings.EXPIRY_EMAIL_LOOKAHEAD_DAYS:
+    if days_left <= get_run_config("EXPIRY_EMAIL_LOOKAHEAD_DAYS"):
         return "Ghi nhận vào kế hoạch ngân sách năm"
     return "Theo dõi định kỳ"
 
@@ -245,7 +260,13 @@ async def _format_recipient_list(
     if recipient_group == RECIPIENT_GROUP_SRL:
         return []
 
-    return _normalize_recipient_list(settings.get_expiry_email_recipients())
+    recipients_raw = get_run_config("EXPIRY_EMAIL_RECIPIENTS")
+    if isinstance(recipients_raw, str):
+        env_recipients = [item.strip() for item in recipients_raw.split(",") if item.strip()]
+    else:
+        env_recipients = settings.get_expiry_email_recipients()
+        
+    return _normalize_recipient_list(env_recipients)
 
 
 def _build_admin_link() -> str:
@@ -255,7 +276,7 @@ def _build_admin_link() -> str:
     return EXPIRY_LINK_PATH
 
 
-def _chunk_by_milestone(items: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+def _group_items_by_threshold(items: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
     grouped: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for item in items:
         days_left = item.get("days_left")
@@ -274,11 +295,11 @@ def _chunk_by_milestone(items: List[Dict[str, Any]]) -> Dict[str, List[Dict[str,
             grouped["0"].append(item)
         elif -7 <= days_left < 0:
             grouped[f"overdue_{abs(days_left)}"].append(item)
-        elif is_core and days_left <= settings.EXPIRY_EMAIL_CORE_THRESHOLD_DAYS:
+        elif is_core and days_left <= get_run_config("EXPIRY_EMAIL_CORE_THRESHOLD_DAYS"):
             grouped["core_weekly"].append(item)
         elif 0 < days_left <= 30:
             grouped["weekly_30"].append(item)
-        elif 0 < days_left <= settings.EXPIRY_EMAIL_LOOKAHEAD_DAYS:
+        elif 0 < days_left <= get_run_config("EXPIRY_EMAIL_LOOKAHEAD_DAYS"):
             grouped["monthly_180"].append(item)
     return grouped
 
@@ -309,12 +330,12 @@ def _build_summary_stats(items: List[Dict[str, Any]]) -> Dict[str, int]:
             stats["within_90"] += 1
         elif days_left <= 180:
             stats["within_180"] += 1
-        if item.get("is_core") and days_left <= settings.EXPIRY_EMAIL_CORE_THRESHOLD_DAYS:
+        if item.get("is_core") and days_left <= get_run_config("EXPIRY_EMAIL_CORE_THRESHOLD_DAYS"):
             stats["core_weekly"] += 1
     return stats
 
 
-async def _load_expiry_items(db) -> List[Dict[str, Any]]:
+async def _fetch_expiring_items(db) -> List[Dict[str, Any]]:
     cursor = db["srl_devices"].find(
         {},
         {
@@ -326,14 +347,14 @@ async def _load_expiry_items(db) -> List[Dict[str, Any]]:
             "images": 1,
             "criticality": 1,
         },
-    ).limit(settings.EXPIRY_EMAIL_BATCH_LIMIT)
-    devices = await cursor.to_list(length=settings.EXPIRY_EMAIL_BATCH_LIMIT)
+    ).limit(get_run_config("EXPIRY_EMAIL_BATCH_LIMIT"))
+    devices = await cursor.to_list(length=get_run_config("EXPIRY_EMAIL_BATCH_LIMIT"))
     items: List[Dict[str, Any]] = []
     for device in devices:
         fields = _extract_expiry_fields(device)
         if fields["days_left"] is None:
             continue
-        if fields["days_left"] > settings.EXPIRY_EMAIL_LOOKAHEAD_DAYS:
+        if fields["days_left"] > get_run_config("EXPIRY_EMAIL_LOOKAHEAD_DAYS"):
             continue
         items.append(fields)
     items.sort(key=lambda item: item["days_left"] if item["days_left"] is not None else 10**9)
@@ -378,200 +399,155 @@ async def send_expiry_email_digest(
 ) -> Dict[str, Any]:
     now = _to_business_now(now)
     db = get_database()
+    
+    config_keys = [
+        "EXPIRY_EMAIL_ENABLED", "EXPIRY_EMAIL_RECIPIENTS", "EXPIRY_EMAIL_DAILY_HOUR",
+        "EXPIRY_EMAIL_TIMEZONE", "EXPIRY_EMAIL_WEEKLY_DAY", "EXPIRY_EMAIL_WEEKLY_HOUR",
+        "EXPIRY_EMAIL_MONTHLY_DAY", "EXPIRY_EMAIL_MONTHLY_HOUR", "EXPIRY_EMAIL_LOOKAHEAD_DAYS",
+        "EXPIRY_EMAIL_CORE_THRESHOLD_DAYS", "EXPIRY_EMAIL_CORE_KEYWORDS", "EXPIRY_EMAIL_RETRY_DELAY_MINUTES",
+        "EXPIRY_EMAIL_BATCH_LIMIT", "EXPIRY_EMAIL_DEBOUNCE_SECONDS", "EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS",
+        "EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST", "EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS",
+    ]
+    db_configs = await system_config_service.get_configs(config_keys)
+    token = _run_configs.set(db_configs)
 
-    if not settings.EXPIRY_EMAIL_ENABLED and not force:
-        return {"enabled": False, "sent": 0, "skipped": True}
+    try:
+        enabled = get_run_config("EXPIRY_EMAIL_ENABLED")
+        if not enabled and not force:
+            return {"enabled": False, "sent": 0, "skipped": True}
 
-    recipients = await _format_recipient_list(db, recipients_override, recipient_group=recipient_group)
-    if not recipients:
-        logger.warning("Expiry email notifications are enabled but no recipients are configured")
-        return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_recipients"}
+        recipients = await _format_recipient_list(db, recipients_override, recipient_group=recipient_group)
+        if not recipients:
+            logger.warning("Expiry email notifications are enabled but no recipients are configured")
+            return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_recipients"}
 
-    email_service = await get_email_service(db)
-    if not email_service:
-        logger.warning("SMTP is not configured or disabled; skip expiry email digest")
-        return {"enabled": True, "sent": 0, "skipped": True, "reason": "smtp_disabled"}
+        email_service = await get_email_service(db)
+        if not email_service:
+            logger.warning("SMTP is not configured or disabled; skip expiry email digest")
+            return {"enabled": True, "sent": 0, "skipped": True, "reason": "smtp_disabled"}
 
-    weekly_window = force or (now.weekday() == settings.EXPIRY_EMAIL_WEEKLY_DAY and now.hour >= settings.EXPIRY_EMAIL_WEEKLY_HOUR)
-    monthly_window = force or (now.day == settings.EXPIRY_EMAIL_MONTHLY_DAY and now.hour >= settings.EXPIRY_EMAIL_MONTHLY_HOUR)
-    # SRL export attachment must be isolated from expiry digest sends.
-    include_export_attachment = srl_only or data_change_trigger
+        weekly_window = force or (now.weekday() == get_run_config("EXPIRY_EMAIL_WEEKLY_DAY") and now.hour >= get_run_config("EXPIRY_EMAIL_WEEKLY_HOUR"))
+        monthly_window = force or (now.day == get_run_config("EXPIRY_EMAIL_MONTHLY_DAY") and now.hour >= get_run_config("EXPIRY_EMAIL_MONTHLY_HOUR"))
+        # SRL export attachment must be isolated from expiry digest sends.
+        include_export_attachment = srl_only or data_change_trigger
 
-    items = [] if srl_only else await _load_expiry_items(db)
-    if not items and not include_export_attachment:
-        return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_items"}
+        items = await _fetch_expiring_items(db)
+        grouped = _group_items_by_threshold(items)
+        stats = _build_summary_stats(items)
 
-    grouped = _chunk_by_milestone(items)
-    stats = _build_summary_stats(items)
+        daily_sections: List[Dict[str, Any]] = []
+        if not srl_only and (force or now.hour >= get_run_config("EXPIRY_EMAIL_DAILY_HOUR")):
+            if grouped.get("180"):
+                daily_sections.append({"title": "Mốc 180 ngày", "subtitle": "Thiết bị chạm vùng vàng 180 ngày.", "items": grouped["180"]})
+            if grouped.get("90"):
+                daily_sections.append({"title": "Mốc 90 ngày", "subtitle": "Mốc 90 ngày cần chuẩn bị gia hạn.", "items": grouped["90"]})
+            if grouped.get("30"):
+                daily_sections.append({"title": "Mốc 30 ngày (QUAN TRỌNG)", "subtitle": "Mốc 30 ngày cần liên hệ nhà cung cấp lấy báo giá.", "items": grouped["30"]})
+            if grouped.get("0"):
+                daily_sections.append({"title": "HẾT HẠN HÔM NAY", "subtitle": "Cần tạo yêu cầu gia hạn ngay.", "items": grouped["0"]})
 
-    daily_sections: List[Dict[str, Any]] = []
-    if not srl_only and (force or now.hour >= settings.EXPIRY_EMAIL_DAILY_HOUR):
-        if grouped.get("180"):
-            daily_sections.append({"title": "Mốc 180 ngày", "subtitle": "Thiết bị chạm vùng vàng 180 ngày.", "items": grouped["180"]})
-        if grouped.get("90"):
-            daily_sections.append({"title": "Mốc 90 ngày", "subtitle": "Thiết bị cần vào kế hoạch ngân sách quý tới.", "items": grouped["90"]})
-        if grouped.get("30"):
-            daily_sections.append({"title": "Mốc 30 ngày", "subtitle": "Nhắc nhở các thiết bị chưa xử lý.", "items": grouped["30"]})
-        if grouped.get("7"):
-            daily_sections.append({"title": "Mốc 7 ngày", "subtitle": "Cảnh báo đỏ cho thiết bị quan trọng.", "items": grouped["7"]})
-        if grouped.get("0"):
-            daily_sections.append({"title": "Ngày cuối cùng", "subtitle": "Dịch vụ/hỗ trợ sẽ kết thúc vào cuối ngày hôm nay.", "items": grouped["0"]})
-        overdue_items: List[Dict[str, Any]] = []
-        for day in range(1, 8):
-            overdue_items.extend(grouped.get(f"overdue_{day}", []))
-        if overdue_items:
-            daily_sections.append({"title": "Quá hạn 1-7 ngày", "subtitle": "Thiết bị đang hoạt động trong trạng thái không còn bảo vệ/hỗ trợ.", "items": overdue_items})
+        weekly_sections: List[Dict[str, Any]] = []
+        if not srl_only and weekly_window:
+            if grouped.get("core_weekly"):
+                weekly_sections.append({"title": "Thiết bị CORE (Hàng tuần)", "subtitle": "Theo dõi hàng tuần cho các thiết bị Core quan trọng.", "items": grouped["core_weekly"]})
+            if grouped.get("weekly_30"):
+                weekly_sections.append({"title": "Hàng tuần (≤ 30 ngày)", "subtitle": "Thiết bị còn ít hơn 30 ngày cần theo dõi hàng tuần.", "items": grouped["weekly_30"]})
 
-    weekly_sections: List[Dict[str, Any]] = []
-    if not srl_only and weekly_window:
-        weekly_items = grouped.get("weekly_30", [])
-        core_items = grouped.get("core_weekly", [])
-        if weekly_items:
-            weekly_sections.append({"title": "Tổng hợp tuần - 30 ngày tới", "subtitle": "Danh sách thiết bị cần xử lý trong tuần này.", "items": weekly_items})
-        if core_items:
-            weekly_sections.append({"title": "Core devices - nhắc định kỳ", "subtitle": "Thiết bị hạ tầng trọng yếu cần follow mỗi tuần từ 60 ngày trở xuống.", "items": core_items})
+        monthly_sections: List[Dict[str, Any]] = []
+        if not srl_only and monthly_window:
+            if grouped.get("monthly_180"):
+                monthly_sections.append({"title": "Hàng tháng (Toàn bộ mốc 180 ngày)", "subtitle": "Tổng hợp hàng tháng các thiết bị trong mốc 180 ngày.", "items": grouped["monthly_180"]})
 
-    monthly_sections: List[Dict[str, Any]] = []
-    if not srl_only and monthly_window:
-        monthly_items = grouped.get("monthly_180", [])
-        if monthly_items:
-            monthly_sections.append({"title": "Tổng hợp tháng - 180 ngày tới", "subtitle": "Danh sách thiết bị cần đưa vào kế hoạch ngân sách hoặc gia hạn.", "items": monthly_items})
+        overdue_sections: List[Dict[str, Any]] = []
+        if not srl_only:
+            for d in range(1, 8):
+                key = f"overdue_{d}"
+                if grouped.get(key):
+                    overdue_sections.append({"title": f"Quá hạn {d} ngày", "subtitle": f"Thiết bị đã quá hạn được {d} ngày.", "items": grouped[key]})
 
-    seen_device_ids = set()
-    for section in daily_sections:
-        seen_device_ids.update(item["device_id"] for item in section["items"])
+        sections = daily_sections + weekly_sections + monthly_sections + overdue_sections
 
-    def _dedupe_sections(sections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        deduped_sections: List[Dict[str, Any]] = []
-        for section in sections:
-            filtered_items = [item for item in section["items"] if item["device_id"] not in seen_device_ids]
-            if filtered_items:
-                deduped_sections.append({**section, "items": filtered_items})
-                seen_device_ids.update(item["device_id"] for item in filtered_items)
-        return deduped_sections
+        export_attachment: Optional[Dict[str, Any]] = None
+        export_error: Optional[str] = None
+        if include_export_attachment:
+            try:
+                export_attachment = await build_srl_export_attachment(db, now=now)
+            except Exception as exc:
+                logger.error("Failed to build SRL export attachment for digest: %s", exc)
+                export_error = str(exc)
 
-    weekly_sections = _dedupe_sections(weekly_sections)
-    monthly_sections = _dedupe_sections(monthly_sections)
-
-    export_attachment: Optional[Dict[str, Any]] = None
-    export_error: Optional[str] = None
-    if include_export_attachment:
-        try:
-            export_attachment = await build_srl_export_attachment(db, now=now)
-        except Exception as exc:
-            export_error = str(exc)
-            logger.exception("Failed generating SRL export attachment: %s", exc)
-
-    if not daily_sections and not weekly_sections and not monthly_sections and not export_attachment:
-        return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_sections"}
-
-    sent_count = 0
-    iso_week = now.isocalendar().week
-    daily_bucket = now.date().isoformat() if daily_sections else None
-    weekly_bucket = f"{now.year}-W{iso_week:02d}" if weekly_sections else None
-    monthly_bucket = f"{now.year}-{now.month:02d}" if monthly_sections else None
-    export_bucket = None
-    if export_attachment:
-        if data_change_trigger:
-            export_bucket = f"change-{now.strftime('%Y-%m-%d-%H-%M')}"
-        elif monthly_window:
-            export_bucket = f"monthly-{now.year}-{now.month:02d}"
-        elif weekly_window:
-            export_bucket = f"weekly-{now.year}-W{iso_week:02d}"
-        else:
-            export_bucket = f"manual-{now.strftime('%Y-%m-%d-%H-%M')}"
-
-    for recipient in recipients:
-        sections = [*daily_sections, *weekly_sections, *monthly_sections]
+        sent_count = 0
         total_items = len({item["device_id"] for section in sections for item in section["items"]})
-        payload = {
-            "recipient": recipient,
-            "recipient_group": recipient_group,
-            "sections": [
-                {
-                    "title": section["title"],
-                    "subtitle": section["subtitle"],
-                    "device_ids": [item["device_id"] for item in section["items"]],
-                }
-                for section in sections
-            ],
-            "stats": stats,
-            "daily_bucket": daily_bucket,
-            "weekly_bucket": weekly_bucket,
-            "monthly_bucket": monthly_bucket,
-            "export_bucket": export_bucket,
-            "export_file": export_attachment.get("filename") if export_attachment else None,
-            "export_rows": export_attachment.get("row_count") if export_attachment else 0,
-            "timezone": settings.EXPIRY_EMAIL_TIMEZONE,
-            "srl_only": srl_only,
-        }
-        hash_key = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
-        if await _was_email_sent(db, hash_key, settings.EXPIRY_EMAIL_DEBOUNCE_SECONDS):
-            continue
+        
+        for recipient in recipients:
+            payload = {
+                "stats": stats,
+                "sections_count": len(sections),
+                "export_file": export_attachment.get("filename") if export_attachment else None,
+                "export_rows": export_attachment.get("row_count") if export_attachment else 0,
+                "timezone": get_run_config("EXPIRY_EMAIL_TIMEZONE"),
+                "srl_only": srl_only,
+            }
+            hash_key = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+            if await _was_email_sent(db, hash_key, get_run_config("EXPIRY_EMAIL_DEBOUNCE_SECONDS")):
+                continue
 
-        if sections:
-            subject = build_expiry_email_subject(bool(monthly_sections), bool(weekly_sections), bool(daily_sections), total_items)
+            # Determine HTML/text and subject for each recipient
+            if sections:
+                subject = build_expiry_email_subject(bool(monthly_sections), bool(weekly_sections), bool(daily_sections), total_items)
+                if export_attachment:
+                    subject = f"{subject} + SRL Export"
+                html_content = render_digest_email_html(recipient, sections, stats)
+                text_content = render_digest_email_text(recipient, sections, stats)
+            elif include_export_attachment and export_attachment:
+                file_name = export_attachment["filename"]
+                file_version = export_attachment.get("version") or "-"
+                file_rows = int(export_attachment.get("row_count", 0))
+                subject = f"[AITC] SRL Export cập nhật dữ liệu - {file_name}"
+                html_content = render_srl_export_email_html(recipient, file_name, file_version, file_rows, now)
+                text_content = render_srl_export_email_text(recipient, file_name, file_version, file_rows, now)
+            else:
+                continue
+
+            attachments = []
             if export_attachment:
-                subject = f"{subject} + SRL Export"
-            html_content = render_digest_email_html(recipient, sections, stats)
-            text_content = render_digest_email_text(recipient, sections, stats)
-        else:
-            file_name = export_attachment.get("filename") if export_attachment else "SRL Export"
-            file_version = export_attachment.get("version") if export_attachment else "-"
-            file_rows = int(export_attachment.get("row_count", 0)) if export_attachment else 0
-            subject = f"[AITC] SRL Export cập nhật dữ liệu - {file_name}"
-            html_content = render_srl_export_email_html(
-                recipient=recipient,
-                file_name=file_name,
-                version=str(file_version or "-"),
-                row_count=file_rows,
-                generated_at=now,
-            )
-            text_content = render_srl_export_email_text(
-                recipient=recipient,
-                file_name=file_name,
-                version=str(file_version or "-"),
-                row_count=file_rows,
-                generated_at=now,
-            )
-
-        attachments = None
-        if export_attachment:
-            attachments = [
-                {
+                attachments.append({
                     "filename": export_attachment["filename"],
                     "content_bytes": export_attachment["content_bytes"],
                     "mime_type": export_attachment["mime_type"],
-                }
-            ]
+                })
 
-        ok = await email_service.send_email(
-            to_email=recipient,
-            subject=subject,
-            html_content=html_content,
-            text_content=text_content,
-            attachments=attachments,
-            context={
-                "module": "srl_export_email" if srl_only else "expiry_email",
-                "forced": force,
-                "data_change_trigger": data_change_trigger,
-                "recipient_group": recipient_group,
-                "srl_only": srl_only,
-                "export_file": export_attachment.get("filename") if export_attachment else None,
-                "export_rows": export_attachment.get("row_count") if export_attachment else 0,
-                "export_error": export_error,
-            },
-        )
-        await _record_delivery(db, hash_key, recipient, payload, "sent" if ok else "failed", None if ok else "Failed to send email")
-        if ok:
-            sent_count += 1
+            ok = await email_service.send_email(
+                to_email=recipient,
+                subject=subject,
+                html_content=html_content,
+                text_content=text_content,
+                attachments=attachments,
+                context={
+                    "module": "srl_export_email" if srl_only else "expiry_email",
+                    "forced": force,
+                    "data_change_trigger": data_change_trigger,
+                    "recipient_group": recipient_group,
+                    "srl_only": srl_only,
+                    "export_file": export_attachment.get("filename") if export_attachment else None,
+                    "export_rows": export_attachment.get("row_count") if export_attachment else 0,
+                    "export_error": export_error,
+                },
+            )
+            await _record_delivery(db, hash_key, recipient, payload, "sent" if ok else "failed", None if ok else "Failed to send email")
+            if ok:
+                sent_count += 1
+
+    finally:
+        _run_configs.reset(token)
 
     return {"enabled": True, "sent": sent_count, "skipped": False}
 
 
 async def run_expiry_email_scheduler(stop_event: asyncio.Event) -> None:
     logger.info("Expiry email scheduler started")
-    retry_seconds = max(1, settings.EXPIRY_EMAIL_RETRY_DELAY_MINUTES) * 60
+    retry_minutes = await system_config_service.get_config("EXPIRY_EMAIL_RETRY_DELAY_MINUTES", settings.EXPIRY_EMAIL_RETRY_DELAY_MINUTES)
+    retry_seconds = max(1, retry_minutes) * 60
     interval_seconds = min(retry_seconds, 15 * 60)
     while not stop_event.is_set():
         try:

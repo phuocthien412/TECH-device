@@ -11,6 +11,7 @@ import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/admin/srl/admin-device-detail.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import DeviceDetailQuickSearch from '../../components/srl/DeviceDetailQuickSearch';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -213,60 +214,40 @@ const DeviceDetail: React.FC = () => {
     const renderSpecs = () => {
         if (!device) return null;
 
+        const display = device.display || {};
         const statusLabel = getStatusLabel();
         const serviceStatusLabel = getServiceStatusLabel();
-        type SpecRow = { label: string; value: string };
 
-        const displayData = device.display;
-        if (!displayData) return null;
-
-        // Determine order
-        const order = device.spec_order || Object.keys(displayData);
-        // Deduplicate order
-        const uniqueOrder = Array.from(new Set(order));
-        const seenNormalizedKeys = new Set<string>();
-
-        const rows: SpecRow[] = [];
-        for (const key of uniqueOrder) {
-            const val = displayData[key];
-            if (val === undefined) continue;
-
+        // Same ordering as ClientDeviceDetail: Object.entries(display) insertion order (no spec_order branch)
+        const entries = Object.entries(display).map(([key, value]) => {
             const normalizedKey = key.trim().toLowerCase();
-            
-            // Deduplicate: If we've already seen a semantic version of this key, skip it
-            if (seenNormalizedKeys.has(normalizedKey)) continue;
-            seenNormalizedKeys.add(normalizedKey);
-
             if (normalizedKey === 'status') {
-                rows.push({ label: key, value: statusLabel });
-                continue;
+                return { key, value: statusLabel };
             }
-            
             if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                rows.push({ label: key, value: serviceStatusLabel || String(val) });
-                continue;
+                return { key, value: serviceStatusLabel || String(value) };
             }
-            
-            // Format value: show N/A if null, undefined, or empty
-            const strVal = String(val);
-            const displayValue = (!val || strVal.trim() === '' || strVal === 'null' || strVal === 'undefined') ? 'N/A' : strVal;
-            
-            rows.push({ label: key, value: displayValue });
-        }
+            return { key, value: String(value) };
+        });
 
-        // Append any keys not in spec_order? 
-        // For now, let's just show what we have. 
-        // If spec_order is missing, Object.keys covers all.
-        // If spec_order exists but missing some keys, those keys are hidden (feature).
+        if (
+            serviceStatusLabel &&
+            !Object.keys(display).some((key) => {
+                const nk = key.trim().toLowerCase();
+                return nk === 'service status' || nk === 'service_status';
+            })
+        ) {
+            entries.push({ key: 'Service Status', value: serviceStatusLabel });
+        }
 
         return (
             <Card title={t('client.device_detail.specifications')} className="device-detail-card">
                 <div className="device-detail-spec-list">
-                    {rows.map((row) => (
-                        <div key={row.label} className="device-detail-spec-row">
+                    {entries.map((row, idx) => (
+                        <div key={`${row.key}-${idx}`} className="device-detail-spec-row">
                             <div className="device-detail-spec-label">
-                                {row.label}
-                                {row.label.trim().toLowerCase() === 'status' && (
+                                {row.key}
+                                {row.key.trim().toLowerCase() === 'status' && (
                                     <div className="status-help-tooltip">
                                         <HelpCircle size={14} />
                                         <div className="tooltip-content">
@@ -292,7 +273,7 @@ const DeviceDetail: React.FC = () => {
                                 )}
                             </div>
                             <div className="device-detail-spec-value">
-                                {row.label.trim().toLowerCase() === 'status' ? (
+                                {row.key.trim().toLowerCase() === 'status' ? (
                                     <Tag tone={getStatusTone()}>{row.value}</Tag>
                                 ) : (
                                     row.value
@@ -303,9 +284,6 @@ const DeviceDetail: React.FC = () => {
                 </div>
             </Card>
         );
-
-
-
     };
 
     const images = useMemo(() => {
@@ -397,6 +375,18 @@ const DeviceDetail: React.FC = () => {
                             ) : null}
                         </div>
                     </Card>
+
+                    {device._id && (
+                        <Card
+                            title={t('client.device_detail.quick_search_section_title')}
+                            className="device-detail-card device-detail-quick-search-card"
+                        >
+                            <DeviceDetailQuickSearch
+                                currentDeviceId={device._id}
+                                toPath={(deviceId) => `/admin/srl/devices/${deviceId}`}
+                            />
+                        </Card>
+                    )}
                 </div>
 
                 <div className="device-detail-right">

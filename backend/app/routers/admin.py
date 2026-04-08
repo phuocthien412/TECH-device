@@ -91,10 +91,40 @@ async def _collect_system_stats(db) -> dict:
         "system": system_stats
     }
 
+@router.post("/configs/bulk", response_model=APIResponse[dict])
+async def get_bulk_system_configs(
+    keys: list[str] = Body(...),
+    current_user = Depends(require_permissions(["configs.notifications.manage"]))
+) -> Any:
+    from app.services.system_config_service import system_config_service
+    vals = await system_config_service.get_configs(keys)
+    return success(data=vals, message="Get bulk configs success")
+
+@router.put("/configs/bulk", response_model=APIResponse[dict])
+async def update_bulk_system_configs(
+    payload: Dict[str, Any] = Body(...),
+    current_user = Depends(require_permissions(["configs.notifications.manage"]))
+) -> Any:
+    from app.services.system_config_service import system_config_service
+    user_email = current_user.email if hasattr(current_user, 'email') else current_user.get('email')
+    
+    await system_config_service.update_configs(payload, user_email=user_email)
+    
+    # Activity Log
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_CONFIG_BULK",
+        user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": user_email},
+        target="Bulk Configs",
+        details=payload
+    )
+    
+    return success(data=payload, message="Update bulk configs success")
+
 @router.get("/configs/{key}", response_model=APIResponse[dict])
 async def get_system_config(
     key: str,
-    current_user = Depends(require_permissions(["configs.manage"]))
+    current_user = Depends(require_permissions(["configs.notifications.manage"]))
 ) -> Any:
     db = get_database()
     config = await db["system_configs"].find_one({"key": key})
@@ -110,11 +140,8 @@ async def get_system_config(
 async def update_system_config(
     key: str,
     payload: Dict[str, Any] = Body(...),
-    current_user = Depends(require_permissions(["configs.manage"]))
+    current_user = Depends(require_permissions(["configs.notifications.manage"]))
 ) -> Any:
-    db = get_database()
-    value = payload.get("value")
-    
     db = get_database()
     value = payload.get("value")
     

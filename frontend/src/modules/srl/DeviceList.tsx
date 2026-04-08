@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronUp, Plus, RefreshCw, Search, Upload, X, Monitor } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, RefreshCw, Upload, Monitor } from 'lucide-react';
 import ColumnSettingsDropdown from '../../components/common/ColumnSettingsDropdown';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import Card from '../../components/ui/Card';
 import { SimpleTable } from '../../components/common/SimpleTable';
+import SearchActionInput from '../../components/common/SearchActionInput';
 import '../../styles/common/table/simple-table.css';
 import '../../styles/common/list/device-list.css';
 import '../../styles/admin/admin-contract-overview.css';
@@ -140,44 +141,24 @@ const DeviceList: React.FC = () => {
                                 />
                             </div>
                         )}
-                        <div className="device-list-search">
-                            <input
-                                className="device-list-search-input"
-                                value={searchValue}
-                                placeholder={t('cmp.device_list.search_placeholder')}
-                                onChange={(event) => {
-                                    const nextValue = event.target.value;
-                                    setSearchValue(nextValue);
-                                    if (!nextValue.trim()) {
-                                        fetchByFilterMode('', hasActiveFilters);
-                                    }
-                                }}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter') {
-                                        handleSearch(searchValue);
-                                    }
-                                }}
-                            />
-                            {searchValue && (
-                                <button
-                                    type="button"
-                                    className="device-list-search-clear"
-                                    onClick={() => {
-                                        setSearchValue('');
-                                        fetchByFilterMode('', hasActiveFilters);
-                                    }}
-                                >
-                                    <X size={14} />
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                className="device-list-search-btn"
-                                onClick={() => handleSearch(searchValue)}
-                            >
-                                <Search size={16} />
-                            </button>
-                        </div>
+                        <SearchActionInput
+                            className="device-list-search"
+                            inputClassName="device-list-search-input"
+                            value={searchValue}
+                            placeholder={t('cmp.device_list.search_placeholder')}
+                            onChange={(nextValue) => {
+                                setSearchValue(nextValue);
+                                if (!nextValue.trim()) {
+                                    fetchByFilterMode('', hasActiveFilters);
+                                }
+                            }}
+                            onClear={() => {
+                                setSearchValue('');
+                                fetchByFilterMode('', hasActiveFilters);
+                            }}
+                            onSearch={handleSearch}
+                            size={isMobile ? 'small' : 'medium'}
+                        />
                         <button
                             type="button"
                             className="device-list-toggle"

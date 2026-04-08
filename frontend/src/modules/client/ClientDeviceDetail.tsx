@@ -10,6 +10,7 @@ import Spinner from '../../components/ui/Spinner';
 import Empty from '../../components/ui/Empty';
 import { useNotify } from '../../hooks/useNotify';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import DeviceDetailQuickSearch from '../../components/srl/DeviceDetailQuickSearch';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -300,10 +301,22 @@ const ClientDeviceDetail: React.FC = () => {
                             <Tag tone={getStatusTone()}>{getStatusLabel()}</Tag>
                         </div>
                     </Card>
+
+                    {device._id && (
+                        <Card
+                            title={t('client.device_detail.quick_search_section_title')}
+                            className="device-detail-card device-detail-quick-search-card"
+                        >
+                            <DeviceDetailQuickSearch
+                                currentDeviceId={device._id}
+                                toPath={(deviceId) => `/client/products/${deviceId}`}
+                            />
+                        </Card>
+                    )}
                 </div>
 
                 <div className="device-detail-right">
-                    <Card title={t('client.device_detail.product_overview')} className="device-detail-card">
+                    {/* <Card title={t('client.device_detail.product_overview')} className="device-detail-card">
                         <div className={`device-detail-info-grid ${isMobile ? 'single' : 'double'}`}>
                             <div className="device-detail-info-item">
                                 <div className="device-detail-info-label">{t('client.device_detail.name')}</div>
@@ -338,8 +351,7 @@ const ClientDeviceDetail: React.FC = () => {
                                 </div>
                             </div>
                         </div>
-                    </Card>
-
+                    </Card> */}
                     {renderSpecs()}
                 </div>
             </div>
