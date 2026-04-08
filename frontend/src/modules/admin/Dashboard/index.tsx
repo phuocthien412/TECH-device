@@ -5,7 +5,7 @@ import axiosClient from '../../../api/axiosClient';
 import { notificationService } from '../../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import '../../../styles/admin-dashboard.css';
+import '../../../styles/admin/dashboard/admin-dashboard.css';
 import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../../types/admin';
 import Skeleton from '../../../components/ui/Skeleton';
 import { useAsyncInit } from '../../../hooks/useAsyncInit';

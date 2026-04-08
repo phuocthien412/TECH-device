@@ -10,7 +10,7 @@ import Spinner from '../../../components/ui/Spinner';
 import { useConfirmPopup } from '../../../components/common/ConfirmPopup';
 import { useNotify } from '../../../hooks/useNotify';
 import { formatToVietnamTime, formatDuration } from '../../../utils/timeZoneUtils';
-import '../../../styles/email-send.css';
+import '../../../styles/admin/email/email-send.css';
 
 type ApiErrorResponse = {
   detail?: string;
@@ -310,7 +310,7 @@ const SendMail: React.FC = () => {
             <span className="email-send-type-icon"><ShieldAlert size={18} /></span>
             <span className="email-send-type-content">
               <strong>{t('admin.email.send.type_expiry', 'Thiết bị hết hạn')}</strong>
-              <small>{t('admin.email.send.type_expiry_desc', 'Digest mốc 180/90/30/7/0 và overdue')}</small>
+              <small>{t('admin.email.send.type_expiry_desc', 'Digest mốc 180/90/30/7/0')}</small>
             </span>
           </button>
 

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Filter, ChevronDown, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import '../../styles/device-filter.css';
+import '../../styles/common/filter/device-filter.css';
 
 export interface FilterOption {
     label: string;

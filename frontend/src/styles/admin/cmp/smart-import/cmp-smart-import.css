@@ -1,0 +1,210 @@
+/* CMP Smart Import Additional Styles */
+
+.smart-import-steps-container {
+    display: flex;
+    margin-bottom: 32px;
+    justify-content: space-between;
+    position: relative;
+}
+
+.smart-import-progress-line {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #e2e8f0;
+    z-index: 0;
+}
+
+.smart-import-progress-fill {
+    height: 100%;
+    background: #3b82f6;
+    transition: width 0.3s ease;
+}
+
+.smart-import-progress-fill.step-0 {
+    width: 50%;
+}
+
+.smart-import-progress-fill.step-1 {
+    width: 100%;
+}
+
+.smart-import-step-wrapper {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-surface);
+    padding: 0 8px;
+}
+
+.smart-import-step-icon-wrapper {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+}
+
+.smart-import-step-icon-wrapper.active,
+.smart-import-step-icon-wrapper.completed {
+    background: #3b82f6;
+    color: white;
+}
+
+.smart-import-step-icon-wrapper.inactive {
+    background: #e2e8f0;
+    color: #64748b;
+}
+
+.smart-import-step-label {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.smart-import-step-label.active {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.smart-import-json-section {
+    margin-top: 24px;
+}
+
+.smart-import-json-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.smart-import-json-list {
+    padding-left: 20px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.smart-import-json-example {
+    background: #f1f5f9;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    overflow: auto;
+    color: #334155;
+}
+
+.smart-import-json-actions {
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.smart-import-excel-upload-zone {
+    border: 2px dashed #e2e8f0;
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+    background: #f8fafc;
+}
+
+.smart-import-excel-icon {
+    margin-bottom: 8px;
+    color: #64748b;
+}
+
+.smart-import-excel-file-name {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #3b82f6;
+}
+
+.smart-import-preview-actions {
+    margin-top: 24px;
+    text-align: right;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.smart-import-ai-modal-footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.smart-import-code-input {
+    font-family: monospace;
+    font-size: 13px;
+}
+
+.smart-import-code-input-readonly {
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.smart-import-alert-box {
+    margin-bottom: 24px;
+}
+
+.smart-import-tab-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.smart-import-description-text {
+    font-size: 13px;
+}
+
+.smart-import-download-wrapper {
+    margin-bottom: 24px;
+    text-align: right;
+}
+
+.smart-import-hidden-input {
+    display: none;
+}
+
+.smart-import-upload-label {
+    cursor: pointer;
+}
+
+.smart-import-icon-center {
+    margin: 0 auto;
+}
+
+/* Dark mode (CMP Smart Import overlays) */
+[data-theme="dark"] .smart-import-progress-line {
+    background: #334155;
+}
+
+[data-theme="dark"] .smart-import-step-icon-wrapper.inactive {
+    background: #334155;
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .smart-import-json-example {
+    background: #111827;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+}
+
+[data-theme="dark"] .smart-import-excel-upload-zone {
+    border-color: #475569;
+    background: #111827;
+}
+
+[data-theme="dark"] .smart-import-excel-icon {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .smart-import-excel-file-name {
+    color: #93c5fd;
+}

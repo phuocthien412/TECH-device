@@ -17,7 +17,7 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useToastStore } from '../../components/common/Toast';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
-import '../../styles/admin-service-calendar.css';
+import '../../styles/admin/service-calendar/admin-service-calendar.css';
 import '../../styles/ui.css';
 
 type ActionFormState = {

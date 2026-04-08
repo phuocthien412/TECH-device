@@ -1,0 +1,219 @@
+.hrm-employee-detail-modal {
+    max-width: 100%;
+}
+
+.hrm-employee-detail-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.hrm-employee-detail-modal-title-icon {
+    color: #2563eb;
+}
+
+[data-theme="dark"] .hrm-employee-detail-modal-title-icon {
+    color: #60a5fa;
+}
+
+.hrm-employee-detail-spinner-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 0;
+}
+
+.hrm-employee-detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hrm-employee-detail-header-card {
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+[data-theme="dark"] .hrm-employee-detail-header-card {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+}
+
+.hrm-employee-detail-header-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.hrm-employee-detail-header-avatar {
+    background: var(--bg-surface);
+}
+
+.hrm-employee-detail-header-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.hrm-employee-detail-header-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.hrm-employee-detail-header-code {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+}
+
+.hrm-employee-detail-header-code-tag {
+    font-size: 11px;
+    padding: 2px 8px;
+}
+
+.hrm-employee-detail-header-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.hrm-employee-detail-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hrm-employee-detail-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.hrm-employee-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.hrm-employee-detail-field {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hrm-employee-detail-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.hrm-employee-detail-value {
+    font-size: 14px;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.hrm-employee-detail-email-link {
+    color: #2563eb;
+    text-decoration: none;
+}
+
+[data-theme="dark"] .hrm-employee-detail-email-link {
+    color: #60a5fa;
+}
+
+.hrm-employee-detail-email-link:hover {
+    text-decoration: underline;
+}
+
+.hrm-employee-detail-not-updated {
+    color: var(--text-muted);
+}
+
+.hrm-employee-detail-additional-info-card {
+    border-radius: 12px;
+    background: var(--bg-surface);
+}
+
+.hrm-employee-detail-additional-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hrm-employee-detail-additional-row {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--hover-bg);
+}
+
+.hrm-employee-detail-additional-key {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.hrm-employee-detail-additional-value {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    color: var(--text-primary);
+}
+
+.hrm-employee-detail-empty {
+    padding: 24px 0;
+}
+
+@media (max-width: 768px) {
+    .hrm-employee-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hrm-employee-detail-header-name {
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 576px) {
+    .hrm-employee-detail-header-row {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .hrm-employee-detail-header-content {
+        align-items: center;
+    }
+
+    .hrm-employee-detail-header-code {
+        justify-content: center;
+    }
+
+    .hrm-employee-detail-header-tags {
+        justify-content: center;
+    }
+
+    .hrm-employee-detail-header-name {
+        font-size: 18px;
+    }
+}

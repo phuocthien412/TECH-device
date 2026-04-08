@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { User } from '../../types/auth';
 import { useAppStore } from '../../store/useAppStore';
 import { usePermissions } from '../../hooks/usePermissions';
-import '../../styles/admin-user-list.css';
+import '../../styles/admin/user-list/admin-user-list.css';
 import type { ApiResponse, RoleOption } from '../../types/admin';
 
 const UserList: React.FC = () => {

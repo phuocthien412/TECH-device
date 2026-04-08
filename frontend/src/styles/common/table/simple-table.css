@@ -1,0 +1,137 @@
+.simple-table-container {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-surface);
+}
+
+.simple-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+}
+
+.simple-table thead {
+    background-color: var(--bg-app);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.simple-table th {
+    padding: 12px 16px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.simple-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.simple-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.simple-table tbody tr:hover {
+    background-color: var(--hover-bg);
+}
+
+.simple-table-loading {
+    padding: 32px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.simple-table-empty {
+    padding: 32px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.simple-table-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0;
+}
+
+.simple-table-card {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.simple-table-card-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border-color);
+    flex-wrap: wrap;
+    /* Allow wrapping */
+}
+
+.simple-table-card-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.simple-table-card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    font-weight: 600;
+    min-width: 100px;
+    flex: 0 0 auto;
+    /* Don't grow/shrink unexpectedly */
+}
+
+.simple-table-card-value {
+    color: var(--text-primary);
+    font-weight: 500;
+    text-align: left;
+    flex: 1 1 180px;
+    /* Base 180px, allow grow/shrink. Forces wrap if space < 180px */
+    word-break: break-word;
+}
+
+.simple-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border-color);
+    gap: 8px;
+}
+
+.simple-pagination-button {
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.simple-pagination-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.simple-pagination-button:hover:not(:disabled) {
+    background-color: var(--hover-bg);
+}
+
+.simple-pagination-info {
+    font-size: 14px;
+    color: var(--text-secondary);
+}

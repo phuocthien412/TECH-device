@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import '../../styles/app-breadcrumb.css';
+import '../../styles/admin/app-breadcrumb/app-breadcrumb.css';
 
 const AppBreadcrumb: React.FC = () => {
     const location = useLocation();

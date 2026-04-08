@@ -50,7 +50,7 @@ import Avatar from '../ui/Avatar';
 import Switch from '../ui/Switch';
 import Badge from '../ui/Badge';
 import { useConfirmPopup } from '../common/ConfirmPopup';
-import '../../styles/admin-layout.css';
+import '../../styles/admin/admin-layout.css';
 
 const AdminLayout: React.FC = () => {
     const [collapsed, setCollapsed] = useState(false);

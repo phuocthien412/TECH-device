@@ -8,7 +8,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import Spinner from '../../components/ui/Spinner';
 import { useNotify } from '../../hooks/useNotify';
-import '../../styles/admin-system-report.css';
+import '../../styles/admin/system-report/admin-system-report.css';
 
 type ApiResponse<T> = {
     data: T;

@@ -15,7 +15,7 @@ import Spinner from '../../components/ui/Spinner';
 import Empty from '../../components/ui/Empty';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import '../../styles/hrm-employee-detail.css';
+import '../../styles/admin/hrm/hrm-employee-detail.css';
 
 interface ApiResponse<T> {
     data: T;

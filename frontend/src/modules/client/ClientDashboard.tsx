@@ -12,8 +12,8 @@ import axiosClient from "../../api/axiosClient";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "../../store/useAppStore";
 import { usePermissions } from "../../hooks/usePermissions";
-import "../../styles/client-dashboard.css";
-import "../../styles/client-dashboard-animations.css";
+import "../../styles/client/dashboard/client-dashboard.css";
+import "../../styles/client/dashboard/client-dashboard-animations.css";
 import type { ApiResponse, BrandOption, CategoryOption } from "../../types/client";
 import Card from "../../components/ui/Card";
 

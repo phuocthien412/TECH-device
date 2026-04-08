@@ -7,7 +7,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { notificationService } from '../../services/notificationService';
-import '../../styles/data-backup.css';
+import '../../styles/admin/data-backup/data-backup.css';
 
 const DATA_SECTIONS = [
     { key: 'devices', label: 'SRL Devices', color: 'blue' },

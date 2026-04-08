@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Hammer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Button from '../ui/Button';
-import '../../styles/service-unavailable.css';
+import '../../styles/common/pages/service-unavailable.css';
 
 const ServiceUnavailable: React.FC = () => {
     const navigate = useNavigate();

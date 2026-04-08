@@ -16,7 +16,7 @@ import { detectBrandFromModel } from '../../utils/analyticsConstants';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
 
-import '../../styles/admin-device-detail.css';
+import '../../styles/admin/srl/admin-device-detail.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 

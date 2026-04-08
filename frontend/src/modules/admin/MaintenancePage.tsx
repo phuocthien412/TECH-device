@@ -8,7 +8,7 @@ import Button from '../../components/ui/Button';
 import Switch from '../../components/ui/Switch';
 import Spinner from '../../components/ui/Spinner';
 import Tag from '../../components/ui/Tag';
-import '../../styles/admin-maintenance.css';
+import '../../styles/admin/maintenance/admin-maintenance.css';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import AppPagination from '../../components/common/AppPagination';
 import { formatToVietnamTime, formatDateOnly } from '../../utils/timeZoneUtils';

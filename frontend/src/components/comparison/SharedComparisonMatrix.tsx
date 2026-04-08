@@ -11,8 +11,8 @@ import Spinner from '../ui/Spinner';
 import Empty from '../ui/Empty';
 import Space from '../ui/Space';
 
-import '../../styles/client-comparison.css';
-import '../../styles/cmp-comparison.css';
+import '../../styles/client/client-comparison/client-comparison.css';
+import '../../styles/admin/cmp/comparison/cmp-comparison.css';
 
 interface SharedComparisonMatrixProps {
     comparisonData: ComparisonData | null;

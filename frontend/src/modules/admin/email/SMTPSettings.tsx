@@ -7,7 +7,7 @@ import Button from '../../../components/ui/Button';
 import Card from '../../../components/ui/Card';
 import Spinner from '../../../components/ui/Spinner';
 import { useNotify } from '../../../hooks/useNotify';
-import '../../../styles/smtp-settings.css';
+import '../../../styles/admin/email/smtp-settings.css';
 
 interface SMTPConfig {
   mail_provider: 'gmail' | 'outlookmail';

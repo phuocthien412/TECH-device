@@ -28,4 +28,33 @@ Tối ưu hóa quy trình làm việc của Admin tại trang Danh sách:
 - **Giao diện hiện đại**: Sử dụng viền tím đặc trưng và hiệu ứng Glassmorphism nhẹ cho ô nhập liệu.
 
 ---
-**Ngày cập nhật**: 01/04/2026
+## 5. Tái cấu trúc CSS theo module (Admin/Client/Common)
+Chuẩn hóa lại toàn bộ cấu trúc stylesheet để dễ bảo trì và tránh file rác:
+- **Phân nhóm theo chức năng**:
+  - `src/styles/admin/...` cho màn hình/quy trình quản trị.
+  - `src/styles/client/...` cho luồng người dùng client.
+  - `src/styles/common/...` cho component dùng chung.
+- **Di chuyển các cụm SRL/CMP còn rời rạc**:
+  - `srl/smart-import` -> `admin/srl/smart-import.css`
+  - `srl/manual-device-form` -> `admin/srl/manual-device-form.css`
+  - `cmp/smart-import` -> `admin/cmp/smart-import/cmp-smart-import.css`
+  - `cmp/comparison` -> `admin/cmp/comparison/cmp-comparison.css`
+- **Làm sạch stylesheet dư thừa**:
+  - Xóa các file không còn import thực tế như `cmp-device-detail.css`, `responsive.css`.
+  - Đồng bộ lại toàn bộ import trong TS/TSX để không còn trỏ đến đường dẫn cũ.
+
+## 6. Bổ sung Dark Mode cho màn hình quản trị trọng điểm
+Tăng độ tương phản và tính nhất quán cho giao diện tối trên các màn hình:
+- `admin/email/SendMail`
+- `admin/email/EmailHistory`
+- `hrm/DepartmentList`
+- `srl/DeviceList`
+- `cmp/CmpDeviceList`
+
+Các cập nhật tập trung vào:
+- nền card/panel, viền, badge trạng thái, input/select và empty/warning state trong dark mode;
+- icon nền nổi bật hơn, text phụ/readability tốt hơn;
+- duy trì chuẩn selector theo hệ thống theme: `[data-theme="dark"] ...`.
+
+---
+**Ngày cập nhật**: 08/04/2026

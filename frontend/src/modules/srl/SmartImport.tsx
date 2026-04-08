@@ -18,7 +18,7 @@ import { buildSampleExcelWorkbook } from '../../utils/excelSampleData';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import { getDaysRemaining } from './deviceList/srlDeviceHelpers';
-import '../../styles/smart-import.css';
+import '../../styles/admin/srl/smart-import.css';
 
 
 

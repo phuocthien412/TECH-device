@@ -9,8 +9,8 @@ import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import { useNotify } from '../../hooks/useNotify';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import '../../styles/simple-table.css';
-import '../../styles/admin-customer-insights.css';
+import '../../styles/common/table/simple-table.css';
+import '../../styles/admin/customer-insights/admin-customer-insights.css';
 
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
 

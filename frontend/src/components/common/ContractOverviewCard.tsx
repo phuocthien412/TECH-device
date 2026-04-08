@@ -4,7 +4,7 @@ import { FileText, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { SimpleTable, type ColumnType } from './SimpleTable';
 import ColumnSettingsDropdown from './ColumnSettingsDropdown';
-import '../../styles/admin-contract-overview.css';
+import '../../styles/admin/admin-contract-overview.css';
 
 type ApiResp<T> = { data?: T };
 

@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import '../../styles/client-search.css';
+import '../../styles/client/search/client-search.css';
 import type { ApiResponse, BrandOption, CategoryOption, ClientDevice } from '../../types/client';
 import Card from '../../components/ui/Card';
 import Input from '../../components/ui/Input';

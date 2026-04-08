@@ -17,9 +17,9 @@ import AppPagination from '../../components/common/AppPagination';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import SharedComparisonMatrix from '../../components/comparison/SharedComparisonMatrix';
 
-import '../../styles/client-comparison.css';
-import '../../styles/simple-table.css';
-import '../../styles/cmp-comparison.css';
+import '../../styles/client/client-comparison/client-comparison.css';
+import '../../styles/common/table/simple-table.css';
+import '../../styles/admin/cmp/comparison/cmp-comparison.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 

@@ -13,7 +13,7 @@ import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import Switch from '../../components/ui/Switch';
-import '../../styles/hrm-employee-form.css';
+import '../../styles/admin/hrm/hrm-employee-form.css';
 
 type EmployeeFormValues =
     | (EmployeeCreate & { confirm_password?: string })

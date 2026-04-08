@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/useNotify';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import Card from '../../components/ui/Card';
-import '../../styles/image-uploader.css';
+import '../../styles/common/media/image-uploader.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 

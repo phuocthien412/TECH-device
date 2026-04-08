@@ -17,7 +17,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useTranslation } from 'react-i18next';
 import { useConfirmPopup } from '../../../components/common/ConfirmPopup';
 import Card from '../../../components/ui/Card';
-import '../../../styles/visual-spec-editor.css';
+import '../../../styles/admin/cmp/visual-spec-editor.css';
 
 type Breakpoints = {
     sm: boolean;

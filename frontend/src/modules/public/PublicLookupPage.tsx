@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Search, X, Monitor, Calendar, Hash } from "lucide-react";
 import axios from "axios";
-import "../../styles/public-lookup.css";
+import "../../styles/client/public/public-lookup.css";
 
 const API_BASE = import.meta.env.VITE_FILE_BASE_URL + "/api/v1";
 

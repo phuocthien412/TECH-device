@@ -10,8 +10,8 @@ import type { ComparisonData } from '../../types/cmp';
 import SharedComparisonMatrix from '../../components/comparison/SharedComparisonMatrix';
 import Spinner from '../../components/ui/Spinner';
 
-import '../../styles/client-comparison.css';
-import '../../styles/cmp-comparison.css';
+import '../../styles/client/client-comparison/client-comparison.css';
+import '../../styles/admin/cmp/comparison/cmp-comparison.css';
 
 const ComparisonMatrix: React.FC = () => {
     const [searchParams] = useSearchParams();

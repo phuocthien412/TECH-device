@@ -31,8 +31,8 @@ import Button from '../ui/Button';
 import Footer from './Footer';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 
-import '../../styles/client-responsive.css';
-import '../../styles/client-layout.css';
+import '../../styles/client/layout/client-responsive.css';
+import '../../styles/client/layout/client-layout.css';
 
 const ClientLayout: React.FC = () => {
     const navigate = useNavigate();

@@ -5,7 +5,7 @@ import ContractOverviewCard from '../../components/common/ContractOverviewCard';
 import type { ColumnType } from '../../components/common/SimpleTable';
 import EmptyData from '../../components/common/EmptyData';
 import { getSpecValue } from '../../utils/commonHelpers';
-import '../../styles/client-contract-overview.css';
+import '../../styles/client/contract_overview/client-contract-overview.css';
 
 
 

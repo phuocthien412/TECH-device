@@ -9,7 +9,7 @@ import Spinner from '../../../components/ui/Spinner';
 import AppPagination from '../../../components/common/AppPagination';
 import { useNotify } from '../../../hooks/useNotify';
 import { formatToVietnamTime } from '../../../utils/timeZoneUtils';
-import '../../../styles/email-send.css';
+import '../../../styles/admin/email/email-send.css';
 
 type ApiErrorResponse = {
   detail?: string;

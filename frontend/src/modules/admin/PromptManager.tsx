@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
 import { useTranslation } from 'react-i18next';
-import '../../styles/admin-prompt-manager.css';
+import '../../styles/admin/prompt-manager/admin-prompt-manager.css';
 import Card from '../../components/ui/Card';
 import Alert from '../../components/ui/Alert';
 import Spinner from '../../components/ui/Spinner';

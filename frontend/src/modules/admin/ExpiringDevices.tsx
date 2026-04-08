@@ -9,7 +9,7 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
 import { getCustomerName } from '../../utils/commonHelpers';
 import { useAppStore } from '../../store/useAppStore';
-import '../../styles/admin-expiring-devices.css';
+import '../../styles/admin/expiring-devices/admin-expiring-devices.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 type ExpiringSegment = 'within30' | 'within90' | 'within180' | 'expired';

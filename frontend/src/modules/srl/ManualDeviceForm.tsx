@@ -14,7 +14,7 @@ import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
-import '../../styles/manual-device-form.css';
+import '../../styles/admin/srl/manual-device-form.css';
 
 
 

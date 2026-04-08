@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import type { PermissionKey } from '../../types/admin';
 import { USER_ROLES } from '../../utils/auth';
-import '../../styles/app-sidebar.css';
+import '../../styles/admin/app-sidebar/app-sidebar.css';
 
 type NavItem = {
     key: string;

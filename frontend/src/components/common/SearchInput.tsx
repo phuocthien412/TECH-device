@@ -4,7 +4,7 @@ import Input from '../ui/Input';
 import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';
 import { useConfirmPopup } from './ConfirmPopup';
-import '../../styles/search-input.css';
+import '../../styles/common/input/search-input.css';
 
 export interface SearchInputProps {
     value: string;

@@ -4,7 +4,7 @@ import type { Device } from '../../types/device';
 import ContractOverviewCard from '../../components/common/ContractOverviewCard';
 import type { ColumnType } from '../../components/common/SimpleTable';
 import EmptyData from '../../components/common/EmptyData';
-import '../../styles/admin-contract-overview.css';
+import '../../styles/admin/admin-contract-overview.css';
 
 const AdminContractOverview: React.FC = () => {
     const { t } = useTranslation();

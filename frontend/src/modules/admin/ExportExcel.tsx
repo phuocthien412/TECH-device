@@ -20,7 +20,7 @@ import {
     buildExpiringDevicesWorkbook,
     buildSrlDevicesWorkbook,
 } from './export-excel/workbookBuilders';
-import '../../styles/client-profile.css';
+import '../../styles/client/profile/client-profile.css';
 
 type ExportTarget = 'srl' | 'cmp' | 'expiring' | 'brands' | 'categories';
 

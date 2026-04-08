@@ -3,7 +3,7 @@ import { Edit, Plus, Trash2, Shield, Lock } from 'lucide-react';
 import axiosClient from '../../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { PermissionKey, RoleItem } from '../../../types/admin';
-import '../../../styles/admin-role-permissions.css';
+import '../../../styles/admin/role-permission/admin-role-permissions.css';
 import Card from '../../../components/ui/Card';
 import Tag from '../../../components/ui/Tag';
 import Divider from '../../../components/ui/Divider';

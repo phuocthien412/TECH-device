@@ -1,0 +1,232 @@
+.client-expiring-page {
+    padding: 24px;
+    background: var(--bg-app);
+    min-height: 100vh;
+}
+
+.client-expiring-card {
+    border-radius: 16px;
+}
+
+.client-expiring-title {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.client-expiring-title h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.client-expiring-title p {
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.client-expiring-title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #fff7ed;
+    color: #f97316;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.client-expiring-refresh-btn {
+    margin-top: 0;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+}
+
+.client-expiring-milestones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.client-expiring-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.client-expiring-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.client-expiring-sort-btn:hover {
+    border-color: #cbd5f5;
+    background: var(--hover-bg);
+}
+
+.client-expiring-sort-menu {
+    position: relative;
+}
+
+.client-expiring-sort-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 220px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    padding: 8px;
+    z-index: 20;
+}
+
+.client-expiring-sort-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.client-expiring-sort-option:hover {
+    background: var(--hover-bg);
+}
+
+.client-expiring-table {
+    margin-top: 16px;
+    width: 100%;
+}
+
+.client-expiring-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.client-expiring-image {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.client-expiring-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 4px;
+}
+
+.client-expiring-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.client-expiring-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.client-expiring-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Mobile Responsive Customizations */
+@media (max-width: 768px) {
+    .client-expiring-page {
+        padding: 12px;
+    }
+
+    .client-expiring-card {
+        border-radius: 12px;
+    }
+
+    .client-expiring-title h2 {
+        font-size: 18px;
+    }
+
+    .client-expiring-milestones {
+        gap: 6px;
+    }
+
+    .client-expiring-controls {
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .client-expiring-sort-dropdown {
+        left: 0;
+        right: auto;
+        min-width: 200px;
+    }
+
+    /* Target the SimpleTable Card View within this specific page */
+    .client-expiring-table .simple-table-card {
+        padding: 16px;
+        gap: 12px;
+        border-radius: 12px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    /* Transform the first row (Product Info) to be full-width header-like */
+    .client-expiring-table .simple-table-card-row:first-child {
+        flex-direction: column;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 12px;
+        margin-bottom: 4px;
+        gap: 0;
+    }
+
+    /* Hide the label "SẢN PHẨM" for the first row to save space */
+    .client-expiring-table .simple-table-card-row:first-child .simple-table-card-label {
+        display: none;
+    }
+
+    /* Ensure the product content takes full width */
+    .client-expiring-table .simple-table-card-row:first-child .simple-table-card-value {
+        width: 100%;
+    }
+
+    /* Increase image size slightly for better visibility in the list-like view */
+    .client-expiring-image {
+        width: 52px;
+        height: 52px;
+    }
+
+    .client-expiring-name {
+        font-size: 15px;
+    }
+}

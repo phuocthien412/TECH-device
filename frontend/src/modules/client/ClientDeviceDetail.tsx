@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import '../../styles/admin-device-detail.css';
+import '../../styles/admin/srl/admin-device-detail.css';
 import type { ApiResponse, ClientDevice } from '../../types/client';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';

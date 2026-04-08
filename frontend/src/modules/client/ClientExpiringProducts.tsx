@@ -12,8 +12,8 @@ import { SimpleTable, type ColumnType } from '../../components/common/SimpleTabl
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
 import { getCustomerName } from '../../utils/commonHelpers';
 import { useAppStore } from '../../store/useAppStore';
-import '../../styles/simple-table.css';
-import '../../styles/client-expiring-products.css';
+import '../../styles/common/table/simple-table.css';
+import '../../styles/client/expiring-products/client-expiring-products.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 type ExpiringSegment = 'within30' | 'within90' | 'within180' | 'expired';

@@ -12,7 +12,7 @@ import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
-import '../../styles/client-profile.css';
+import '../../styles/client/profile/client-profile.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 

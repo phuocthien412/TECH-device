@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Button from '../ui/Button';
-import '../../styles/not-found.css';
+import '../../styles/common/pages/not-found.css';
 
 const NotFound: React.FC = () => {
     const navigate = useNavigate();

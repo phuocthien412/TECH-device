@@ -8,7 +8,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { setUserRole, type UserRole } from "../../utils/auth";
 import type { AuthResponse } from "../../types/auth";
 import { validateLogin } from "../../utils/validators/auth";
-import "../../styles/auth.css";
+import "../../styles/admin/auth/auth.css";
 
 interface LoginFormData {
   email: string;

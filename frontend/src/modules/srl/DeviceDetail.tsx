@@ -9,7 +9,7 @@ import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import '../../styles/admin-device-detail.css';
+import '../../styles/admin/srl/admin-device-detail.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';

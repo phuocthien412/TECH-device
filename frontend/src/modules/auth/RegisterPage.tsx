@@ -4,7 +4,7 @@ import { Lock, Mail, User } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { notificationService } from '../../services/notificationService';
-import '../../styles/auth.css';
+import '../../styles/admin/auth/auth.css';
 
 interface RegisterFormData {
     full_name: string;

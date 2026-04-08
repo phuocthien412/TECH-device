@@ -17,8 +17,8 @@ import Tag from '../../components/ui/Tag';
 import Avatar from '../../components/ui/Avatar';
 import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import '../../styles/hrm-employee-list.css';
-import '../../styles/simple-table.css';
+import '../../styles/admin/hrm/hrm-employee-list.css';
+import '../../styles/common/table/simple-table.css';
 
 interface ApiResponse<T> {
     data: T;

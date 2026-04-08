@@ -12,7 +12,7 @@ import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
-import '../../styles/admin-device-detail.css';
+import '../../styles/admin/srl/admin-device-detail.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 

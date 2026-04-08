@@ -6,7 +6,7 @@ import { useAppStore } from '../../../store/useAppStore';
 import { notificationService } from '../../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import Button from '../../../components/ui/Button';
-import '../../../styles/admin-profile.css';
+import '../../../styles/admin/profile/admin-profile.css';
 import type { ProfileFormValues, ApiResponse, UserData } from '../../../types/adminProfile';
 import PasswordField from './components/PasswordField';
 

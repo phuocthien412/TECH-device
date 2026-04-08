@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import '../../styles/app-pagination.css';
+import '../../styles/admin/app-pagination/app-pagination.css';
 
 export interface AppPaginationProps {
     current: number;

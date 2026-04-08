@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { create } from 'zustand';
 import { CheckCircle, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
-import '../../styles/toast.css';
+import '../../styles/common/feedback/toast.css';
 
 export type NotificationType = 'success' | 'info' | 'warning' | 'error';
 

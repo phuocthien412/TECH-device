@@ -15,7 +15,7 @@ import JsonSpecEditor from './components/JsonSpecEditor';
 import CategorySelect from './components/CategorySelect';
 import BrandSelect from './components/BrandSelect';
 
-import '../../styles/admin-device-detail.css';
+import '../../styles/admin/srl/admin-device-detail.css';
 
 const CmpDeviceEdit: React.FC = () => {
     const { t } = useTranslation();

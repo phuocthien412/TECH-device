@@ -21,8 +21,8 @@ import Select from '../../components/ui/Select';
 import CategorySelect from './components/CategorySelect';
 import { SimpleTable } from '../../components/common/SimpleTable';
 import { TABLE_COLUMNS, mapTableData, generateFilter } from '../../utils/smartImportConfig';
-import '../../styles/smart-import.css';
-import '../../styles/cmp-smart-import.css';
+import '../../styles/admin/srl/smart-import.css';
+import '../../styles/admin/cmp/smart-import/cmp-smart-import.css';
 
 const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
     const { t } = useTranslation();

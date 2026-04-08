@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings } from 'lucide-react';
-import '../../styles/admin-contract-overview.css';
+import '../../styles/admin/admin-contract-overview.css';
 
 export interface ColumnDef {
     key: string;

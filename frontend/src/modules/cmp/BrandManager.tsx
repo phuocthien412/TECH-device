@@ -11,8 +11,8 @@ import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
 import { formatDateOnly } from '../../utils/timeZoneUtils';
-import '../../styles/simple-table.css';
-import '../../styles/brand-manager.css';
+import '../../styles/common/table/simple-table.css';
+import '../../styles/admin/brand-manager/brand-manager.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;

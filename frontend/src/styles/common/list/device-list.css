@@ -1,0 +1,706 @@
+.device-list-container {
+    padding: 8px;
+}
+
+.device-list-container.is-mobile {
+    padding: 0;
+}
+
+.device-list-card {
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.device-list-title-wrapper {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.device-list-title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(37, 99, 235, 0.15);
+    color: #2563eb;
+}
+
+.device-list-title-wrapper h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.device-list-title-wrapper p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.device-list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.device-list-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.device-list-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 6px 8px;
+    background: var(--bg-surface);
+}
+
+.device-list-search-input {
+    border: none;
+    outline: none;
+    min-width: 180px;
+    font-size: 13px;
+    background: transparent;
+    color: var(--text-primary);
+}
+
+.device-list-search-btn,
+.device-list-search-clear {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+.device-list-toggle {
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    border-radius: 10px;
+    padding: 6px;
+    cursor: pointer;
+    color: var(--text-secondary);
+}
+
+.device-list-table {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.device-list-image-preview {
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    padding: 6px;
+}
+
+.device-list-image-preview.desktop {
+    width: 72px;
+    height: 72px;
+}
+
+.device-list-image-preview.mobile {
+    width: 48px;
+    height: 48px;
+}
+
+.device-list-code-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    background: var(--hover-bg);
+    padding: 4px 8px;
+    border-radius: 6px;
+    display: inline-block;
+    border: 1px solid var(--border-color);
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.device-list-spec-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.device-list-timeline-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.device-list-name-link {
+    font-weight: 600;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--accent);
+    cursor: pointer;
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.device-list-name-link:hover {
+    text-decoration: underline;
+}
+
+.device-list-name-link.desktop {
+    max-width: 240px;
+}
+
+.device-list-name-link.mobile {
+    max-width: 160px;
+}
+
+.device-list-name-link.desktop {
+    white-space: nowrap;
+}
+
+.device-list-name-link.mobile {
+    white-space: nowrap;
+    max-width: 120px;
+}
+
+.device-list-action-button {
+    border-radius: 8px;
+    border: none;
+    color: #1890ff;
+}
+
+.device-list-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.device-list-table .simple-table td:nth-child(7) .ui-tag {
+    white-space: nowrap;
+}
+
+.device-list-muted {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.device-list-sort {
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.device-list-table .simple-table {
+    font-size: 15px;
+}
+
+.device-list-table .simple-table thead {
+    background: var(--bg-app);
+}
+
+.device-list-table .simple-table th {
+    padding: 16px 20px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+.device-list-table .simple-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+    color: var(--text-secondary);
+}
+
+.device-list-table .simple-table tbody tr:hover {
+    background: var(--hover-bg);
+}
+
+.device-list-actions .ui-button {
+    padding: 6px 8px;
+}
+
+.device-list-toolbar .ui-button-primary {
+    border-radius: 10px;
+}
+
+.device-list-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.device-list-action-button.desktop {
+    padding: 4px 10px;
+}
+
+.device-list-action-button.mobile {
+    padding: 2px 6px;
+}
+
+.device-list-toolbar {
+    flex-wrap: wrap;
+}
+
+.device-list-toolbar-button {
+    border-radius: 8px;
+}
+
+.device-list-toolbar-button.desktop {
+    height: 36px;
+}
+
+.device-list-toolbar-button.mobile {
+    height: 32px;
+}
+
+.device-list-add-manual-btn.desktop {
+    min-width: 140px;
+}
+
+.device-list-add-manual-btn.mobile {
+    min-width: 40px;
+}
+
+/* Mobile responsive enhancements */
+.device-list-mobile-info {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.device-list-mobile-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.device-list-mobile-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-app);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 12px;
+}
+
+.device-list-mobile-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    font-size: 13px;
+    gap: 8px;
+}
+
+.device-list-mobile-label {
+    color: var(--text-secondary);
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-top: 1px;
+    /* Align visually with text */
+}
+
+.device-list-mobile-value {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+    word-break: break-word;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .device-list-container {
+        padding: 8px;
+    }
+
+    /* Force the Card header to stack vertically (Title ... Toolbar) */
+    /* We target the flex container that holds title and extra */
+    .device-list-card>div:first-child {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 16px !important;
+        height: auto !important;
+        padding: 16px !important;
+        position: relative;
+        /* Context for absolute toggle */
+    }
+
+    /* Move toggle to top right */
+    .device-list-toggle {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: auto !important;
+        border: none;
+        background: transparent;
+        padding: 4px;
+        z-index: 10;
+        margin: 0 !important;
+    }
+
+    /* Ensure toolbar takes full width */
+    .device-list-toolbar {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0 !important;
+        /* Toggle is now absolute, so toolbar flow is just Group + Search */
+    }
+
+    /* Force search to new line by making both group and search 100% width */
+    .device-list-toolbar-group,
+    .device-list-search {
+        width: 100%;
+    }
+
+    /* Grid layout for the 3 buttons */
+    .device-list-toolbar-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 8px;
+        order: 1;
+        width: 100%;
+    }
+
+    /* Ensure SmartImport span behaves like a block/container */
+    .device-list-toolbar-group>span {
+        display: flex;
+        width: 100%;
+    }
+
+    /* Make all buttons inside group expand */
+    .device-list-toolbar-group .ui-button,
+    .device-list-toolbar-group>span .ui-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .device-list-search {
+        order: 2;
+        /* Explicitly place after buttons */
+        margin-top: 0;
+    }
+
+    .device-list-search-input {
+        min-width: 0;
+        width: 100%;
+        flex: 1;
+    }
+
+    .device-list-table .simple-table th,
+    .device-list-table .simple-table td {
+        padding: 10px 8px;
+        font-size: 12px;
+    }
+
+    .device-list-title-wrapper h2 {
+        font-size: 16px;
+    }
+
+    .device-list-title-wrapper p {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+    .device-list-container {
+        padding: 4px;
+    }
+}
+
+/* CmpDeviceList Mobile Styles */
+.cmp-device-list-header-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cmp-device-list-buttons-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.cmp-device-list-search-mobile {
+    width: 100%;
+}
+
+.cmp-device-list-search-mobile .device-list-search {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.cmp-device-list-search-mobile .device-list-search-input {
+    min-width: 0;
+    width: 100%;
+}
+
+.cmp-device-list-column-settings-mobile .admin-contract-overview-settings-wrapper,
+.cmp-device-list-column-settings-mobile .admin-contract-overview-settings-btn {
+    width: 100%;
+}
+
+.cmp-device-list-column-settings-mobile .admin-contract-overview-settings-btn {
+    justify-content: center;
+}
+
+/* Target buttons inside the mobile buttons container */
+.cmp-device-list-buttons-mobile .ui-button,
+.cmp-device-list-buttons-mobile .smart-import-btn {
+    width: 100%;
+    justify-content: center;
+    display: flex;
+    align-items: center;
+    height: 40px;
+    /* Enforce height equality on mobile */
+}
+
+.cmp-device-list-title-section {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.cmp-device-list-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #3b82f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cmp-device-list-title-text h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.cmp-device-list-title-text p {
+    margin: 4px 0 0;
+    color: #666;
+    font-size: 13px;
+}
+
+/* Target SearchInput inner structure to ensure full width */
+.cmp-device-list-search-mobile .device-list-search {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    height: 40px;
+    /* Make input taller like buttons */
+    align-items: center;
+}
+
+.cmp-device-list-search-mobile .device-list-search-input {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Maximize width on mobile by reducing Card header padding */
+.cmp-device-list-container-mobile .ui-card-header {
+    padding: 10px !important;
+    display: block !important;
+}
+
+.cmp-device-list-container-mobile .ui-card-title {
+    width: 100%;
+    display: block;
+}
+
+/* Desktop Header Styles */
+.cmp-device-list-header-desktop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cmp-device-list-buttons-desktop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Search input wrapper specific styles */
+.cmp-device-list-search-desktop {
+    display: flex;
+    align-items: center;
+}
+
+.cmp-device-list-search-desktop .device-list-search {
+    width: 100%;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.device-list-image-cursor {
+    cursor: pointer;
+}
+
+.device-list-item-name {
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--primary-color);
+}
+
+.device-list-item-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.device-list-item-tag {
+    font-size: 11px;
+    padding: 0 6px;
+}
+
+.device-list-info-wrapper {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.device-list-info-price {
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.device-list-info-pn {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.device-list-info-desc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+.device-list-actions-wrapper {
+    display: flex;
+    gap: 8px;
+}
+
+.device-list-pagination-wrapper {
+    margin-top: 16px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+}
+
+/* Inline Note Editing */
+.device-list-inline-note-view {
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+}
+
+.device-list-inline-note-view:hover {
+    background: var(--hover-bg);
+}
+
+.device-list-inline-note-edit {
+    width: 100%;
+    min-width: 200px;
+    min-height: 60px;
+    padding: 8px;
+    border: 1px solid #7c3aed; /* Purple-ish border like the screenshot */
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+    resize: vertical;
+}
+
+.device-list-inline-note-edit:focus {
+    border-color: #6d28d9;
+}
+
+/* Dark mode */
+[data-theme="dark"] .device-list-title-icon {
+    background: rgba(59, 130, 246, 0.22);
+    color: #93c5fd;
+}
+
+[data-theme="dark"] .cmp-device-list-icon {
+    background: rgba(30, 58, 138, 0.4);
+    color: #93c5fd;
+}
+
+[data-theme="dark"] .cmp-device-list-title-text p {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .device-list-search {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .device-list-search-btn,
+[data-theme="dark"] .device-list-search-clear,
+[data-theme="dark"] .device-list-toggle {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .device-list-toggle {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .device-list-mobile-details {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .device-list-inline-note-edit {
+    border-color: #8b5cf6;
+    background: #111827;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+}

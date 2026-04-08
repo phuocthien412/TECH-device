@@ -1,7 +1,7 @@
 import React from 'react';
 import { Mail, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import '../../styles/footer.css';
+import '../../styles/common/layout/footer.css';
 
 const Footer: React.FC = () => {
     const { t } = useTranslation();

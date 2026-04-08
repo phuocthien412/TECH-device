@@ -10,7 +10,7 @@ import DeviceFilter from '../../components/common/DeviceFilter';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import CmpDeviceListCard from './deviceList/CmpDeviceListCard';
 import { useCmpDeviceListData } from './deviceList/useCmpDeviceListData';
-import '../../styles/device-list.css';
+import '../../styles/common/list/device-list.css';
 
 const CmpDeviceList: React.FC = () => {
     const { t } = useTranslation();

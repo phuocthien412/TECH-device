@@ -12,7 +12,7 @@ import {
     useReactTable,
 } from '@tanstack/react-table';
 import AppPagination from './AppPagination';
-import '../../styles/simple-table.css';
+import '../../styles/common/table/simple-table.css';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TData, TValue> {

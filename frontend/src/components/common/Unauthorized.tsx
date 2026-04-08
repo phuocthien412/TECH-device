@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import { useConfirmPopup } from '../common/ConfirmPopup';
-import '../../styles/unauthorized.css';
+import '../../styles/common/pages/unauthorized.css';
 
 const Unauthorized: React.FC = () => {
     const navigate = useNavigate();

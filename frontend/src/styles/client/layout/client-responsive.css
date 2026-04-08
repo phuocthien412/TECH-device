@@ -1,0 +1,153 @@
+/* Responsive styles for Client Portal */
+
+/* Mobile (xs) */
+@media (max-width: 576px) {
+  .client-responsive {
+    padding: 12px !important;
+  }
+
+  .client-responsive .ant-table-cell {
+    padding: 6px 4px !important;
+    font-size: 11px !important;
+  }
+
+  .client-responsive .ant-btn {
+    font-size: 12px !important;
+  }
+
+  .client-responsive .ant-typography {
+    font-size: 14px !important;
+  }
+
+  .client-responsive .ant-modal {
+    margin: 16px !important;
+  }
+}
+
+/* Small (sm) */
+@media (min-width: 576px) and (max-width: 768px) {
+  .client-responsive {
+    padding: 16px !important;
+  }
+}
+
+/* Medium (md) */
+@media (min-width: 768px) and (max-width: 992px) {
+  .client-responsive {
+    padding: 20px !important;
+  }
+}
+
+/* Large (lg) and above */
+@media (min-width: 992px) {
+  .client-responsive {
+    padding: 24px !important;
+  }
+}
+
+/* Utility classes */
+.mobile-hide {
+  display: block;
+}
+
+.mobile-show {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-hide {
+    display: none !important;
+  }
+
+  .mobile-show {
+    display: block !important;
+  }
+
+  .mobile-stack {
+    flex-direction: column !important;
+  }
+
+  .mobile-center {
+    text-align: center !important;
+  }
+
+  .mobile-full {
+    width: 100% !important;
+  }
+}
+
+/* Image responsive */
+.responsive-img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Table responsive */
+.responsive-table {
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .responsive-table .ant-table-cell {
+    min-width: 80px;
+    word-break: break-word;
+  }
+}
+
+/* Header Optimization Breakdown */
+
+.client-nav-link, .client-nav-more-btn {
+  transition: all 0.2s;
+}
+
+.nav-label-responsive {
+  display: inline-block;
+}
+
+/* Search Container Defaults */
+.desktop-search-container {
+  flex: 0 1 250px;
+  min-width: 150px;
+  transition: all 0.3s ease;
+}
+
+/* Tablet / Small Desktop Optimizations */
+@media (max-width: 1200px) {
+  .desktop-search-container {
+    flex-basis: 200px;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  /* Hide Navbar Labels to save space */
+  .nav-label-responsive {
+    display: none;
+  }
+
+  .client-nav-link {
+    gap: 0 !important;
+    padding: 8px 12px !important;
+  }
+
+  .client-actions-desktop {
+    gap: 4px !important;
+  }
+
+  .hide-on-tablet {
+    display: none !important;
+  }
+
+  .client-nav {
+    margin: 0 4px !important;
+  }
+}
+
+@media (max-width: 992px) {
+  .desktop-search {
+    display: none !important;
+  }
+  .client-mobile-search {
+    display: block !important;
+  }
+}

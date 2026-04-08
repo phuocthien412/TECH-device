@@ -16,8 +16,8 @@ import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
 import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
-import '../../styles/simple-table.css';
-import '../../styles/department-list.css';
+import '../../styles/common/table/simple-table.css';
+import '../../styles/admin/hrm/department-list.css';
 
 const DepartmentList: React.FC = () => {
     const { t } = useTranslation();

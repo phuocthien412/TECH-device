@@ -6,7 +6,7 @@ import { notificationApi, type Notification } from '../../../api/notificationApi
 import { notificationService } from '../../../services/notificationService';
 import { notificationStream } from '../../../services/notificationService';
 import { useNotificationStore } from '../../../store/useNotificationStore';
-import '../../../styles/notification.css';
+import '../../../styles/admin/notification/notification.css';
 import Card from '../../../components/ui/Card';
 import Divider from '../../../components/ui/Divider';
 import Spinner from '../../../components/ui/Spinner';
