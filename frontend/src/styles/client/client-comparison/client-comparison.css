@@ -280,31 +280,60 @@
     }
 }
 
-.client-comparison-card-title {
+/* Global table image style — fixes rounded corners on all screen sizes */
+.client-comparison-table-image {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: transform 0.2s;
+    display: block;
+    overflow: hidden;
+    background: var(--bg-surface);
+}
+
+.client-comparison-table-image:hover {
+    transform: scale(1.05);
+}
+
+.client-comparison-card-title-content {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .client-comparison-card-title-text {
-    font-size: 18px;
-    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 32px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.2;
 }
 
-[data-theme="dark"] .client-comparison-card-title-text {
-    color: #e2e8f0;
+.client-comparison-card-title-icon {
+    color: #2563eb;
+    flex-shrink: 0;
 }
 
 [data-theme="dark"] .client-comparison-card-title-icon {
-    background: rgba(30, 58, 138, 0.4);
     color: #93c5fd;
+}
+
+.client-comparison-card-subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 2px 0 0 0;
 }
 
 .client-comparison-card-extra {
     display: flex;
     align-items: center;
     gap: 16px;
-    /* Increased from 12px for better spacing */
 }
 
 .client-comparison-card-extra-content {
@@ -312,16 +341,40 @@
     align-items: center;
     gap: 12px;
     flex-wrap: nowrap;
+    margin-left: auto;
 }
 
-.client-comparison-search-wrapper {
-    flex: 1 1 200px;
-    min-width: 0;
+.client-comparison-search-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
-.client-comparison-search-wrapper.mobile {
-    flex: 1 1 150px;
-    min-width: 120px;
+/* Inline header — matching ClientProductList pattern */
+.client-comparison-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 4px 0;
+}
+
+.client-comparison-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.client-comparison-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
 .client-comparison-empty {
@@ -362,10 +415,6 @@
     }
 
     .client-comparison-card-title-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 8px;
-        background: #eff6ff;
         color: #3b82f6;
         display: flex;
         align-items: center;
@@ -374,8 +423,8 @@
     }
 
     .client-comparison-card-title-text {
-        font-size: 16px;
-        font-weight: 600;
+        font-size: 24px;
+        font-weight: 700;
         margin: 0;
     }
 
@@ -443,6 +492,7 @@
         border: 1px solid var(--border-color);
         cursor: pointer;
         transition: transform 0.2s;
+        display: block;
     }
 
     .client-comparison-table-image:hover {

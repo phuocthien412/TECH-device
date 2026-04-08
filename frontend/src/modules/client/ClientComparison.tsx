@@ -11,17 +11,27 @@ import type { ComparisonData, CmpDevice } from '../../types/cmp';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Tag from '../../components/ui/Tag';
-import SearchInput from '../../components/common/SearchInput';
+import SearchActionInput from '../../components/common/SearchActionInput';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import AppPagination from '../../components/common/AppPagination';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import SharedComparisonMatrix from '../../components/comparison/SharedComparisonMatrix';
+import ColumnSettingsDropdown from '../../components/common/ColumnSettingsDropdown';
+import DeviceFilter, { type FilterGroup } from '../../components/common/DeviceFilter';
 
 import '../../styles/client/client-comparison/client-comparison.css';
 import '../../styles/common/table/simple-table.css';
 import '../../styles/admin/cmp/comparison/cmp-comparison.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+
+type NamedOption = {
+    name?: string;
+};
+
+type NamedOptionsPayload = {
+    data?: NamedOption[];
+};
 
 const getImageUrl = (path?: string) => {
     if (!path) return '';
@@ -54,11 +64,125 @@ const ClientComparison: React.FC = () => {
 
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
+    const STORAGE_KEY_VISIBLE_COLUMNS = 'client_comparison_visible_columns';
+    const defaultVisibleColumns = (): Set<string> =>
+        new Set([
+            'brand',
+            'category',
+            'part_number',
+            'description',
+            'price',
+            'type',
+            'wifi_standard',
+            'mimo',
+            'spatial_streams',
+            'power_source',
+            'antenna',
+        ]);
+
+    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
+        const defaults = defaultVisibleColumns();
+        const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    const allowed = new Set(Array.from(defaults));
+                    return new Set(parsed.map(String).filter((key) => allowed.has(key)));
+                }
+            } catch {
+                // ignore
+            }
+        }
+        return defaults;
+    });
+
+    const persistVisibleColumns = (next: Set<string>) => {
+        localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify(Array.from(next)));
+    };
+
+    const handleColumnVisibilityChange = (columnKey: string, checked: boolean) => {
+        const next = new Set(visibleColumns);
+        if (checked) next.add(columnKey);
+        else next.delete(columnKey);
+        setVisibleColumns(next);
+        persistVisibleColumns(next);
+    };
+
+    const handleSelectAllColumns = (allKeys: string[]) => {
+        const next = new Set(allKeys);
+        setVisibleColumns(next);
+        persistVisibleColumns(next);
+    };
+
+    const handleDeselectAllColumns = () => {
+        const next = new Set<string>();
+        setVisibleColumns(next);
+        persistVisibleColumns(next);
+    };
+
+    const [filterState, setFilterState] = useState<Record<string, string[]>>({});
+    const [brandOptions, setBrandOptions] = useState<string[]>([]);
+    const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
+
+    const filterGroups = useMemo<FilterGroup[]>(
+        () => [
+            {
+                key: 'brand',
+                label: t('common.brand', 'Brand'),
+                type: 'select',
+                options: brandOptions.map((b) => ({ label: b, value: b })),
+            },
+            {
+                key: 'category',
+                label: t('common.category', 'Category'),
+                type: 'select',
+                options: categoryOptions.map((c) => ({ label: c, value: c })),
+            },
+        ],
+        [t, brandOptions, categoryOptions],
+    );
+
     // -- Effects --
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
+    // Fetch filter options (Brand / Category)
+    useEffect(() => {
+        const fetchFilterOptions = async () => {
+            try {
+                const [brandsResponse, categoriesResponse] = await Promise.all([
+                    axiosClient.get<NamedOptionsPayload>('/brands', {
+                        params: { skip: 0, limit: 1000, is_active: true },
+                    }),
+                    axiosClient.get<NamedOptionsPayload>('/categories', {
+                        params: { skip: 0, limit: 1000, is_active: true },
+                    }),
+                ]);
+
+                const brandsRaw = Array.isArray(brandsResponse.data?.data) ? brandsResponse.data.data : [];
+                const categoriesRaw = Array.isArray(categoriesResponse.data?.data) ? categoriesResponse.data.data : [];
+
+                const uniqSort = (arr: NamedOption[]): string[] =>
+                    Array.from(
+                        new Set(
+                            arr
+                                .map((x) => x.name)
+                                .filter((name): name is string => Boolean(name)),
+                        ),
+                    ).sort((a, b) => String(a).localeCompare(String(b)));
+
+                setBrandOptions(uniqSort(brandsRaw));
+                setCategoryOptions(uniqSort(categoriesRaw));
+            } catch {
+                // noop: filters remain empty
+            }
+        };
+
+        void fetchFilterOptions();
     }, []);
 
     // Load initial selection from URL or LocalStorage
@@ -89,19 +213,23 @@ const ClientComparison: React.FC = () => {
         try {
             setLoadingList(true);
             const skip = (p - 1) * s;
+            const params: Record<string, unknown> = {
+                skip,
+                limit: s,
+                search,
+            };
+            if (filterState.brand?.length > 0) params.brands = filterState.brand;
+            if (filterState.category?.length > 0) params.categories = filterState.category;
+
             const res = await axiosClient.get('/cmp/devices', {
-                params: {
-                    skip,
-                    limit: s,
-                    search
-                }
+                params,
+                paramsSerializer: { indexes: null },
             });
             const data = (res.data as CmpDevice[]) || [];
 
             const countRes = await axiosClient.get('/cmp/devices/count', {
-                params: {
-                    search
-                }
+                params,
+                paramsSerializer: { indexes: null },
             });
             const totalCount = (countRes.data as { count: number })?.count || 0;
 
@@ -113,13 +241,23 @@ const ClientComparison: React.FC = () => {
         } finally {
             setLoadingList(false);
         }
-    }, [t, notify]);
+    }, [t, notify, filterState]);
 
     useEffect(() => {
         if (viewMode === 'list') {
             fetchDevices(page, pageSize, searchValue);
         }
     }, [viewMode, page, pageSize, searchValue, fetchDevices]);
+
+    const handleFilterChange = (key: string, values: string[]) => {
+        setFilterState((prev) => ({ ...prev, [key]: values }));
+        setPage(1);
+    };
+
+    const handleClearFilters = () => {
+        setFilterState({});
+        setPage(1);
+    };
 
     const handleToggleSelect = useCallback(async (device: CmpDevice) => {
         const id = device._id;
@@ -197,13 +335,15 @@ const ClientComparison: React.FC = () => {
     }, [devices, selectedIds, notify, t]);
 
     // Columns for List View
+    const fixedColumnKeys = useMemo(() => new Set(['select', 'image', 'name']), []);
+
     const listColumns = useMemo<ColumnType<CmpDevice>[]>(() => [
         {
             title: isMobile ? '' : (
                 <input
                     type="checkbox"
                     onChange={handleSelectAll}
-                    checked={devices.length > 0 && devices.every(d => selectedIds.includes(d._id))}
+                    checked={devices.length > 0 && devices.every((d) => selectedIds.includes(d._id))}
                     className="client-comparison-checkbox"
                 />
             ),
@@ -219,7 +359,7 @@ const ClientComparison: React.FC = () => {
                         className="client-comparison-checkbox"
                     />
                 </div>
-            )
+            ),
         },
         {
             title: t('cmp.device_list.image'),
@@ -234,10 +374,12 @@ const ClientComparison: React.FC = () => {
                         alt={record.name}
                         onClick={() => setPreviewImage(imgSrc)}
                         className="client-comparison-table-image"
-                        onError={(e) => { (e.target as HTMLImageElement).src = '/images/customer-logo.png'; }}
+                        onError={(e) => {
+                            (e.target as HTMLImageElement).src = '/images/customer-logo.png';
+                        }}
                     />
                 );
-            }
+            },
         },
         {
             title: t('client.shared.product'),
@@ -250,29 +392,124 @@ const ClientComparison: React.FC = () => {
                     <div className="client-comparison-table-product-name" title="Click to view details">
                         {record.name}
                     </div>
-                    <div className="client-comparison-table-product-tags">
-                        {record.brand && <Tag tone="blue" className="client-comparison-table-product-tag">{record.brand}</Tag>}
-                        {record.category && <Tag tone="green" className="client-comparison-table-product-tag">{record.category}</Tag>}
-                    </div>
+                    {isMobile && (
+                        <div className="client-comparison-table-product-tags">
+                            {record.brand && (
+                                <Tag tone="blue" className="client-comparison-table-product-tag">
+                                    {record.brand}
+                                </Tag>
+                            )}
+                            {record.category && (
+                                <Tag tone="green" className="client-comparison-table-product-tag">
+                                    {record.category}
+                                </Tag>
+                            )}
+                        </div>
+                    )}
                 </div>
-            )
+            ),
         },
         {
-            title: t('cmp.device_list.information'),
-            key: 'info',
-            render: (_, record) => {
-                const price = record.display?.['Price'];
-                const desc = record.display?.['Description'];
-                return (
-                    <div className="client-comparison-table-info">
-                        {price && <div style={{ fontWeight: 500, marginBottom: 2 }}>{price}</div>}
-                        {desc && <div className="client-comparison-table-desc" title={String(desc)}>{desc}</div>}
-                        {!price && !desc && '-'}
+            title: t('cmp.device_list.brand') || 'Brand',
+            key: 'brand',
+            render: (_val, record) =>
+                record.brand ? (
+                    <Tag tone="blue" className="client-comparison-table-product-tag">
+                        {record.brand}
+                    </Tag>
+                ) : (
+                    '-'
+                ),
+        },
+        {
+            title: t('cmp.device_list.category') || 'Category',
+            key: 'category',
+            render: (_val, record) =>
+                record.category ? (
+                    <Tag tone="green" className="client-comparison-table-product-tag">
+                        {record.category}
+                    </Tag>
+                ) : (
+                    '-'
+                ),
+        },
+        {
+            title: t('cmp.device_list.part_number') || 'Part Number',
+            key: 'part_number',
+            render: (_val, record) => record.part_number || '-',
+        },
+        {
+            title: t('cmp.device_list.description') || 'Description',
+            key: 'description',
+            width: 250,
+            render: (_val, record) => {
+                const desc = record.display?.['Description'] || record.description;
+                return desc ? (
+                    <div className="client-comparison-table-desc" title={String(desc)}>
+                        {String(desc)}
                     </div>
+                ) : (
+                    '-'
                 );
-            }
-        }
+            },
+        },
+        {
+            title: t('cmp.device_list.price') || 'Price',
+            key: 'price',
+            render: (_val, record) => record.display?.['Price'] || '-',
+        },
+        {
+            title: t('cmp.device_list.type') || 'Type',
+            key: 'type',
+            render: (_val, record) => record.display?.['Type'] || record.display?.['Device Type'] || '-',
+        },
+        {
+            title: t('cmp.device_list.wifi_standard') || 'WiFi Standard',
+            key: 'wifi_standard',
+            render: (_val, record) => record.display?.['WiFi Standard'] || '-',
+        },
+        {
+            title: t('cmp.device_list.mimo') || 'MIMO',
+            key: 'mimo',
+            render: (_val, record) => record.display?.['MIMO'] || '-',
+        },
+        {
+            title: t('cmp.device_list.spatial_streams') || 'Spatial Streams',
+            key: 'spatial_streams',
+            render: (_val, record) => record.display?.['Spatial Streams'] || '-',
+        },
+        {
+            title: t('cmp.device_list.power_source') || 'Power Source',
+            key: 'power_source',
+            render: (_val, record) =>
+                record.display?.['Power Source'] || record.display?.['Power Sources'] || '-',
+        },
+        {
+            title: t('cmp.device_list.antenna') || 'Antenna',
+            key: 'antenna',
+            render: (_val, record) => {
+                const internal = record.display?.['Internal Antenna'];
+                const external = record.display?.['External Antenna'];
+                if (internal && external) return t('cmp.device_list.antenna_both') || 'Internal & External';
+                if (internal) return t('cmp.device_list.antenna_internal') || 'Internal';
+                if (external) return t('cmp.device_list.antenna_external') || 'External';
+                return '-';
+            },
+        },
     ], [devices, selectedIds, t, navigate, handleSelectAll, handleToggleSelect, setPreviewImage, isMobile]);
+
+    const availableColumnSettings = useMemo(() => {
+        return listColumns
+            .filter((c) => !fixedColumnKeys.has(c.key))
+            .map((c) => ({
+                key: c.key,
+                title: c.title,
+            }));
+    }, [listColumns, fixedColumnKeys]);
+
+    const activeListColumns = useMemo(() => {
+        return listColumns.filter((col) => fixedColumnKeys.has(col.key) || visibleColumns.has(col.key));
+    }, [listColumns, fixedColumnKeys, visibleColumns]);
 
     // -- Matrix View Logic --
     const fetchMatrix = useCallback(async (ids: string[]) => {
@@ -309,72 +546,89 @@ const ClientComparison: React.FC = () => {
     if (viewMode === 'list') {
         return (
             <div className={`client-comparison-root ${isMobile ? 'mobile' : ''}`}>
-                <Card
-                    className="client-comparison-card"
-                    title={
-                        <div className="client-comparison-card-title-content">
-                            <div className="client-comparison-card-title-icon">
-                                <RefreshCw size={20} />
-                            </div>
-                            <div>
-                                <h2 className="client-comparison-card-title-text">{t('client.comparison.title')}</h2>
-                                <p className="client-comparison-card-subtitle">
-                                    {t('cmp.device_list.cmp_subtitle')}
-                                </p>
-                            </div>
-                        </div>
-                    }
-                    extra={
-                        <div className={`client-comparison-card-extra-content ${isMobile ? 'mobile' : ''}`}>
-                            {selectedIds.length >= 2 && (
-                                <Button
-                                    variant="primary"
-                                    onClick={() => setViewMode('matrix')}
-                                    icon={<GitCompare size={16} />}
-                                >
-                                    {t('cmp.device_list.compare_btn')} ({selectedIds.length})
-                                </Button>
-                            )}
-                            <div className={`client-comparison-filters ${isMobile ? 'mobile' : ''}`}>
-                                <div className={`client-comparison-search-wrapper ${isMobile ? 'mobile' : ''}`}>
-                                    <SearchInput
-                                        value={searchValue}
-                                        onChange={(v) => { setSearchValue(v); setPage(1); }}
-                                        placeholder={t('cmp.device_list.search_placeholder_simple')}
-                                        size={isMobile ? 'small' : 'middle'}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    }
-                >
-                    <div className="client-comparison-table-container">
-                        <SimpleTable
-                            columns={listColumns}
-                            dataSource={devices}
-                            loading={loadingList}
-                            rowKey="_id"
-                            pagination={false}
-                            emptyText={t('client.shared.no_devices_found')}
+            <Card className="client-comparison-card">
+                {/* Inline header — matches ClientProductList pattern */}
+                <div className="client-comparison-header">
+                    <div className="client-comparison-title-block">
+                        <h2 className="client-comparison-card-title-text">
+                            <RefreshCw size={24} className="client-comparison-card-title-icon" />
+                            {t('client.comparison.title')}
+                        </h2>
+                        <p className="client-comparison-card-subtitle">
+                            {t('cmp.device_list.cmp_subtitle')}
+                        </p>
+                    </div>
+                    <div className="client-comparison-toolbar">
+                        {selectedIds.length >= 2 && (
+                            <Button
+                                variant="primary"
+                                onClick={() => setViewMode('matrix')}
+                                icon={<GitCompare size={16} />}
+                            >
+                                {t('cmp.device_list.compare_btn')} ({selectedIds.length})
+                            </Button>
+                        )}
+                        {!isMobile && (
+                            <ColumnSettingsDropdown
+                                columns={availableColumnSettings}
+                                visibleColumns={visibleColumns}
+                                onChange={handleColumnVisibilityChange}
+                                onSelectAll={() => handleSelectAllColumns(availableColumnSettings.map((c) => c.key))}
+                                onDeselectAll={handleDeselectAllColumns}
+                                label={t('common.columns', 'Columns')}
+                                selectAllLabel={t('common.select_all', 'Select All')}
+                                deselectAllLabel={t('common.deselect_all', 'Deselect All')}
+                                title={t('common.column_settings', 'Column Settings')}
+                            />
+                        )}
+                        <SearchActionInput
+                            value={searchValue}
+                            onChange={(v) => { setSearchValue(v); setPage(1); }}
+                            onClear={() => { setSearchValue(''); setPage(1); }}
+                            onSearch={(v) => { setSearchValue(v); setPage(1); }}
+                            placeholder={t('cmp.device_list.search_placeholder_simple')}
+                            size={isMobile ? 'small' : 'medium'}
                         />
                     </div>
-                    <div className="client-comparison-pagination-wrapper">
-                        <AppPagination
-                            current={page}
-                            pageSize={pageSize}
-                            total={total}
-                            align="right"
-                            onChange={(p, s) => { setPage(p); setPageSize(s || 10); }}
-                            showSizeChanger={!isMobile}
+                </div>
+
+                {(brandOptions.length > 0 || categoryOptions.length > 0) && (
+                    <div className="client-comparison-filter-wrap">
+                        <DeviceFilter
+                            filterGroups={filterGroups}
+                            selectedFilters={filterState}
+                            onFilterChange={handleFilterChange}
+                            onClearFilters={handleClearFilters}
                         />
                     </div>
-                </Card>
-                <ImagePreviewModal
-                    visible={!!previewImage}
-                    src={previewImage || ''}
-                    onClose={() => setPreviewImage(null)}
-                />
-            </div>
+                )}
+                <div className="client-comparison-table-container">
+                    <SimpleTable
+                        columns={activeListColumns}
+                        dataSource={devices}
+                        loading={loadingList}
+                        rowKey="_id"
+                        pagination={false}
+                        emptyText={t('client.shared.no_devices_found')}
+                    />
+                </div>
+                <div className="client-comparison-pagination-wrapper">
+                    <AppPagination
+                        current={page}
+                        pageSize={pageSize}
+                        total={total}
+                        align="right"
+                        onChange={(p, s) => { setPage(p); setPageSize(s || 10); }}
+                        showSizeChanger={!isMobile}
+                    />
+                </div>
+            </Card>
+            <ImagePreviewModal
+                visible={!!previewImage}
+                src={previewImage || ''}
+                onClose={() => setPreviewImage(null)}
+            />
+        </div>
         );
     }
 
