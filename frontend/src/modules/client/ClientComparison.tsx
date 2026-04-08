@@ -18,6 +18,9 @@ import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import SharedComparisonMatrix from '../../components/comparison/SharedComparisonMatrix';
 import ColumnSettingsDropdown from '../../components/common/ColumnSettingsDropdown';
 import DeviceFilter, { type FilterGroup } from '../../components/common/DeviceFilter';
+import { createCmpDeviceFilterGroups } from '../cmp/deviceList/cmpDeviceFilterGroups';
+import { detectBrandFromModel } from '../../utils/analyticsConstants';
+import { toUniqueSortedStrings } from '../../utils/filterUtils';
 
 import '../../styles/client/client-comparison/client-comparison.css';
 import '../../styles/common/table/simple-table.css';
@@ -125,22 +128,27 @@ const ClientComparison: React.FC = () => {
     const [brandOptions, setBrandOptions] = useState<string[]>([]);
     const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
 
+    const mergedBrandOptions = useMemo(() => {
+        const normalizedFromMaster = brandOptions.map((brand) => detectBrandFromModel(brand) || brand);
+        const normalizedFromDevices = devices.map(
+            (device) => detectBrandFromModel(device.brand || '') || device.brand || ''
+        );
+        return toUniqueSortedStrings([...normalizedFromMaster, ...normalizedFromDevices]).map((brand) => ({
+            label: brand,
+            value: brand,
+        }));
+    }, [brandOptions, devices]);
+
+    const mergedCategoryOptions = useMemo(() => {
+        return toUniqueSortedStrings([
+            ...categoryOptions,
+            ...devices.map((device) => device.category || ''),
+        ]).map((category) => ({ label: category, value: category }));
+    }, [categoryOptions, devices]);
+
     const filterGroups = useMemo<FilterGroup[]>(
-        () => [
-            {
-                key: 'brand',
-                label: t('common.brand', 'Brand'),
-                type: 'select',
-                options: brandOptions.map((b) => ({ label: b, value: b })),
-            },
-            {
-                key: 'category',
-                label: t('common.category', 'Category'),
-                type: 'select',
-                options: categoryOptions.map((c) => ({ label: c, value: c })),
-            },
-        ],
-        [t, brandOptions, categoryOptions],
+        () => createCmpDeviceFilterGroups(t, mergedBrandOptions, mergedCategoryOptions),
+        [t, mergedBrandOptions, mergedCategoryOptions]
     );
 
     // -- Effects --
@@ -218,8 +226,26 @@ const ClientComparison: React.FC = () => {
                 limit: s,
                 search,
             };
-            if (filterState.brand?.length > 0) params.brands = filterState.brand;
-            if (filterState.category?.length > 0) params.categories = filterState.category;
+            if (filterState['brand']?.length > 0) params.brands = filterState['brand'];
+            if (filterState['category']?.length > 0) params.categories = filterState['category'];
+
+            const wifiStandards = filterState['wifi_standard'] || [];
+            if (wifiStandards.includes('Wifi 6')) params.wifi6 = true;
+            if (wifiStandards.includes('Wifi 6E')) params.wifi6e = true;
+            if (wifiStandards.includes('Wifi 7')) params.wifi7 = true;
+
+            if (filterState['mimo']?.length > 0) params.mimo = filterState['mimo'];
+            if (filterState['device_type']?.length > 0) params.device_type = filterState['device_type'][0];
+            if (filterState['spatial_streams']?.length > 0) {
+                params.spatial_streams = parseInt(filterState['spatial_streams'][0]);
+            }
+            if (filterState['power_source']?.length > 0) {
+                params.power_sources = filterState['power_source'];
+            }
+
+            const antenna = filterState['antenna_type'] || [];
+            if (antenna.includes('Internal')) params.internal_antenna = true;
+            if (antenna.includes('External')) params.external_antenna = true;
 
             const res = await axiosClient.get('/cmp/devices', {
                 params,
@@ -592,16 +618,14 @@ const ClientComparison: React.FC = () => {
                     </div>
                 </div>
 
-                {(brandOptions.length > 0 || categoryOptions.length > 0) && (
-                    <div className="client-comparison-filter-wrap">
-                        <DeviceFilter
-                            filterGroups={filterGroups}
-                            selectedFilters={filterState}
-                            onFilterChange={handleFilterChange}
-                            onClearFilters={handleClearFilters}
-                        />
-                    </div>
-                )}
+                <div className="client-comparison-filter-wrap">
+                    <DeviceFilter
+                        filterGroups={filterGroups}
+                        selectedFilters={filterState}
+                        onFilterChange={handleFilterChange}
+                        onClearFilters={handleClearFilters}
+                    />
+                </div>
                 <div className="client-comparison-table-container">
                     <SimpleTable
                         columns={activeListColumns}

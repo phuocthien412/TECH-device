@@ -162,20 +162,15 @@
 }
 
 .device-list-name-link.desktop {
-    max-width: 240px;
+    max-width: 360px;
+    white-space: normal;
+    word-break: break-word;
 }
 
 .device-list-name-link.mobile {
-    max-width: 160px;
-}
-
-.device-list-name-link.desktop {
-    white-space: nowrap;
-}
-
-.device-list-name-link.mobile {
-    white-space: nowrap;
-    max-width: 120px;
+    white-space: normal;
+    max-width: 140px;
+    word-break: break-word;
 }
 
 .device-list-action-button {

@@ -101,6 +101,5 @@ export const getDeviceBrand = (record: Device): string => {
 };
 
 export const getDeviceCategory = (record: Device): string => {
-    const category = (String(record.category || getSpecValue(record, 'Category') || getSpecValue(record, 'Product Type') || '')).trim();
-    return category;
+    return (String(record.category || getSpecValue(record, 'Category') || getSpecValue(record, 'Product Type') || '')).trim();
 };

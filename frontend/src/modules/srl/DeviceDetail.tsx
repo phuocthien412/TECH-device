@@ -14,6 +14,7 @@ import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import DeviceDetailQuickSearch from '../../components/srl/DeviceDetailQuickSearch';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
+import { useBreakpoints, parseDateSafe } from './deviceList/srlDeviceHelpers';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -23,41 +24,7 @@ const getImageUrl = (path?: string) => {
     return `${FILE_BASE_URL}${path}`;
 };
 
-type Breakpoints = {
-    sm: boolean;
-    md: boolean;
-};
 
-const useBreakpoints = (): Breakpoints => {
-    const [state, setState] = useState<Breakpoints>({
-        sm: false,
-        md: false,
-    });
-
-    useEffect(() => {
-        const smQuery = window.matchMedia('(min-width: 576px)');
-        const mdQuery = window.matchMedia('(min-width: 768px)');
-
-        const update = () => {
-            setState({
-                sm: smQuery.matches,
-                md: mdQuery.matches,
-            });
-        };
-
-        update();
-
-        smQuery.addEventListener?.('change', update);
-        mdQuery.addEventListener?.('change', update);
-
-        return () => {
-            smQuery.removeEventListener?.('change', update);
-            mdQuery.removeEventListener?.('change', update);
-        };
-    }, []);
-
-    return state;
-};
 
 const DeviceDetail: React.FC = () => {
     const { t } = useTranslation();
@@ -90,35 +57,14 @@ const DeviceDetail: React.FC = () => {
         if (id) fetchDevice();
     }, [id]);
 
-    const parseDateSafe = (value: string): Date | null => {
-        if (!value) return null;
-        const iso = new Date(value);
-        if (!Number.isNaN(iso.getTime())) return iso;
-
-        const parts = value.split(/[/-]/).map((p) => Number(p));
-        if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-            const [a, b, c] = parts;
-            const day = a > 12 ? a : b;
-            const month = a > 12 ? b : a;
-            const year = c;
-            const parsed = new Date(Date.UTC(year, month - 1, day));
-            if (!Number.isNaN(parsed.getTime())) return parsed;
-        }
-
-        return null;
-    };
-
-    const getDaysRemaining = (endDateValue?: string): number | null => {
+    const getDaysRemainingLocal = (endDateValue?: string): number | null => {
         if (!endDateValue) return null;
         const parsed = parseDateSafe(endDateValue);
         if (!parsed) return null;
         const today = new Date();
         const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-        const diffMs = parsed.getTime() - todayUTC;
-        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        return Math.floor((parsed.getTime() - todayUTC) / (1000 * 60 * 60 * 24));
     };
-
-
 
     const getSpec = (keys: string | string[]) => {
         const list = Array.isArray(keys) ? keys : [keys];
@@ -140,7 +86,7 @@ const DeviceDetail: React.FC = () => {
     };
 
     const endDate = getSpec(['End Date', 'end_date']);
-    const daysRemaining = getDaysRemaining(endDate);
+    const daysRemaining = getDaysRemainingLocal(endDate);
 
     const getStatusTone = (): React.ComponentProps<typeof Tag>['tone'] => {
         if (!endDate || daysRemaining === null) return 'neutral';
@@ -219,16 +165,36 @@ const DeviceDetail: React.FC = () => {
         const serviceStatusLabel = getServiceStatusLabel();
 
         // Same ordering as ClientDeviceDetail: Object.entries(display) insertion order (no spec_order branch)
-        const entries = Object.entries(display).map(([key, value]) => {
-            const normalizedKey = key.trim().toLowerCase();
-            if (normalizedKey === 'status') {
-                return { key, value: statusLabel };
+        // Consolidate redundant notes
+        const noteValues: string[] = [];
+        Object.entries(display).forEach(([key, value]) => {
+            const lowKey = key.trim().toLowerCase();
+            if (['note', 'ghi chú', 'ghi chu'].includes(lowKey) && value) {
+                const valStr = String(value).trim();
+                if (valStr && valStr !== '-') noteValues.push(valStr);
             }
-            if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
-                return { key, value: serviceStatusLabel || String(value) };
-            }
-            return { key, value: String(value) };
         });
+        const combinedNote = Array.from(new Set(noteValues)).join('; ');
+
+        const entries = Object.entries(display)
+            .filter(([key]) => {
+                const lowKey = key.trim().toLowerCase();
+                return !['note', 'ghi chú', 'ghi chu'].includes(lowKey);
+            })
+            .map(([key, value]) => {
+                const normalizedKey = key.trim().toLowerCase();
+                if (normalizedKey === 'status') {
+                    return { key, value: statusLabel };
+                }
+                if (normalizedKey === 'service status' || normalizedKey === 'service_status') {
+                    return { key, value: serviceStatusLabel || String(value) };
+                }
+                return { key, value: String(value) };
+            });
+
+        if (combinedNote) {
+            entries.push({ key: 'Note', value: combinedNote });
+        }
 
         if (
             serviceStatusLabel &&
@@ -243,44 +209,62 @@ const DeviceDetail: React.FC = () => {
         return (
             <Card title={t('client.device_detail.specifications')} className="device-detail-card">
                 <div className="device-detail-spec-list">
-                    {entries.map((row, idx) => (
-                        <div key={`${row.key}-${idx}`} className="device-detail-spec-row">
-                            <div className="device-detail-spec-label">
-                                {row.key}
-                                {row.key.trim().toLowerCase() === 'status' && (
-                                    <div className="status-help-tooltip">
-                                        <HelpCircle size={14} />
-                                        <div className="tooltip-content">
-                                            <div className="tooltip-title">{t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}</div>
-                                            <div className="tooltip-row">
-                                                <div className="tooltip-dot" style={{ backgroundColor: '#dc2626' }}></div>
-                                                <span>{t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
-                                            </div>
-                                            <div className="tooltip-row">
-                                                <div className="tooltip-dot" style={{ backgroundColor: '#d97706' }}></div>
-                                                <span>{t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
-                                            </div>
-                                            <div className="tooltip-row">
-                                                <div className="tooltip-dot" style={{ backgroundColor: '#ca8a04' }}></div>
-                                                <span>{t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
-                                            </div>
-                                            <div className="tooltip-row">
-                                                <div className="tooltip-dot" style={{ backgroundColor: '#16a34a' }}></div>
-                                                <span>{t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
+                    {entries.map((row, idx) => {
+                        const isSerial = ['serial number', 'serial_number'].includes(row.key.trim().toLowerCase());
+                        const isStatus = row.key.trim().toLowerCase() === 'status';
+                        return (
+                            <div key={`${row.key}-${idx}`} className="device-detail-spec-row">
+                                <div className="device-detail-spec-label">
+                                    {row.key}
+                                    {isStatus && (
+                                        <div className="status-help-tooltip">
+                                            <HelpCircle size={14} />
+                                            <div className="tooltip-content">
+                                                <div className="tooltip-title">{t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}</div>
+                                                <div className="tooltip-row">
+                                                    <div className="tooltip-dot" style={{ backgroundColor: '#dc2626' }}></div>
+                                                    <span>{t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
+                                                </div>
+                                                <div className="tooltip-row">
+                                                    <div className="tooltip-dot" style={{ backgroundColor: '#d97706' }}></div>
+                                                    <span>{t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
+                                                </div>
+                                                <div className="tooltip-row">
+                                                    <div className="tooltip-dot" style={{ backgroundColor: '#ca8a04' }}></div>
+                                                    <span>{t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
+                                                </div>
+                                                <div className="tooltip-row">
+                                                    <div className="tooltip-dot" style={{ backgroundColor: '#16a34a' }}></div>
+                                                    <span>{t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
+                                <div className="device-detail-spec-value">
+                                    {isStatus ? (
+                                        <Tag tone={getStatusTone()}>{row.value}</Tag>
+                                    ) : isSerial ? (
+                                        <span style={{
+                                            fontWeight: 700,
+                                            color: 'var(--ui-primary)',
+                                            fontFamily: 'monospace',
+                                            fontSize: '14px',
+                                            background: 'rgba(var(--ui-primary-rgb), 0.1)',
+                                            padding: '2px 10px',
+                                            borderRadius: '4px',
+                                            display: 'inline-block',
+                                            letterSpacing: '0.5px',
+                                        }}>
+                                            {row.value}
+                                        </span>
+                                    ) : (
+                                        row.value
+                                    )}
+                                </div>
                             </div>
-                            <div className="device-detail-spec-value">
-                                {row.key.trim().toLowerCase() === 'status' ? (
-                                    <Tag tone={getStatusTone()}>{row.value}</Tag>
-                                ) : (
-                                    row.value
-                                )}
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </Card>
         );

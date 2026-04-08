@@ -7,6 +7,7 @@ import TooltipHelp from '../../../components/ui/TooltipHelp';
 import { type ColumnType } from '../../../components/common/SimpleTable';
 import type { Device } from '../../../types/device';
 
+
 type SortOrder = 'ascend' | 'descend' | undefined;
 
 type BuildSrlDeviceColumnsParams = {
@@ -140,6 +141,11 @@ export const buildSrlDeviceColumns = ({
             title: t('cmp.device_list.device_name'),
             key: 'name',
             render: (_value, record) => {
+                // Strip trailing " - <serial>" suffix from display name (e.g. "Aruba 7030 - SN-ACT-001" -> "Aruba 7030")
+                const displayName = record.name?.includes(' - ')
+                    ? record.name.split(' - ').slice(0, -1).join(' - ').trim()
+                    : record.name;
+
                 const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                 const days = getDaysRemaining(end);
                 let daysTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
@@ -186,7 +192,7 @@ export const buildSrlDeviceColumns = ({
                             onClick={() => navigate(`/admin/srl/devices/${record._id}`)}
                             title={record.name}
                         >
-                            {record.name}
+                            {displayName}
                         </button>
                         {(record.brand || record.category) && (
                             <div className="device-list-tags">
@@ -212,7 +218,11 @@ export const buildSrlDeviceColumns = ({
                                         {serial && (
                                             <div className="device-list-mobile-detail-row">
                                                 <span className="device-list-mobile-label">{t('cmp.device_list.serial')}:</span>
-                                                <span className="device-list-mobile-value">{serial}</span>
+                                                <span className="device-list-mobile-value" style={{ 
+                                                    fontWeight: 700, 
+                                                    color: 'var(--ui-primary)',
+                                                    fontFamily: 'monospace'
+                                                }}>{serial}</span>
                                             </div>
                                         )}
                                         {slaDetail && (
@@ -250,9 +260,24 @@ export const buildSrlDeviceColumns = ({
             {
                 title: t('cmp.device_list.serial'),
                 key: 'serial',
+                width: 160,
                 render: (_value, record) => {
                     const serial = getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number');
-                    return <span className="device-list-muted">{serial || '-'}</span>;
+                    if (!serial) return <span className="device-list-muted">-</span>;
+                    return (
+                        <div className="device-list-sn-badge" style={{ 
+                            fontWeight: 700, 
+                            color: 'var(--ui-primary)',
+                            fontFamily: 'monospace',
+                            fontSize: '13px',
+                            background: 'rgba(var(--ui-primary-rgb), 0.1)',
+                            padding: '2px 8px',
+                            borderRadius: '4px',
+                            display: 'inline-block'
+                        }}>
+                            {serial}
+                        </div>
+                    );
                 },
             },
             {

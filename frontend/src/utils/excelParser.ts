@@ -852,7 +852,6 @@ const processTrackingRow = (
     pushSpec('Start Date', resolvedStartDate);
     pushSpec('End Date', resolvedEndDate);
     pushSpec('Note', resolvedNote);
-    pushSpec('note', resolvedNote);
 
     const status = computeStatusFromEndDate(resolvedEndDate);
     if (status) pushSpec('status', status);
