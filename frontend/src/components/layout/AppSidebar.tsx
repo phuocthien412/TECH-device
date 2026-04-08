@@ -167,7 +167,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
         key: '/admin/email',
         icon: <Mail size={18} />,
         label: t('admin.email.menu', 'Email'),
-        requiredPermission: 'smtp.manage',
+        requiredPermission: 'email.manage',
         children: [
             {
                 key: '/admin/email/smtp',
@@ -183,6 +183,11 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 key: '/admin/email/history',
                 label: t('admin.email.history_menu', 'Lịch sử mail'),
                 requiredPermission: 'expiry.email.manage',
+            },
+            {
+                key: '/admin/email/settings',
+                label: t('admin.email.settings_menu', 'Cấu hình thông báo'),
+                requiredPermission: 'configs.notifications.manage',
             },
         ],
     },
