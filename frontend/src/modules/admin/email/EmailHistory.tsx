@@ -48,9 +48,28 @@ const getActivityModule = (item: EmailHistoryItem): string => {
   return String(item.context?.module || '').trim().toLowerCase();
 };
 
-const getActivityLabel = (module: string): string => {
-  if (module === 'expiry_email') return 'Expiry Email';
-  if (module === 'srl_export_email') return 'SRL Export Email';
+const getContextFlag = (value: unknown): boolean => {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') return value.toLowerCase() === 'true';
+  return false;
+};
+
+const getActivityLabel = (item: EmailHistoryItem): string => {
+  const module = getActivityModule(item);
+  const forced = getContextFlag(item.context?.forced);
+  const dataChangeTrigger = getContextFlag(item.context?.data_change_trigger);
+
+  if (module === 'srl_export_email') {
+    if (dataChangeTrigger) return 'SRL Export - New Import';
+    if (forced) return 'SRL Export - Manual Send';
+    return 'SRL Export - Scheduled';
+  }
+
+  if (module === 'expiry_email') {
+    if (forced) return 'Expiry Email - Manual Send';
+    return 'Expiry Email - Scheduled';
+  }
+
   if (module === 'account_created') return 'Account Created';
   return module || 'Other';
 };
@@ -193,7 +212,7 @@ const EmailHistory: React.FC = () => {
             <div className="email-history-list">
               {paginatedHistory.map((item) => {
                 const isSent = item.status === 'sent';
-                const moduleLabel = getActivityLabel(getActivityModule(item));
+                const moduleLabel = getActivityLabel(item);
                 return (
                   <div key={item.id || `${item.subject}-${item.created_at}`} className={`email-history-item ${isSent ? 'is-sent' : 'is-failed'}`}>
                     <div className="email-history-main">

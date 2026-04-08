@@ -721,6 +721,7 @@
         },
         "smtp": {
             "title": "Cấu hình SMTP",
+            "save_status":"Lưu trạng thái",
             "subtitle": "Thiết lập máy chủ email để gửi thông báo tự động từ hệ thống.",
             "server_info": "Thông tin máy chủ",
             "host": "SMTP Host",

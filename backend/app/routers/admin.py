@@ -7,6 +7,7 @@ from app.core.database import get_database
 from app.core.auth import require_permissions
 from app.schemas.smtp_config import (
     SMTPConfigUpdate,
+    SMTPStatusUpdate,
     SMTPConfigResponse,
     SMTPTestRequest,
     SMTPTestResponse,
@@ -16,7 +17,7 @@ from app.schemas.smtp_config import (
     SavedEmailRecipientItem,
     SavedEmailRecipientUpsertRequest,
 )
-from app.services.email_service import EmailService
+from app.services.email_service import EmailService, get_email_service
 from app.services.expiry_email_service import (
     run_expiry_email_once_forced,
     run_expiry_email_once_for_recipients,
@@ -25,14 +26,12 @@ from app.services.expiry_email_service import (
 from app.services.notification_service import create_notification
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from app.core.security import encrypt_password, decrypt_password
+from app.core.config import settings
 from typing import Any, Dict
 from typing import Literal
 from datetime import datetime
 
 router = APIRouter()
-MANUAL_SEND_COOLDOWN_SECONDS = 60 * 60
-MANUAL_SEND_MAX_RECIPIENTS_PER_REQUEST = 50
-MANUAL_SEND_ACTOR_THROTTLE_SECONDS = 30
 
 
 def _normalize_recipient_group(group: str) -> Literal["expiry", "srl"]:
@@ -230,6 +229,9 @@ async def update_smtp_config(
     db = get_database()
     
     try:
+        existing_config = await db["smtp_config"].find_one({})
+        enabled_state = bool((existing_config or {}).get("enabled", False))
+
         # Encrypt the password before storing
         encrypted_password = encrypt_password(payload.smtp_password)
         
@@ -241,7 +243,6 @@ async def update_smtp_config(
             "smtp_password_encrypted": encrypted_password,
             "from_email": payload.from_email,
             "use_tls": payload.use_tls,
-            "enabled": payload.enabled,
             "updated_at": datetime.now(),
             "created_by": current_user.email if hasattr(current_user, 'email') else current_user.get('email')
         }
@@ -270,13 +271,65 @@ async def update_smtp_config(
             smtp_user=payload.smtp_user,
             from_email=payload.from_email,
             use_tls=payload.use_tls,
-            enabled=payload.enabled
+            enabled=enabled_state
         )
         
         return success(data=response_data, message="SMTP config updated successfully")
     
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to update SMTP config: {str(e)}")
+
+
+@router.put("/smtp-config/status", response_model=APIResponse[SMTPConfigResponse])
+async def update_smtp_status(
+    payload: SMTPStatusUpdate,
+    current_user = Depends(require_permissions(["smtp.manage"]))
+) -> Any:
+    """Update only SMTP enabled/disabled status."""
+    db = get_database()
+
+    config = await db["smtp_config"].find_one({})
+    if not config:
+        raise HTTPException(status_code=400, detail="SMTP configuration is required before changing status")
+
+    now = datetime.now()
+    await db["smtp_config"].update_one(
+        {},
+        {
+            "$set": {
+                "enabled": payload.enabled,
+                "updated_at": now,
+                "updated_by": current_user.email if hasattr(current_user, 'email') else current_user.get('email')
+            }
+        },
+        upsert=False
+    )
+
+    from app.services.logger import activity_logger
+    await activity_logger.log_activity(
+        action="UPDATE_SMTP_STATUS",
+        user={
+            "id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')),
+            "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')
+        },
+        target="SMTP Configuration",
+        details={"enabled": payload.enabled}
+    )
+
+    updated = await db["smtp_config"].find_one({})
+    response_data = SMTPConfigResponse(
+        mail_provider=updated.get('mail_provider', 'gmail'),
+        smtp_host=updated['smtp_host'],
+        smtp_port=updated['smtp_port'],
+        smtp_user=updated['smtp_user'],
+        from_email=updated['from_email'],
+        use_tls=updated.get('use_tls', True),
+        enabled=updated.get('enabled', False),
+        created_at=updated.get('created_at'),
+        updated_at=updated.get('updated_at')
+    )
+
+    return success(data=response_data, message="SMTP status updated successfully")
 
 
 @router.post("/smtp-config/test", response_model=APIResponse[SMTPTestResponse])
@@ -339,13 +392,32 @@ async def send_expiry_email_to_recipients(
     recipients = list(dict.fromkeys(recipients))
     if not recipients:
         raise HTTPException(status_code=400, detail="At least one recipient email is required")
-    if len(recipients) > MANUAL_SEND_MAX_RECIPIENTS_PER_REQUEST:
+    if len(recipients) > settings.EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST:
         raise HTTPException(
             status_code=400,
-            detail=f"Maximum {MANUAL_SEND_MAX_RECIPIENTS_PER_REQUEST} recipients per request",
+            detail=(
+                "Maximum "
+                f"{settings.EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST} recipients per request"
+            ),
         )
 
     recipient_group = _normalize_recipient_group(payload.send_type)
+
+    email_service = await get_email_service(db)
+    if not email_service:
+        return success(
+            data=ExpiryEmailManualSendResponse(
+                success=False,
+                sent=0,
+                skipped=True,
+                reason="smtp_disabled",
+                attempted=len(recipients),
+                accepted_recipients=[],
+                blocked_recipients=[],
+                blocked_cooldown_seconds={},
+            ),
+            message="Expiry email send completed",
+        )
 
     now = datetime.utcnow()
     user_id, user_email = _extract_user_identity(current_user)
@@ -356,8 +428,21 @@ async def send_expiry_email_to_recipients(
     throttle_row = await db["email_manual_send_throttle"].find_one({"key": throttle_key})
     if throttle_row and isinstance(throttle_row.get("last_sent_at"), datetime):
         elapsed_seconds = int((now - throttle_row["last_sent_at"]).total_seconds())
-        if elapsed_seconds < MANUAL_SEND_ACTOR_THROTTLE_SECONDS:
-            remaining = max(0, MANUAL_SEND_ACTOR_THROTTLE_SECONDS - elapsed_seconds)
+        if elapsed_seconds < settings.EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS:
+            remaining = max(0, settings.EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS - elapsed_seconds)
+            from app.services.logger import activity_logger
+            await activity_logger.log_activity(
+                action="MANUAL_EMAIL_SEND_RATE_LIMITED",
+                user={"id": user_id or "", "email": user_email or ""},
+                target="Manual Expiry Email Send",
+                details={
+                    "recipient_group": recipient_group,
+                    "actor_scope": actor_scope,
+                    "client_ip": client_ip,
+                    "remaining_seconds": remaining,
+                    "attempted_recipients": len(recipients),
+                },
+            )
             raise HTTPException(
                 status_code=429,
                 detail=f"Manual send rate limited. Try again in {remaining}s",
@@ -402,7 +487,7 @@ async def send_expiry_email_to_recipients(
             allowed_recipients.append(email)
             continue
         elapsed_seconds = int((now - last_sent_at).total_seconds())
-        remaining = max(0, MANUAL_SEND_COOLDOWN_SECONDS - elapsed_seconds)
+        remaining = max(0, settings.EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS - elapsed_seconds)
         if remaining > 0:
             blocked_recipients.append(email)
             blocked_cooldown_seconds[email] = remaining
@@ -416,7 +501,8 @@ async def send_expiry_email_to_recipients(
             module=NotificationModule.SYSTEM,
             title="Manual email bị giới hạn theo thời gian",
             message=(
-                f"{recipient_group.upper()} manual send bị chặn do cooldown 1 giờ. "
+                f"{recipient_group.upper()} manual send bị chặn do cooldown "
+                f"{settings.EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS}s. "
                 f"Blocked: {', '.join(blocked_recipients)}"
             ),
             user_id=user_id or None,
@@ -563,7 +649,7 @@ async def list_saved_email_recipients(
         cooldown_remaining_seconds = 0
         if isinstance(last_sent_at, datetime):
             elapsed_seconds = int((now - last_sent_at).total_seconds())
-            cooldown_remaining_seconds = max(0, MANUAL_SEND_COOLDOWN_SECONDS - elapsed_seconds)
+            cooldown_remaining_seconds = max(0, settings.EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS - elapsed_seconds)
         row["cooldown_remaining_seconds"] = cooldown_remaining_seconds
         row["can_send_now"] = cooldown_remaining_seconds == 0
         normalized.append(SavedEmailRecipientItem(**row))
@@ -640,7 +726,7 @@ async def upsert_saved_email_recipient(
     cooldown_remaining_seconds = 0
     if isinstance(last_sent_at, datetime):
         elapsed_seconds = int((datetime.utcnow() - last_sent_at).total_seconds())
-        cooldown_remaining_seconds = max(0, MANUAL_SEND_COOLDOWN_SECONDS - elapsed_seconds)
+        cooldown_remaining_seconds = max(0, settings.EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS - elapsed_seconds)
     saved["cooldown_remaining_seconds"] = cooldown_remaining_seconds
     saved["can_send_now"] = cooldown_remaining_seconds == 0
     return success(data=SavedEmailRecipientItem(**saved), message="Saved email recipient upserted")

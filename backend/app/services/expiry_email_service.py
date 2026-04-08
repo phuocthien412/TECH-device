@@ -7,7 +7,7 @@ import logging
 import re
 from collections import defaultdict
 from contextlib import suppress
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
@@ -340,8 +340,17 @@ async def _load_expiry_items(db) -> List[Dict[str, Any]]:
     return items
 
 
-async def _was_email_sent(db, hash_key: str) -> bool:
-    existing = await db["expiry_email_deliveries"].find_one({"hash_key": hash_key, "status": "sent"})
+async def _was_email_sent(db, hash_key: str, debounce_seconds: int) -> bool:
+    if debounce_seconds <= 0:
+        return False
+    lower_bound = datetime.utcnow() - timedelta(seconds=debounce_seconds)
+    existing = await db["expiry_email_deliveries"].find_one(
+        {
+            "hash_key": hash_key,
+            "status": "sent",
+            "sent_at": {"$gte": lower_bound},
+        }
+    )
     return existing is not None
 
 
@@ -366,7 +375,6 @@ async def send_expiry_email_digest(
     data_change_trigger: bool = False,
     recipient_group: str = RECIPIENT_GROUP_EXPIRY,
     srl_only: bool = False,
-    skip_debounce: bool = False,
 ) -> Dict[str, Any]:
     now = _to_business_now(now)
     db = get_database()
@@ -498,7 +506,7 @@ async def send_expiry_email_digest(
             "srl_only": srl_only,
         }
         hash_key = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
-        if not skip_debounce and await _was_email_sent(db, hash_key):
+        if await _was_email_sent(db, hash_key, settings.EXPIRY_EMAIL_DEBOUNCE_SECONDS):
             continue
 
         if sections:
@@ -586,7 +594,7 @@ async def run_expiry_email_once_forced() -> Dict[str, Any]:
 
 
 async def run_expiry_email_once_for_recipients(recipients: List[str]) -> Dict[str, Any]:
-    return await send_expiry_email_digest(force=True, recipients_override=recipients, skip_debounce=True)
+    return await send_expiry_email_digest(force=True, recipients_override=recipients)
 
 
 async def run_expiry_email_for_data_change() -> Dict[str, Any]:
@@ -603,7 +611,6 @@ async def run_srl_export_once_for_recipients(recipients: List[str]) -> Dict[str,
         recipients_override=recipients,
         recipient_group=RECIPIENT_GROUP_SRL,
         srl_only=True,
-        skip_debounce=True,
     )
 
 

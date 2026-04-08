@@ -16,7 +16,10 @@ class SMTPConfigUpdate(BaseModel):
     smtp_password: str = Field(..., min_length=1)  # Plain password from frontend
     from_email: EmailStr
     use_tls: bool = True
-    enabled: bool = False
+
+
+class SMTPStatusUpdate(BaseModel):
+    enabled: bool
 
 
 class SMTPConfigResponse(BaseModel):

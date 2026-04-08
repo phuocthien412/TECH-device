@@ -73,6 +73,11 @@ def _days_remaining(end_date_value: Any) -> Optional[int]:
     return (parsed.date() - today).days
 
 
+async def _is_smtp_service_enabled(db) -> bool:
+    config = await db["smtp_config"].find_one({}, {"enabled": 1})
+    return bool(config and config.get("enabled", False))
+
+
 async def _get_expiring_count(db) -> Dict[str, int]:
     cursor = db["srl_devices"].find({}, {"display": 1})
     devices = await cursor.to_list(length=100000)
@@ -429,7 +434,7 @@ async def save_import(
         details={"count": len(results), "items": [r["name"] for r in results[:10]]} # Log first 10 names
     )
 
-    if results:
+    if results and await _is_smtp_service_enabled(db):
         queue_expiry_email_for_data_change()
         
     return success(
@@ -899,7 +904,8 @@ async def update_device(
         details={"device_name": device_name, "changes": changes}
     )
 
-    queue_expiry_email_for_data_change()
+    if await _is_smtp_service_enabled(db):
+        queue_expiry_email_for_data_change()
         
     return success(message="Device updated successfully")
 
@@ -934,7 +940,8 @@ async def delete_device(
         user_id=user_id
     )
 
-    queue_expiry_email_for_data_change()
+    if await _is_smtp_service_enabled(db):
+        queue_expiry_email_for_data_change()
         
     return success(message="Device deleted successfully")
 

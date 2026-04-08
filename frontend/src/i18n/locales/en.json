@@ -1228,6 +1228,7 @@
         },
         "smtp": {
             "title": "SMTP Configuration",
+            "save_status":"Save Status",
             "subtitle": "Set up the email server to send automated notifications from the system.",
             "server_info": "Server Information",
             "host": "SMTP Host",

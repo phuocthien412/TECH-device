@@ -276,3 +276,34 @@ async def test_manual_srl_send_uses_srl_module_context(monkeypatch):
     kwargs = fake_email_service.send_email.await_args.kwargs
     assert kwargs["context"]["module"] == "srl_export_email"
     assert kwargs["context"]["srl_only"] is True
+
+
+@pytest.mark.asyncio
+async def test_daily_send_keeps_180_90_30_7_0_milestones(monkeypatch):
+    fake_email_service = _setup_common_mocks(monkeypatch)
+
+    milestone_items = [
+        _item("m180", 180),
+        _item("m90", 90),
+        _item("m30", 30),
+        _item("m7", 7),
+        _item("m0", 0),
+    ]
+    monkeypatch.setattr(service, "_load_expiry_items", AsyncMock(return_value=milestone_items))
+
+    now = datetime(2026, 4, 7, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
+    result = await service.send_expiry_email_digest(
+        now=now,
+        force=False,
+        recipients_override=["ops@example.com"],
+    )
+
+    assert result["skipped"] is False
+    assert result["sent"] == 1
+    kwargs = fake_email_service.send_email.await_args.kwargs
+    html = kwargs["html_content"]
+    assert "Device-m180" in html
+    assert "Device-m90" in html
+    assert "Device-m30" in html
+    assert "Device-m7" in html
+    assert "Device-m0" in html

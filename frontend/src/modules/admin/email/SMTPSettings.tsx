@@ -43,6 +43,7 @@ const SMTPSettings: React.FC = () => {
   const { notify } = useNotify();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [statusSaving, setStatusSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<SMTPTestResult | null>(null);
   const fetchingRef = React.useRef(false);
@@ -59,7 +60,8 @@ const SMTPSettings: React.FC = () => {
     enabled: false,
   });
 
-  const [isDirty, setIsDirty] = useState(false);
+  const [isConfigDirty, setIsConfigDirty] = useState(false);
+  const [isStatusDirty, setIsStatusDirty] = useState(false);
 
   const fetchSMTPConfig = useCallback(async (): Promise<void> => {
     if (fetchingRef.current) return;
@@ -81,7 +83,8 @@ const SMTPSettings: React.FC = () => {
           enabled: data.enabled,
         });
       }
-      setIsDirty(false);
+      setIsConfigDirty(false);
+      setIsStatusDirty(false);
     } catch (error) {
       console.error('Failed to fetch SMTP config:', error);
       notify('error', t('common.error'), t('admin.smtp.load_error', 'Khong the tai cau hinh SMTP'));
@@ -104,7 +107,11 @@ const SMTPSettings: React.FC = () => {
       ...prev,
       [name]: newValue
     }));
-    setIsDirty(true);
+    if (name === 'enabled') {
+      setIsStatusDirty(true);
+      return;
+    }
+    setIsConfigDirty(true);
   };
 
   const handleSave = async (): Promise<void> => {
@@ -129,13 +136,21 @@ const SMTPSettings: React.FC = () => {
         return;
       }
 
-      const payload = { ...formValues };
+      const payload = {
+        mail_provider: formValues.mail_provider,
+        smtp_host: formValues.smtp_host,
+        smtp_port: formValues.smtp_port,
+        smtp_user: formValues.smtp_user,
+        smtp_password: formValues.smtp_password,
+        from_email: formValues.from_email,
+        use_tls: formValues.use_tls,
+      };
 
       const response = (await axiosClient.put<ApiResponse<SMTPConfig>>('/admin/smtp-config', payload)) as unknown as ApiResponse<SMTPConfig>;
 
       if (response.success) {
         notify('success', t('common.success'), t('admin.smtp.save_success', 'Da luu cau hinh SMTP thanh cong'));
-        setIsDirty(false);
+        setIsConfigDirty(false);
       }
     } catch (error) {
       console.error('Failed to save SMTP config:', error);
@@ -145,6 +160,27 @@ const SMTPSettings: React.FC = () => {
       notify('error', t('common.error'), errorMessage);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveStatus = async (): Promise<void> => {
+    try {
+      setStatusSaving(true);
+      const response = (await axiosClient.put<ApiResponse<SMTPConfig>>('/admin/smtp-config/status', {
+        enabled: formValues.enabled,
+      })) as unknown as ApiResponse<SMTPConfig>;
+
+      if (response.success) {
+        notify('success', t('common.success'), t('admin.smtp.status_save_success', 'Da cap nhat trang thai SMTP'));
+        setIsStatusDirty(false);
+      }
+    } catch (error) {
+      const errorMessage = axios.isAxiosError(error)
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.smtp.status_save_error', 'Cap nhat trang thai SMTP that bai')
+        : t('admin.smtp.status_save_error', 'Cap nhat trang thai SMTP that bai');
+      notify('error', t('common.error'), errorMessage);
+    } finally {
+      setStatusSaving(false);
     }
   };
 
@@ -185,7 +221,7 @@ const SMTPSettings: React.FC = () => {
     }
   };
 
-  if (loading && !isDirty) {
+  if (loading && !isConfigDirty && !isStatusDirty) {
     return (
       <div className="smtp-loading-container">
         <Spinner size={42} label={t('common.loading')} />
@@ -219,7 +255,7 @@ const SMTPSettings: React.FC = () => {
             variant="primary"
             icon={<Save size={18} />}
             onClick={handleSave}
-            disabled={!isDirty || saving || testing}
+            disabled={!isConfigDirty || saving || testing || statusSaving}
             loading={saving}
           >
             {t('common.save', 'Luu thay doi')}
@@ -304,9 +340,26 @@ const SMTPSettings: React.FC = () => {
             <div className="smtp-footer-actions">
               <Button
                 variant="outline"
+                icon={<Save size={18} />}
+                onClick={handleSaveStatus}
+                disabled={!isStatusDirty || saving || testing || statusSaving}
+                loading={statusSaving}
+                style={{
+                  width: '100%',
+                  justifyContent: 'center',
+                  height: '44px',
+                  borderRadius: '10px',
+                  marginBottom: '10px'
+                }}
+              >
+                {t('admin.smtp.save_status', 'Lưu trạng thái')}
+              </Button>
+
+              <Button
+                variant="outline"
                 icon={<ShieldCheck size={18} />}
                 onClick={handleTestConnection}
-                disabled={saving || testing}
+                disabled={saving || testing || statusSaving}
                 loading={testing}
                 style={{
                   width: '100%',
