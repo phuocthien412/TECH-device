@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Laptop, Search } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronUp, Laptop, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -65,6 +65,7 @@ const ClientProductList: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [devices, setDevices] = useState<ClientDevice[]>([]);
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+    const [sortState, setSortState] = useState<{ columnKey?: 'days_remaining'; order?: 'ascend' | 'descend' }>({});
     const navigate = useNavigate();
     const { t } = useTranslation();
     const screens = useBreakpoints();
@@ -202,10 +203,33 @@ const ClientProductList: React.FC = () => {
         });
     }, [devices, filterState]);
 
+    const sortedDevices = useMemo(() => {
+        if (sortState.columnKey !== 'days_remaining' || !sortState.order) return filteredDevices;
+
+        const getSortValue = (record: ClientDevice) => {
+            const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+            if (!end) return Number.POSITIVE_INFINITY;
+
+            const parsed = new Date(end);
+            if (Number.isNaN(parsed.getTime())) return Number.POSITIVE_INFINITY;
+
+            const today = new Date();
+            const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+            const endUtc = Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+            return Math.floor((endUtc - todayUtc) / (1000 * 60 * 60 * 24));
+        };
+
+        return [...filteredDevices].sort((a, b) => {
+            const aValue = getSortValue(a);
+            const bValue = getSortValue(b);
+            return sortState.order === 'descend' ? bValue - aValue : aValue - bValue;
+        });
+    }, [filteredDevices, sortState]);
+
     const pagedDevices = useMemo(() => {
         const start = (pagination.current - 1) * pagination.pageSize;
-        return filteredDevices.slice(start, start + pagination.pageSize);
-    }, [filteredDevices, pagination]);
+        return sortedDevices.slice(start, start + pagination.pageSize);
+    }, [pagination, sortedDevices]);
 
     const showContract = visibleColumns.has('contract');
     const showBrand = visibleColumns.has('brand');
@@ -328,6 +352,14 @@ const ClientProductList: React.FC = () => {
         return `${str.slice(0, maxLength - 1)}…`;
     };
 
+    const handleSortDaysRemaining = () => {
+        setSortState((prev) => ({
+            columnKey: 'days_remaining',
+            order: prev.order === 'ascend' ? 'descend' : prev.order === 'descend' ? undefined : 'ascend',
+        }));
+        setPagination((prev) => ({ ...prev, current: 1 }));
+    };
+
 
 
     return (
@@ -405,7 +437,22 @@ const ClientProductList: React.FC = () => {
                                 {showSerialDesktop && <th>{t('cmp.device_list.serial')}</th>}
                                 {showSlaDesktop && <th>{t('cmp.device_list.sla')}</th>}
                                 {showTimelineDesktop && <th>{t('cmp.device_list.timeline')}</th>}
-                                {showDaysRemainingDesktop && <th>{t('cmp.device_list.days_remaining')}</th>}
+                                {showDaysRemainingDesktop && (
+                                    <th>
+                                        <button
+                                            type="button"
+                                            onClick={handleSortDaysRemaining}
+                                            style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
+                                            aria-label={t('common.sort', 'Sort')}
+                                            title={t('common.sort', 'Sort')}
+                                        >
+                                            {t('cmp.device_list.days_remaining')}
+                                            {sortState.order === 'ascend' && <ChevronUp size={14} />}
+                                            {sortState.order === 'descend' && <ChevronDown size={14} />}
+                                            {!sortState.order && <ArrowUpDown size={14} />}
+                                        </button>
+                                    </th>
+                                )}
                                 {showStatusDesktop && <th>{t('cmp.device_list.status')}</th>}
                                 {showServiceStatusDesktop && <th>{t('cmp.device_list.service_status')}</th>}
                                 {showNoteDesktop && <th>{t('cmp.device_list.note')}</th>}

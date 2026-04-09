@@ -1,7 +1,7 @@
 import React from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
 import Tag from '../../../components/ui/Tag';
 import TooltipHelp from '../../../components/ui/TooltipHelp';
 import { type ColumnType } from '../../../components/common/SimpleTable';
@@ -348,11 +348,18 @@ export const buildSrlDeviceColumns = ({
             },
             {
                 title: (
-                    <div onClick={onSortDays} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                    <button
+                        type="button"
+                        onClick={onSortDays}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit' }}
+                        aria-label={t('common.sort', 'Sort')}
+                        title={t('common.sort', 'Sort')}
+                    >
                         {t('cmp.device_list.days_remaining')}
                         {sortOrder === 'ascend' && <ChevronUp size={14} />}
                         {sortOrder === 'descend' && <ChevronDown size={14} />}
-                    </div>
+                        {!sortOrder && <ArrowUpDown size={14} />}
+                    </button>
                 ),
                 key: 'days_remaining',
                 render: (_value, record) => {
