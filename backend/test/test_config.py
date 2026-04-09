@@ -2,12 +2,14 @@
 import asyncio
 import os
 import sys
+import pytest
 
 # Thêm backend vào path để import app
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__))))
 
 print("--- Khởi động script test ---")
 
+@pytest.mark.asyncio
 async def test_dynamic_config():
     try:
         from app.core.database import get_database

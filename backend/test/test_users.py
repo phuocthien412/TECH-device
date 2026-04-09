@@ -17,5 +17,6 @@ async def test_get_me_authorized(client: AsyncClient):
     response = await client.get("/users/me")
     assert response.status_code == 200
     data = response.json()
-    assert data["email"] == "admin@aitc-jsc.com"
-    assert "role" in data
+    assert data["success"] is True
+    assert data["data"]["email"] == "admin@aitc-jsc.com"
+    assert "role" in data["data"]

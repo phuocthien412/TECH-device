@@ -1,5 +1,6 @@
 import pytest
 from httpx import AsyncClient
+import uuid
 
 @pytest.mark.asyncio
 async def test_get_roles(client: AsyncClient):
@@ -11,9 +12,10 @@ async def test_get_roles(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_create_role(client: AsyncClient):
     await client.post("/auth/login", json={"email": "admin@aitc-jsc.com", "password": "admin123"})
+    suffix = uuid.uuid4().hex[:8]
     role_data = {
         "name": "Test Role",
-        "key": "test_role",
+        "key": f"test_role_{suffix}",
         "permissions": ["users.view"],
         "description": "Test Description"
     }

@@ -54,6 +54,8 @@ const AppBreadcrumb: React.FC = () => {
                     breadcrumbKey = 'admin.layout.breadcrumb.send_mail';
                 } else if (parent === 'email' && item === 'history') {
                     breadcrumbKey = 'admin.layout.breadcrumb.email_history';
+                } else if (parent === 'email' && item === 'test') {
+                    breadcrumbKey = 'admin.layout.breadcrumb.email_test';
                 }
             }
 
@@ -71,6 +73,8 @@ const AppBreadcrumb: React.FC = () => {
                     breadcrumbLabel = t('admin.email.send_menu', 'Gửi mail');
                 } else if (parent === 'email' && item === 'history') {
                     breadcrumbLabel = t('admin.email.history_menu', 'Lịch sử mail');
+                } else if (parent === 'email' && item === 'test') {
+                    breadcrumbLabel = t('admin.email.test_menu', 'Test auto gửi');
                 }
             }
 

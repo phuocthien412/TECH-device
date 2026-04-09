@@ -1,14 +1,16 @@
 import pytest
 from httpx import AsyncClient
+import uuid
 
 @pytest.mark.asyncio
 async def test_create_employee(client: AsyncClient):
     await client.post("/auth/login", json={"email": "admin@aitc-jsc.com", "password": "admin123"})
+    suffix = uuid.uuid4().hex[:6]
     
     emp_data = {
-        "employee_code": "EMP001",
+        "employee_code": f"EMP{suffix}",
         "full_name": "Test Employee",
-        "email": "emp001@example.com",
+        "email": f"emp{suffix}@example.com",
         "password": "password123",
         "role": "staff",
         "is_active": True

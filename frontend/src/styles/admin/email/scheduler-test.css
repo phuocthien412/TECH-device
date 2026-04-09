@@ -1,0 +1,273 @@
+.scheduler-test-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: scheduler-fade-in 0.35s ease-out;
+}
+
+.scheduler-test-loading {
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scheduler-test-header h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  color: #16324f;
+}
+
+.scheduler-test-header p {
+  margin: 8px 0 0;
+  color: #42566e;
+}
+
+.scheduler-test-banner {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #b8d7ef;
+  background: linear-gradient(135deg, #f4fbff 0%, #e8f5ff 100%);
+  color: #1f4669;
+  border-radius: 10px;
+}
+
+.scheduler-test-card {
+  border-radius: 16px;
+  border: 1px solid #d7e7f4;
+  box-shadow: 0 8px 24px rgba(19, 53, 84, 0.06);
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+}
+
+.scheduler-test-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.scheduler-test-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+  color: #23405e;
+}
+
+.scheduler-test-grid select,
+.scheduler-test-grid input {
+  height: 40px;
+  border: 1px solid #c7d9ea;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #ffffff;
+  color: #1b3047;
+}
+
+.scheduler-test-checkbox {
+  grid-column: 1 / -1;
+  flex-direction: row !important;
+  align-items: center;
+  font-weight: 500 !important;
+}
+
+.scheduler-test-checkbox input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+
+.scheduler-test-now {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #4b627a;
+}
+
+.scheduler-test-patch-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scheduler-test-patch-item {
+  border: 1px solid #d3e4f3;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scheduler-test-patch-item span {
+  font-size: 11px;
+  color: #637b95;
+}
+
+.scheduler-test-patch-item strong {
+  color: #173754;
+  font-size: 13px;
+}
+
+.scheduler-test-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scheduler-test-backup-preview {
+  margin-top: 16px;
+}
+
+.scheduler-test-current-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scheduler-test-current-item {
+  border: 1px solid #d3e4f3;
+  border-radius: 12px;
+  background: #f9fcff;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.scheduler-test-current-item span {
+  color: #5f7791;
+  font-size: 12px;
+}
+
+.scheduler-test-current-item strong {
+  color: #173754;
+}
+
+.scheduler-test-milestone-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scheduler-test-milestone-card {
+  border: 1px solid #d0e2f2;
+  border-radius: 14px;
+  padding: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #eef8ff 100%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.scheduler-test-milestone-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(22, 61, 96, 0.12);
+}
+
+.scheduler-test-milestone-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.scheduler-test-milestone-subhead {
+  font-size: 11px;
+  color: #5f7791;
+  margin-bottom: 8px;
+}
+
+.scheduler-test-milestone-head strong {
+  color: #17476e;
+}
+
+.scheduler-test-milestone-head span {
+  min-width: 22px;
+  text-align: center;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: #d9eeff;
+  color: #0d456f;
+  font-weight: 700;
+}
+
+.scheduler-test-mini-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 72px;
+}
+
+.scheduler-test-mini-table em {
+  color: #7590a7;
+  font-size: 12px;
+}
+
+.scheduler-test-mini-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #ffffff;
+  border: 1px solid #d9e8f4;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.scheduler-test-mini-row span {
+  color: #1d3f5d;
+  font-size: 12px;
+}
+
+.scheduler-test-mini-row small {
+  color: #607892;
+  font-size: 11px;
+}
+
+.scheduler-test-hint {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #526b84;
+}
+
+@keyframes scheduler-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .scheduler-test-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scheduler-test-patch-grid,
+  .scheduler-test-current-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scheduler-test-milestone-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .scheduler-test-milestone-grid {
+    grid-template-columns: 1fr;
+  }
+}

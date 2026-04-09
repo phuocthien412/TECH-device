@@ -23,6 +23,7 @@ from app.services.expiry_email_renderer import (
     render_srl_export_email_html,
     render_srl_export_email_text,
 )
+from app.services.logger import activity_logger
 from app.services.srl_export_service import build_srl_export_attachment
 
 logger = logging.getLogger(__name__)
@@ -100,6 +101,22 @@ def _days_remaining(value: Any) -> Optional[int]:
     return (parsed - _to_business_now().date()).days
 
 
+def _parse_int_any(value: Any) -> Optional[int]:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    raw = _normalize_text(value)
+    if not raw:
+        return None
+    try:
+        return int(float(raw.replace(",", ".")))
+    except Exception:
+        return None
+
+
 def _get_display_value(display: Dict[str, Any], *keys: str) -> str:
     for key in keys:
         if key in display and display.get(key) not in (None, ""):
@@ -127,14 +144,34 @@ def _extract_expiry_fields(device: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(display, dict):
         display = {}
 
-    end_value = _get_display_value(display, "End Date", "end_date", "END DATE", "Expiry Date", "expiry_date")
-    start_value = _get_display_value(display, "Start Date", "start_date", "START DATE")
+    end_value = _get_display_value(
+        display,
+        "End Date",
+        "end_date",
+        "END DATE",
+        "Expiry Date",
+        "expiry_date",
+    ) or _normalize_text(device.get("end_date"))
+    start_value = _get_display_value(display, "Start Date", "start_date", "START DATE") or _normalize_text(device.get("start_date"))
     serial_number = _get_display_value(display, "Serial Number", "serial_number", "Serial", "SERIAL NUMBER")
     year_value = _get_display_value(display, "Maintenance Year", "maintenance_year", "Year", "year")
     note_value = _get_display_value(display, "Note", "note")
     customer_name = _extract_customer_name(display)
 
     days_left = _days_remaining(end_value)
+    if days_left is None:
+        days_left = _parse_int_any(
+            _get_display_value(
+                display,
+                "days_left",
+                "Days Left",
+                "daysRemaining",
+                "days_remaining",
+                "Số ngày còn lại",
+            )
+            or device.get("days_left")
+            or device.get("days_remaining")
+        )
     name = _normalize_text(device.get("name")) or _get_display_value(display, "Product Model", "Product", "Model") or "Thiết bị"
 
     return {
@@ -335,6 +372,93 @@ def _build_summary_stats(items: List[Dict[str, Any]]) -> Dict[str, int]:
     return stats
 
 
+def _build_milestone_snapshot(items: List[Dict[str, Any]], sample_limit: int = 3) -> Dict[str, Dict[str, Any]]:
+    keys = ["180", "90", "30", "7", "0"]
+    snapshot: Dict[str, Dict[str, Any]] = {
+        key: {"count": 0, "samples": []}
+        for key in keys
+    }
+
+    for item in items:
+        days_left = item.get("days_left")
+        if days_left is None:
+            continue
+        key = str(days_left)
+        if key not in snapshot:
+            continue
+        bucket = snapshot[key]
+        bucket["count"] += 1
+        if len(bucket["samples"]) < max(1, int(sample_limit or 1)):
+            bucket["samples"].append(
+                {
+                    "device_id": item.get("device_id"),
+                    "name": item.get("name"),
+                    "customer_name": item.get("customer_name"),
+                    "end_date": item.get("end_date"),
+                    "days_left": item.get("days_left"),
+                }
+            )
+
+    return snapshot
+
+
+def _build_milestone_preview_snapshot(items: List[Dict[str, Any]], sample_limit: int = 3) -> Dict[str, Dict[str, Any]]:
+    keys = ["180", "90", "30", "7", "0"]
+    target_by_key = {"180": 180, "90": 90, "30": 30, "7": 7, "0": 0}
+    snapshot: Dict[str, Dict[str, Any]] = {
+        key: {"count": 0, "exact_count": 0, "samples": []}
+        for key in keys
+    }
+
+    def in_band(key: str, days_left: int) -> bool:
+        if key == "180":
+            return 91 <= days_left <= 180
+        if key == "90":
+            return 31 <= days_left <= 90
+        if key == "30":
+            return 8 <= days_left <= 30
+        if key == "7":
+            return 1 <= days_left <= 7
+        if key == "0":
+            return days_left == 0
+        return False
+
+    for item in items:
+        raw_days_left = item.get("days_left")
+        if not isinstance(raw_days_left, int):
+            continue
+        days_left = int(raw_days_left)
+        for key in keys:
+            if not in_band(key, days_left):
+                continue
+            bucket = snapshot[key]
+            bucket["count"] += 1
+            if days_left == target_by_key[key]:
+                bucket["exact_count"] += 1
+
+    normalized_sample_limit = max(1, int(sample_limit or 1))
+    for key in keys:
+        target = target_by_key[key]
+        band_items = [
+            item
+            for item in items
+            if isinstance(item.get("days_left"), int) and in_band(key, int(item.get("days_left")))
+        ]
+        band_items.sort(key=lambda item: abs(int(item.get("days_left")) - target))
+        for item in band_items[:normalized_sample_limit]:
+            snapshot[key]["samples"].append(
+                {
+                    "device_id": item.get("device_id"),
+                    "name": item.get("name"),
+                    "customer_name": item.get("customer_name"),
+                    "end_date": item.get("end_date"),
+                    "days_left": item.get("days_left"),
+                }
+            )
+
+    return snapshot
+
+
 async def _fetch_expiring_items(db) -> List[Dict[str, Any]]:
     cursor = db["srl_devices"].find(
         {},
@@ -346,6 +470,10 @@ async def _fetch_expiring_items(db) -> List[Dict[str, Any]]:
             "image": 1,
             "images": 1,
             "criticality": 1,
+            "start_date": 1,
+            "end_date": 1,
+            "days_left": 1,
+            "days_remaining": 1,
         },
     ).limit(get_run_config("EXPIRY_EMAIL_BATCH_LIMIT"))
     devices = await cursor.to_list(length=get_run_config("EXPIRY_EMAIL_BATCH_LIMIT"))
@@ -359,6 +487,32 @@ async def _fetch_expiring_items(db) -> List[Dict[str, Any]]:
         items.append(fields)
     items.sort(key=lambda item: item["days_left"] if item["days_left"] is not None else 10**9)
     return items
+
+
+async def get_expiry_milestone_preview(sample_limit: int = 3) -> Dict[str, Any]:
+    db = get_database()
+
+    config_keys = [
+        "EXPIRY_EMAIL_TIMEZONE",
+        "EXPIRY_EMAIL_LOOKAHEAD_DAYS",
+        "EXPIRY_EMAIL_BATCH_LIMIT",
+        "EXPIRY_EMAIL_CORE_THRESHOLD_DAYS",
+        "EXPIRY_EMAIL_CORE_KEYWORDS",
+    ]
+    db_configs = await system_config_service.get_configs(config_keys)
+    token = _run_configs.set(db_configs)
+    try:
+        items = await _fetch_expiring_items(db)
+        snapshot = _build_milestone_preview_snapshot(items, sample_limit=sample_limit)
+        return {
+            "generated_at": _to_business_now().isoformat(),
+            "timezone": get_run_config("EXPIRY_EMAIL_TIMEZONE") or "Asia/Bangkok",
+            "lookahead_days": int(get_run_config("EXPIRY_EMAIL_LOOKAHEAD_DAYS") or LOOKAHEAD_DAYS),
+            "total_items": len(items),
+            "milestones": snapshot,
+        }
+    finally:
+        _run_configs.reset(token)
 
 
 async def _was_email_sent(db, hash_key: str, debounce_seconds: int) -> bool:
@@ -392,6 +546,7 @@ async def _record_delivery(db, hash_key: str, recipient: str, payload: Dict[str,
 async def send_expiry_email_digest(
     now: Optional[datetime] = None,
     force: bool = False,
+    force_window: str = "all",
     recipients_override: Optional[List[str]] = None,
     data_change_trigger: bool = False,
     recipient_group: str = RECIPIENT_GROUP_EXPIRY,
@@ -406,13 +561,43 @@ async def send_expiry_email_digest(
         "EXPIRY_EMAIL_TIMEZONE", "EXPIRY_EMAIL_WEEKLY_DAY", "EXPIRY_EMAIL_WEEKLY_HOUR",
         "EXPIRY_EMAIL_MONTHLY_DAY", "EXPIRY_EMAIL_MONTHLY_HOUR", "EXPIRY_EMAIL_LOOKAHEAD_DAYS",
         "EXPIRY_EMAIL_CORE_THRESHOLD_DAYS", "EXPIRY_EMAIL_CORE_KEYWORDS", "EXPIRY_EMAIL_RETRY_DELAY_MINUTES",
-        "EXPIRY_EMAIL_BATCH_LIMIT", "EXPIRY_EMAIL_DEBOUNCE_SECONDS", "EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS",
+        "EXPIRY_EMAIL_BATCH_LIMIT", "EXPIRY_EMAIL_DEBOUNCE_SECONDS", "EXPIRY_EMAIL_IMMEDIATE_MILESTONES", "EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS",
         "EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST", "EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS",
     ]
     db_configs = await system_config_service.get_configs(config_keys)
     token = _run_configs.set(db_configs)
 
     try:
+        async def _log_weekly_monthly_audit(status: str, sent: int = 0, reason: str = "") -> None:
+            if srl_only:
+                return
+            if not (weekly_window or monthly_window):
+                return
+            try:
+                window_labels: List[str] = []
+                if weekly_window:
+                    window_labels.append("weekly")
+                if monthly_window:
+                    window_labels.append("monthly")
+                await activity_logger.log_activity(
+                    action="EXPIRY_EMAIL_DIGEST_WINDOW_RUN",
+                    user={"id": "system", "email": "scheduler@system.local", "role": "system"},
+                    target="Expiry Email Digest",
+                    details={
+                        "window": window_labels,
+                        "forced": force,
+                        "force_window": str(force_window or "all"),
+                        "status": status,
+                        "reason": reason,
+                        "sent": int(sent or 0),
+                        "timezone": get_run_config("EXPIRY_EMAIL_TIMEZONE"),
+                        "timestamp": now.isoformat(),
+                        "milestones": {k: milestone_snapshot[k]["count"] for k in ["180", "90", "30", "7", "0"]} if 'milestone_snapshot' in locals() else None,
+                    },
+                )
+            except Exception as exc:
+                logger.warning("Failed to write weekly/monthly audit log: %s", exc)
+
         enabled = get_run_config("EXPIRY_EMAIL_ENABLED")
         if not enabled and not force:
             return {"enabled": False, "sent": 0, "skipped": True}
@@ -427,46 +612,92 @@ async def send_expiry_email_digest(
             logger.warning("SMTP is not configured or disabled; skip expiry email digest")
             return {"enabled": True, "sent": 0, "skipped": True, "reason": "smtp_disabled"}
 
-        weekly_window = force or (now.weekday() == get_run_config("EXPIRY_EMAIL_WEEKLY_DAY") and now.hour >= get_run_config("EXPIRY_EMAIL_WEEKLY_HOUR"))
-        monthly_window = force or (now.day == get_run_config("EXPIRY_EMAIL_MONTHLY_DAY") and now.hour >= get_run_config("EXPIRY_EMAIL_MONTHLY_HOUR"))
+        normalized_force_window = str(force_window or "all").strip().lower()
+        if normalized_force_window not in {"all", "daily", "weekly", "monthly"}:
+            normalized_force_window = "all"
+
+        if force:
+            daily_window = normalized_force_window in {"all", "daily"}
+            weekly_window = normalized_force_window in {"all", "weekly"}
+            monthly_window = normalized_force_window in {"all", "monthly"}
+        else:
+            daily_window = now.hour >= get_run_config("EXPIRY_EMAIL_DAILY_HOUR")
+            weekly_window = now.weekday() == get_run_config("EXPIRY_EMAIL_WEEKLY_DAY") and now.hour >= get_run_config("EXPIRY_EMAIL_WEEKLY_HOUR")
+            monthly_window = now.day == get_run_config("EXPIRY_EMAIL_MONTHLY_DAY") and now.hour >= get_run_config("EXPIRY_EMAIL_MONTHLY_HOUR")
         # SRL export attachment must be isolated from expiry digest sends.
         include_export_attachment = srl_only or data_change_trigger
 
         items = await _fetch_expiring_items(db)
         grouped = _group_items_by_threshold(items)
         stats = _build_summary_stats(items)
+        milestone_snapshot = _build_milestone_snapshot(items)
+        has_exact_milestone_hit = any(
+            int(milestone_snapshot[key]["count"]) > 0 for key in ["180", "90", "30", "7", "0"]
+        )
+        immediate_milestones_enabled = bool(get_run_config("EXPIRY_EMAIL_IMMEDIATE_MILESTONES", True))
+        lookahead_days = int(get_run_config("EXPIRY_EMAIL_LOOKAHEAD_DAYS") or LOOKAHEAD_DAYS)
+        weekly_monthly_items: List[Dict[str, Any]] = [
+            item
+            for item in items
+            if isinstance(item.get("days_left"), int) and 0 <= int(item.get("days_left")) <= lookahead_days
+        ]
+
+        if weekly_window and weekly_monthly_items:
+            logger.info(
+                "Weekly digest window: range 180->0 size=%s milestones=%s",
+                len(weekly_monthly_items),
+                {k: milestone_snapshot[k]["count"] for k in ["180", "90", "30", "7", "0"]},
+            )
+        if monthly_window and weekly_monthly_items:
+            logger.info(
+                "Monthly digest window: range 180->0 size=%s milestones=%s",
+                len(weekly_monthly_items),
+                {k: milestone_snapshot[k]["count"] for k in ["180", "90", "30", "7", "0"]},
+            )
 
         daily_sections: List[Dict[str, Any]] = []
-        if not srl_only and (force or now.hour >= get_run_config("EXPIRY_EMAIL_DAILY_HOUR")):
+        should_send_daily = daily_window or (immediate_milestones_enabled and has_exact_milestone_hit)
+        if not srl_only and should_send_daily:
             if grouped.get("180"):
                 daily_sections.append({"title": "Mốc 180 ngày", "subtitle": "Thiết bị chạm vùng vàng 180 ngày.", "items": grouped["180"]})
             if grouped.get("90"):
                 daily_sections.append({"title": "Mốc 90 ngày", "subtitle": "Mốc 90 ngày cần chuẩn bị gia hạn.", "items": grouped["90"]})
             if grouped.get("30"):
                 daily_sections.append({"title": "Mốc 30 ngày (QUAN TRỌNG)", "subtitle": "Mốc 30 ngày cần liên hệ nhà cung cấp lấy báo giá.", "items": grouped["30"]})
+            if grouped.get("7"):
+                daily_sections.append({"title": "Mốc 7 ngày", "subtitle": "Thiết bị còn 7 ngày hoặc ít hơn cần ưu tiên xử lý.", "items": grouped["7"]})
             if grouped.get("0"):
                 daily_sections.append({"title": "HẾT HẠN HÔM NAY", "subtitle": "Cần tạo yêu cầu gia hạn ngay.", "items": grouped["0"]})
 
         weekly_sections: List[Dict[str, Any]] = []
         if not srl_only and weekly_window:
-            if grouped.get("core_weekly"):
-                weekly_sections.append({"title": "Thiết bị CORE (Hàng tuần)", "subtitle": "Theo dõi hàng tuần cho các thiết bị Core quan trọng.", "items": grouped["core_weekly"]})
-            if grouped.get("weekly_30"):
-                weekly_sections.append({"title": "Hàng tuần (≤ 30 ngày)", "subtitle": "Thiết bị còn ít hơn 30 ngày cần theo dõi hàng tuần.", "items": grouped["weekly_30"]})
+            if weekly_monthly_items:
+                weekly_sections.append({
+                    "title": "Tổng hợp hàng tuần (mốc 180 -> 0 ngày)",
+                    "subtitle": "Tổng hợp tất cả thiết bị còn hạn từ 180 ngày đến 0 ngày.",
+                    "items": weekly_monthly_items,
+                })
 
         monthly_sections: List[Dict[str, Any]] = []
         if not srl_only and monthly_window:
-            if grouped.get("monthly_180"):
-                monthly_sections.append({"title": "Hàng tháng (Toàn bộ mốc 180 ngày)", "subtitle": "Tổng hợp hàng tháng các thiết bị trong mốc 180 ngày.", "items": grouped["monthly_180"]})
+            if weekly_monthly_items:
+                monthly_sections.append({
+                    "title": "Tổng hợp đầu tháng (mốc 180 -> 0 ngày)",
+                    "subtitle": "Tổng hợp đầu tháng cho tất cả thiết bị còn hạn từ 180 ngày đến 0 ngày.",
+                    "items": weekly_monthly_items,
+                })
 
         overdue_sections: List[Dict[str, Any]] = []
-        if not srl_only:
+        if not srl_only and not weekly_window and not monthly_window:
             for d in range(1, 8):
                 key = f"overdue_{d}"
                 if grouped.get(key):
                     overdue_sections.append({"title": f"Quá hạn {d} ngày", "subtitle": f"Thiết bị đã quá hạn được {d} ngày.", "items": grouped[key]})
 
         sections = daily_sections + weekly_sections + monthly_sections + overdue_sections
+        if not sections and not include_export_attachment:
+            await _log_weekly_monthly_audit(status="skipped", sent=0, reason="no_sections")
+            return {"enabled": True, "sent": 0, "skipped": True, "reason": "no_sections"}
 
         export_attachment: Optional[Dict[str, Any]] = None
         export_error: Optional[str] = None
@@ -550,19 +781,37 @@ async def send_expiry_email_digest(
     finally:
         _run_configs.reset(token)
 
-    return {"enabled": True, "sent": sent_count, "skipped": False, "accepted_recipients": actually_sent_recipients}
+    await _log_weekly_monthly_audit(status="sent" if sent_count > 0 else "skipped", sent=sent_count, reason="")
+
+    return {
+        "enabled": True,
+        "sent": sent_count,
+        "skipped": False,
+        "accepted_recipients": actually_sent_recipients,
+        "milestones": {k: milestone_snapshot[k]["count"] for k in ["180", "90", "30", "7", "0"]},
+    }
 
 
 async def run_expiry_email_scheduler(stop_event: asyncio.Event) -> None:
     logger.info("Expiry email scheduler started")
-    retry_minutes = await system_config_service.get_config("EXPIRY_EMAIL_RETRY_DELAY_MINUTES", settings.EXPIRY_EMAIL_RETRY_DELAY_MINUTES)
-    retry_seconds = max(1, retry_minutes) * 60
-    interval_seconds = min(retry_seconds, 15 * 60)
     while not stop_event.is_set():
         try:
             await send_expiry_email_digest()
         except Exception as exc:
             logger.exception("Expiry email scheduler failed: %s", exc)
+
+        # Reload retry interval dynamically so admin config changes apply
+        # without requiring backend restart.
+        try:
+            retry_minutes = await system_config_service.get_config(
+                "EXPIRY_EMAIL_RETRY_DELAY_MINUTES",
+                settings.EXPIRY_EMAIL_RETRY_DELAY_MINUTES,
+            )
+            retry_seconds = max(1, int(retry_minutes or settings.EXPIRY_EMAIL_RETRY_DELAY_MINUTES)) * 60
+            interval_seconds = min(retry_seconds, 15 * 60)
+        except Exception:
+            interval_seconds = min(max(1, int(settings.EXPIRY_EMAIL_RETRY_DELAY_MINUTES)) * 60, 15 * 60)
+
         try:
             await asyncio.wait_for(stop_event.wait(), timeout=interval_seconds)
         except asyncio.TimeoutError:
@@ -576,6 +825,10 @@ async def run_expiry_email_once() -> Dict[str, Any]:
 
 async def run_expiry_email_once_forced() -> Dict[str, Any]:
     return await send_expiry_email_digest(force=True)
+
+
+async def run_expiry_email_once_forced_window(window: str) -> Dict[str, Any]:
+    return await send_expiry_email_digest(force=True, force_window=window)
 
 
 async def run_expiry_email_once_for_recipients(recipients: List[str]) -> Dict[str, Any]:

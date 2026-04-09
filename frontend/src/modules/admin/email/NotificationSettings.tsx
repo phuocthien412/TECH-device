@@ -28,6 +28,7 @@ interface ConfigState {
   EXPIRY_EMAIL_RETRY_DELAY_MINUTES: number;
   EXPIRY_EMAIL_BATCH_LIMIT: number;
   EXPIRY_EMAIL_DEBOUNCE_SECONDS: number;
+  EXPIRY_EMAIL_IMMEDIATE_MILESTONES: boolean;
   EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS: number;
   EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST: number;
   EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS: number;
@@ -60,6 +61,7 @@ const NotificationSettings: React.FC = () => {
     EXPIRY_EMAIL_RETRY_DELAY_MINUTES: 30,
     EXPIRY_EMAIL_BATCH_LIMIT: 1000,
     EXPIRY_EMAIL_DEBOUNCE_SECONDS: 3600,
+    EXPIRY_EMAIL_IMMEDIATE_MILESTONES: true,
     EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS: 3600,
     EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST: 10,
     EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS: 60,
@@ -543,6 +545,24 @@ const NotificationSettings: React.FC = () => {
                 </label>
                <input type="number" name="EXPIRY_EMAIL_DEBOUNCE_SECONDS" value={formValues.EXPIRY_EMAIL_DEBOUNCE_SECONDS} onChange={handleChange} className="notification-input" />
              </div>
+          </div>
+
+          <div className="notification-form-group" style={{ marginTop: 12 }}>
+            <label className="notification-switch-group">
+              <input
+                type="checkbox"
+                name="EXPIRY_EMAIL_IMMEDIATE_MILESTONES"
+                checked={formValues.EXPIRY_EMAIL_IMMEDIATE_MILESTONES}
+                onChange={handleChange}
+              />
+              <span className="notification-switch-label">
+                {t('admin.email.notification_settings.fields.immediate_milestones', 'Gửi ngay khi chạm mốc 180/90/30/7/0')}
+              </span>
+              <TooltipHelp
+                title={t('admin.email.notification_settings.fields.immediate_milestones', 'Gửi ngay khi chạm mốc 180/90/30/7/0')}
+                content={t('admin.email.notification_settings.fields.immediate_milestones_help', 'Nếu bật, hệ thống sẽ gửi ngay khi có thiết bị chạm đúng mốc 180, 90, 30, 7 hoặc 0 ngày, không cần chờ tới giờ gửi daily.')}
+              />
+            </label>
           </div>
 
           <div className="notification-form-grid-3">

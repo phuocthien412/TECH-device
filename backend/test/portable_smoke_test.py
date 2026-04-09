@@ -8,7 +8,7 @@ BASE_URL = "http://localhost:55001/api/v1"
 EMAIL = "admin@aitc-jsc.com"
 PASSWORD = "admin123@"
 
-def test_endpoint(name, path, method="GET", data=None, headers=None):
+def call_endpoint(name, path, method="GET", data=None, headers=None):
     print(f"\n[TEST] {name} ({method} {path})")
     url = f"{BASE_URL}{path}"
     
@@ -37,11 +37,11 @@ def main():
     print(f"Targeting: {BASE_URL}")
     
     # 1. Health check
-    test_endpoint("Health Check", "/health")
+    call_endpoint("Health Check", "/health")
     
     # 2. Login
     login_data = {"email": EMAIL, "password": PASSWORD, "remember_me": False}
-    res, headers = test_endpoint("Login", "/auth/login", method="POST", data=login_data)
+    res, headers = call_endpoint("Login", "/auth/login", method="POST", data=login_data)
     
     if res and res.get("success"):
         # Extract cookie for subsequent requests
@@ -50,13 +50,13 @@ def main():
             auth_headers = {'Cookie': set_cookie}
             
             # 3. Get User Profile
-            test_endpoint("Get User Profile", "/users/me", headers=auth_headers)
+            call_endpoint("Get User Profile", "/users/me", headers=auth_headers)
             
             # 4. Get Brands
-            test_endpoint("Get Brands", "/brands", headers=auth_headers)
+            call_endpoint("Get Brands", "/brands", headers=auth_headers)
             
             # 5. Get Notifications
-            test_endpoint("Get Notifications", "/notifications", headers=auth_headers)
+            call_endpoint("Get Notifications", "/notifications", headers=auth_headers)
             
     print("\n--- Smoke Test Complete ---")
 

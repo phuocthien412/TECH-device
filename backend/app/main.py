@@ -27,9 +27,9 @@ async def lifespan(app: FastAPI):
     logger.info("Starting up...")
     await db_manager.connect()
     expiry_email_stop_event = asyncio.Event()
-    expiry_email_task = None
-    if settings.EXPIRY_EMAIL_ENABLED:
-        expiry_email_task = asyncio.create_task(run_expiry_email_scheduler(expiry_email_stop_event))
+    # Always run the scheduler loop; send_expiry_email_digest() already checks
+    # EXPIRY_EMAIL_ENABLED at runtime and skips safely when disabled.
+    expiry_email_task = asyncio.create_task(run_expiry_email_scheduler(expiry_email_stop_event))
     yield
     # Shutdown
     logger.info("Shutting down...")

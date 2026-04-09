@@ -35,6 +35,7 @@ const SMTPSettings = lazy(() => import('./modules/admin/email/SMTPSettings'));
 const SendMail = lazy(() => import('./modules/admin/email/SendMail'));
 const EmailHistory = lazy(() => import('./modules/admin/email/EmailHistory'));
 const NotificationSettings = lazy(() => import('./modules/admin/email/NotificationSettings'));
+const SchedulerTest = lazy(() => import('./modules/admin/email/SchedulerTest'));
 const ExpiringDevices = lazy(() => import('./modules/admin/ExpiringDevices'));
 const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOverview'));
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
@@ -148,6 +149,7 @@ const R = {
   SendMail:                s(<SendMail />),
   EmailHistory:            s(<EmailHistory />),
   NotificationSettings:    s(<NotificationSettings />),
+  SchedulerTest:           s(<SchedulerTest />),
   ExportExcel:             s(<ExportExcel />),
   DataBackup:              s(<DataBackup />),
   // Utility pages
@@ -228,11 +230,13 @@ const App: React.FC = () => {
             <Route path="settings/email"        element={<Navigate to="/admin/email" replace />} />
             <Route path="settings/email/smtp"   element={<Navigate to="/admin/email/smtp" replace />} />
             <Route path="settings/email/send"   element={<Navigate to="/admin/email/send" replace />} />
+            <Route path="settings/email/test"   element={<Navigate to="/admin/email/test" replace />} />
             <Route path="email"                 element={<Navigate to="/admin/email/smtp" replace />} />
             <Route path="email/smtp"            element={R.SMTPSettings} />
             <Route path="email/send"            element={R.SendMail} />
             <Route path="email/history"         element={R.EmailHistory} />
             <Route path="email/settings"        element={R.NotificationSettings} />
+            <Route path="email/test"            element={R.SchedulerTest} />
             <Route path="settings/export"       element={R.ExportExcel} />
             <Route path="settings/backup"       element={R.DataBackup} />
           </Route>

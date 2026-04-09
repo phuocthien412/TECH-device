@@ -1,6 +1,6 @@
 import pytest
-from unittest.mock import AsyncMock
 from datetime import datetime
+from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
 
 from app.services import expiry_email_renderer as renderer
@@ -26,7 +26,7 @@ def _item(device_id: str, days_left: int) -> dict:
     }
 
 
-def _setup_common_mocks(monkeypatch, *, enabled: bool = True):
+def _setup_common_mocks(monkeypatch, *, enabled: bool = True, immediate_milestones: bool = True):
     fake_email_service = AsyncMock()
     fake_email_service.send_email = AsyncMock(return_value=True)
 
@@ -36,9 +36,28 @@ def _setup_common_mocks(monkeypatch, *, enabled: bool = True):
     monkeypatch.setattr(service.settings, "EXPIRY_EMAIL_WEEKLY_HOUR", 8)
     monkeypatch.setattr(service.settings, "EXPIRY_EMAIL_MONTHLY_DAY", 1)
     monkeypatch.setattr(service.settings, "EXPIRY_EMAIL_MONTHLY_HOUR", 8)
+    monkeypatch.setattr(service.settings, "EXPIRY_EMAIL_IMMEDIATE_MILESTONES", immediate_milestones)
+
+    monkeypatch.setattr(
+        service.system_config_service,
+        "get_configs",
+        AsyncMock(
+            return_value={
+                "EXPIRY_EMAIL_ENABLED": enabled,
+                "EXPIRY_EMAIL_DAILY_HOUR": 8,
+                "EXPIRY_EMAIL_WEEKLY_DAY": 0,
+                "EXPIRY_EMAIL_WEEKLY_HOUR": 8,
+                "EXPIRY_EMAIL_MONTHLY_DAY": 1,
+                "EXPIRY_EMAIL_MONTHLY_HOUR": 8,
+                "EXPIRY_EMAIL_LOOKAHEAD_DAYS": 180,
+                "EXPIRY_EMAIL_IMMEDIATE_MILESTONES": immediate_milestones,
+            }
+        ),
+    )
 
     monkeypatch.setattr(service, "get_database", lambda: object())
     monkeypatch.setattr(service, "get_email_service", AsyncMock(return_value=fake_email_service))
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=[]))
     monkeypatch.setattr(service, "_was_email_sent", AsyncMock(return_value=False))
     monkeypatch.setattr(service, "_record_delivery", AsyncMock())
     monkeypatch.setattr(service, "build_srl_export_attachment", AsyncMock(return_value=None))
@@ -106,10 +125,11 @@ async def test_run_expiry_email_once_forced_sends_digest(monkeypatch):
     monkeypatch.setattr(service.settings, "VITE_BASE_URL", "https://portal.example.com")
     monkeypatch.setattr(service, "get_database", lambda: object())
     monkeypatch.setattr(service, "get_email_service", AsyncMock(return_value=fake_email_service))
+    monkeypatch.setattr(service.system_config_service, "get_configs", AsyncMock(return_value={}))
     monkeypatch.setattr(service, "build_srl_export_attachment", export_builder)
     monkeypatch.setattr(
         service,
-        "_load_expiry_items",
+        "_fetch_expiring_items",
         AsyncMock(
             return_value=[
                 {
@@ -166,7 +186,7 @@ async def test_run_expiry_email_once_forced_sends_digest(monkeypatch):
     assert "Firewall B" in first_call["html_content"]
     assert "https://portal.example.com/admin/srl/expiring" in first_call["html_content"]
     assert "Core Switch A" in first_call["text_content"]
-    assert first_call["attachments"] is None
+    assert first_call["attachments"] == []
     assert "+ SRL Export" not in first_call["subject"]
     export_builder.assert_not_awaited()
 
@@ -185,11 +205,10 @@ async def test_run_expiry_email_once_forced_skips_when_no_recipients(monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_auto_daily_respects_daily_hour(monkeypatch):
-    fake_email_service = _setup_common_mocks(monkeypatch)
-    monkeypatch.setattr(service, "_load_expiry_items", AsyncMock(return_value=[_item("d1", 180)]))
+async def test_auto_daily_respects_daily_hour_when_immediate_off(monkeypatch):
+    fake_email_service = _setup_common_mocks(monkeypatch, immediate_milestones=False)
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=[_item("d1", 180)]))
 
-    # Before daily hour: daily sections are not sent and no weekly/monthly window => skip.
     early = datetime(2026, 4, 7, 7, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
     result_early = await service.send_expiry_email_digest(
         now=early,
@@ -200,7 +219,6 @@ async def test_auto_daily_respects_daily_hour(monkeypatch):
     assert result_early["reason"] == "no_sections"
     assert fake_email_service.send_email.await_count == 0
 
-    # At daily hour: same payload should be sent.
     on_time = datetime(2026, 4, 7, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
     result_on_time = await service.send_expiry_email_digest(
         now=on_time,
@@ -213,9 +231,26 @@ async def test_auto_daily_respects_daily_hour(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_auto_daily_immediate_milestone_sends_before_daily_hour(monkeypatch):
+    fake_email_service = _setup_common_mocks(monkeypatch, immediate_milestones=True)
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=[_item("d1", 180)]))
+
+    early = datetime(2026, 4, 7, 7, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
+    result = await service.send_expiry_email_digest(
+        now=early,
+        force=False,
+        recipients_override=["ops@example.com"],
+    )
+
+    assert result["skipped"] is False
+    assert result["sent"] == 1
+    assert fake_email_service.send_email.await_count == 1
+
+
+@pytest.mark.asyncio
 async def test_auto_weekly_sends_on_monday(monkeypatch):
     fake_email_service = _setup_common_mocks(monkeypatch)
-    monkeypatch.setattr(service, "_load_expiry_items", AsyncMock(return_value=[_item("w1", 20)]))
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=[_item("w1", 20)]))
 
     monday_8am = datetime(2026, 4, 6, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
     result = await service.send_expiry_email_digest(
@@ -234,7 +269,7 @@ async def test_auto_weekly_sends_on_monday(monkeypatch):
 @pytest.mark.asyncio
 async def test_auto_monthly_sends_on_day_one(monkeypatch):
     fake_email_service = _setup_common_mocks(monkeypatch)
-    monkeypatch.setattr(service, "_load_expiry_items", AsyncMock(return_value=[_item("m1", 120)]))
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=[_item("m1", 120)]))
 
     first_day_8am = datetime(2026, 4, 1, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
     result = await service.send_expiry_email_digest(
@@ -251,10 +286,83 @@ async def test_auto_monthly_sends_on_day_one(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_weekly_summary_includes_full_180_to_0_range(monkeypatch):
+    fake_email_service = _setup_common_mocks(monkeypatch)
+    monkeypatch.setattr(
+        service,
+        "_fetch_expiring_items",
+        AsyncMock(
+            return_value=[
+                _item("w180", 180),
+                _item("w90", 90),
+                _item("w30", 30),
+                _item("w7", 7),
+                _item("w0", 0),
+                _item("w_overdue", -1),
+            ]
+        ),
+    )
+
+    monday_8am = datetime(2026, 4, 6, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
+    result = await service.send_expiry_email_digest(
+        now=monday_8am,
+        force=False,
+        recipients_override=["weekly@example.com"],
+    )
+
+    assert result["skipped"] is False
+    assert result["sent"] == 1
+    html = fake_email_service.send_email.await_args.kwargs["html_content"]
+    assert "Tổng hợp hàng tuần (mốc 180 -&gt; 0 ngày)" in html
+    assert "Device-w180" in html
+    assert "Device-w90" in html
+    assert "Device-w30" in html
+    assert "Device-w7" in html
+    assert "Device-w0" in html
+    assert "Device-w_overdue" not in html
+
+
+@pytest.mark.asyncio
+async def test_monthly_summary_includes_full_180_to_0_range(monkeypatch):
+    fake_email_service = _setup_common_mocks(monkeypatch)
+    monkeypatch.setattr(
+        service,
+        "_fetch_expiring_items",
+        AsyncMock(
+            return_value=[
+                _item("m180", 180),
+                _item("m90", 90),
+                _item("m30", 30),
+                _item("m7", 7),
+                _item("m0", 0),
+                _item("m_overdue", -2),
+            ]
+        ),
+    )
+
+    first_day_8am = datetime(2026, 4, 1, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
+    result = await service.send_expiry_email_digest(
+        now=first_day_8am,
+        force=False,
+        recipients_override=["monthly@example.com"],
+    )
+
+    assert result["skipped"] is False
+    assert result["sent"] == 1
+    html = fake_email_service.send_email.await_args.kwargs["html_content"]
+    assert "Tổng hợp đầu tháng (mốc 180 -&gt; 0 ngày)" in html
+    assert "Device-m180" in html
+    assert "Device-m90" in html
+    assert "Device-m30" in html
+    assert "Device-m7" in html
+    assert "Device-m0" in html
+    assert "Device-m_overdue" not in html
+
+
+@pytest.mark.asyncio
 async def test_manual_srl_send_uses_srl_module_context(monkeypatch):
     fake_email_service = _setup_common_mocks(monkeypatch, enabled=False)
 
-    # SRL-only flow should not require expiry item loading.
     monkeypatch.setattr(
         service,
         "build_srl_export_attachment",
@@ -289,7 +397,7 @@ async def test_daily_send_keeps_180_90_30_7_0_milestones(monkeypatch):
         _item("m7", 7),
         _item("m0", 0),
     ]
-    monkeypatch.setattr(service, "_load_expiry_items", AsyncMock(return_value=milestone_items))
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=milestone_items))
 
     now = datetime(2026, 4, 7, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
     result = await service.send_expiry_email_digest(
@@ -307,3 +415,91 @@ async def test_daily_send_keeps_180_90_30_7_0_milestones(monkeypatch):
     assert "Device-m30" in html
     assert "Device-m7" in html
     assert "Device-m0" in html
+
+
+@pytest.mark.asyncio
+async def test_daily_send_uses_mocked_milestones_without_real_db_data(monkeypatch):
+    fake_email_service = _setup_common_mocks(monkeypatch)
+
+    synthetic_items = [
+        _item("far", 181),
+        _item("m180", 180),
+        _item("m90", 90),
+        _item("m30", 30),
+        _item("m7", 7),
+        _item("m0", 0),
+        _item("overdue", -3),
+    ]
+    monkeypatch.setattr(service, "_fetch_expiring_items", AsyncMock(return_value=synthetic_items))
+
+    now = datetime(2026, 4, 7, 8, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
+    result = await service.send_expiry_email_digest(
+        now=now,
+        force=False,
+        recipients_override=["ops@example.com"],
+    )
+
+    assert result["skipped"] is False
+    assert result["sent"] == 1
+
+    kwargs = fake_email_service.send_email.await_args.kwargs
+    html = kwargs["html_content"]
+    text = kwargs["text_content"]
+
+    assert "Device-far" not in html
+    assert "Device-far" not in text
+    assert "Mốc 180 ngày" in html
+    assert "Mốc 90 ngày" in html
+    assert "Mốc 30 ngày (QUAN TRỌNG)" in html
+    assert "Mốc 7 ngày" in html
+    assert "HẾT HẠN HÔM NAY" in html
+    assert "Device-m7" in html
+    assert "Device-overdue" in html
+
+
+@pytest.mark.asyncio
+async def test_milestone_preview_counts_bands_and_exact_values(monkeypatch):
+    monkeypatch.setattr(service, "get_database", lambda: object())
+    monkeypatch.setattr(
+        service.system_config_service,
+        "get_configs",
+        AsyncMock(
+            return_value={
+                "EXPIRY_EMAIL_TIMEZONE": "Asia/Bangkok",
+                "EXPIRY_EMAIL_LOOKAHEAD_DAYS": 180,
+                "EXPIRY_EMAIL_BATCH_LIMIT": 500,
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "_fetch_expiring_items",
+        AsyncMock(
+            return_value=[
+                _item("a", 180),
+                _item("b", 120),
+                _item("c", 90),
+                _item("d", 60),
+                _item("e", 30),
+                _item("f", 15),
+                _item("g", 7),
+                _item("h", 3),
+                _item("i", 0),
+                _item("j", -1),
+            ]
+        ),
+    )
+
+    preview = await service.get_expiry_milestone_preview(sample_limit=2)
+
+    assert preview["total_items"] == 10
+    assert preview["milestones"]["180"]["count"] == 2
+    assert preview["milestones"]["180"]["exact_count"] == 1
+    assert preview["milestones"]["90"]["count"] == 2
+    assert preview["milestones"]["90"]["exact_count"] == 1
+    assert preview["milestones"]["30"]["count"] == 2
+    assert preview["milestones"]["30"]["exact_count"] == 1
+    assert preview["milestones"]["7"]["count"] == 2
+    assert preview["milestones"]["7"]["exact_count"] == 1
+    assert preview["milestones"]["0"]["count"] == 1
+    assert preview["milestones"]["0"]["exact_count"] == 1

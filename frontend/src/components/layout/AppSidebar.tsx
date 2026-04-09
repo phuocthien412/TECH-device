@@ -189,6 +189,11 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 label: t('admin.email.settings_menu', 'Cấu hình thông báo'),
                 requiredPermission: 'configs.notifications.manage',
             },
+            {
+                key: '/admin/email/test',
+                label: t('admin.email.test_menu', 'Test auto gửi'),
+                requiredPermission: 'configs.notifications.manage',
+            },
         ],
     },
 ];

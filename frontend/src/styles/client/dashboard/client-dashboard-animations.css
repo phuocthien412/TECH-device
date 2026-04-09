@@ -28,15 +28,15 @@
 
 @keyframes pulse-glow {
     0% {
-        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+        box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.6);
     }
 
     70% {
-        box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+        box-shadow: 0 0 0 15px rgba(19, 124, 54, 0);
     }
 
     100% {
-        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+        box-shadow: 0 0 0 0 rgba(20, 184, 166, 0);
     }
 }
 
@@ -81,12 +81,10 @@
     animation-delay: 500ms;
 }
 
-/* Enhanced Hero */
 .client-dashboard-hero {
-    background: linear-gradient(-45deg, #0f172a, #1e3a8a, #0ea5e9, #3b82f6);
+    background: linear-gradient(-45deg, #00897B, #12d15b, #26A69A, #004D40);
     background-size: 400% 400%;
     animation: gradient-x 15s ease infinite;
-    /* Keep existing styles, just enhance bg */
 }
 
 /* Hover effects for Stat Cards */

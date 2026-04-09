@@ -119,6 +119,7 @@ async def test_manual_send_api_expiry_blocks_when_recipient_in_cooldown(client: 
     )
     monkeypatch.setattr(admin_router, "get_database", lambda: fake_db)
     monkeypatch.setattr(admin_router, "create_notification", AsyncMock())
+    monkeypatch.setattr(admin_router, "get_email_service", AsyncMock(return_value=object()))
 
     response = await client.post(
         "/admin/expiry-email/send",
@@ -156,6 +157,7 @@ async def test_manual_send_api_srl_actor_throttle_returns_429(client: AsyncClien
     )
     monkeypatch.setattr(admin_router, "get_database", lambda: fake_db)
     monkeypatch.setattr(admin_router, "create_notification", AsyncMock())
+    monkeypatch.setattr(admin_router, "get_email_service", AsyncMock(return_value=object()))
 
     monkeypatch.setattr(
         admin_router,

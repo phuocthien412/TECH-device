@@ -41,8 +41,8 @@ async def test_get_current_user_profile(client: AsyncClient):
     response = await client.get("/users/me")
     assert response.status_code == 200
     data = response.json()
-    assert "email" in data
-    assert data["email"] == "admin@aitc-jsc.com"
+    assert data["success"] is True
+    assert data["data"]["email"] == "admin@aitc-jsc.com"
 
 @pytest.mark.asyncio
 async def test_logout(client: AsyncClient):

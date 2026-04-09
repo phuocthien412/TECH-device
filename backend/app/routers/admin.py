@@ -19,7 +19,9 @@ from app.schemas.smtp_config import (
 )
 from app.services.email_service import EmailService, get_email_service
 from app.services.expiry_email_service import (
-    run_expiry_email_once_forced,
+    get_expiry_milestone_preview,
+    run_expiry_email_once,
+    run_expiry_email_once_forced_window,
     run_expiry_email_once_for_recipients,
     run_srl_export_once_for_recipients,
 )
@@ -400,11 +402,24 @@ async def test_smtp_config(
 
 @router.post("/expiry-email/run", response_model=APIResponse[dict])
 async def run_expiry_email_now(
+    force: bool = True,
+    window: Literal["all", "daily", "weekly", "monthly"] = "all",
     current_user = Depends(require_permissions(["expiry.email.manage"]))
 ) -> Any:
     """Run expiry email digest immediately for manual validation."""
-    result = await run_expiry_email_once_forced()
+    result = await run_expiry_email_once_forced_window(window) if force else await run_expiry_email_once()
     return success(data=result, message="Expiry email run completed")
+
+
+@router.get("/expiry-email/milestones-preview", response_model=APIResponse[dict])
+async def get_expiry_email_milestones_preview(
+    limit: int = 3,
+    current_user = Depends(require_permissions(["expiry.email.manage"]))
+) -> Any:
+    """Preview current milestone distribution (180/90/30/7/0) with sample devices."""
+    safe_limit = max(1, min(int(limit or 3), 10))
+    payload = await get_expiry_milestone_preview(sample_limit=safe_limit)
+    return success(data=payload, message="Expiry email milestone preview retrieved")
 
 
 @router.post("/expiry-email/send", response_model=APIResponse[ExpiryEmailManualSendResponse])
