@@ -359,6 +359,7 @@ export const useSrlDeviceListData = ({
         t,
         navigate,
         isMobile,
+        visibleColumns,
         showActions,
         sortOrder: sortState.order,
         getImageUrl: (path) => getImageUrl(FILE_BASE_URL, path),
@@ -388,7 +389,12 @@ export const useSrlDeviceListData = ({
     }, [generatedColumns]);
 
     const columns = useMemo(() => {
-        if (isMobile) return generatedColumns;
+        if (isMobile) {
+            const mobileVisibleColumns = generatedColumns.filter((col) => visibleColumns.has(col.key as string));
+            if (mobileVisibleColumns.length > 0) return mobileVisibleColumns;
+            const nameColumn = generatedColumns.find((col) => col.key === 'name');
+            return nameColumn ? [nameColumn] : generatedColumns;
+        }
         return generatedColumns.filter(col => {
             if (col.key === 'actions') return true;
             return visibleColumns.has(col.key as string);

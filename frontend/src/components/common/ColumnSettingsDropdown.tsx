@@ -33,6 +33,8 @@ const ColumnSettingsDropdown: React.FC<ColumnSettingsDropdownProps> = ({
     title,
 }) => {
     const [open, setOpen] = useState(false);
+    const scopedColumnKeys = new Set(columns.map((col) => col.key));
+    const visibleCountInScope = Array.from(visibleColumns).filter((key) => scopedColumnKeys.has(key)).length;
 
     return (
         <div className="admin-contract-overview-settings-wrapper">
@@ -45,7 +47,7 @@ const ColumnSettingsDropdown: React.FC<ColumnSettingsDropdownProps> = ({
                 <Settings size={16} />
                 {label}
                 <span className="admin-contract-col-count-badge">
-                    {visibleColumns.size}/{columns.length}
+                    {visibleCountInScope}/{columns.length}
                 </span>
             </button>
 
@@ -60,7 +62,7 @@ const ColumnSettingsDropdown: React.FC<ColumnSettingsDropdownProps> = ({
                             <div className="admin-contract-dropdown-header-left">
                                 <span className="admin-contract-dropdown-title">{label ?? 'Columns'}</span>
                                 <span className="admin-contract-dropdown-count">
-                                    {visibleColumns.size}/{columns.length}
+                                    {visibleCountInScope}/{columns.length}
                                 </span>
                             </div>
                             <div className="admin-contract-dropdown-actions">

@@ -207,28 +207,38 @@ const ClientProductList: React.FC = () => {
         return filteredDevices.slice(start, start + pagination.pageSize);
     }, [filteredDevices, pagination]);
 
-    const showContract = !isMobile && visibleColumns.has('contract');
-    const showBrand = !isMobile && visibleColumns.has('brand');
-    const showSerial = !isMobile && visibleColumns.has('serial');
-    const showSla = !isMobile && visibleColumns.has('sla');
-    const showTimeline = !isMobile && visibleColumns.has('timeline');
-    const showDaysRemaining = !isMobile && visibleColumns.has('days_remaining');
-    const showStatus = !isMobile && visibleColumns.has('status');
-    const showServiceStatus = !isMobile && visibleColumns.has('service_status');
-    const showNote = !isMobile && visibleColumns.has('note');
+    const showContract = visibleColumns.has('contract');
+    const showBrand = visibleColumns.has('brand');
+    const showSerial = visibleColumns.has('serial');
+    const showSla = visibleColumns.has('sla');
+    const showTimeline = visibleColumns.has('timeline');
+    const showDaysRemaining = visibleColumns.has('days_remaining');
+    const showStatus = visibleColumns.has('status');
+    const showServiceStatus = visibleColumns.has('service_status');
+    const showNote = visibleColumns.has('note');
+
+    const showBrandDesktop = !isMobile && showBrand;
+    const showContractDesktop = !isMobile && showContract;
+    const showSerialDesktop = !isMobile && showSerial;
+    const showSlaDesktop = !isMobile && showSla;
+    const showTimelineDesktop = !isMobile && showTimeline;
+    const showDaysRemainingDesktop = !isMobile && showDaysRemaining;
+    const showStatusDesktop = !isMobile && showStatus;
+    const showServiceStatusDesktop = !isMobile && showServiceStatus;
+    const showNoteDesktop = !isMobile && showNote;
 
     const visibleColumnCount = isMobile
         ? 1
         : 1 +
-                    Number(showBrand) +
-          Number(showContract) +
-          Number(showSerial) +
-          Number(showSla) +
-          Number(showTimeline) +
-          Number(showDaysRemaining) +
-          Number(showStatus) +
-          Number(showServiceStatus) +
-          Number(showNote);
+                    Number(showBrandDesktop) +
+          Number(showContractDesktop) +
+          Number(showSerialDesktop) +
+          Number(showSlaDesktop) +
+          Number(showTimelineDesktop) +
+          Number(showDaysRemainingDesktop) +
+          Number(showStatusDesktop) +
+          Number(showServiceStatusDesktop) +
+          Number(showNoteDesktop);
 
     const hasFilterOptions = brandOptions.length > 0 || categoryOptions.length > 0;
 
@@ -334,24 +344,24 @@ const ClientProductList: React.FC = () => {
                                 {t('client.product_list.subtitle')}
                             </p>
                         </div>
-                        <div className="client-product-list-actions">
-                            {!isMobile && (
-                                <div className="client-product-list-column-settings">
-                                    <ColumnSettingsDropdown
-                                        columns={availableColumns}
-                                        visibleColumns={visibleColumns}
-                                        onChange={handleColumnVisibilityChange}
-                                        onSelectAll={() => handleSelectAllColumns(availableColumns.map((c) => c.key))}
-                                        onDeselectAll={handleDeselectAllColumns}
-                                        label={t('common.columns', 'Columns')}
-                                        selectAllLabel={t('common.select_all', 'Select All')}
-                                        deselectAllLabel={t('common.deselect_all', 'Deselect All')}
-                                        title={t('common.column_settings', 'Column Settings')}
-                                    />
-                                </div>
-                            )}
+                        <div className={`client-product-list-actions ${isMobile ? 'is-mobile' : ''}`}>
+                            <div className={`client-product-list-column-settings ${isMobile ? 'is-mobile' : ''}`}>
+                                <ColumnSettingsDropdown
+                                    columns={availableColumns}
+                                    visibleColumns={visibleColumns}
+                                    onChange={handleColumnVisibilityChange}
+                                    onSelectAll={() => handleSelectAllColumns(availableColumns.map((c) => c.key))}
+                                    onDeselectAll={handleDeselectAllColumns}
+                                    label={t('common.columns', 'Columns')}
+                                    selectAllLabel={t('common.select_all', 'Select All')}
+                                    deselectAllLabel={t('common.deselect_all', 'Deselect All')}
+                                    title={t('common.column_settings', 'Column Settings')}
+                                    triggerClassName={isMobile ? 'client-product-list-column-trigger-mobile' : undefined}
+                                />
+                            </div>
                             <Button
                                 variant="secondary"
+                                className={isMobile ? 'client-product-list-advanced-search-btn-mobile' : undefined}
                                 icon={<Search size={16} />}
                                 onClick={() =>
                                     confirm({
@@ -368,10 +378,11 @@ const ClientProductList: React.FC = () => {
                 </div>
 
                 {hasFilterOptions && (
-                    <div className="client-product-list-filters">
+                    <div className={`client-product-list-filters ${isMobile ? 'is-mobile' : ''}`}>
                         <DeviceFilter
                             filterGroups={filterGroups}
                             selectedFilters={filterState}
+                            mobileMainOnly={isMobile}
                             onFilterChange={(key, values) => {
                                 setFilterState((prev) => ({ ...prev, [key]: values }));
                                 setPagination((prev) => ({ ...prev, current: 1 }));
@@ -389,15 +400,15 @@ const ClientProductList: React.FC = () => {
                         <thead>
                             <tr>
                                 <th>{t('client.shared.product')}</th>
-                                {showBrand && <th>{t('cmp.device_list.brand')}</th>}
-                                {showContract && <th>{t('cmp.device_list.contract')}</th>}
-                                {showSerial && <th>{t('cmp.device_list.serial')}</th>}
-                                {showSla && <th>{t('cmp.device_list.sla')}</th>}
-                                {showTimeline && <th>{t('cmp.device_list.timeline')}</th>}
-                                {showDaysRemaining && <th>{t('cmp.device_list.days_remaining')}</th>}
-                                {showStatus && <th>{t('cmp.device_list.status')}</th>}
-                                {showServiceStatus && <th>{t('cmp.device_list.service_status')}</th>}
-                                {showNote && <th>{t('cmp.device_list.note')}</th>}
+                                {showBrandDesktop && <th>{t('cmp.device_list.brand')}</th>}
+                                {showContractDesktop && <th>{t('cmp.device_list.contract')}</th>}
+                                {showSerialDesktop && <th>{t('cmp.device_list.serial')}</th>}
+                                {showSlaDesktop && <th>{t('cmp.device_list.sla')}</th>}
+                                {showTimelineDesktop && <th>{t('cmp.device_list.timeline')}</th>}
+                                {showDaysRemainingDesktop && <th>{t('cmp.device_list.days_remaining')}</th>}
+                                {showStatusDesktop && <th>{t('cmp.device_list.status')}</th>}
+                                {showServiceStatusDesktop && <th>{t('cmp.device_list.service_status')}</th>}
+                                {showNoteDesktop && <th>{t('cmp.device_list.note')}</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -445,6 +456,10 @@ const ClientProductList: React.FC = () => {
                                         getSpecValue(record, 'service_status');
                                     const serviceMeta = getServiceStatusMeta(serviceStatusRaw);
                                     const noteValue = getSpecValue(record, 'Note') || getSpecValue(record, 'note') || '';
+                                    const displayName = (record.name || '')
+                                        .replace(/\s*-\s*(SN(?:\s*Number)?\s*[:-]?\s*)?[A-Za-z0-9-_.]+$/i, '')
+                                        .replace(/\s*-\s*Serial\s*Number\s*[:-]?\s*[A-Za-z0-9-_.]+$/i, '')
+                                        .trim() || record.name;
 
                                     return (
                                         <tr key={record._id}>
@@ -472,10 +487,10 @@ const ClientProductList: React.FC = () => {
                                                             className={isMobile ? 'client-product-list-product-name client-product-list-product-name-mobile' : 'client-product-list-product-name'}
                                                             onClick={() => navigate(`/client/products/${record._id}`)}
                                                         >
-                                                            {record.name}
+                                                            {displayName}
                                                         </button>
                                                         <div className={isMobile ? 'client-product-list-product-tags client-product-list-product-tags-mobile' : 'client-product-list-product-tags'}>
-                                                            {record.brand && (
+                                                            {showBrand && record.brand && (
                                                                 <Tag tone="blue" className="client-product-list-product-tag">
                                                                     {record.brand}
                                                                 </Tag>
@@ -489,29 +504,44 @@ const ClientProductList: React.FC = () => {
 
                                                             {isMobile && (
                                                                 <>
-                                                                    <div className="client-product-list-mobile-status-tags">
-                                                                        <Tag tone={daysMeta.tone}>{daysMeta.label}</Tag>
-                                                                        <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
-                                                                    </div>
+                                                                    {(showDaysRemaining || showStatus || showServiceStatus) && (
+                                                                        <div className="client-product-list-mobile-status-tags">
+                                                                            {showDaysRemaining && <Tag tone={daysMeta.tone}>{daysMeta.label}</Tag>}
+                                                                            {showStatus && <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>}
+                                                                            {showServiceStatus && serviceMeta && <Tag tone={serviceMeta.tone}>{serviceMeta.label}</Tag>}
+                                                                        </div>
+                                                                    )}
                                                                     <div className="client-product-list-mobile-details">
-                                                                        {(contractValue || serialValue || slaValue) && (
+                                                                        {(showContract || showSerial || showSla || showTimeline || showNote) && (
                                                                             <>
-                                                                                {contractValue && (
+                                                                                {showContract && contractValue && (
                                                                                     <div className="client-product-list-mobile-detail-row">
                                                                                         <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.contract')}:</span>
                                                                                         <span className="client-product-list-mobile-detail-value">{contractValue}</span>
                                                                                     </div>
                                                                                 )}
-                                                                                {serialValue && (
+                                                                                {showSerial && serialValue && (
                                                                                     <div className="client-product-list-mobile-detail-row">
                                                                                         <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.serial')}:</span>
                                                                                         <span className="client-product-list-mobile-detail-value">{serialValue}</span>
                                                                                     </div>
                                                                                 )}
-                                                                                {slaValue && (
+                                                                                {showSla && slaValue && (
                                                                                     <div className="client-product-list-mobile-detail-row">
                                                                                         <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.sla')}:</span>
                                                                                         <span className="client-product-list-mobile-detail-value">{slaValue}</span>
+                                                                                    </div>
+                                                                                )}
+                                                                                {showTimeline && timelineValue && timelineValue !== '-' && (
+                                                                                    <div className="client-product-list-mobile-detail-row">
+                                                                                        <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.timeline')}:</span>
+                                                                                        <span className="client-product-list-mobile-detail-value">{timelineValue}</span>
+                                                                                    </div>
+                                                                                )}
+                                                                                {showNote && noteValue && (
+                                                                                    <div className="client-product-list-mobile-detail-row">
+                                                                                        <span className="client-product-list-mobile-detail-label">{t('cmp.device_list.note')}:</span>
+                                                                                        <span className="client-product-list-mobile-detail-value">{truncateText(noteValue, 60)}</span>
                                                                                     </div>
                                                                                 )}
                                                                             </>
@@ -522,27 +552,27 @@ const ClientProductList: React.FC = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            {showBrand && <td className="whitespace-nowrap">{record.brand || '-'}</td>}
-                                            {showContract && <td className="whitespace-nowrap font-medium">{contractValue || '-'}</td>}
-                                            {showSerial && <td className="whitespace-nowrap">{serialValue || '-'}</td>}
-                                            {showSla && <td>{slaValue || '-'}</td>}
-                                            {showTimeline && <td className="whitespace-nowrap font-medium">{timelineValue}</td>}
-                                            {showDaysRemaining && (
+                                            {showBrandDesktop && <td className="whitespace-nowrap">{record.brand || '-'}</td>}
+                                            {showContractDesktop && <td className="whitespace-nowrap font-medium">{contractValue || '-'}</td>}
+                                            {showSerialDesktop && <td className="whitespace-nowrap">{serialValue || '-'}</td>}
+                                            {showSlaDesktop && <td>{slaValue || '-'}</td>}
+                                            {showTimelineDesktop && <td className="whitespace-nowrap font-medium">{timelineValue}</td>}
+                                            {showDaysRemainingDesktop && (
                                                 <td className="whitespace-nowrap">
                                                     <Tag tone={daysMeta.tone}>{daysMeta.label}</Tag>
                                                 </td>
                                             )}
-                                            {showStatus && (
+                                            {showStatusDesktop && (
                                                 <td className="whitespace-nowrap">
                                                     <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
                                                 </td>
                                             )}
-                                            {showServiceStatus && (
+                                            {showServiceStatusDesktop && (
                                                 <td className="whitespace-nowrap">
                                                     {serviceMeta ? <Tag tone={serviceMeta.tone}>{serviceMeta.label}</Tag> : '-'}
                                                 </td>
                                             )}
-                                            {showNote && (
+                                            {showNoteDesktop && (
                                                 <td className="whitespace-nowrap">
                                                     {noteValue ? (
                                                         <span

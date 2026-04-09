@@ -141,6 +141,40 @@
     margin-top: 12px;
 }
 
+.client-comparison-matrix-card .ui-card-extra {
+    margin-left: auto;
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.client-comparison-matrix-card .client-comparison-card-extra-vertical {
+    width: auto;
+    margin-top: 0;
+    margin-left: auto;
+}
+
+.client-comparison-matrix-card .client-comparison-controls-row {
+    margin-left: auto;
+    justify-content: flex-end;
+}
+
+.client-comparison-matrix-card .client-comparison-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+}
+
+.client-comparison-matrix-card .client-comparison-card-title-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
 .client-comparison-controls-row {
     display: flex;
     justify-content: flex-start;
@@ -165,6 +199,25 @@
     .client-comparison-card-extra-vertical {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .client-comparison-matrix-card .ui-card-extra {
+        justify-content: flex-start;
+    }
+
+    .client-comparison-matrix-card .client-comparison-card-extra-vertical {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 12px;
+    }
+
+    .client-comparison-matrix-card .client-comparison-controls-row {
+        margin-left: 0;
+        justify-content: flex-start;
+    }
+
+    .client-comparison-matrix-card .client-comparison-card-title-text {
+        white-space: normal;
     }
 
     .client-comparison-controls-row {

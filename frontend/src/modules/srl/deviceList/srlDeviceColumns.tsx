@@ -14,6 +14,7 @@ type BuildSrlDeviceColumnsParams = {
     t: TFunction;
     navigate: NavigateFunction;
     isMobile: boolean;
+    visibleColumns: Set<string>;
     showActions: boolean;
     sortOrder: SortOrder;
     getImageUrl: (path?: string) => string;
@@ -96,6 +97,7 @@ export const buildSrlDeviceColumns = ({
     t,
     navigate,
     isMobile,
+    visibleColumns,
     showActions,
     sortOrder,
     getImageUrl,
@@ -183,12 +185,31 @@ export const buildSrlDeviceColumns = ({
                 const contractId = isMobile ? (getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id')) : null;
                 const serial = isMobile ? (getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number')) : null;
                 const slaDetail = isMobile ? (getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla')) : null;
+                const timeline = isMobile
+                    ? (() => {
+                        const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
+                        const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
+                        return start && end ? `${formatDate(start)} -> ${formatDate(end)}` : start || end || '';
+                    })()
+                    : null;
+                const noteValue = isMobile ? (getSpecValue(record, 'Note') || getSpecValue(record, 'note') || '') : '';
+
+                const showBrand = visibleColumns.has('brand');
+                const showContract = visibleColumns.has('contract');
+                const showSerial = visibleColumns.has('serial');
+                const showSla = visibleColumns.has('sla');
+                const showTimeline = visibleColumns.has('timeline');
+                const showDaysRemaining = visibleColumns.has('days_remaining');
+                const showStatus = visibleColumns.has('status');
+                const showServiceStatus = visibleColumns.has('service_status');
+                const showNote = visibleColumns.has('note');
+                const serviceStatusMeta = getServiceStatusMeta(record.service_status);
 
                 return (
                     <div>
                         <button
                             type="button"
-                            className={`device-list-name-link ${isMobile ? 'mobile' : 'desktop'}`}
+                            className={`device-list-name-link device-list-name-link-single-line ${isMobile ? 'mobile' : 'desktop'}`}
                             onClick={() => navigate(`/admin/srl/devices/${record._id}`)}
                             title={record.name}
                         >
@@ -196,26 +217,29 @@ export const buildSrlDeviceColumns = ({
                         </button>
                         {(record.brand || record.category) && (
                             <div className="device-list-tags">
-                                {record.brand && <Tag tone="blue">{record.brand}</Tag>}
+                                {showBrand && record.brand && <Tag tone="blue">{record.brand}</Tag>}
                                 {record.category && <Tag tone="green">{record.category}</Tag>}
                             </div>
                         )}
                         {isMobile && (
                             <div className="device-list-mobile-info">
-                                <div className="device-list-mobile-tags">
-                                    <Tag tone={daysTone}>{daysLabel}</Tag>
-                                    <Tag tone={statusTone}>{statusLabel}</Tag>
-                                </div>
+                                {(showDaysRemaining || showStatus || showServiceStatus) && (
+                                    <div className="device-list-mobile-tags">
+                                        {showDaysRemaining && <Tag tone={daysTone}>{daysLabel}</Tag>}
+                                        {showStatus && <Tag tone={statusTone}>{statusLabel}</Tag>}
+                                        {showServiceStatus && serviceStatusMeta && <Tag tone={serviceStatusMeta.tone}>{serviceStatusMeta.label}</Tag>}
+                                    </div>
+                                )}
 
-                                {(contractId || serial || slaDetail) && (
+                                {(showContract || showSerial || showSla || showTimeline || showNote) && (
                                     <div className="device-list-mobile-details">
-                                        {contractId && (
+                                        {showContract && contractId && (
                                             <div className="device-list-mobile-detail-row">
                                                 <span className="device-list-mobile-label">{t('cmp.device_list.contract')}:</span>
                                                 <span className="device-list-mobile-value">{contractId}</span>
                                             </div>
                                         )}
-                                        {serial && (
+                                        {showSerial && serial && (
                                             <div className="device-list-mobile-detail-row">
                                                 <span className="device-list-mobile-label">{t('cmp.device_list.serial')}:</span>
                                                 <span className="device-list-mobile-value" style={{ 
@@ -225,10 +249,22 @@ export const buildSrlDeviceColumns = ({
                                                 }}>{serial}</span>
                                             </div>
                                         )}
-                                        {slaDetail && (
+                                        {showSla && slaDetail && (
                                             <div className="device-list-mobile-detail-row">
                                                 <span className="device-list-mobile-label">SLA:</span>
                                                 <span className="device-list-mobile-value">{slaDetail}</span>
+                                            </div>
+                                        )}
+                                        {showTimeline && timeline && (
+                                            <div className="device-list-mobile-detail-row">
+                                                <span className="device-list-mobile-label">{t('cmp.device_list.timeline')}:</span>
+                                                <span className="device-list-mobile-value">{timeline}</span>
+                                            </div>
+                                        )}
+                                        {showNote && noteValue && (
+                                            <div className="device-list-mobile-detail-row">
+                                                <span className="device-list-mobile-label">{t('cmp.device_list.note')}:</span>
+                                                <span className="device-list-mobile-value">{truncateText(noteValue, 60)}</span>
                                             </div>
                                         )}
                                     </div>

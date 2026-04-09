@@ -100,7 +100,9 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 onClick={onRefresh}
                             />
                             {hasPermission('cmp.devices.create') && (
-                                <CmpSmartImport onSuccess={onImportSuccess} />
+                                <div className="cmp-device-list-import-mobile">
+                                    <CmpSmartImport onSuccess={onImportSuccess} />
+                                </div>
                             )}
                         </div>
                     </div>
@@ -124,6 +126,14 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 {t('cmp.device_list.compare_btn')} ({selectedCount})
                             </Button>
                         )}
+                        <Button
+                            variant="outline"
+                            icon={<RefreshCw size={16} />}
+                            onClick={onRefresh}
+                        />
+                        {hasPermission('cmp.devices.create') && (
+                            <CmpSmartImport onSuccess={onImportSuccess} />
+                        )}
                         <div className="cmp-device-list-settings-desktop">
                             <ColumnSettingsDropdown
                                 columns={availableColumns}
@@ -137,14 +147,6 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
                                 title={t('common.column_settings', 'Column Settings')}
                             />
                         </div>
-                        <Button
-                            variant="outline"
-                            icon={<RefreshCw size={16} />}
-                            onClick={onRefresh}
-                        />
-                        {hasPermission('cmp.devices.create') && (
-                            <CmpSmartImport onSuccess={onImportSuccess} />
-                        )}
                         <div className="cmp-device-list-search-desktop">
                             <SearchActionInput
                                 className="device-list-search"
@@ -166,4 +168,5 @@ const CmpDeviceListCard: React.FC<CmpDeviceListCardProps> = ({
     );
 };
 
+export { CmpDeviceListCard };
 export default CmpDeviceListCard;

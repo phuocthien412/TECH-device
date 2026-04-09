@@ -81,7 +81,7 @@ const SharedComparisonMatrix: React.FC<SharedComparisonMatrixProps> = ({
     return (
         <div className={`client-comparison-root ${isMobile ? 'mobile' : ''}`}>
             <Card
-                className="client-comparison-card"
+                className="client-comparison-card client-comparison-matrix-card"
                 title={
                     <div className="client-comparison-card-title">
                         <Button

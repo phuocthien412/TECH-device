@@ -276,8 +276,8 @@
 
 @media (max-width: 767px) {
     .client-comparison-filter-wrap {
-        padding: 0 12px 12px 12px;
-        margin-bottom: 12px;
+        padding: 0 0 10px 0;
+        margin-bottom: 10px;
     }
 }
 
@@ -390,6 +390,22 @@
     margin-left: auto;
 }
 
+.client-comparison-search {
+    min-width: 240px;
+}
+
+.client-comparison-column-trigger-mobile {
+    min-height: 40px;
+    border-radius: 10px !important;
+    border-color: #d8e4ed !important;
+    background: #ffffff !important;
+}
+
+.client-comparison-toolbar .admin-contract-overview-settings-btn {
+    height: 42px;
+    min-height: 42px;
+}
+
 .client-comparison-empty {
     min-height: 60vh;
     display: flex;
@@ -436,7 +452,7 @@
     }
 
     .client-comparison-card-title-text {
-        font-size: 24px;
+        font-size: 22px;
         font-weight: 700;
         margin: 0;
     }
@@ -445,6 +461,41 @@
         font-size: 13px;
         color: var(--text-secondary);
         margin: 4px 0 0 0;
+    }
+
+    .client-comparison-header {
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .client-comparison-toolbar {
+        margin-left: 0;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .client-comparison-search {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .client-comparison-search .common-search-action {
+        width: 100%;
+    }
+
+    .client-comparison-compare-btn {
+        min-height: 40px;
+        width: 100%;
+    }
+
+    .client-comparison-column-trigger-mobile {
+        grid-column: 1 / -1;
+        width: 100%;
+        justify-content: center;
     }
 
     /* Card Extra (Actions) */
@@ -476,6 +527,10 @@
 
     .client-comparison-card .ui-card-extra {
         width: 100% !important;
+    }
+
+    .client-comparison-card .ui-card-body {
+        padding-top: 8px;
     }
 
     /* Table Container */

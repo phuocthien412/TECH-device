@@ -63,8 +63,23 @@
     margin-right: 12px;
 }
 
+.client-product-list-column-settings .admin-contract-overview-settings-btn {
+    height: 42px;
+    min-height: 42px;
+}
+
+.client-product-list-column-settings.is-mobile {
+    margin-right: 0;
+    width: 100%;
+}
+
 .client-product-list-filters {
     margin-top: 12px;
+}
+
+.client-product-list-filters.is-mobile {
+    margin-top: 4px;
+    margin-bottom: 2px;
 }
 
 .client-product-list-table {
@@ -147,7 +162,11 @@
     font-size: 14px;
     color: var(--accent);
     margin-bottom: 4px;
-    word-break: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    max-width: 100%;
     background: none;
     border: none;
     padding: 0;
@@ -235,11 +254,44 @@
         width: 100%;
         margin-left: 0;
         justify-content: flex-start;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .client-product-list-actions.is-mobile {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        align-items: stretch;
     }
 
     .client-product-list-actions button {
         width: 100%;
         justify-content: center;
+    }
+
+    .client-product-list-column-settings.is-mobile .admin-contract-overview-settings-wrapper,
+    .client-product-list-column-settings.is-mobile .admin-contract-overview-settings-btn,
+    .client-product-list-column-trigger-mobile {
+        width: 100%;
+    }
+
+    .client-product-list-column-settings.is-mobile {
+        grid-column: 1 / -1;
+    }
+
+    .client-product-list-column-settings.is-mobile .admin-contract-overview-settings-btn,
+    .client-product-list-column-trigger-mobile {
+        min-height: 40px;
+        justify-content: center;
+        border-radius: 10px;
+        border-color: #d8e4ed;
+    }
+
+    .client-product-list-advanced-search-btn-mobile {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 10px;
     }
 
     .client-product-list-title-row {

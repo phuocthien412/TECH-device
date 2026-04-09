@@ -55,6 +55,10 @@
     flex-wrap: wrap;
 }
 
+.device-list-column-settings {
+    margin-right: 8px;
+}
+
 .device-list-search {
     display: inline-flex;
     align-items: center;
@@ -171,6 +175,14 @@
     white-space: normal;
     max-width: 140px;
     word-break: break-word;
+}
+
+.device-list-name-link-single-line {
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    max-width: 100%;
 }
 
 .device-list-action-button {
@@ -374,6 +386,13 @@
         /* Toggle is now absolute, so toolbar flow is just Group + Search */
     }
 
+    .device-list-toolbar.is-mobile {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        align-items: stretch;
+    }
+
     /* Force search to new line by making both group and search 100% width */
     .device-list-toolbar-group,
     .device-list-search {
@@ -382,16 +401,35 @@
 
     /* Grid layout for the 3 buttons */
     .device-list-toolbar-group {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-        gap: 8px;
-        order: 1;
+        display: contents;
+        order: 3;
         width: 100%;
+    }
+
+    .device-list-column-settings.is-mobile {
+        width: 100%;
+        margin-right: 0;
+        order: 2;
+        grid-column: 1 / -1;
+    }
+
+    .device-list-column-settings.is-mobile .admin-contract-overview-settings-wrapper,
+    .device-list-column-settings.is-mobile .admin-contract-overview-settings-btn,
+    .device-list-mobile-column-trigger {
+        width: 100%;
+    }
+
+    .device-list-column-settings.is-mobile .admin-contract-overview-settings-btn,
+    .device-list-mobile-column-trigger {
+        min-height: 40px;
+        justify-content: center;
+        border-radius: 10px;
+        border-color: #d8e4ed;
     }
 
     /* Ensure SmartImport span behaves like a block/container */
     .device-list-toolbar-group>span {
-        display: flex;
+        display: block;
         width: 100%;
     }
 
@@ -400,12 +438,39 @@
     .device-list-toolbar-group>span .ui-button {
         width: 100%;
         justify-content: center;
+        min-height: 40px;
+    }
+
+    .device-list-action-refresh {
+        order: 3;
+        grid-column: 1 / 2;
+    }
+
+    .device-list-action-manual {
+        order: 3;
+        grid-column: 2 / 3;
+    }
+
+    .device-list-action-import-wrap {
+        order: 4;
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .device-list-action-import-wrap>span {
+        display: block;
+        width: 100%;
+    }
+
+    .device-list-action-import-wrap>span .device-list-action-import {
+        width: 100%;
     }
 
     .device-list-search {
-        order: 2;
+        order: 1;
         /* Explicitly place after buttons */
         margin-top: 0;
+        grid-column: 1 / -1;
     }
 
     .device-list-search-input {
@@ -439,23 +504,28 @@
 .cmp-device-list-header-mobile {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
 }
 
 .cmp-device-list-buttons-mobile {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
     width: 100%;
 }
 
 .cmp-device-list-search-mobile {
+    grid-column: 1 / -1;
     width: 100%;
 }
 
 .cmp-device-list-search-mobile .device-list-search {
     width: 100%;
     box-sizing: border-box;
+    border-radius: 12px;
+    border-color: #d8e4ed;
+    background: #ffffff;
 }
 
 .cmp-device-list-search-mobile .device-list-search-input {
@@ -470,17 +540,29 @@
 
 .cmp-device-list-column-settings-mobile .admin-contract-overview-settings-btn {
     justify-content: center;
+    min-height: 40px;
+    border-radius: 10px;
+    border-color: #d8e4ed;
 }
 
 /* Target buttons inside the mobile buttons container */
 .cmp-device-list-buttons-mobile .ui-button,
-.cmp-device-list-buttons-mobile .smart-import-btn {
+.cmp-device-list-import-mobile .ui-button {
     width: 100%;
     justify-content: center;
     display: flex;
     align-items: center;
     height: 40px;
     /* Enforce height equality on mobile */
+}
+
+.cmp-device-list-import-mobile {
+    grid-column: 1 / -1;
+    width: 100%;
+}
+
+.cmp-device-list-compare-btn-mobile {
+    grid-column: 1 / -1;
 }
 
 .cmp-device-list-title-section {
@@ -535,6 +617,18 @@
     display: block !important;
 }
 
+.cmp-device-list-container-mobile .ui-card-body {
+    padding-top: 8px;
+}
+
+.cmp-device-list-filter-wrap.is-mobile {
+    padding: 6px 10px 2px;
+}
+
+.device-list-filter-wrap.is-mobile {
+    padding: 6px 10px 2px;
+}
+
 .cmp-device-list-container-mobile .ui-card-title {
     width: 100%;
     display: block;
@@ -568,6 +662,12 @@
 .cmp-device-list-settings-desktop {
     display: flex;
     align-items: center;
+}
+
+.cmp-device-list-settings-desktop .admin-contract-overview-settings-btn,
+.device-list-column-settings .admin-contract-overview-settings-btn {
+    height: 42px;
+    min-height: 42px;
 }
 
 .cursor-pointer {

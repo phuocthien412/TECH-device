@@ -8,7 +8,7 @@ import { SimpleTable } from '../../components/common/SimpleTable';
 import AppPagination from '../../components/common/AppPagination';
 import DeviceFilter from '../../components/common/DeviceFilter';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
-import CmpDeviceListCard from './deviceList/CmpDeviceListCard';
+import { CmpDeviceListCard } from './deviceList/CmpDeviceListCard';
 import { useCmpDeviceListData } from './deviceList/useCmpDeviceListData';
 import '../../styles/common/list/device-list.css';
 
@@ -65,10 +65,11 @@ const CmpDeviceList: React.FC = () => {
                 onDeselectAllColumns={handleDeselectAllColumns}
             >
                 {/* Filter Section */}
-                <div className="px-5 pb-2">
+                <div className={`px-5 pb-2 cmp-device-list-filter-wrap ${isMobile ? 'is-mobile' : ''}`}>
                     <DeviceFilter
                         filterGroups={filterGroups}
                         selectedFilters={filterState}
+                        mobileMainOnly={isMobile}
                         onFilterChange={(key, values) => {
                             setFilterState(prev => ({ ...prev, [key]: values }));
                             setPagination(prev => ({ ...prev, current: 1 })); // Reset pagination on filter

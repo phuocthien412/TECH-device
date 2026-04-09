@@ -2,21 +2,22 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 6px 8px;
-    background: var(--bg-surface);
+    border: 1px solid #d9e2ec;
+    border-radius: 12px;
+    padding: 6px;
+    background: #ffffff;
     width: auto;
     box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .common-search-action-medium {
-    min-height: 36px;
+    min-height: 42px;
 }
 
 .common-search-action-small {
-    min-height: 32px;
-    padding: 4px 8px;
+    min-height: 38px;
+    padding: 4px;
 }
 
 .common-search-action-input {
@@ -28,10 +29,16 @@
     font-size: 13px;
     background: transparent;
     color: var(--text-primary);
+    padding: 0 10px;
 }
 
 .common-search-action-small .common-search-action-input {
     font-size: 12px;
+}
+
+.common-search-action:focus-within {
+    border-color: #19b79c;
+    box-shadow: 0 0 0 3px rgba(25, 183, 156, 0.14);
 }
 
 .common-search-action-btn,
@@ -44,6 +51,37 @@
     align-items: center;
     justify-content: center;
     padding: 0;
+}
+
+.common-search-action-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #19b79c, #10a78f);
+    box-shadow: 0 6px 16px rgba(16, 167, 143, 0.24);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.common-search-action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(16, 167, 143, 0.28);
+    filter: saturate(1.06);
+}
+
+.common-search-action-btn:active {
+    transform: translateY(0);
+}
+
+.common-search-action-clear {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+}
+
+.common-search-action-clear:hover {
+    background: #f3f4f6;
+    color: #5b6573;
 }
 
 .common-search-action-btn:disabled,
@@ -61,4 +99,14 @@
 [data-theme="dark"] .common-search-action-btn,
 [data-theme="dark"] .common-search-action-clear {
     color: #94a3b8;
+}
+
+[data-theme="dark"] .common-search-action-btn {
+    color: #ffffff;
+    background: linear-gradient(135deg, #1fc8ab, #16b296);
+}
+
+[data-theme="dark"] .common-search-action-clear:hover {
+    background: #1e293b;
+    color: #cbd5e1;
 }

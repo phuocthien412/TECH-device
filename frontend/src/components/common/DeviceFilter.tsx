@@ -27,6 +27,7 @@ interface DeviceFilterProps {
     onFilterChange: (key: string, values: string[]) => void;
     onClearFilters: () => void;
     className?: string;
+    mobileMainOnly?: boolean;
 }
 
 const DeviceFilter: React.FC<DeviceFilterProps> = ({
@@ -34,7 +35,8 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
     selectedFilters,
     onFilterChange,
     onClearFilters,
-    className = ''
+    className = '',
+    mobileMainOnly = false,
 }) => {
     const { t } = useTranslation();
     const [activePopup, setActivePopup] = useState<string | null>(null);
@@ -113,7 +115,7 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
     const totalActiveFilters = Object.values(selectedFilters).flat().length;
 
     return (
-        <div className={`device-filter-container ${className}`}>
+        <div className={`device-filter-container ${mobileMainOnly ? 'device-filter-mobile-main-only' : ''} ${className}`.trim()}>
             <div className="device-filter-scroll-wrapper">
                 {/* Main Filter Icon Button - Opens Mega Menu */}
                 <div
@@ -127,7 +129,7 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
                 </div>
 
                 {/* Filter Chips (Quick Filters) */}
-                {filterGroups.map(group => {
+                {!mobileMainOnly && filterGroups.map(group => {
                     const isActive = (selectedFilters[group.key] || []).length > 0;
 
                     // Label generation - always use group label as requested
@@ -149,13 +151,11 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
 
 
                 {/* Clear All Button (only visible if filters active) */}
-                {
-                    totalActiveFilters > 0 && (
-                        <button className="device-filter-clear-btn" onClick={onClearFilters}>
-                            {t('common.clear_filter', 'Bỏ chọn tất cả')}
-                        </button>
-                    )
-                }
+                {totalActiveFilters > 0 && !mobileMainOnly && (
+                    <button className="device-filter-clear-btn" onClick={onClearFilters}>
+                        {t('common.clear_filter', 'Bỏ chọn tất cả')}
+                    </button>
+                )}
             </div >
 
             {/* Individual Filter Popup - Rendered here to avoid clipping by scroll-wrapper */}
@@ -283,31 +283,29 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
 
 
             {/* Active Filters Summary */}
-            {
-                totalActiveFilters > 0 && (
-                    <div className="device-active-filters-row">
-                        <span className="label">{t('common.filtering_by', 'Đang lọc theo')}:</span>
-                        {Object.entries(selectedFilters).map(([key, values]) => {
-                            if (values.length === 0) return null;
-                            const group = filterGroups.find(g => g.key === key);
-                            if (!group) return null;
+            {totalActiveFilters > 0 && !mobileMainOnly && (
+                <div className="device-active-filters-row">
+                    <span className="label">{t('common.filtering_by', 'Đang lọc theo')}:</span>
+                    {Object.entries(selectedFilters).map(([key, values]) => {
+                        if (values.length === 0) return null;
+                        const group = filterGroups.find(g => g.key === key);
+                        if (!group) return null;
 
-                            return values.map(val => {
-                                const option = group.options.find(o => o.value === val);
-                                const label = option ? option.label : val;
-                                return (
-                                    <div key={`${key}-${val}`} className="active-filter-tag">
-                                        {group.type === 'boolean' ? group.label : `${group.label}: ${label}`}
-                                        <button onClick={() => handleOptionSelect(key, val, group.type as any)}>
-                                            <X size={12} />
-                                        </button>
-                                    </div>
-                                )
-                            });
-                        })}
-                    </div>
-                )
-            }
+                        return values.map(val => {
+                            const option = group.options.find(o => o.value === val);
+                            const label = option ? option.label : val;
+                            return (
+                                <div key={`${key}-${val}`} className="active-filter-tag">
+                                    {group.type === 'boolean' ? group.label : `${group.label}: ${label}`}
+                                    <button onClick={() => handleOptionSelect(key, val, group.type as any)}>
+                                        <X size={12} />
+                                    </button>
+                                </div>
+                            )
+                        });
+                    })}
+                </div>
+            )}
         </div >
     );
 };

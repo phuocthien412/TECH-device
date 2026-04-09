@@ -590,24 +590,25 @@ const ClientComparison: React.FC = () => {
                                 variant="primary"
                                 onClick={() => setViewMode('matrix')}
                                 icon={<GitCompare size={16} />}
+                                className="client-comparison-compare-btn"
                             >
                                 {t('cmp.device_list.compare_btn')} ({selectedIds.length})
                             </Button>
                         )}
-                        {!isMobile && (
-                            <ColumnSettingsDropdown
-                                columns={availableColumnSettings}
-                                visibleColumns={visibleColumns}
-                                onChange={handleColumnVisibilityChange}
-                                onSelectAll={() => handleSelectAllColumns(availableColumnSettings.map((c) => c.key))}
-                                onDeselectAll={handleDeselectAllColumns}
-                                label={t('common.columns', 'Columns')}
-                                selectAllLabel={t('common.select_all', 'Select All')}
-                                deselectAllLabel={t('common.deselect_all', 'Deselect All')}
-                                title={t('common.column_settings', 'Column Settings')}
-                            />
-                        )}
+                        <ColumnSettingsDropdown
+                            columns={availableColumnSettings}
+                            visibleColumns={visibleColumns}
+                            onChange={handleColumnVisibilityChange}
+                            onSelectAll={() => handleSelectAllColumns(availableColumnSettings.map((c) => c.key))}
+                            onDeselectAll={handleDeselectAllColumns}
+                            label={t('common.columns', 'Columns')}
+                            selectAllLabel={t('common.select_all', 'Select All')}
+                            deselectAllLabel={t('common.deselect_all', 'Deselect All')}
+                            title={t('common.column_settings', 'Column Settings')}
+                            triggerClassName={isMobile ? 'client-comparison-column-trigger-mobile' : undefined}
+                        />
                         <SearchActionInput
+                            className="client-comparison-search"
                             value={searchValue}
                             onChange={(v) => { setSearchValue(v); setPage(1); }}
                             onClear={() => { setSearchValue(''); setPage(1); }}
@@ -622,6 +623,7 @@ const ClientComparison: React.FC = () => {
                     <DeviceFilter
                         filterGroups={filterGroups}
                         selectedFilters={filterState}
+                        mobileMainOnly={isMobile}
                         onFilterChange={handleFilterChange}
                         onClearFilters={handleClearFilters}
                     />

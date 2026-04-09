@@ -7,6 +7,11 @@
     /* For mega menu positioning */
 }
 
+.device-filter-container.device-filter-mobile-main-only {
+    margin-top: 2px;
+    margin-bottom: 4px;
+}
+
 .device-filter-scroll-wrapper {
     display: flex;
     align-items: center;
@@ -41,6 +46,39 @@
     white-space: nowrap;
     position: relative;
     transition: all 0.2s;
+}
+
+.device-filter-mobile-main-only .device-filter-main-btn {
+    min-height: 40px;
+    border-radius: 10px;
+    padding: 0 14px;
+    border-color: #d8e4ed;
+    background: #ffffff;
+    width: 100%;
+    justify-content: center;
+    font-weight: 600;
+    color: #253247;
+}
+
+.device-filter-mobile-main-only .device-filter-scroll-wrapper {
+    gap: 0;
+    width: 100%;
+    overflow: visible;
+}
+
+.device-filter-mobile-main-only .device-filter-main-btn:hover {
+    border-color: #c8d6e5;
+    background: #f8fbff;
+}
+
+.device-filter-mobile-main-only .device-filter-main-btn.active {
+    border-color: #2f66e0;
+    color: #1f4fc4;
+    background: #eef4ff;
+}
+
+.device-filter-mobile-main-only .device-filter-main-btn .filter-badge {
+    background-color: #2f66e0;
 }
 
 .device-filter-main-btn:hover {
