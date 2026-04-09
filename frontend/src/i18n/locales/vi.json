@@ -985,6 +985,7 @@
         "success": "Thành công",
         "error": "Lỗi",
         "warning": "Cảnh báo",
+        "logout_force_local": "Mạng đang gặp sự cố. Bạn đã được đăng xuất cục bộ.",
         "unsaved_changes": "Bạn có thay đổi chưa lưu!",
         "cancel": "Hủy bỏ",
         "save": "Lưu",

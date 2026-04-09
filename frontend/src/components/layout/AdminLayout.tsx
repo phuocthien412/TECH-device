@@ -121,7 +121,12 @@ const AdminLayout: React.FC = () => {
             notify('success', t('common.success'), t('common.logout'));
             setTimeout(() => navigate('/login'), 500);
         } catch {
-            notify('error', t('common.error'));
+            useAppStore.getState().logout();
+            localStorage.removeItem('isLoggedIn');
+            clearUserRole();
+            clearAppCaches();
+            notify('warning', t('common.warning', 'Warning'), t('common.logout_force_local', 'Network issue detected. You have been signed out locally.'));
+            setTimeout(() => navigate('/login'), 500);
         }
     }, [navigate, notify, t]);
 

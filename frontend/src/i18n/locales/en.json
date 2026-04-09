@@ -50,6 +50,7 @@
         "success": "Success",
         "error": "Error",
         "warning": "Warning",
+        "logout_force_local": "Network issue detected. You have been signed out locally.",
         "unsaved_changes": "You have unsaved changes!",
         "cancel": "Cancel",
         "close": "Close",

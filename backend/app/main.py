@@ -15,6 +15,7 @@ from app.core.database import db_manager, get_database
 from app.core.config import settings
 from app.core.response import success, fail
 from app.core.security import api_rate_limiter
+from app.core.error_tracking import track_error, get_client_ip_for_tracking
 from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons, maintenance
 from app.services.expiry_email_service import run_expiry_email_scheduler
 
@@ -69,6 +70,10 @@ async def lockdown_middleware(request, call_next):
 
             allowed, retry_after = await api_rate_limiter.check(client_ip)
             if not allowed:
+                try:
+                    asyncio.create_task(track_error(client_ip, 429, path, request.method))
+                except Exception:
+                    pass
                 payload = fail(message="Too many requests. Please retry later.", error_code="RATE_LIMITED").model_dump()
                 return JSONResponse(
                     status_code=429,
@@ -187,6 +192,13 @@ async def validation_exception_handler(request, exc):
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
+    ip = get_client_ip_for_tracking(request)
+    # Track error for spike detection
+    try:
+        asyncio.create_task(track_error(ip, exc.status_code, str(request.url.path), request.method))
+    except Exception:
+        pass
+
     if isinstance(exc.detail, dict):
         message = exc.detail.get("message", "Error")
         extra = {k: v for k, v in exc.detail.items() if k != "message"}
@@ -201,6 +213,13 @@ async def http_exception_handler(request, exc):
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request, exc):
+    ip = get_client_ip_for_tracking(request)
+    # Track error for spike detection
+    try:
+        asyncio.create_task(track_error(ip, 500, str(request.url.path), request.method))
+    except Exception:
+        pass
+
     logger.error(f"Unhandled error: {exc}")
     error_response = fail(message="Internal Server Error", error_code="INTERNAL_ERROR")
     return JSONResponse(

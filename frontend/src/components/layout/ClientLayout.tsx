@@ -164,7 +164,12 @@ const ClientLayout: React.FC = () => {
                     notify('success', t('client.layout.logout') + ' ' + t('common.success'));
                     navigate('/login');
                 } catch {
-                    notify('error', t('client.layout.logout') + ' ' + t('common.error'));
+                    useAppStore.getState().logout();
+                    localStorage.removeItem('isLoggedIn');
+                    clearUserRole();
+                    clearAppCaches();
+                    notify('warning', t('common.warning', 'Warning') + ': ' + t('common.logout_force_local', 'Network issue detected. You have been signed out locally.'));
+                    navigate('/login');
                 }
             }
         });

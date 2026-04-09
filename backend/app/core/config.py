@@ -48,6 +48,13 @@ class Settings(BaseSettings):
     # --- Expiring Count Cache ---
     EXPIRING_COUNT_CACHE_TTL_SECONDS: int = 60
 
+    # --- Security Error Spike Alerts ---
+    ERROR_SPIKE_ENABLED: bool = True
+    ERROR_SPIKE_THRESHOLD_COUNT: int = 10
+    ERROR_SPIKE_WINDOW_SECONDS: int = 60
+    ERROR_SPIKE_ALERT_COOLDOWN_SECONDS: int = 120
+    ERROR_SPIKE_STATUS_CODES: str = "401,403,429,500,502,503,504"
+
     # --- Public Lookup Security ---
     LOOKUP_SESSION_TTL_MINUTES: int = 30
     LOOKUP_RATE_LIMIT_MAX: int = 20
@@ -105,6 +112,18 @@ class Settings(BaseSettings):
                 keys.append(key)
 
         return keys
+
+    def get_error_spike_status_codes(self) -> set[int]:
+        codes: set[int] = set()
+        for item in self.ERROR_SPIKE_STATUS_CODES.split(","):
+            value = item.strip()
+            if not value:
+                continue
+            try:
+                codes.add(int(value))
+            except ValueError:
+                continue
+        return codes
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
