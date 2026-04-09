@@ -30,6 +30,16 @@ export const clearUserRole = (): void => {
     localStorage.removeItem('userRole');
 };
 
+// Clear app caches and persisted state on logout
+export const clearAppCaches = (): void => {
+    try {
+        localStorage.clear();
+        sessionStorage.clear();
+    } catch {
+        // noop
+    }
+};
+
 // Check if user has admin access (admin, manager, staff)
 export const hasAdminAccess = (role: UserRole | null): boolean => {
     if (!role) return false;

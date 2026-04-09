@@ -103,7 +103,9 @@ export type PermissionKey =
     // Settings
     | 'uploads.manage'
     | 'configs.manage'
+    | 'prompts.manage'
     | 'configs.notifications.manage'
+    | 'configs.notifications.test'
     | 'smtp.manage'
     | 'email.manage'
     | 'expiry.email.manage'

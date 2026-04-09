@@ -13,6 +13,8 @@ from app.core.database import get_database
 DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
     "admin": [
         "configs.manage",
+        "prompts.manage",
+        "configs.notifications.test",
         "smtp.manage",
         "expiry.email.manage",
         "users.manage", "users.create", "users.edit", "users.delete",
@@ -31,6 +33,8 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
     ],
     "manager": [
         "configs.manage",
+        "prompts.manage",
+        "configs.notifications.test",
         "smtp.manage",
         "expiry.email.manage",
         "users.manage", "users.edit",

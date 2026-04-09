@@ -1,6 +1,7 @@
 // src/api/axiosClient.ts
 // Version: 1.0 - Axios Client with Interceptors
 import axios from 'axios';
+import { clearAppCaches } from '../utils/auth';
 
 const axiosClient = axios.create({
     baseURL: import.meta.env.VITE_FILE_BASE_URL + '/api/v1', // Trỏ về Backend FastAPI
@@ -90,6 +91,7 @@ axiosClient.interceptors.response.use(
                 refreshSubscribers = []; // Clear pending requests để tránh treo
                 localStorage.removeItem('isLoggedIn');
                 localStorage.removeItem('userRole');
+                clearAppCaches();
                 if (window.location.pathname !== '/login') {
                     window.location.href = '/login';
                 }

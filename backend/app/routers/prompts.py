@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Body, Depends
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
+from app.core.auth import require_permissions
 from typing import Any, Dict
 from datetime import datetime
 import os
@@ -18,7 +19,7 @@ PROMPT_FILES = {
 
 @router.get("", response_model=APIResponse[dict])
 async def list_prompts(
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["prompts.manage"]))
 ) -> Any:
     """List available prompts"""
     return success(
@@ -31,7 +32,7 @@ async def list_prompts(
 @router.get("/{key}", response_model=APIResponse[str])
 async def get_prompt(
     key: str,
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["prompts.manage"]))
 ) -> Any:
     """Get prompt content (DB > File)"""
     if key not in PROMPT_FILES:
@@ -58,7 +59,7 @@ async def get_prompt(
 async def update_prompt(
     key: str,
     payload: Dict[str, Any] = Body(...),
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["prompts.manage"]))
 ) -> Any:
     """Update prompt content (Save to DB)"""
     if key not in PROMPT_FILES:

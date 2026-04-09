@@ -3,16 +3,19 @@ import { Navigate, Outlet } from 'react-router-dom';
 import Unauthorized from '../common/Unauthorized';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { ShieldCheck } from 'lucide-react';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const AdminProtectedRoute: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [isAdmin, setIsAdmin] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const userRole = localStorage.getItem('userRole');
+    const { permissionsLoading, hasPermission } = usePermissions(userRole);
     useConfirmPopup();
 
     useEffect(() => {
         checkAdminAccess();
-    }, []);
+    }, [hasPermission, permissionsLoading, userRole]);
 
     const checkAdminAccess = async () => {
         setLoading(true);
@@ -23,8 +26,10 @@ const AdminProtectedRoute: React.FC = () => {
             if (!isLoggedInStorage) {
                 setIsLoggedIn(false);
                 setIsAdmin(false);
-            } else if (userRole === 'client') {
-                // Clients shouldn't be in the admin portal
+            } else if (permissionsLoading) {
+                return;
+            } else if (userRole === 'client' && !hasPermission('configs.manage')) {
+                // Clients can only enter admin portal when explicitly granted system/config access
                 setIsLoggedIn(true);
                 setIsAdmin(false);
             } else {

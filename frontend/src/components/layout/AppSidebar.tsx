@@ -141,7 +141,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                     {
                         key: '/admin/settings/prompts',
                         label: t('common.ai_prompts'),
-                        requiredPermission: 'configs.manage',
+                        requiredPermission: 'prompts.manage',
                     },
                     {
                         key: '/admin/settings/export',
@@ -192,7 +192,7 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
             {
                 key: '/admin/email/test',
                 label: t('admin.email.test_menu', 'Test auto gửi'),
-                requiredPermission: 'configs.notifications.manage',
+                requiredPermission: 'configs.notifications.test',
             },
         ],
     },

@@ -404,7 +404,7 @@ async def test_smtp_config(
 async def run_expiry_email_now(
     force: bool = True,
     window: Literal["all", "daily", "weekly", "monthly"] = "all",
-    current_user = Depends(require_permissions(["expiry.email.manage"]))
+    current_user = Depends(require_permissions(["configs.notifications.test"]))
 ) -> Any:
     """Run expiry email digest immediately for manual validation."""
     result = await run_expiry_email_once_forced_window(window) if force else await run_expiry_email_once()
@@ -414,7 +414,7 @@ async def run_expiry_email_now(
 @router.get("/expiry-email/milestones-preview", response_model=APIResponse[dict])
 async def get_expiry_email_milestones_preview(
     limit: int = 3,
-    current_user = Depends(require_permissions(["expiry.email.manage"]))
+    current_user = Depends(require_permissions(["configs.notifications.test"]))
 ) -> Any:
     """Preview current milestone distribution (180/90/30/7/0) with sample devices."""
     safe_limit = max(1, min(int(limit or 3), 10))

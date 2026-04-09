@@ -22,7 +22,7 @@ import {
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useAppStore } from '../../store/useAppStore';
-import { getUserRole, clearUserRole } from '../../utils/auth';
+import { getUserRole, clearAppCaches, clearUserRole } from '../../utils/auth';
 import { usePermissions } from '../../hooks/usePermissions';
 import { SearchContext } from '../context/SearchContext';
 import SearchInput from '../common/SearchInput';
@@ -157,8 +157,10 @@ const ClientLayout: React.FC = () => {
             onConfirm: async () => {
                 try {
                     await axiosClient.post('/auth/logout');
+                    useAppStore.getState().logout();
                     localStorage.removeItem('isLoggedIn');
                     clearUserRole();
+                    clearAppCaches();
                     notify('success', t('client.layout.logout') + ' ' + t('common.success'));
                     navigate('/login');
                 } catch {

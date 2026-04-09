@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/useNotify';
 import axiosClient from '../../api/axiosClient';
 import { useAppStore } from '../../store/useAppStore';
-import { clearUserRole, getUserRole } from '../../utils/auth';
+import { clearAppCaches, clearUserRole, getUserRole } from '../../utils/auth';
 import { notificationService, notificationStream } from '../../services/notificationService';
 import { notificationApi, type Notification } from '../../api/notificationApi';
 import { useNotificationStore } from '../../store/useNotificationStore';
@@ -114,8 +114,10 @@ const AdminLayout: React.FC = () => {
     const handleLogout = useCallback(async () => {
         try {
             await axiosClient.post('/auth/logout');
+            useAppStore.getState().logout();
             localStorage.removeItem('isLoggedIn');
             clearUserRole();
+            clearAppCaches();
             notify('success', t('common.success'), t('common.logout'));
             setTimeout(() => navigate('/login'), 500);
         } catch {
