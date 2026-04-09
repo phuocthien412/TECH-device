@@ -13,6 +13,7 @@ import os
 from app.core.database import db_manager, get_database
 from app.core.config import settings
 from app.core.response import success, fail
+from app.core.security import api_rate_limiter
 from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons, maintenance
 
 # Configure Logging
@@ -45,6 +46,25 @@ _allow_log_seen: dict[str, datetime] = {}  # key = "ip|user"
 async def lockdown_middleware(request, call_next):
     # Skip non-API routes or specific API routes
     path = request.url.path
+
+    # Global API rate limiter for system endpoints (except auth and health)
+    if settings.API_RATE_LIMIT_ENABLED and path.startswith("/api/v1/") and request.method != "OPTIONS":
+        if not path.startswith("/api/v1/auth") and not path.startswith("/api/v1/health"):
+            if settings.TRUSTED_PROXY:
+                forwarded_for = request.headers.get("X-Forwarded-For")
+                client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else (request.client.host if request.client else "unknown")
+            else:
+                client_ip = request.client.host if request.client else "unknown"
+
+            allowed, retry_after = await api_rate_limiter.check(client_ip)
+            if not allowed:
+                payload = fail(message="Too many requests. Please retry later.", error_code="RATE_LIMITED").model_dump()
+                return JSONResponse(
+                    status_code=429,
+                    content=payload,
+                    headers={"Retry-After": str(retry_after)},
+                )
+
     if not path.startswith("/api/v1/") or path.startswith("/api/v1/auth") or path.startswith("/api/v1/health") or path.startswith("/api/v1/admin/maintenance"):
         return await call_next(request)
         
@@ -69,7 +89,7 @@ async def lockdown_middleware(request, call_next):
             auth_header = request.headers.get("Authorization")
             if auth_header and auth_header.startswith("Bearer "):
                 token = auth_header.split(" ")[1]
-                from app.core.auth import verify_access_token
+                from app.core.security import verify_access_token
                 user_info = verify_access_token(token)
                 if user_info:
                     user_authorized = True

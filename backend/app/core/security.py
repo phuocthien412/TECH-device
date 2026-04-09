@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Any, Dict
 from collections import defaultdict
 from fastapi import Request, HTTPException
-from jose import jwt
+from jose import jwt, JWTError
 from app.core.config import settings
 
 # --- Public Lookup Security Logic ---
@@ -58,8 +58,42 @@ class PublicLookupRateLimiter:
                 )
             self._buckets[ip].append(now)
 
+
+class ApiRateLimiter:
+    """Lightweight in-memory sliding-window limiter for all API routes."""
+
+    def __init__(self):
+        self._buckets: Dict[str, list] = defaultdict(list)
+        self._lock = asyncio.Lock()
+
+    async def check(self, ip: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        window = max(1, int(settings.API_RATE_LIMIT_WINDOW_SECONDS))
+        limit = max(1, int(settings.API_RATE_LIMIT_MAX_REQUESTS))
+
+        async with self._lock:
+            # Keep only events in active window
+            events = [t for t in self._buckets[ip] if now - t < window]
+            self._buckets[ip] = events
+
+            if len(events) >= limit:
+                retry_after = int(window - (now - events[0])) + 1
+                return False, max(1, retry_after)
+
+            events.append(now)
+            self._buckets[ip] = events
+
+            # Best-effort cleanup to avoid unbounded memory growth
+            if len(self._buckets) > 10000:
+                stale_ips = [k for k, v in self._buckets.items() if not v or now - v[-1] >= window]
+                for stale_ip in stale_ips:
+                    self._buckets.pop(stale_ip, None)
+
+            return True, 0
+
 # Global singleton instance
 lookup_limiter = PublicLookupRateLimiter()
+api_rate_limiter = ApiRateLimiter()
 
 def get_client_ip(request: Request) -> str:
     """Extract real client IP, respecting reverse-proxy headers."""
@@ -139,15 +173,42 @@ def create_refresh_token(subject: Any, expires_delta: Optional[timedelta] = None
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
+
+def decode_jwt_with_rotation(token: str) -> Dict[str, Any]:
+    """Decode JWT using current key first, then fallback keys during rotation."""
+    last_error: Optional[Exception] = None
+    for key in settings.get_jwt_verification_keys():
+        try:
+            return jwt.decode(token, key, algorithms=[settings.ALGORITHM])
+        except JWTError as exc:
+            last_error = exc
+            continue
+
+    if last_error is not None:
+        raise last_error
+    raise JWTError("No JWT verification keys configured")
+
+
+def verify_access_token(token: str) -> Optional[Dict[str, Any]]:
+    """Best-effort access-token verification used by maintenance middleware."""
+    try:
+        payload = decode_jwt_with_rotation(token)
+        if payload.get("type") != "access":
+            return None
+        return payload
+    except JWTError:
+        return None
+
 # --- SMTP Password Encryption (for storing sensitive data) ---
 
 from cryptography.fernet import Fernet
 import base64
 
 def _get_cipher_key() -> bytes:
-    """Get encryption key from SECRET_KEY (needs to be 32 bytes for Fernet)"""
-    # Use first 32 chars of SECRET_KEY, then pad/hash to get valid key
-    key_material = settings.SECRET_KEY[:32].encode() if len(settings.SECRET_KEY) >= 32 else settings.SECRET_KEY.encode()
+    """Get encryption key from SMTP_ENCRYPTION_KEY (fallback SECRET_KEY)."""
+    source_key = settings.SMTP_ENCRYPTION_KEY or settings.SECRET_KEY
+    # Use first 32 chars of source key, then pad to get a deterministic Fernet key
+    key_material = source_key[:32].encode() if len(source_key) >= 32 else source_key.encode()
     # Pad to exactly 32 bytes
     key_material = (key_material * 4)[:32]
     # Fernet requires URL-safe base64 encoded 32-byte key

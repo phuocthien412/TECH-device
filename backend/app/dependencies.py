@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from bson import ObjectId
 
 from app.core.config import settings
+from app.core.security import decode_jwt_with_rotation
 from app.core.database import get_database
 from app.models.user import UserInDB, UserRole
 from app.schemas.token import TokenPayload
@@ -50,9 +51,7 @@ async def get_current_user(token: Annotated[str, Depends(get_token_from_cookie_o
     """
     try:
         # Giải mã Token
-        payload = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
-        )
+        payload = decode_jwt_with_rotation(token)
         token_data = TokenPayload(**payload)
     except (JWTError, ValidationError):
         raise HTTPException(

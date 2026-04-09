@@ -5,7 +5,13 @@ import uuid, base64, random
 from fastapi import APIRouter, HTTPException, Response, Request, Cookie
 from bson import ObjectId
 from app.core.config import settings
-from app.core.security import verify_password, get_password_hash, create_access_token, create_refresh_token
+from app.core.security import (
+    verify_password,
+    get_password_hash,
+    create_access_token,
+    create_refresh_token,
+    decode_jwt_with_rotation,
+)
 from jose import jwt, JWTError
 from app.core.response import success, APIResponse
 from app.core.database import get_database
@@ -203,7 +209,7 @@ async def refresh_token(response: Response, refresh_token: str = Cookie(None)) -
         raise HTTPException(status_code=401, detail="Refresh token missing")
 
     try:
-        payload = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = decode_jwt_with_rotation(refresh_token)
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Invalid token type")
         user_id = payload.get("sub")
@@ -248,7 +254,7 @@ async def refresh_token(response: Response, refresh_token: str = Cookie(None)) -
 async def logout(response: Response, refresh_token: str = Cookie(None)) -> Any:
     if refresh_token:
         try:
-            payload = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            payload = decode_jwt_with_rotation(refresh_token)
             jti = payload.get("jti")
             if jti:
                 db = get_database()

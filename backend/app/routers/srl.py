@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import secrets
+import logging
 from typing import Any, List, Optional, Dict
 import re
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body, Request
@@ -23,6 +24,11 @@ from app.core.security import validate_lookup_query, lookup_limiter, get_client_
 
 router = APIRouter()
 LOOKUP_SESSION_COOKIE = "lookup_session"
+logger = logging.getLogger(__name__)
+
+_expiring_count_cache: Optional[Dict[str, int]] = None
+_expiring_count_cache_updated_at: Optional[datetime] = None
+_expiring_count_cache_lock = asyncio.Lock()
 
 def build_slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]", "", re.sub(r"\s+", "-", value.strip().lower()))
@@ -81,10 +87,56 @@ async def _get_expiring_count(db) -> int:
         display = device.get("display") if isinstance(device.get("display"), dict) else {}
         end_value = display.get("End Date") or display.get("end_date")
         days = _days_remaining(end_value)
-        if days is not None and days <= 90:
-            count += 1
+        if days is None:
+            continue
+        if days < 0:
+            expired_count += 1
+        elif days <= 30:
+            within_30 += 1
+        elif days <= 90:
+            within_90 += 1
+        elif days <= 180:
+            within_180 += 1
 
-    return count
+    count = within_30 + within_90 + within_180
+    return {
+        "count": count,
+        "within_30": within_30,
+        "within_90": within_90,
+        "within_180": within_180,
+        "expired_count": expired_count,
+    }
+
+
+async def _get_expiring_count_cached(db, force_refresh: bool = False) -> Dict[str, int]:
+    global _expiring_count_cache
+    global _expiring_count_cache_updated_at
+
+    ttl_seconds = max(5, int(getattr(settings, "EXPIRING_COUNT_CACHE_TTL_SECONDS", 60)))
+    now = datetime.utcnow()
+
+    if (
+        not force_refresh
+        and _expiring_count_cache is not None
+        and _expiring_count_cache_updated_at is not None
+        and (now - _expiring_count_cache_updated_at).total_seconds() < ttl_seconds
+    ):
+        return dict(_expiring_count_cache)
+
+    async with _expiring_count_cache_lock:
+        now = datetime.utcnow()
+        if (
+            not force_refresh
+            and _expiring_count_cache is not None
+            and _expiring_count_cache_updated_at is not None
+            and (now - _expiring_count_cache_updated_at).total_seconds() < ttl_seconds
+        ):
+            return dict(_expiring_count_cache)
+
+        fresh_stats = await _get_expiring_count(db)
+        _expiring_count_cache = fresh_stats
+        _expiring_count_cache_updated_at = now
+        return dict(fresh_stats)
 
 
 def _hash_lookup_session_token(raw_token: str) -> str:
@@ -670,8 +722,19 @@ async def get_expiring_devices_count(
 ) -> Any:
     """Get count of devices whose end date is within 90 days."""
     db = get_database()
-    count = await _get_expiring_count(db)
-    return success(data={"count": count}, message="Lấy số lượng thiết bị sắp hết hạn thành công")
+    stats = await _get_expiring_count_cached(db)
+    return success(
+        data={
+            "count": stats["count"],
+            "milestones": {
+                "within_30": stats["within_30"],
+                "within_90": stats["within_90"],
+                "within_180": stats["within_180"],
+            },
+            "expired_count": stats["expired_count"],
+        },
+        message="Lấy số lượng thiết bị sắp hết hạn thành công"
+    )
 
 
 @router.get("/devices/expiring-count/stream")
@@ -686,23 +749,40 @@ async def stream_expiring_devices_count(
         last_count: Optional[int] = None
         heartbeat_seconds = 0
 
-        yield "retry: 5000\n"
+        logger.debug("SSE client connected from %s for expiring-count", client_ip)
+        yield "retry: 10000\n"
         yield "event: connected\ndata: {}\n\n"
 
-        while True:
-            if await request.is_disconnected():
-                break
+        try:
+            while True:
+                if await request.is_disconnected():
+                    logger.debug("SSE client disconnected: %s", client_ip)
+                    break
 
-            count = await _get_expiring_count(db)
-            if count != last_count:
-                last_count = count
-                yield f"event: expiring_count\ndata: {json.dumps({'count': count})}\n\n"
+                stats = await _get_expiring_count_cached(db)
+                payload = {
+                    "count": stats["count"],
+                    "milestones": {
+                        "within_30": stats["within_30"],
+                        "within_90": stats["within_90"],
+                        "within_180": stats["within_180"],
+                    },
+                    "expired_count": stats["expired_count"],
+                }
+                if payload != last_payload:
+                    last_payload = payload
+                    logger.debug("SSE push expiring_count=%s to %s", payload["count"], client_ip)
+                    yield f"event: expiring_count\ndata: {json.dumps(payload)}\n\n"
 
-            await asyncio.sleep(60)
-            heartbeat_seconds += 60
-            if heartbeat_seconds >= 120:
-                heartbeat_seconds = 0
-                yield ": keep-alive\n\n"
+                await asyncio.sleep(60)
+                heartbeat_seconds += 60
+                if heartbeat_seconds >= 120:
+                    heartbeat_seconds = 0
+                    yield ": keep-alive\n\n"
+        except asyncio.CancelledError:
+            logger.debug("SSE task cancelled for %s", client_ip)
+        except Exception as e:
+            logger.warning("SSE error for %s: %s", client_ip, str(e))
 
     headers = {
         "Cache-Control": "no-cache, no-transform",
