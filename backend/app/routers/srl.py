@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import secrets
+import logging
 from typing import Any, List, Optional, Dict
 import re
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Query, Body, Request
@@ -24,6 +25,11 @@ from app.core.security import validate_lookup_query, lookup_limiter, get_client_
 
 router = APIRouter()
 LOOKUP_SESSION_COOKIE = "lookup_session"
+logger = logging.getLogger(__name__)
+
+_expiring_count_cache: Optional[Dict[str, int]] = None
+_expiring_count_cache_updated_at: Optional[datetime] = None
+_expiring_count_cache_lock = asyncio.Lock()
 
 def build_slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]", "", re.sub(r"\s+", "-", value.strip().lower()))
@@ -109,6 +115,37 @@ async def _get_expiring_count(db) -> Dict[str, int]:
         "within_180": within_180,
         "expired_count": expired_count,
     }
+
+
+async def _get_expiring_count_cached(db, force_refresh: bool = False) -> Dict[str, int]:
+    global _expiring_count_cache
+    global _expiring_count_cache_updated_at
+
+    ttl_seconds = max(5, int(getattr(settings, "EXPIRING_COUNT_CACHE_TTL_SECONDS", 60)))
+    now = datetime.utcnow()
+
+    if (
+        not force_refresh
+        and _expiring_count_cache is not None
+        and _expiring_count_cache_updated_at is not None
+        and (now - _expiring_count_cache_updated_at).total_seconds() < ttl_seconds
+    ):
+        return dict(_expiring_count_cache)
+
+    async with _expiring_count_cache_lock:
+        now = datetime.utcnow()
+        if (
+            not force_refresh
+            and _expiring_count_cache is not None
+            and _expiring_count_cache_updated_at is not None
+            and (now - _expiring_count_cache_updated_at).total_seconds() < ttl_seconds
+        ):
+            return dict(_expiring_count_cache)
+
+        fresh_stats = await _get_expiring_count(db)
+        _expiring_count_cache = fresh_stats
+        _expiring_count_cache_updated_at = now
+        return dict(fresh_stats)
 
 
 def _hash_lookup_session_token(raw_token: str) -> str:
@@ -697,7 +734,7 @@ async def get_expiring_devices_count(
 ) -> Any:
     """Get expiring devices stats for 180/90/30 day milestones."""
     db = get_database()
-    stats = await _get_expiring_count(db)
+    stats = await _get_expiring_count_cached(db)
     return success(
         data={
             "count": stats["count"],
@@ -725,17 +762,17 @@ async def stream_expiring_devices_count(
         heartbeat_seconds = 0
         client_ip = request.client.host if request.client else "unknown"
 
-        print(f"DEBUG: SSE Client connected from {client_ip} for expiring-count")
+        logger.debug("SSE client connected from %s for expiring-count", client_ip)
         yield "retry: 10000\n"
         yield "event: connected\ndata: {}\n\n"
 
         try:
             while True:
                 if await request.is_disconnected():
-                    print(f"DEBUG: SSE Client disconnected: {client_ip}")
+                    logger.debug("SSE client disconnected: %s", client_ip)
                     break
 
-                stats = await _get_expiring_count(db)
+                stats = await _get_expiring_count_cached(db)
                 payload = {
                     "count": stats["count"],
                     "milestones": {
@@ -747,7 +784,7 @@ async def stream_expiring_devices_count(
                 }
                 if payload != last_payload:
                     last_payload = payload
-                    print(f"DEBUG: SSE Push expiring_count={payload['count']} to {client_ip}")
+                    logger.debug("SSE push expiring_count=%s to %s", payload["count"], client_ip)
                     yield f"event: expiring_count\ndata: {json.dumps(payload)}\n\n"
 
                 await asyncio.sleep(60)
@@ -756,9 +793,9 @@ async def stream_expiring_devices_count(
                     heartbeat_seconds = 0
                     yield ": keep-alive\n\n"
         except asyncio.CancelledError:
-            print(f"DEBUG: SSE Task cancelled for {client_ip}")
+            logger.debug("SSE task cancelled for %s", client_ip)
         except Exception as e:
-            print(f"DEBUG: SSE Error for {client_ip}: {str(e)}")
+            logger.warning("SSE error for %s: %s", client_ip, str(e))
 
     headers = {
         "Content-Type": "text/event-stream",

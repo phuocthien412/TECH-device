@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     
     # Security
     SECRET_KEY: str
+    # Comma-separated old JWT keys kept temporarily for verification during rotation
+    SECRET_KEY_PREVIOUS_KEYS: str = ""
+    # Optional dedicated key for SMTP password encryption at rest
+    SMTP_ENCRYPTION_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     ACCESS_TOKEN_REMEMBER_ME_MINUTES: int = 1440
@@ -36,8 +40,15 @@ class Settings(BaseSettings):
     # --- Maintenance / Lockdown ---
     MAINTENANCE_ALLOW_LOG_DEBOUNCE_SECONDS: int = 300  # Deduplicate ALLOW logs per IP/user (seconds)
 
+    # --- Global API Rate Limit ---
+    API_RATE_LIMIT_ENABLED: bool = True
+    API_RATE_LIMIT_MAX_REQUESTS: int = 300
+    API_RATE_LIMIT_WINDOW_SECONDS: int = 60
+
+    # --- Expiring Count Cache ---
+    EXPIRING_COUNT_CACHE_TTL_SECONDS: int = 60
+
     # --- Public Lookup Security ---
-    LOOKUP_TOKEN: str = "" 
     LOOKUP_SESSION_TTL_MINUTES: int = 30
     LOOKUP_RATE_LIMIT_MAX: int = 20
     LOOKUP_RATE_LIMIT_WINDOW: int = 60
@@ -82,6 +93,18 @@ class Settings(BaseSettings):
 
     def get_expiry_email_core_keywords(self) -> list[str]:
         return [item.strip().lower() for item in self.EXPIRY_EMAIL_CORE_KEYWORDS.split(",") if item.strip()]
+
+    def get_jwt_verification_keys(self) -> list[str]:
+        keys: list[str] = []
+        if self.SECRET_KEY:
+            keys.append(self.SECRET_KEY)
+
+        for item in self.SECRET_KEY_PREVIOUS_KEYS.split(","):
+            key = item.strip()
+            if key and key not in keys:
+                keys.append(key)
+
+        return keys
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
