@@ -396,6 +396,7 @@ async def send_expiry_email_digest(
     data_change_trigger: bool = False,
     recipient_group: str = RECIPIENT_GROUP_EXPIRY,
     srl_only: bool = False,
+    skip_debounce: bool = False,
 ) -> Dict[str, Any]:
     now = _to_business_now(now)
     db = get_database()
@@ -477,10 +478,12 @@ async def send_expiry_email_digest(
                 export_error = str(exc)
 
         sent_count = 0
+        actually_sent_recipients: List[str] = []
         total_items = len({item["device_id"] for section in sections for item in section["items"]})
         
         for recipient in recipients:
             payload = {
+                "recipient": recipient,  # Include recipient so each person has an independent debounce
                 "stats": stats,
                 "sections_count": len(sections),
                 "export_file": export_attachment.get("filename") if export_attachment else None,
@@ -489,8 +492,13 @@ async def send_expiry_email_digest(
                 "srl_only": srl_only,
             }
             hash_key = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
-            if await _was_email_sent(db, hash_key, get_run_config("EXPIRY_EMAIL_DEBOUNCE_SECONDS")):
+            # Debounce prevents the scheduler from re-sending identical content too often.
+            # Manual sends (skip_debounce=True) bypass this — they already have a
+            # per-recipient cooldown enforced at the API layer (EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS).
+            if not skip_debounce and await _was_email_sent(db, hash_key, get_run_config("EXPIRY_EMAIL_DEBOUNCE_SECONDS")):
+                logger.info("Debounce skip for recipient %s (hash %s)", recipient, hash_key[:12])
                 continue
+
 
             # Determine HTML/text and subject for each recipient
             if sections:
@@ -537,11 +545,12 @@ async def send_expiry_email_digest(
             await _record_delivery(db, hash_key, recipient, payload, "sent" if ok else "failed", None if ok else "Failed to send email")
             if ok:
                 sent_count += 1
+                actually_sent_recipients.append(recipient)
 
     finally:
         _run_configs.reset(token)
 
-    return {"enabled": True, "sent": sent_count, "skipped": False}
+    return {"enabled": True, "sent": sent_count, "skipped": False, "accepted_recipients": actually_sent_recipients}
 
 
 async def run_expiry_email_scheduler(stop_event: asyncio.Event) -> None:
@@ -570,7 +579,9 @@ async def run_expiry_email_once_forced() -> Dict[str, Any]:
 
 
 async def run_expiry_email_once_for_recipients(recipients: List[str]) -> Dict[str, Any]:
-    return await send_expiry_email_digest(force=True, recipients_override=recipients)
+    """Manual send for expiry digest – bypasses scheduler debounce."""
+    return await send_expiry_email_digest(force=True, recipients_override=recipients, skip_debounce=True)
+
 
 
 async def run_expiry_email_for_data_change() -> Dict[str, Any]:
@@ -582,12 +593,15 @@ async def run_expiry_email_for_data_change() -> Dict[str, Any]:
 
 
 async def run_srl_export_once_for_recipients(recipients: List[str]) -> Dict[str, Any]:
+    """Manual send for SRL export – bypasses scheduler debounce."""
     return await send_expiry_email_digest(
         force=True,
         recipients_override=recipients,
         recipient_group=RECIPIENT_GROUP_SRL,
         srl_only=True,
+        skip_debounce=True,
     )
+
 
 
 def queue_expiry_email_for_data_change() -> None:

@@ -565,18 +565,30 @@ async def send_expiry_email_to_recipients(
     else:
         result = await run_expiry_email_once_for_recipients(allowed_recipients)
 
-    if not bool(result.get("skipped")) and int(result.get("sent", 0) or 0) > 0:
+    # Only update last_sent_at for recipients that actually received the email.
+    # result.accepted_recipients contains only those successfully sent (not debounce-skipped).
+    actually_sent: list[str] = [
+        str(e).strip().lower()
+        for e in (result.get("accepted_recipients") or [])
+        if str(e).strip()
+    ]
+    if not actually_sent:
+        # Fallback: if service didn't return accepted list, use allowed when sent > 0
+        if not bool(result.get("skipped")) and int(result.get("sent", 0) or 0) > 0:
+            actually_sent = allowed_recipients
+
+    if actually_sent:
         update_query: Dict[str, Any]
         if recipient_group == "expiry":
             update_query = {
-                "email": {"$in": allowed_recipients},
+                "email": {"$in": actually_sent},
                 "$or": [
                     {"recipient_group": "expiry"},
                     {"recipient_group": {"$exists": False}},
                 ],
             }
         else:
-            update_query = {"email": {"$in": allowed_recipients}, "recipient_group": recipient_group}
+            update_query = {"email": {"$in": actually_sent}, "recipient_group": recipient_group}
         await db["email_recipients"].update_many(
             update_query,
             {
