@@ -232,6 +232,70 @@
     flex-wrap: wrap;
 }
 
+/* Title row: count + source chips on same line */
+.client-search-results-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Source breakdown chips (SRL / CMP count) */
+.client-search-source-breakdown {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.client-search-source-chip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 99px;
+    letter-spacing: 0.03em;
+}
+
+.client-search-source-chip--srl {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.client-search-source-chip--cmp {
+    background: rgba(99, 102, 241, 0.12);
+    color: #6366f1;
+    border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+/* Badge overlay on card image corner */
+.client-search-source-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 6px;
+    line-height: 1.6;
+    pointer-events: none;
+}
+
+.client-search-source-badge--srl {
+    background: rgba(16, 185, 129, 0.15);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.client-search-source-badge--cmp {
+    background: rgba(99, 102, 241, 0.15);
+    color: #6366f1;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
 .client-search-loading {
     display: flex;
     align-items: center;

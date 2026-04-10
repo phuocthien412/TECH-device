@@ -23,6 +23,11 @@ const getImageUrl = (path?: string) => {
     if (path.startsWith('http')) return path;
     return `${FILE_BASE_URL}${path}`;
 };
+
+type DeviceSource = 'srl' | 'cmp';
+
+type TaggedDevice = ClientDevice & { _source: DeviceSource };
+
 type Breakpoints = {
     sm: boolean;
     md: boolean;
@@ -65,18 +70,74 @@ const useBreakpoints = (): Breakpoints => {
     return state;
 };
 
+/** Apply keyword + brand + category filter to a list of tagged devices */
+const matchesFilters = (
+    device: TaggedDevice,
+    keyword: string,
+    brand: string | undefined,
+    category: string | undefined,
+): boolean => {
+    // Keyword filter
+    if (keyword) {
+        const searchTerms = keyword.toLowerCase().trim().split(/\s+/).filter(t => t.length > 0);
+        const displayValues = device.display
+            ? Object.entries(device.display).flatMap(([k, v]) => [
+                  String(k || '').toLowerCase(),
+                  String(v || '').toLowerCase(),
+              ])
+            : [];
+
+        const searchableFields = [
+            device.name?.toLowerCase() || '',
+            device.brand?.toLowerCase() || '',
+            device.category?.toLowerCase() || '',
+            device.service_status?.toLowerCase() || '',
+            ...displayValues,
+        ];
+
+        const matched = searchTerms.every(term =>
+            searchableFields.some(field => field.includes(term)),
+        );
+        if (!matched) return false;
+    }
+
+    // Brand filter
+    if (brand) {
+        const b = brand.toLowerCase();
+        const deviceBrand =
+            device.brand?.toLowerCase() ||
+            String(device.display?.Brand || '').toLowerCase();
+        if (deviceBrand !== b) return false;
+    }
+
+    // Category filter
+    if (category) {
+        const c = category.toLowerCase();
+        const deviceCategory =
+            device.category?.toLowerCase() ||
+            String(device.display?.Category || '').toLowerCase();
+        if (deviceCategory !== c) return false;
+    }
+
+    return true;
+};
+
 const ClientSearchPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
-    const [devices, setDevices] = useState<ClientDevice[]>([]);
-    const [filteredDevices, setFilteredDevices] = useState<ClientDevice[]>([]);
+    // All devices from both sources, tagged
+    const [allDevices, setAllDevices] = useState<TaggedDevice[]>([]);
+    // Counts per source (total, before filtering)
+    const [sourceCounts, setSourceCounts] = useState({ srl: 0, cmp: 0 });
+
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(12);
     const [searchParams, setSearchParams] = useSearchParams();
     const [filters, setFilters] = useState({
         keyword: '',
         brand: undefined as string | undefined,
-        category: undefined as string | undefined
+        category: undefined as string | undefined,
     });
+
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
@@ -84,20 +145,44 @@ const ClientSearchPage: React.FC = () => {
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
-    // Derived options for Selects
+    // Options for Selects
     const [options, setOptions] = useState({
         brands: [] as BrandOption[],
         categories: [] as CategoryOption[],
-
     });
     const [brandsLoading, setBrandsLoading] = useState(false);
     const [categoriesLoading, setCategoriesLoading] = useState(false);
 
+    /** Fetch both SRL and CMP devices in parallel */
     const fetchDevices = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices');
-            setDevices((response as unknown as ApiResponse<ClientDevice[]>).data || []);
+            const [srlRes, cmpRes] = await Promise.allSettled([
+                axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', {
+                    params: { limit: 10000 },
+                }),
+                axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices', {
+                    params: { limit: 10000 },
+                }),
+            ]);
+
+            const srlDevices: TaggedDevice[] =
+                srlRes.status === 'fulfilled'
+                    ? ((srlRes.value as unknown as ApiResponse<ClientDevice[]>).data || []).map(
+                          d => ({ ...d, _source: 'srl' as DeviceSource }),
+                      )
+                    : [];
+
+            const cmpDevices: TaggedDevice[] =
+                cmpRes.status === 'fulfilled'
+                    ? ((cmpRes.value as unknown as ApiResponse<ClientDevice[]>).data || []).map(
+                          d => ({ ...d, _source: 'cmp' as DeviceSource }),
+                      )
+                    : [];
+
+            setSourceCounts({ srl: srlDevices.length, cmp: cmpDevices.length });
+            // SRL first so customer-owned devices appear before catalog
+            setAllDevices([...srlDevices, ...cmpDevices]);
         } catch {
             notify('error', t('common.error'), t('client.search.fetch_error'));
         } finally {
@@ -111,12 +196,16 @@ const ClientSearchPage: React.FC = () => {
             setCategoriesLoading(true);
             const [brandsResponse, categoriesResponse] = await Promise.all([
                 axiosClient.get<ApiResponse<BrandOption[]>>('/brands'),
-                axiosClient.get<ApiResponse<CategoryOption[]>>('/categories')
+                axiosClient.get<ApiResponse<CategoryOption[]>>('/categories'),
             ]);
             setOptions(prev => ({
                 ...prev,
-                brands: ((brandsResponse as unknown as ApiResponse<BrandOption[]>).data || []).filter(b => b.is_active),
-                categories: ((categoriesResponse as unknown as ApiResponse<CategoryOption[]>).data || []).filter(c => c.is_active)
+                brands: ((brandsResponse as unknown as ApiResponse<BrandOption[]>).data || []).filter(
+                    b => b.is_active,
+                ),
+                categories: (
+                    (categoriesResponse as unknown as ApiResponse<CategoryOption[]>).data || []
+                ).filter(c => c.is_active),
             }));
         } catch {
             notify('error', t('common.error'), t('client.search.fetch_brands_categories_error'));
@@ -126,62 +215,8 @@ const ClientSearchPage: React.FC = () => {
         }
     }, [notify, t]);
 
-    const applyFilters = useCallback(() => {
-        let result = devices;
-
-        // Enhanced Multi-field Keyword Search (includes specs)
-        if (filters.keyword) {
-            const searchTerms = filters.keyword.toLowerCase().trim().split(/\s+/).filter(term => term.length > 0);
-
-            if (searchTerms.length > 0) {
-                result = result.filter(device => {
-                    return searchTerms.every(term => {
-                        // 1. Check General Info & Searchable Fields
-                        // Combine basic fields + display fields
-                        const displayFields = device.display ? Object.values(device.display).map(v => String(v || '').toLowerCase()) : [];
-                        const searchableFields = [
-                            device.name?.toLowerCase() || '',
-                            device.brand?.toLowerCase() || '',
-                            device.category?.toLowerCase() || '',
-                            ...displayFields
-                        ];
-
-                        if (searchableFields.some(field => field.includes(term))) return true;
-
-                        return false;
-                    });
-                });
-            }
-        }
-
-        // Brand Filter
-        if (filters.brand) {
-            const brand = filters.brand.toLowerCase();
-            result = result.filter(d =>
-                (d.brand && d.brand.toLowerCase() === brand) ||
-                (d.display?.Brand && String(d.display.Brand).toLowerCase() === brand)
-            );
-        }
-
-        // Category Filter
-        if (filters.category) {
-            const category = filters.category.toLowerCase();
-            result = result.filter(d =>
-                d.category && d.category.toLowerCase() === category
-            );
-        }
-
-        setFilteredDevices(result);
-        setCurrentPage(1);
-    }, [devices, filters]);
-
     const handleClearFilters = () => {
-        setFilters({
-            keyword: '',
-            brand: undefined,
-            category: undefined
-        });
-        // Clear URL parameters as well
+        setFilters({ keyword: '', brand: undefined, category: undefined });
         setSearchParams({});
     };
 
@@ -190,26 +225,49 @@ const ClientSearchPage: React.FC = () => {
         fetchBrandsAndCategories();
     }, [fetchDevices, fetchBrandsAndCategories]);
 
-    // Handle URL search parameters on component mount
+    // Sync URL → state once on mount
     useEffect(() => {
         const queryFromUrl = searchParams.get('q');
         if (queryFromUrl) {
             setFilters(prev => ({ ...prev, keyword: queryFromUrl }));
         }
-    }, [searchParams]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-    useEffect(() => {
-        applyFilters();
-    }, [applyFilters]);
+    /** Filtered results (memo, no separate state needed) */
+    const filteredDevices = useMemo<TaggedDevice[]>(() => {
+        const result = allDevices.filter(d =>
+            matchesFilters(d, filters.keyword, filters.brand, filters.category),
+        );
+        return result;
+    }, [allDevices, filters]);
 
+    // Reset page on filter change
     useEffect(() => {
-        // Options generation logic removed as it was only for productTypes which is now removed
-    }, [devices]);
+        setCurrentPage(1);
+    }, [filters]);
+
+    /** Breakdown of filtered results per source */
+    const filteredCounts = useMemo(
+        () => ({
+            srl: filteredDevices.filter(d => d._source === 'srl').length,
+            cmp: filteredDevices.filter(d => d._source === 'cmp').length,
+        }),
+        [filteredDevices],
+    );
 
     const paginatedDevices = useMemo(() => {
         const start = (currentPage - 1) * pageSize;
         return filteredDevices.slice(start, start + pageSize);
     }, [currentPage, pageSize, filteredDevices]);
+
+    const getDeviceRoute = (device: TaggedDevice) =>
+        device._source === 'cmp'
+            ? `/client/cmp-products/${device._id}`
+            : `/client/products/${device._id}`;
+
+    const hasActiveFilters =
+        !!filters.keyword || !!filters.brand || !!filters.category;
 
     return (
         <div className={`client-search-container ${isMobile ? 'client-search-container-mobile' : ''}`}>
@@ -310,9 +368,30 @@ const ClientSearchPage: React.FC = () => {
 
                 <div className="client-search-results">
                     <div className="client-search-results-header">
-                        <h3 className="client-search-results-title">
-                            {t('client.search.results_count', { count: filteredDevices.length })}
-                        </h3>
+                        <div className="client-search-results-title-row">
+                            <h3 className="client-search-results-title">
+                                {hasActiveFilters
+                                    ? t('client.search.results_count', { count: filteredDevices.length })
+                                    : t('client.search.results_count', {
+                                          count: sourceCounts.srl + sourceCounts.cmp,
+                                      })}
+                            </h3>
+                            {/* Source breakdown chips */}
+                            {!loading && (sourceCounts.srl > 0 || sourceCounts.cmp > 0) && (
+                                <div className="client-search-source-breakdown">
+                                    {filteredCounts.srl > 0 && (
+                                        <span className="client-search-source-chip client-search-source-chip--srl">
+                                            {filteredCounts.srl} SRL
+                                        </span>
+                                    )}
+                                    {filteredCounts.cmp > 0 && (
+                                        <span className="client-search-source-chip client-search-source-chip--cmp">
+                                            {filteredCounts.cmp} CMP
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                         <div className="client-search-results-meta">
                             {filters.brand && <Tag tone="blue">{filters.brand}</Tag>}
                             {filters.category && <Tag tone="green">{filters.category}</Tag>}
@@ -337,19 +416,21 @@ const ClientSearchPage: React.FC = () => {
                                     } else if (device.image) {
                                         images.push(getImageUrl(device.image));
                                     }
-                                    const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
+                                    const primaryImage =
+                                        images.length > 0 ? images[0] : '/images/customer-logo.png';
+                                    const route = getDeviceRoute(device);
 
                                     return (
                                         <div
                                             className="client-search-device-card"
-                                            key={device._id}
+                                            key={`${device._source}-${device._id}`}
                                             role="button"
                                             tabIndex={0}
-                                            onClick={() => navigate(`/client/products/${device._id}`)}
+                                            onClick={() => navigate(route)}
                                             onKeyDown={(event) => {
                                                 if (event.key === 'Enter' || event.key === ' ') {
                                                     event.preventDefault();
-                                                    navigate(`/client/products/${device._id}`);
+                                                    navigate(route);
                                                 }
                                             }}
                                         >
@@ -361,17 +442,32 @@ const ClientSearchPage: React.FC = () => {
                                                     className="client-search-device-card-image"
                                                     onError={(e) => {
                                                         const target = e.target as HTMLImageElement;
-                                                        if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                        if (
+                                                            target.src !==
+                                                            window.location.origin + '/images/customer-logo.png'
+                                                        ) {
                                                             target.src = '/images/customer-logo.png';
                                                         }
                                                     }}
                                                 />
+                                                {/* Source badge */}
+                                                <span
+                                                    className={`client-search-source-badge client-search-source-badge--${device._source}`}
+                                                >
+                                                    {device._source.toUpperCase()}
+                                                </span>
                                             </div>
                                             <div className="client-search-device-card-body">
-                                                <div className="client-search-device-card-title">{device.name}</div>
+                                                <div className="client-search-device-card-title">
+                                                    {device.name}
+                                                </div>
                                                 <div className="client-search-device-card-tags">
-                                                    {device.brand && <Tag tone="blue">{device.brand}</Tag>}
-                                                    {device.category && <Tag tone="green">{device.category}</Tag>}
+                                                    {device.brand && (
+                                                        <Tag tone="blue">{device.brand}</Tag>
+                                                    )}
+                                                    {device.category && (
+                                                        <Tag tone="green">{device.category}</Tag>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
