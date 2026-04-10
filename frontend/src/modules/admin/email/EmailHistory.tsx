@@ -122,8 +122,8 @@ const EmailHistory: React.FC = () => {
     } catch (error) {
       console.error('Failed to load email history:', error);
       const message = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.history.load_error', 'Không thể tải lịch sử email')
-        : t('admin.email.history.load_error', 'Không thể tải lịch sử email');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.history.load_error', 'Could not load email history')
+        : t('admin.email.history.load_error', 'Could not load email history');
       notify('error', t('common.error'), message);
     } finally {
       setLoadingHistory(false);
@@ -139,23 +139,23 @@ const EmailHistory: React.FC = () => {
       <div className="email-send-header">
         <h2 className="email-send-title">
           <History size={24} />
-          {t('admin.email.history.title', 'Lịch sử hoạt động gửi mail')}
+          {t('admin.email.history.title', 'Email Activity History')}
         </h2>
         <p className="email-send-subtitle">
-          {t('admin.email.history.subtitle', 'Các hoạt động liên quan tới SMTP, gửi digest và kiểm tra kết nối.')}
+          {t('admin.email.history.subtitle', 'Activities related to SMTP, digest sending, and connection tests.')}
         </p>
       </div>
 
-      <Card title={t('admin.email.history.title', 'Lịch sử hoạt động gửi mail')} className="email-send-card">
+      <Card title={t('admin.email.history.title', 'Email Activity History')} className="email-send-card">
         <div className="email-history-toolbar">
           <span className="email-history-hint">
-            {t('admin.email.history.hint', 'Xem tất cả hoạt động gửi mail, trạng thái và người nhận trong hệ thống.')}
+            {t('admin.email.history.hint', 'View all email activities, status, and recipients in the system.')}
           </span>
         </div>
 
         <div className="email-history-controls">
           <label className="email-history-select-wrap">
-            <span>{t('admin.email.history.module', 'Loại hoạt động')}:</span>
+            <span>{t('admin.email.history.module', 'Activity Type')}:</span>
             <select
               className="email-history-select"
               value={activityFilter}
@@ -164,10 +164,10 @@ const EmailHistory: React.FC = () => {
                 setCurrentPage(1);
               }}
             >
-              <option value="all">{t('admin.email.history.filter_all', 'Tất cả')}</option>
+              <option value="all">{t('admin.email.history.filter_all', 'All')}</option>
               <option value="expiry_email">{t('admin.email.history.filter_expiry', 'Expiry Email')}</option>
               <option value="srl_export_email">{t('admin.email.history.filter_srl', 'SRL Export Email')}</option>
-              <option value="other">{t('admin.email.history.filter_other', 'Khác')}</option>
+              <option value="other">{t('admin.email.history.filter_other', 'Other')}</option>
             </select>
           </label>
 
@@ -178,8 +178,8 @@ const EmailHistory: React.FC = () => {
               icon={<RefreshCw size={16} />}
               onClick={loadEmailHistory}
               loading={loadingHistory}
-              title={t('common.refresh', 'Làm mới')}
-              aria-label={t('common.refresh', 'Làm mới')}
+              title={t('common.refresh', 'Refresh')}
+              aria-label={t('common.refresh', 'Refresh')}
             />
             <Button
               variant="outline"
@@ -190,22 +190,22 @@ const EmailHistory: React.FC = () => {
                 setCurrentPage(1);
               }}
               title={timeSort === 'desc'
-                ? t('admin.email.history.sort_newest', 'Mới nhất')
-                : t('admin.email.history.sort_oldest', 'Cũ nhất')}
+                ? t('admin.email.history.sort_newest', 'Newest')
+                : t('admin.email.history.sort_oldest', 'Oldest')}
               aria-label={timeSort === 'desc'
-                ? t('admin.email.history.sort_newest', 'Mới nhất')
-                : t('admin.email.history.sort_oldest', 'Cũ nhất')}
+                ? t('admin.email.history.sort_newest', 'Newest')
+                : t('admin.email.history.sort_oldest', 'Oldest')}
             />
           </div>
         </div>
 
         {loadingHistory ? (
           <div className="email-history-loading">
-            <Spinner size={28} label={t('common.loading', 'Đang tải...')} />
+            <Spinner size={28} label={t('common.loading', 'Loading...')} />
           </div>
         ) : filteredHistory.length === 0 ? (
           <div className="email-send-empty-state">
-            {t('admin.email.history.empty', 'Chưa có lịch sử gửi mail nào')}
+            {t('admin.email.history.empty', 'No email history found')}
           </div>
         ) : (
           <>
@@ -219,15 +219,15 @@ const EmailHistory: React.FC = () => {
                       <div className="email-history-title-row">
                         <strong>{item.subject}</strong>
                         <span className={`email-history-badge ${isSent ? 'is-sent' : 'is-failed'}`}>
-                          {isSent ? t('common.success', 'Thành công') : t('common.error', 'Thất bại')}
+                          {isSent ? t('common.success', 'Success') : t('common.error', 'Failed')}
                         </span>
                       </div>
                       <div className="email-history-meta">
-                        <span><Mail size={14} /> {t('admin.email.history.recipients', 'Người nhận')}: {renderRecipients(item.to_emails)}</span>
-                        <span><Globe size={14} /> {t('admin.email.history.provider', 'Nhà cung cấp')}: {item.mail_provider || '-'}</span>
-                        <span><User size={14} /> {t('admin.email.history.sender', 'Người gửi')}: {item.from_email || '-'}</span>
-                        <span><Layers size={14} /> {t('admin.email.history.module', 'Loại hoạt động')}: {moduleLabel}</span>
-                        <span><Clock size={14} /> {t('admin.email.history.time', 'Thời gian')}: {formatToVietnamTime(item.created_at)}</span>
+                        <span><Mail size={14} /> {t('admin.email.history.recipients', 'Recipients')}: {renderRecipients(item.to_emails)}</span>
+                        <span><Globe size={14} /> {t('admin.email.history.provider', 'Provider')}: {item.mail_provider || '-'}</span>
+                        <span><User size={14} /> {t('admin.email.history.sender', 'Sender')}: {item.from_email || '-'}</span>
+                        <span><Layers size={14} /> {t('admin.email.history.module', 'Activity Type')}: {moduleLabel}</span>
+                        <span><Clock size={14} /> {t('admin.email.history.time', 'Time')}: {formatToVietnamTime(item.created_at)}</span>
                       </div>
                       {item.error && <div className="email-history-error">{item.error}</div>}
                     </div>

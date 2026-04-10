@@ -87,15 +87,15 @@ const SendMail: React.FC = () => {
         title: t('admin.email.send.type_srl', 'SRL Export'),
         subtitle: t(
           'admin.email.send.subtitle_srl',
-          'Gửi file SRL export và quản lý danh sách Gmail riêng cho luồng SRL.'
+          'Send SRL export file and manage specific Gmail list for SRL flow.'
         ),
       };
     }
     return {
-      title: t('admin.email.send.type_expiry', 'Thiết bị hết hạn'),
+      title: t('admin.email.send.type_expiry', 'Expiring Devices'),
       subtitle: t(
         'admin.email.send.subtitle_expiry',
-        'Gửi digest thiết bị sắp hết hạn và quản lý danh sách Gmail riêng cho cảnh báo hết hạn.'
+        'Send expiring devices digest and manage specific Gmail list for expiry alerts.'
       ),
     };
   }, [sendOption, t]);
@@ -119,8 +119,8 @@ const SendMail: React.FC = () => {
     } catch (error) {
       console.error('Failed to load saved recipients:', error);
       const message = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.load_error', 'Không thể tải danh sách email đã lưu')
-        : t('admin.email.saved.load_error', 'Không thể tải danh sách email đã lưu');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.load_error', 'Failed to load saved recipients')
+        : t('admin.email.saved.load_error', 'Failed to load saved recipients');
       notify('error', t('common.error'), message);
     } finally {
       setLoadingRecipients(false);
@@ -133,7 +133,7 @@ const SendMail: React.FC = () => {
 
   const handleAddRecipient = async (): Promise<void> => {
     if (!validInputEmail) {
-      notify('error', t('common.error'), t('admin.email.saved.invalid', 'Vui lòng nhập Gmail hợp lệ'));
+      notify('error', t('common.error'), t('admin.email.saved.invalid', 'Please enter a valid Gmail address'));
       return;
     }
 
@@ -146,12 +146,12 @@ const SendMail: React.FC = () => {
       if (response.success) {
         await loadRecipients();
         setGmailInput('');
-        notify('success', t('common.success'), t('admin.email.saved.save_success', 'Đã lưu Gmail vào danh sách'));
+        notify('success', t('common.success'), t('admin.email.saved.save_success', 'Gmail saved to list'));
       }
     } catch (error) {
       const message = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.save_error', 'Không thể lưu Gmail')
-        : t('admin.email.saved.save_error', 'Không thể lưu Gmail');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.save_error', 'Failed to save Gmail')
+        : t('admin.email.saved.save_error', 'Failed to save Gmail');
       notify('error', t('common.error'), message);
     }
   };
@@ -165,7 +165,7 @@ const SendMail: React.FC = () => {
   const handleSaveEditedRecipient = async (): Promise<void> => {
     if (!editEmailOriginal) return;
     if (!isEditInputValid) {
-      notify('error', t('common.error'), t('admin.email.saved.invalid', 'Vui lòng nhập Gmail hợp lệ'));
+      notify('error', t('common.error'), t('admin.email.saved.invalid', 'Please enter a valid Gmail address'));
       return;
     }
 
@@ -185,20 +185,20 @@ const SendMail: React.FC = () => {
       setEditEmailOriginal(null);
       setEditEmailInput('');
       setShowEditModal(false);
-      notify('success', t('common.success'), t('admin.email.saved.save_success', 'Đã lưu Gmail vào danh sách'));
+      notify('success', t('common.success'), t('admin.email.saved.save_success', 'Gmail saved to list'));
     } catch (error) {
       const message = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.save_error', 'Không thể lưu Gmail')
-        : t('admin.email.saved.save_error', 'Không thể lưu Gmail');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.save_error', 'Failed to save Gmail')
+        : t('admin.email.saved.save_error', 'Failed to save Gmail');
       notify('error', t('common.error'), message);
     }
   };
 
   const handleDeleteRecipient = async (email: string): Promise<void> => {
     confirm({
-      title: t('common.confirm', 'Xác nhận'),
-      content: t('admin.email.saved.delete_confirm', 'Bạn có chắc chắn muốn xóa email này không?'),
-      okText: t('common.delete', 'Xóa'),
+      title: t('common.confirm', 'Confirm'),
+      content: t('admin.email.saved.delete_confirm', 'Are you sure you want to delete this email?'),
+      okText: t('common.delete', 'Delete'),
       okType: 'danger',
       onConfirm: async () => {
         try {
@@ -211,11 +211,11 @@ const SendMail: React.FC = () => {
             setEditEmailInput('');
             setShowEditModal(false);
           }
-          notify('success', t('common.success'), t('admin.email.saved.delete_success', 'Đã xóa Gmail khỏi danh sách'));
+          notify('success', t('common.success'), t('admin.email.saved.delete_success', 'Gmail removed from list'));
         } catch (error) {
           const message = axios.isAxiosError(error)
-            ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.delete_error', 'Không thể xóa Gmail')
-            : t('admin.email.saved.delete_error', 'Không thể xóa Gmail');
+            ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.saved.delete_error', 'Failed to delete Gmail')
+            : t('admin.email.saved.delete_error', 'Failed to delete Gmail');
           notify('error', t('common.error'), message);
           throw error;
         }
@@ -239,7 +239,7 @@ const SendMail: React.FC = () => {
       const response = (await axiosClient.get<ApiResponse<{ key: string, value: string }>>(`/admin/configs/${configKey}`)) as unknown as ApiResponse<{ key: string, value: string }>;
       
       if (!response.data.value) {
-        notify('info', t('common.info', 'Thông tin'), t('admin.email.send.sync_empty_config', 'Cấu hình mặc định đang trống'));
+        notify('info', t('common.info', 'Information'), t('admin.email.send.sync_empty_config', 'Default configuration is empty'));
         return;
       }
 
@@ -249,7 +249,7 @@ const SendMail: React.FC = () => {
         .filter(e => EMAIL_REGEX.test(e));
       
       if (defaultEmails.length === 0) {
-        notify('info', t('common.info'), t('admin.email.send.sync_empty_config', 'Cấu hình mặc định không chứa email hợp lệ'));
+        notify('info', t('common.info'), t('admin.email.send.sync_empty_config', 'Default configuration contains no valid emails'));
         return;
       }
 
@@ -257,7 +257,7 @@ const SendMail: React.FC = () => {
       const newEmails = defaultEmails.filter(e => !existingEmails.has(e));
 
       if (newEmails.length === 0) {
-        notify('info', t('common.info'), t('admin.email.send.sync_no_new', 'Tất cả email mặc định đã có trong danh sách'));
+        notify('info', t('common.info'), t('admin.email.send.sync_no_new', 'All default emails are already in the list'));
         return;
       }
 
@@ -275,10 +275,10 @@ const SendMail: React.FC = () => {
       }
 
       await loadRecipients();
-      notify('success', t('common.success'), t('admin.email.send.sync_success', 'Đã đồng bộ {{count}} email từ cấu hình mặc định', { count }));
+      notify('success', t('common.success'), t('admin.email.send.sync_success', 'Synced {{count}} emails from default configuration', { count }));
     } catch (error) {
       console.error('Sync failed:', error);
-      notify('error', t('common.error'), t('admin.email.send.sync_failed', 'Đồng bộ thất bại'));
+      notify('error', t('common.error'), t('admin.email.send.sync_failed', 'Sync failed'));
     } finally {
       setSyncing(false);
     }
@@ -286,11 +286,11 @@ const SendMail: React.FC = () => {
 
   const executeSend = async (): Promise<void> => {
     if (!savedRecipients.length) {
-      notify('error', t('common.error'), t('admin.email.send.empty', 'Vui lòng thêm ít nhất 1 Gmail'));
+      notify('error', t('common.error'), t('admin.email.send.empty', 'Please add at least 1 Gmail address'));
       return;
     }
     if (!sendableRecipients.length) {
-      notify('error', t('common.error'), t('admin.email.send.cooldown_all', 'Tất cả email đang trong thời gian chờ 1 giờ'));
+      notify('error', t('common.error'), t('admin.email.send.cooldown_all', 'All emails are in 1-hour cooldown'));
       return;
     }
 
@@ -304,18 +304,18 @@ const SendMail: React.FC = () => {
       setResult(response.data);
       await loadRecipients();
       if (response.data.success) {
-        notify('success', t('common.success'), t('admin.email.send.success', 'Gửi email thông báo thành công'));
+        notify('success', t('common.success'), t('admin.email.send.success', 'Notification email sent successfully'));
       } else {
         notify(
           'error',
           t('common.error'),
-          response.data.reason || t('admin.email.send.skipped', 'Hệ thống đã bỏ qua gửi email')
+          response.data.reason || t('admin.email.send.skipped', 'System skipped sending email')
         );
       }
     } catch (error) {
       const message = axios.isAxiosError(error)
-        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.send.error', 'Gửi email thất bại')
-        : t('admin.email.send.error', 'Gửi email thất bại');
+        ? (error.response?.data as ApiErrorResponse)?.detail || t('admin.email.send.error', 'Failed to send email')
+        : t('admin.email.send.error', 'Failed to send email');
       notify('error', t('common.error'), message);
     } finally {
       setSending(false);
@@ -324,12 +324,12 @@ const SendMail: React.FC = () => {
 
   const handleSend = async (): Promise<void> => {
     confirm({
-      title: t('common.confirm', 'Xác nhận'),
+      title: t('common.confirm', 'Confirm'),
       content: t(
         'admin.email.send.confirm',
-        'Bạn có chắc chắn muốn gửi thông báo không? Các email đang cooldown sẽ bị bỏ qua.'
+        'Are you sure you want to send notifications? Emails in cooldown will be skipped.'
       ),
-      okText: t('admin.email.send.action', 'Gửi thông báo'),
+      okText: t('admin.email.send.action', 'Send Notification'),
       onConfirm: () => {
         setSending(true);
         void executeSend();
@@ -342,14 +342,14 @@ const SendMail: React.FC = () => {
       <div className="email-send-header">
         <h2 className="email-send-title">
           <MailPlus size={24} />
-          {t('admin.email.send.title', 'Gửi mail thông báo thiết bị')}
+          {t('admin.email.send.title', 'Device Notification Email')}
         </h2>
         <p className="email-send-subtitle">
           {optionMeta.subtitle}
         </p>
       </div>
 
-      <Card title={t('admin.email.send.type_card', 'Loại gửi mail')} className="email-send-card">
+      <Card title={t('admin.email.send.type_card', 'Email Send Type')} className="email-send-card">
         <div className="email-send-type-wrap">
           <button
             type="button"
@@ -365,8 +365,8 @@ const SendMail: React.FC = () => {
           >
             <span className="email-send-type-icon"><ShieldAlert size={18} /></span>
             <span className="email-send-type-content">
-              <strong>{t('admin.email.send.type_expiry', 'Thiết bị hết hạn')}</strong>
-              <small>{t('admin.email.send.type_expiry_desc', 'Digest mốc 180/90/30/7/0')}</small>
+              <strong>{t('admin.email.send.type_expiry', 'Expiring Devices')}</strong>
+              <small>{t('admin.email.send.type_expiry_desc', 'Digest for 180/90/30/7/0 day milestones')}</small>
             </span>
           </button>
 
@@ -385,13 +385,13 @@ const SendMail: React.FC = () => {
             <span className="email-send-type-icon"><FileSpreadsheet size={18} /></span>
             <span className="email-send-type-content">
               <strong>{t('admin.email.send.type_srl', 'SRL Export')}</strong>
-              <small>{t('admin.email.send.type_srl_desc', 'Gửi file đính kèm SRL export mới nhất')}</small>
+              <small>{t('admin.email.send.type_srl_desc', 'Send latest SRL export attachment')}</small>
             </span>
           </button>
         </div>
       </Card>
 
-      <Card title={`${t('admin.email.send.recipient_card', 'Danh sách Gmail đã lưu')} - ${optionMeta.title}`} className="email-send-card">
+      <Card title={`${t('admin.email.send.recipient_card', 'Saved Gmail list')} - ${optionMeta.title}`} className="email-send-card">
         <div className="email-send-form-stack">
           <div className="email-send-input-full">
             <input
@@ -410,7 +410,7 @@ const SendMail: React.FC = () => {
               onClick={handleAddRecipient}
               disabled={!isInputValid}
             >
-              {t('common.add', 'Thêm mới')}
+              {t('common.add', 'Add')}
             </Button>
           </div>
         </div>
@@ -421,7 +421,7 @@ const SendMail: React.FC = () => {
               <Users size={20} />
             </div>
             <div className="email-send-meta-content">
-              <span className="email-send-meta-label">{t('admin.email.send.total', 'Tổng Gmail đã lưu')}</span>
+              <span className="email-send-meta-label">{t('admin.email.send.total', 'Total saved Gmail')}</span>
               <strong className="email-send-meta-value">{savedRecipients.length}</strong>
             </div>
           </div>
@@ -430,7 +430,7 @@ const SendMail: React.FC = () => {
               <AlertCircle size={20} />
             </div>
             <div className="email-send-meta-content">
-              <span className="email-send-meta-label">{t('admin.email.send.invalid_count', 'Email không hợp lệ')}</span>
+              <span className="email-send-meta-label">{t('admin.email.send.invalid_count', 'Invalid email count')}</span>
               <strong className="email-send-meta-value">{gmailInput && !isInputValid ? 1 : 0}</strong>
             </div>
           </div>
@@ -439,18 +439,18 @@ const SendMail: React.FC = () => {
         {gmailInput && !isInputValid && (
           <div className="email-send-warning">
             <Info size={16} />
-            <span>{t('admin.email.saved.invalid', 'Vui lòng nhập Gmail hợp lệ trước khi thêm')}</span>
+            <span>{t('admin.email.saved.invalid', 'Please enter a valid Gmail address before adding')}</span>
           </div>
         )}
 
         <div className="email-send-saved-list">
           {loadingRecipients ? (
             <div className="email-history-loading">
-              <Spinner size={28} label={t('common.loading', 'Đang tải...')} />
+              <Spinner size={28} label={t('common.loading', 'Loading...')} />
             </div>
           ) : savedRecipients.length === 0 ? (
             <div className="email-send-empty-state">
-              {t('admin.email.saved.empty', 'Chưa có Gmail nào được lưu')}
+              {t('admin.email.saved.empty', 'No saved Gmail addresses found')}
             </div>
           ) : (
             savedRecipients.map((item) => (
@@ -459,33 +459,33 @@ const SendMail: React.FC = () => {
                   <div className="email-send-saved-email">{item.email}</div>
                   <div className="email-send-saved-meta">
                     <span className="email-send-saved-meta-item">
-                      <span className="email-send-saved-meta-label">{t('admin.email.saved.send_count', 'Lần dùng')}:</span>
+                      <span className="email-send-saved-meta-label">{t('admin.email.saved.send_count', 'Use count')}:</span>
                       <span className="email-send-saved-meta-value">{item.send_count || 0}</span>
                     </span>
                     <span className="email-send-saved-meta-item">
-                      <span className="email-send-saved-meta-label">{t('admin.email.saved.last_sent', 'Gửi cuối')}:</span>
+                      <span className="email-send-saved-meta-label">{t('admin.email.saved.last_sent', 'Last sent')}:</span>
                       <span className="email-send-saved-meta-value">{formatToVietnamTime(item.last_sent_at)}</span>
                     </span>
                     <span className="email-send-saved-meta-item is-status">
-                      <span className="email-send-saved-meta-label">{t('admin.email.saved.cooldown', 'Trạng thái gửi')}:</span>
+                      <span className="email-send-saved-meta-label">{t('admin.email.saved.cooldown', 'Send Status')}:</span>
                       <span className={`email-send-saved-meta-value ${item.can_send_now === false ? 'is-cooldown' : 'is-ready'}`}>
                         {item.can_send_now === false
                           ? t('admin.email.saved.cooldown_left', { duration: formatDuration(item.cooldown_remaining_seconds || 0) })
-                          : t('admin.email.saved.ready', 'Sẵn sàng')}
+                          : t('admin.email.saved.ready', 'Ready')}
                       </span>
                     </span>
                   </div>
                 </div>
                 <div className={`email-send-status-badge ${item.can_send_now === false ? 'is-cooldown' : 'is-ready'}`}>
                   {item.can_send_now === false
-                    ? t('admin.email.saved.badge_cooldown', 'Đang cooldown')
-                    : t('admin.email.saved.badge_ready', 'Sẽ gửi')}
+                    ? t('admin.email.saved.badge_cooldown', 'In cooldown')
+                    : t('admin.email.saved.badge_ready', 'Will send')}
                 </div>
                 <div className="email-send-saved-actions">
-                  <button type="button" className="email-send-icon-button" title={t('common.edit', 'Sửa')} onClick={() => handleEditRecipient(item.email)}>
+                  <button type="button" className="email-send-icon-button" title={t('common.edit', 'Edit')} onClick={() => handleEditRecipient(item.email)}>
                     <Edit2 size={16} />
                   </button>
-                  <button type="button" className="email-send-icon-button danger" title={t('common.delete', 'Xóa')} onClick={() => handleDeleteRecipient(item.email)}>
+                  <button type="button" className="email-send-icon-button danger" title={t('common.delete', 'Delete')} onClick={() => handleDeleteRecipient(item.email)}>
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -523,7 +523,7 @@ const SendMail: React.FC = () => {
             }}
             disabled={sending}
           >
-            {t('common.reset', 'Thiết lập lại')}
+            {t('common.reset', 'Reset')}
           </Button>
 
           <Button
@@ -533,7 +533,7 @@ const SendMail: React.FC = () => {
             loading={syncing}
             disabled={sending}
           >
-            {t('admin.email.send.sync_btn', 'Đồng bộ mặc định')}
+            {t('admin.email.send.sync_btn', 'Sync with defaults')}
           </Button>
 
           <Button
@@ -543,20 +543,20 @@ const SendMail: React.FC = () => {
             loading={sending}
             disabled={!savedRecipients.length || !sendableRecipients.length}
           >
-            {t('admin.email.send.action', 'Gửi thông báo')}
+            {t('admin.email.send.action', 'Send Notification')}
           </Button>
         </div>
       </Card>
 
       <Modal
         isOpen={showEditModal}
-        title={t('admin.email.saved.edit_form_title', 'Form chỉnh sửa Gmail')}
+        title={t('admin.email.saved.edit_form_title', 'Edit Gmail Form')}
         onClose={handleCancelEdit}
         width={450}
         footer={
           <div className="email-send-inline-actions" style={{ justifyContent: 'flex-end', gap: '8px' }}>
             <Button variant="outline" onClick={handleCancelEdit}>
-              {t('common.cancel', 'Hủy')}
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               variant="primary"
@@ -564,13 +564,13 @@ const SendMail: React.FC = () => {
               onClick={handleSaveEditedRecipient}
               disabled={!isEditInputValid}
             >
-              {t('common.save', 'Lưu')}
+              {t('common.save', 'Save')}
             </Button>
           </div>
         }
       >
         <div className="email-send-edit-panel" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="email-send-edit-title">{t('admin.email.saved.edit_title', 'Chỉnh sửa email')}</div>
+          <div className="email-send-edit-title">{t('admin.email.saved.edit_title', 'Edit email')}</div>
           <input
             type="email"
             className="email-send-input"
@@ -582,24 +582,24 @@ const SendMail: React.FC = () => {
       </Modal>
 
       {result && (
-        <Card title={t('admin.email.send.result', 'Kết quả gửi')} className="email-send-card">
+        <Card title={t('admin.email.send.result', 'Send Result')} className="email-send-card">
           <div className="email-send-result-row">
-            <strong>{t('admin.email.send.sent', 'Đã gửi thành công')}:</strong>
+            <strong>{t('admin.email.send.sent', 'Successfully sent')}:</strong>
             <span>{result.sent}</span>
           </div>
           <div className="email-send-result-row">
-            <strong>{t('admin.email.send.skipped_state', 'Bỏ qua')}:</strong>
-            <span>{result.skipped ? t('common.yes', 'Có') : t('common.no', 'Không')}</span>
+            <strong>{t('admin.email.send.skipped_state', 'Skipped')}:</strong>
+            <span>{result.skipped ? t('common.yes', 'Yes') : t('common.no', 'No')}</span>
           </div>
           {result.reason && <div className="email-send-result-reason">{result.reason}</div>}
           {Array.isArray(result.accepted_recipients) && result.accepted_recipients.length > 0 && (
             <div className="email-send-result-reason">
-              {t('admin.email.send.accepted', 'Đã gửi cho')}: {result.accepted_recipients.join(', ')}
+              {t('admin.email.send.accepted', 'Sent to')}: {result.accepted_recipients.join(', ')}
             </div>
           )}
           {Array.isArray(result.blocked_recipients) && result.blocked_recipients.length > 0 && (
             <div className="email-send-result-reason">
-              {t('admin.email.send.blocked', 'Bị chặn cooldown')}: {result.blocked_recipients.join(', ')}
+              {t('admin.email.send.blocked', 'Blocked by cooldown')}: {result.blocked_recipients.join(', ')}
             </div>
           )}
         </Card>

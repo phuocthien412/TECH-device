@@ -185,7 +185,7 @@ const SchedulerTest: React.FC = () => {
       const message = axios.isAxiosError(error)
         ? String((error.response?.data as { detail?: string })?.detail || '')
         : '';
-      notify('error', t('common.error', 'Lỗi'), message || t('common.toast.fetch_error', 'Không thể tải dữ liệu'));
+      notify('error', t('common.error', 'Error'), message || t('common.toast.fetch_error', 'Could not load data'));
     } finally {
       setLoading(false);
     }
@@ -256,7 +256,7 @@ const SchedulerTest: React.FC = () => {
 
   const saveSnapshot = useCallback(() => {
     setBackupConfigs({ ...configs });
-    notify('success', t('common.success', 'Thành công'), t('admin.email.test.snapshot_saved', 'Đã lưu snapshot cấu hình hiện tại để hoàn nguyên sau test'));
+    notify('success', t('common.success', 'Success'), t('admin.email.test.snapshot_saved', 'Current configuration snapshot saved for later restoration'));
   }, [configs, notify, t]);
 
   const applyPatch = useCallback(async (): Promise<void> => {
@@ -264,7 +264,7 @@ const SchedulerTest: React.FC = () => {
       setApplying(true);
       const response = (await axiosClient.put<ApiResponse<ConfigMap>>('/admin/configs/bulk', computedPatch.patch)) as unknown as ApiResponse<ConfigMap>;
       if (response.success) {
-        notify('success', t('common.success', 'Thành công'), t('admin.email.test.apply_success', 'Đã cập nhật cấu hình test tự động theo giờ hiện tại'));
+        notify('success', t('common.success', 'Success'), t('admin.email.test.apply_success', 'Test configuration updated for current hour'));
         await fetchConfigs();
         await fetchMilestones();
       }
@@ -272,7 +272,7 @@ const SchedulerTest: React.FC = () => {
       const message = axios.isAxiosError(error)
         ? String((error.response?.data as { detail?: string })?.detail || '')
         : '';
-      notify('error', t('common.error', 'Lỗi'), message || t('common.toast.save_error', 'Không thể lưu cấu hình'));
+      notify('error', t('common.error', 'Error'), message || t('common.toast.save_error', 'Could not save configuration'));
     } finally {
       setApplying(false);
     }
@@ -284,14 +284,14 @@ const SchedulerTest: React.FC = () => {
       await applyPatch();
       const runResponse = (await axiosClient.post<ApiResponse<Record<string, ConfigValue>>>(`/admin/expiry-email/run?force=true&window=${runWindow}`)) as unknown as ApiResponse<Record<string, ConfigValue>>;
       if (runResponse.success) {
-        notify('success', t('common.success', 'Thành công'), t('admin.email.test.run_success', 'Đã chạy scheduler test 1 lần ngay lập tức'));
+        notify('success', t('common.success', 'Success'), t('admin.email.test.run_success', 'Scheduler test run initiated immediately'));
         await fetchMilestones();
       }
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? String((error.response?.data as { detail?: string })?.detail || '')
         : '';
-      notify('error', t('common.error', 'Lỗi'), message || t('admin.email.test.run_error', 'Không thể chạy test tự động'));
+      notify('error', t('common.error', 'Error'), message || t('admin.email.test.run_error', 'Failed to run auto test'));
     } finally {
       setRunning(false);
     }
@@ -299,14 +299,14 @@ const SchedulerTest: React.FC = () => {
 
   const restoreSnapshot = useCallback(async (): Promise<void> => {
     if (!backupConfigs) {
-      notify('info', t('common.info', 'Thông tin'), t('admin.email.test.no_snapshot', 'Chưa có snapshot để khôi phục'));
+      notify('info', t('common.info', 'Information'), t('admin.email.test.no_snapshot', 'No snapshot to restore'));
       return;
     }
     try {
       setRestoring(true);
       const response = (await axiosClient.put<ApiResponse<ConfigMap>>('/admin/configs/bulk', backupConfigs)) as unknown as ApiResponse<ConfigMap>;
       if (response.success) {
-        notify('success', t('common.success', 'Thành công'), t('admin.email.test.restore_success', 'Đã khôi phục cấu hình ban đầu'));
+        notify('success', t('common.success', 'Success'), t('admin.email.test.restore_success', 'Original configuration restored'));
         await fetchConfigs();
         await fetchMilestones();
       }
@@ -314,7 +314,7 @@ const SchedulerTest: React.FC = () => {
       const message = axios.isAxiosError(error)
         ? String((error.response?.data as { detail?: string })?.detail || '')
         : '';
-      notify('error', t('common.error', 'Lỗi'), message || t('admin.email.test.restore_error', 'Không thể khôi phục cấu hình'));
+      notify('error', t('common.error', 'Error'), message || t('admin.email.test.restore_error', 'Failed to restore configuration'));
     } finally {
       setRestoring(false);
     }
@@ -325,7 +325,7 @@ const SchedulerTest: React.FC = () => {
       setDefaulting(true);
       const response = (await axiosClient.put<ApiResponse<ConfigMap>>('/admin/configs/bulk', DEFAULT_SCHEDULE_PATCH)) as unknown as ApiResponse<ConfigMap>;
       if (response.success) {
-        notify('success', t('common.success', 'Thành công'), t('admin.email.test.default_restore_success', 'Đã khôi phục lịch mặc định: Monday 08:00 và day 1 08:00'));
+        notify('success', t('common.success', 'Success'), t('admin.email.test.default_restore_success', 'Default schedule restored: Monday 08:00 and day 1 08:00'));
         await fetchConfigs();
         await fetchMilestones();
       }
@@ -333,7 +333,7 @@ const SchedulerTest: React.FC = () => {
       const message = axios.isAxiosError(error)
         ? String((error.response?.data as { detail?: string })?.detail || '')
         : '';
-      notify('error', t('common.error', 'Lỗi'), message || t('admin.email.test.default_restore_error', 'Không thể khôi phục lịch mặc định'));
+      notify('error', t('common.error', 'Error'), message || t('admin.email.test.default_restore_error', 'Could not restore default schedule'));
     } finally {
       setDefaulting(false);
     }
@@ -342,7 +342,7 @@ const SchedulerTest: React.FC = () => {
   if (loading) {
     return (
       <div className="scheduler-test-loading">
-        <Spinner size={38} label={t('common.loading', 'Đang tải...')} />
+        <Spinner size={38} label={t('common.loading', 'Loading...')} />
       </div>
     );
   }
@@ -352,21 +352,21 @@ const SchedulerTest: React.FC = () => {
       <div className="scheduler-test-header">
         <h2>
           <Sparkles size={22} />
-          {t('admin.email.test.title', 'Test Auto Send Theo Giờ Thật')}
+          {t('admin.email.test.title', 'Real-time Auto-send Test')}
         </h2>
         <p>
-          {t('admin.email.test.subtitle', 'Chọn mốc test, hệ thống tự set lịch chạy theo thời gian hiện tại để bạn kiểm tra auto scheduler trên DB/UI thật.')}
+          {t('admin.email.test.subtitle', 'Select test milestones; the system automatically sets the schedule based on current time for real validation.')}
         </p>
         <div className="scheduler-test-banner">
           <Info size={16} />
-          <span>{t('admin.email.test.banner', 'Weekly/Monthly khi chạy force sẽ tách đúng theo mode đã chọn và luôn tổng hợp dải 180 -> 0.')}</span>
+          <span>{t('admin.email.test.banner', 'Weekly/Monthly when forced will correctly isolate based on the chosen mode and always aggregate 180 -> 0 range.')}</span>
         </div>
       </div>
 
-      <Card className="scheduler-test-card" title={t('admin.email.test.control', 'Bảng điều khiển test') }>
+      <Card className="scheduler-test-card" title={t('admin.email.test.control', 'Test Control Panel') }>
         <div className="scheduler-test-grid">
           <label>
-            {t('admin.email.test.mode', 'Mốc test')}
+            {t('admin.email.test.mode', 'Test Milestone')}
             <select value={mode} onChange={(e) => setMode(e.target.value as ModeOption)}>
               <option value="all">{t('admin.email.test.mode_all', 'All: Daily + Weekly + Monthly')}</option>
               <option value="daily">{t('admin.email.test.mode_daily', 'Daily milestones (180/90/30/7/0)')}</option>
@@ -376,25 +376,25 @@ const SchedulerTest: React.FC = () => {
           </label>
 
           <label>
-            {t('admin.email.test.timezone', 'Timezone đang dùng')}
+            {t('admin.email.test.timezone', 'Current Timezone')}
             <input value={timezone} readOnly />
           </label>
 
           <label>
-            {t('admin.email.test.milestone_preset', 'Preset mốc chuyên sâu')}
+            {t('admin.email.test.milestone_preset', 'Advanced Milestone Preset')}
             <select value={milestonePreset} onChange={(e) => setMilestonePreset(e.target.value as MilestonePreset)}>
-              <option value="none">{t('admin.email.test.milestone_none', 'Không dùng preset')}</option>
-              <option value="180">{t('admin.email.test.milestone_180', 'Mốc 180 ngày')}</option>
-              <option value="90">{t('admin.email.test.milestone_90', 'Mốc 90 ngày')}</option>
-              <option value="30">{t('admin.email.test.milestone_30', 'Mốc 30 ngày')}</option>
-              <option value="7">{t('admin.email.test.milestone_7', 'Mốc 7 ngày')}</option>
-              <option value="0">{t('admin.email.test.milestone_0', 'Mốc 0 ngày')}</option>
+              <option value="none">{t('admin.email.test.milestone_none', 'No preset')}</option>
+              <option value="180">{t('admin.email.test.milestone_180', '180-day milestone')}</option>
+              <option value="90">{t('admin.email.test.milestone_90', '90-day milestone')}</option>
+              <option value="30">{t('admin.email.test.milestone_30', '30-day milestone')}</option>
+              <option value="7">{t('admin.email.test.milestone_7', '7-day milestone')}</option>
+              <option value="0">{t('admin.email.test.milestone_0', '0-day milestone')}</option>
             </select>
           </label>
 
           <label className="scheduler-test-checkbox">
             <input type="checkbox" checked={setDebounceZero} onChange={(e) => setSetDebounceZero(e.target.checked)} />
-            <span>{t('admin.email.test.debounce', 'Set debounce = 0 khi test (khuyên dùng)')}</span>
+            <span>{t('admin.email.test.debounce', 'Set debounce = 0 for test (recommended)')}</span>
           </label>
 
           <label className="scheduler-test-checkbox">
@@ -403,7 +403,7 @@ const SchedulerTest: React.FC = () => {
               checked={enableSchedulerAfterApply}
               onChange={(e) => setEnableSchedulerAfterApply(e.target.checked)}
             />
-            <span>{t('admin.email.test.enable_scheduler', 'Bật scheduler ngay sau khi áp config')}</span>
+            <span>{t('admin.email.test.enable_scheduler', 'Enable scheduler immediately after apply')}</span>
           </label>
 
           <label className="scheduler-test-checkbox">
@@ -412,12 +412,12 @@ const SchedulerTest: React.FC = () => {
               checked={alignToCurrentHour}
               onChange={(e) => setAlignToCurrentHour(e.target.checked)}
             />
-            <span>{t('admin.email.test.align_now', 'Canh đúng giờ hiện tại (có thể gửi ngay nếu scheduler đang bật)')}</span>
+            <span>{t('admin.email.test.align_now', 'Align with current hour (may send immediately if scheduler is ON)')}</span>
           </label>
         </div>
 
         <div className="scheduler-test-now">
-          <strong>{t('admin.email.test.now', 'Giờ hiện tại')}:</strong>
+          <strong>{t('admin.email.test.now', 'Current Time')}:</strong>
           <span>{computedPatch.now.iso}</span>
           <span>
             {t('admin.email.test.derived', 'Derived')}: hour={computedPatch.now.hour}, weekday(py)={computedPatch.now.weekdayPython}, day={computedPatch.now.dayOfMonth}
@@ -438,38 +438,38 @@ const SchedulerTest: React.FC = () => {
 
         <div className="scheduler-test-actions">
           <Button variant="outline" icon={<Save size={16} />} onClick={saveSnapshot} disabled={applying || running || restoring || defaulting}>
-            {t('admin.email.test.save_snapshot', 'Lưu snapshot hiện tại')}
+            {t('admin.email.test.save_snapshot', 'Save Current Snapshot')}
           </Button>
           <Button variant="outline" icon={<Undo2 size={16} />} onClick={restoreSnapshot} loading={restoring} disabled={applying || running || defaulting}>
-            {t('admin.email.test.restore', 'Khôi phục snapshot')}
+            {t('admin.email.test.restore', 'Restore Snapshot')}
           </Button>
           <Button variant="outline" icon={<RotateCcw size={16} />} onClick={restoreDefaultSchedule} loading={defaulting} disabled={applying || running || restoring}>
-            {t('admin.email.test.restore_default', 'Khôi phục mặc định lịch (Mon 08:00 / Day 1 08:00)')}
+            {t('admin.email.test.restore_default', 'Restore Default Schedule (Mon 08:00 / Day 1 08:00)')}
           </Button>
           <Button variant="primary" icon={<Settings2 size={16} />} onClick={applyPatch} loading={applying} disabled={running || defaulting}>
-            {t('admin.email.test.apply', 'Áp cấu hình test')}
+            {t('admin.email.test.apply', 'Apply Test Config')}
           </Button>
           <Button variant="primary" icon={<PlayCircle size={16} />} onClick={applyAndRunNow} loading={running} disabled={applying || defaulting}>
-            {t('admin.email.test.apply_and_run', 'Áp dụng + chạy ngay 1 lần theo mode')}
+            {t('admin.email.test.apply_and_run', 'Apply + Run Once Immediately')}
           </Button>
         </div>
       </Card>
 
-      <Card className="scheduler-test-card" title={t('admin.email.test.milestone_preview', 'Thiết bị theo mốc 180/90/30/7/0')}>
+      <Card className="scheduler-test-card" title={t('admin.email.test.milestone_preview', 'Milestone Devices Preview (180/90/30/7/0)')}>
         <div className="scheduler-test-milestone-grid">
           {MILESTONE_KEYS.map((key) => {
             const bucket = milestonePreview?.milestones?.[key];
             return (
               <div className="scheduler-test-milestone-card" key={key}>
                 <div className="scheduler-test-milestone-head">
-                  <strong>{key} ngày</strong>
+                  <strong>{key} {t('common.days', 'days')}</strong>
                   <span>{bucket?.count ?? 0}</span>
                 </div>
                 <div className="scheduler-test-milestone-subhead">
-                  Chạm đúng mốc: {bucket?.exact_count ?? 0}
+                  {t('admin.email.test.exact_match', 'Exact milestone match')}: {bucket?.exact_count ?? 0}
                 </div>
                 <div className="scheduler-test-mini-table">
-                  {(bucket?.samples || []).length === 0 && <em>{loadingMilestones ? t('common.loading', 'Đang tải...') : t('common.no_data', 'Không có dữ liệu')}</em>}
+                  {(bucket?.samples || []).length === 0 && <em>{loadingMilestones ? t('common.loading', 'Loading...') : t('common.no_data', 'No data')}</em>}
                   {(bucket?.samples || []).map((sample, index) => (
                     <div key={`${key}-${index}`} className="scheduler-test-mini-row" title={`Customer: ${sample.customer_name || '-'} | End: ${sample.end_date || '-'}`}>
                       <span>{sample.name || '-'}</span>
@@ -483,11 +483,11 @@ const SchedulerTest: React.FC = () => {
         </div>
         <div className="scheduler-test-hint">
           <Send size={16} />
-          <span>{t('admin.email.test.milestone_hint', 'Bảng này lấy từ dữ liệu SRL hiện tại để bạn biết mốc nào có thiết bị và test gửi ngay đúng trọng tâm.')}</span>
+          <span>{t('admin.email.test.milestone_hint', 'This table shows current SRL data so you know which milestones have devices for focused testing.')}</span>
         </div>
       </Card>
 
-      <Card className="scheduler-test-card" title={t('admin.email.test.current', 'Config hiện tại')}>
+      <Card className="scheduler-test-card" title={t('admin.email.test.current', 'Current Config')}>
         <div className="scheduler-test-current-grid">
           <div className="scheduler-test-current-item"><span>EXPIRY_EMAIL_ENABLED</span><strong>{String(configs.EXPIRY_EMAIL_ENABLED)}</strong></div>
           <div className="scheduler-test-current-item"><span>EXPIRY_EMAIL_TIMEZONE</span><strong>{String(configs.EXPIRY_EMAIL_TIMEZONE)}</strong></div>
@@ -503,7 +503,7 @@ const SchedulerTest: React.FC = () => {
         </div>
         {backupConfigs && (
           <div className="scheduler-test-backup-preview">
-            <strong>{t('admin.email.test.backup', 'Snapshot khôi phục')}:</strong>
+            <strong>{t('admin.email.test.backup', 'Restore Snapshot')}:</strong>
             <div className="scheduler-test-patch-grid">
               {Object.entries(backupConfigs).map(([key, value]) => (
                 <div className="scheduler-test-patch-item" key={`backup-${key}`}>

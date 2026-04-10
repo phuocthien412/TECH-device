@@ -140,37 +140,37 @@ const NotificationSettings: React.FC = () => {
         <div>
           <h2 className="notification-settings-title">
             <Bell size={28} className="notification-section-icon" />
-            {t('admin.email.notification_settings.title', 'Cấu hình Thông báo')}
+            {t('admin.email.notification_settings.title', 'Notification Configuration')}
             
             <TooltipHelp 
               size={20}
-              title={t('admin.email.notification_settings.guide.title', 'Hướng dẫn cấu hình')} 
+              title={t('admin.email.notification_settings.guide.title', 'Configuration Guide')} 
               content={`
                 <div class="notification-guide-item">
-                  <strong>${t('admin.email.notification_settings.guide.auto_label', 'Thông báo tự động')}</strong>
-                  ${t('admin.email.notification_settings.guide.auto_desc', 'Bật/tắt gửi email báo cáo hàng ngày/tuần/tháng.')}
+                  <strong>${t('admin.email.notification_settings.guide.auto_label', 'Auto Notification')}</strong>
+                  ${t('admin.email.notification_settings.guide.auto_desc', 'Enable/disable daily/weekly/monthly email reports.')}
                 </div>
                 <div class="notification-guide-item">
-                  <strong>${t('admin.email.notification_settings.guide.recipients_label', 'Email nhận mặc định')}</strong>
-                  ${t('admin.email.notification_settings.guide.recipients_desc', 'Danh sách email nhận tin dự phòng. Cách nhau bởi dấu phẩy.')}
+                  <strong>${t('admin.email.notification_settings.guide.recipients_label', 'Default Recipients')}</strong>
+                  ${t('admin.email.notification_settings.guide.recipients_desc', 'Fallback email list. Separated by commas.')}
                 </div>
                 <div class="notification-guide-item">
-                  <strong>${t('admin.email.notification_settings.guide.schedule_label', 'Múi giờ & Lịch gửi')}</strong>
-                  ${t('admin.email.notification_settings.guide.schedule_desc', 'Giờ chạy scheduler (UTC). VD: 1h UTC là 8h sáng Việt Nam.')}
+                  <strong>${t('admin.email.notification_settings.guide.schedule_label', 'Timezone & Schedule')}</strong>
+                  ${t('admin.email.notification_settings.guide.schedule_desc', 'Scheduler run time (UTC). Ex: 1h UTC is 8h AM Vietnam.')}
                 </div>
                 <div class="notification-guide-item">
-                  <strong>${t('admin.email.notification_settings.guide.keywords_label', 'Từ khóa Core')}</strong>
-                  ${t('admin.email.notification_settings.guide.keywords_desc', 'Hệ thống dùng từ khóa để ưu tiên cảnh báo thiết bị quan trọng.')}
+                  <strong>${t('admin.email.notification_settings.guide.keywords_label', 'Core Keywords')}</strong>
+                  ${t('admin.email.notification_settings.guide.keywords_desc', 'The system uses keywords to prioritize alerts for critical devices.')}
                 </div>
                 <div class="notification-guide-item">
-                  <strong>${t('admin.email.notification_settings.guide.srl_label', 'Cấu hình SRL')}</strong>
-                  ${t('admin.email.notification_settings.guide.srl_desc', 'Tùy chỉnh quy tắc đặt tên cho tệp Excel đính kèm.')}
+                  <strong>${t('admin.email.notification_settings.guide.srl_label', 'SRL Configuration')}</strong>
+                  ${t('admin.email.notification_settings.guide.srl_desc', 'Customize naming rules for attached Excel files.')}
                 </div>
               `}
             />
           </h2>
           <p className="notification-settings-subtitle">
-            {t('admin.email.notification_settings.subtitle', 'Thiết lập lịch gửi email tự động và các ngưỡng cảnh báo hết hạn.')}
+            {t('admin.email.notification_settings.subtitle', 'Set up automatic email schedules and expiration alert thresholds.')}
           </p>
         </div>
 
@@ -200,7 +200,7 @@ const NotificationSettings: React.FC = () => {
         <Card className="notification-card">
           <div className="notification-section-header">
             <Settings size={20} className="notification-section-icon" />
-            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.general', 'Cấu hình chung')}</h3>
+            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.general', 'General Configuration')}</h3>
           </div>
           
           <div className="notification-form-group">
@@ -212,11 +212,11 @@ const NotificationSettings: React.FC = () => {
                 onChange={handleChange}
               />
               <span className="notification-switch-label">
-                {t('admin.email.notification_settings.fields.enabled', 'Bật thông báo tự động')}
+                {t('admin.email.notification_settings.fields.enabled', 'Enable auto notification')}
               </span>
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.enabled')} 
-                content={t('admin.email.notification_settings.fields.enabled_help', 'Bật/tắt tác vụ gửi email tự động chạy ngầm theo lịch.')} 
+                content={t('admin.email.notification_settings.fields.enabled_help', 'Enable/disable automatic background email tasks according to schedule.')} 
               />
             </label>
         </div>
@@ -224,10 +224,10 @@ const NotificationSettings: React.FC = () => {
           <div className="notification-form-group">
             <label className="notification-label">
                <Users size={16} style={{display:'inline', marginRight: 8, verticalAlign: 'text-bottom'}}/>
-               {t('admin.email.notification_settings.fields.recipients', 'Email nhận mặc định')}
+               {t('admin.email.notification_settings.fields.recipients', 'Default Recipients')}
                <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.recipients')} 
-                content={t('admin.email.notification_settings.fields.recipients_help', 'Danh sách email nhận tin nếu danh sách tại mục Gửi mail bị trống.')} 
+                content={t('admin.email.notification_settings.fields.recipients_help', 'Recipient list if the specific email list is empty.')} 
               />
             </label>
             <textarea
@@ -237,15 +237,15 @@ const NotificationSettings: React.FC = () => {
               className="notification-textarea"
               placeholder="email1@domain.com, email2@domain.com"
             />
-            <span className="notification-input-hint">Cách nhau bởi dấu phẩy.</span>
+            <span className="notification-input-hint">{t('admin.email.notification_settings.fields.comma_separated', 'Separated by commas.')}</span>
           </div>
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.timezone', 'Múi giờ')}
+              {t('admin.email.notification_settings.fields.timezone', 'Timezone')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.timezone')} 
-                content={t('admin.email.notification_settings.fields.timezone_help', 'Quyết định cách tính giờ Scheduler chạy (nên chọn Asia/Bangkok cho VN).')} 
+                content={t('admin.email.notification_settings.fields.timezone_help', 'Determines scheduler run time (Asia/Bangkok recommended for VN).')} 
               />
             </label>
             <select
@@ -266,15 +266,15 @@ const NotificationSettings: React.FC = () => {
         <Card className="notification-card">
           <div className="notification-section-header">
             <Clock size={20} className="notification-section-icon" />
-            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.schedule', 'Lịch gửi (UTC)')}</h3>
+            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.schedule', 'Send Schedule (UTC)')}</h3>
           </div>
 
           <div className="notification-form-group">
              <label className="notification-label">
-              {t('admin.email.notification_settings.fields.daily_hour', 'Giờ gửi hàng ngày')}
+              {t('admin.email.notification_settings.fields.daily_hour', 'Daily Send Hour')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.daily_hour')} 
-                content={t('admin.email.notification_settings.fields.daily_hour_help', 'Giờ (0-23 UTC) hệ thống gửi digest tổng hợp mốc 180, 90, 30, 7 ngày.')} 
+                content={t('admin.email.notification_settings.fields.daily_hour_help', 'Hour (0-23 UTC) when system sends digest for 180, 90, 30, 7 days.')} 
               />
              </label>
              <input
@@ -290,10 +290,10 @@ const NotificationSettings: React.FC = () => {
           <div className="notification-form-row">
             <div className="notification-form-group">
               <label className="notification-label">
-                {t('admin.email.notification_settings.fields.weekly_day', 'Ngày gửi hàng tuần')}
+                {t('admin.email.notification_settings.fields.weekly_day', 'Weekly Send Day')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.weekly_day')} 
-                  content={t('admin.email.notification_settings.fields.weekly_day_help', 'Ngày trong tuần để gửi báo cáo chuyên sâu (0 = Thứ Hai).')} 
+                  content={t('admin.email.notification_settings.fields.weekly_day_help', 'Day of week for advanced reports (0 = Monday).')} 
                 />
               </label>
               <select
@@ -302,21 +302,21 @@ const NotificationSettings: React.FC = () => {
                 onChange={handleChange}
                 className="notification-select"
               >
-                <option value={0}>Thứ Hai</option>
-                <option value={1}>Thứ Ba</option>
-                <option value={2}>Thứ Tư</option>
-                <option value={3}>Thứ Năm</option>
-                <option value={4}>Thứ Sáu</option>
-                <option value={5}>Thứ Bảy</option>
-                <option value={6}>Chủ Nhật</option>
+                <option value={0}>{t('common.days_full.monday', 'Monday')}</option>
+                <option value={1}>{t('common.days_full.tuesday', 'Tuesday')}</option>
+                <option value={2}>{t('common.days_full.wednesday', 'Wednesday')}</option>
+                <option value={3}>{t('common.days_full.thursday', 'Thursday')}</option>
+                <option value={4}>{t('common.days_full.friday', 'Friday')}</option>
+                <option value={5}>{t('common.days_full.saturday', 'Saturday')}</option>
+                <option value={6}>{t('common.days_full.sunday', 'Sunday')}</option>
               </select>
             </div>
             <div className="notification-form-group">
               <label className="notification-label">
-                {t('admin.email.notification_settings.fields.weekly_hour', 'Giờ gửi hàng tuần')}
+                {t('admin.email.notification_settings.fields.weekly_hour', 'Weekly Send Hour')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.weekly_hour')} 
-                  content={t('admin.email.notification_settings.fields.weekly_hour_help', 'Giờ chạy báo cáo tuần (UTC).')} 
+                  content={t('admin.email.notification_settings.fields.weekly_hour_help', 'Hour when weekly reports run (UTC).')} 
                 />
               </label>
               <input
@@ -333,10 +333,10 @@ const NotificationSettings: React.FC = () => {
           <div className="notification-form-row">
             <div className="notification-form-group">
               <label className="notification-label">
-                {t('admin.email.notification_settings.fields.monthly_day', 'Ngày gửi hàng tháng')}
+                {t('admin.email.notification_settings.fields.monthly_day', 'Monthly Send Day')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.monthly_day')} 
-                  content={t('admin.email.notification_settings.fields.monthly_day_help', 'Ngày trong tháng (1-31) để gửi báo cáo tổng hợp tháng.')} 
+                  content={t('admin.email.notification_settings.fields.monthly_day_help', 'Day of month (1-31) for monthly summary reports.')} 
                 />
               </label>
               <input
@@ -350,10 +350,10 @@ const NotificationSettings: React.FC = () => {
             </div>
             <div className="notification-form-group">
               <label className="notification-label">
-                {t('admin.email.notification_settings.fields.monthly_hour', 'Giờ gửi hàng tháng')}
+                {t('admin.email.notification_settings.fields.monthly_hour', 'Monthly Send Hour')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.monthly_hour')} 
-                  content={t('admin.email.notification_settings.fields.monthly_hour_help', 'Giờ chạy báo cáo tháng (UTC).')} 
+                  content={t('admin.email.notification_settings.fields.monthly_hour_help', 'Hour when monthly reports run (UTC).')} 
                 />
               </label>
               <input
@@ -372,15 +372,15 @@ const NotificationSettings: React.FC = () => {
         <Card className="notification-card">
           <div className="notification-section-header">
             <AlertTriangle size={20} className="notification-section-icon" />
-            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.thresholds', 'Ngưỡng & Từ khóa')}</h3>
+            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.thresholds', 'Thresholds & Keywords')}</h3>
           </div>
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.lookahead_days', 'Số ngày theo dõi tối đa')}
+              {t('admin.email.notification_settings.fields.lookahead_days', 'Max Lookahead Days')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.lookahead_days')} 
-                content={t('admin.email.notification_settings.fields.lookahead_days_help', 'Bỏ qua các thiết bị có hạn xa hơn con số này (mặc định 180 ngày).')} 
+                content={t('admin.email.notification_settings.fields.lookahead_days_help', 'Ignore devices with expiry dates beyond this number (default 180 days).')} 
               />
             </label>
             <input
@@ -390,15 +390,15 @@ const NotificationSettings: React.FC = () => {
               onChange={handleChange}
               className="notification-input"
             />
-            <span className="notification-input-hint">Mặc định: 180 ngày.</span>
+            <span className="notification-input-hint">{t('admin.email.notification_settings.fields.default_180', 'Default: 180 days.')}</span>
           </div>
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.core_threshold_days', 'Ngưỡng nhắc thiết bị Core (ngày)')}
+              {t('admin.email.notification_settings.fields.core_threshold_days', 'Core Device Alert Threshold (days)')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.core_threshold_days')} 
-                content={t('admin.email.notification_settings.fields.core_threshold_days_help', 'Thời điểm bắt đầu gửi email nhắc hàng tuần dành riêng cho thiết bị Core.')} 
+                content={t('admin.email.notification_settings.fields.core_threshold_days_help', 'When to start sending weekly alert emails specifically for Core devices.')} 
               />
             </label>
             <input
@@ -412,10 +412,10 @@ const NotificationSettings: React.FC = () => {
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.core_keywords', 'Từ khóa nhận diện Core')}
+              {t('admin.email.notification_settings.fields.core_keywords', 'Core Recognition Keywords')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.core_keywords')} 
-                content={t('admin.email.notification_settings.fields.core_keywords_help', 'Các từ khóa (ngăn cách bởi dấu phẩy) để hệ thống tự lọc thiết bị quan trọng.')} 
+                content={t('admin.email.notification_settings.fields.core_keywords_help', 'Keywords (comma-separated) used by the system to filter critical devices.')} 
               />
             </label>
             <textarea
@@ -425,7 +425,7 @@ const NotificationSettings: React.FC = () => {
               className="notification-textarea"
               placeholder="core center, firewall, server..."
             />
-            <span className="notification-input-hint">Cách nhau bởi dấu phẩy.</span>
+            <span className="notification-input-hint">{t('admin.email.notification_settings.fields.comma_separated', 'Separated by commas.')}</span>
           </div>
         </Card>
 
@@ -433,15 +433,15 @@ const NotificationSettings: React.FC = () => {
         <Card className="notification-card">
           <div className="notification-section-header">
             <FileText size={20} className="notification-section-icon" />
-            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.srl_export', 'Cấu hình Xuất SRL')}</h3>
+            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.srl_export', 'SRL Export Configuration')}</h3>
           </div>
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.dept_code', 'Mã phòng ban (FileName)')}
+              {t('admin.email.notification_settings.fields.dept_code', 'Department Code (FileName)')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.dept_code')} 
-                content={t('admin.email.notification_settings.fields.dept_code_help', 'Mã viết tắt của đơn vị sở hữu dữ liệu trong tên file export.')} 
+                content={t('admin.email.notification_settings.fields.dept_code_help', 'Abbreviation of the unit owning the data in the export filename.')} 
               />
             </label>
             <input
@@ -455,10 +455,10 @@ const NotificationSettings: React.FC = () => {
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.doc_type', 'Mã loại tài liệu')}
+              {t('admin.email.notification_settings.fields.doc_type', 'Document Type Code')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.doc_type')} 
-                content={t('admin.email.notification_settings.fields.doc_type_help', 'Thành phần thứ 2 trong tên file (VD: LIST, INV, DOC).')} 
+                content={t('admin.email.notification_settings.fields.doc_type_help', 'Second component in filename (Ex: LIST, INV, DOC).')} 
               />
             </label>
             <input
@@ -472,10 +472,10 @@ const NotificationSettings: React.FC = () => {
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.spec_name', 'Tên định danh')}
+              {t('admin.email.notification_settings.fields.spec_name', 'Specific Identification Name')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.spec_name')} 
-                content={t('admin.email.notification_settings.fields.spec_name_help', 'Tên gợi nhớ cho loại dữ liệu (VD: ThietBiAIT).')} 
+                content={t('admin.email.notification_settings.fields.spec_name_help', 'Mnemonic name for data type (Ex: ThietBiAIT).')} 
               />
             </label>
             <input
@@ -489,10 +489,10 @@ const NotificationSettings: React.FC = () => {
 
           <div className="notification-form-group">
             <label className="notification-label">
-              {t('admin.email.notification_settings.fields.base_version', 'Version bắt đầu mỗi ngày')}
+              {t('admin.email.notification_settings.fields.base_version', 'Initial Version (Daily reset)')}
               <TooltipHelp 
                 title={t('admin.email.notification_settings.fields.base_version')} 
-                content={t('admin.email.notification_settings.fields.base_version_help', 'Định dạng x.y (ví dụ 0.1 hoặc 1.1). Qua ngày mới, version sẽ reset về giá trị này.')} 
+                content={t('admin.email.notification_settings.fields.base_version_help', 'Format x.y (e.g., 0.1 or 1.1). Version resets to this value each new day.')} 
               />
             </label>
             <input
@@ -504,43 +504,43 @@ const NotificationSettings: React.FC = () => {
               placeholder="0.1"
             />
           </div>
-          <span className="notification-input-hint">Cấu trúc: DEPT-CODE-SPEC-Version-Date.xlsx</span>
+          <span className="notification-input-hint">{t('admin.email.notification_settings.fields.srl_format', 'Format: DEPT-CODE-SPEC-Version-Date.xlsx')}</span>
         </Card>
 
         {/* SECTION 5: PERFORMANCE */}
         <Card className="notification-settings-full notification-card">
           <div className="notification-section-header">
             <Zap size={20} className="notification-section-icon" />
-            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.limits', 'Giới hạn & Hiệu năng')}</h3>
+            <h3 className="notification-section-title">{t('admin.email.notification_settings.sections.limits', 'Limits & Performance')}</h3>
           </div>
           
           <div className="notification-form-grid-3">
               <div className="notification-form-group">
                 <label className="notification-label">
-                  {t('admin.email.notification_settings.fields.retry_delay', 'Độ trễ quét lại (phút)')}
+                  {t('admin.email.notification_settings.fields.retry_delay', 'Retry Scan Delay (minutes)')}
                   <TooltipHelp 
                     title={t('admin.email.notification_settings.fields.retry_delay')} 
-                    content={t('admin.email.notification_settings.fields.retry_delay_help', 'Thời gian nghỉ giữa các lần scheduler quét kiểm tra cơ sở dữ liệu.')} 
+                    content={t('admin.email.notification_settings.fields.retry_delay_help', 'Idle time between scheduler database scan iterations.')} 
                   />
                 </label>
                <input type="number" name="EXPIRY_EMAIL_RETRY_DELAY_MINUTES" value={formValues.EXPIRY_EMAIL_RETRY_DELAY_MINUTES} onChange={handleChange} className="notification-input" />
              </div>
               <div className="notification-form-group">
                 <label className="notification-label">
-                  {t('admin.email.notification_settings.fields.batch_limit', 'Giới hạn mỗi đợt quét')}
+                  {t('admin.email.notification_settings.fields.batch_limit', 'Batch Scan Limit')}
                   <TooltipHelp 
                     title={t('admin.email.notification_settings.fields.batch_limit')} 
-                    content={t('admin.email.notification_settings.fields.batch_limit_help', 'Số lượng bản ghi tối đa lấy ra từ DB trong 1 lần quét để tránh treo server.')} 
+                    content={t('admin.email.notification_settings.fields.batch_limit_help', 'Maximum records per scan to prevent server load issues.')} 
                   />
                 </label>
                <input type="number" name="EXPIRY_EMAIL_BATCH_LIMIT" value={formValues.EXPIRY_EMAIL_BATCH_LIMIT} onChange={handleChange} className="notification-input" />
              </div>
               <div className="notification-form-group">
                 <label className="notification-label">
-                  {t('admin.email.notification_settings.fields.debounce', 'Thời gian debounce (giây)')}
+                  {t('admin.email.notification_settings.fields.debounce', 'Debounce Time (seconds)')}
                   <TooltipHelp 
                     title={t('admin.email.notification_settings.fields.debounce')} 
-                    content={t('admin.email.notification_settings.fields.debounce_help', 'Khoảng thời gian tối thiểu giữa 2 lần gửi mail tự động cùng 1 nội dung.')} 
+                    content={t('admin.email.notification_settings.fields.debounce_help', 'Minimum interval between two identical auto-emails.')} 
                   />
                 </label>
                <input type="number" name="EXPIRY_EMAIL_DEBOUNCE_SECONDS" value={formValues.EXPIRY_EMAIL_DEBOUNCE_SECONDS} onChange={handleChange} className="notification-input" />
@@ -556,11 +556,11 @@ const NotificationSettings: React.FC = () => {
                 onChange={handleChange}
               />
               <span className="notification-switch-label">
-                {t('admin.email.notification_settings.fields.immediate_milestones', 'Gửi ngay khi chạm mốc 180/90/30/7/0')}
+                {t('admin.email.notification_settings.fields.immediate_milestones', 'Send immediately upon hitting 180/90/30/7/0')}
               </span>
               <TooltipHelp
-                title={t('admin.email.notification_settings.fields.immediate_milestones', 'Gửi ngay khi chạm mốc 180/90/30/7/0')}
-                content={t('admin.email.notification_settings.fields.immediate_milestones_help', 'Nếu bật, hệ thống sẽ gửi ngay khi có thiết bị chạm đúng mốc 180, 90, 30, 7 hoặc 0 ngày, không cần chờ tới giờ gửi daily.')}
+                title={t('admin.email.notification_settings.fields.immediate_milestones', 'Send immediately upon hitting 180/90/30/7/0')}
+                content={t('admin.email.notification_settings.fields.immediate_milestones_help', 'If enabled, the system sends notifications immediately when a device hits a specific milestone, without waiting for the daily digest.')}
               />
             </label>
           </div>
@@ -568,30 +568,30 @@ const NotificationSettings: React.FC = () => {
           <div className="notification-form-grid-3">
              <div className="notification-form-group">
                <label className="notification-label">
-                {t('admin.email.notification_settings.fields.manual_cooldown', 'Thời gian chờ manual (giây)')}
+                {t('admin.email.notification_settings.fields.manual_cooldown', 'Manual Cooldown (seconds)')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.manual_cooldown')} 
-                  content={t('admin.email.notification_settings.fields.manual_cooldown_help', 'Khoảng nghỉ bắt buộc giữa 2 lần bấm nút gửi mail thủ công của cùng 1 email nhận.')} 
+                  content={t('admin.email.notification_settings.fields.manual_cooldown_help', 'Mandatory wait time between manual sends to the same email address.')} 
                 />
                </label>
                <input type="number" name="EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS" value={formValues.EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS} onChange={handleChange} className="notification-input" />
              </div>
              <div className="notification-form-group">
                <label className="notification-label">
-                {t('admin.email.notification_settings.fields.manual_max_recips', 'Tối đa recipient/lần gửi tay')}
+                {t('admin.email.notification_settings.fields.manual_max_recips', 'Max Recipients per Manual Send')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.manual_max_recips')} 
-                  content={t('admin.email.notification_settings.fields.manual_max_recips_help', 'Số lượng địa chỉ email tối đa được phép gửi trong 1 yêu cầu gửi tay.')} 
+                  content={t('admin.email.notification_settings.fields.manual_max_recips_help', 'Maximum number of email addresses allowed per manual request.')} 
                 />
                </label>
                <input type="number" name="EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST" value={formValues.EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST} onChange={handleChange} className="notification-input" />
              </div>
              <div className="notification-form-group">
                <label className="notification-label">
-                {t('admin.email.notification_settings.fields.manual_throttle', 'Throttle mỗi người dùng (giây)')}
+                {t('admin.email.notification_settings.fields.manual_throttle', 'User Action Throttle (seconds)')}
                 <TooltipHelp 
                   title={t('admin.email.notification_settings.fields.manual_throttle')} 
-                  content={t('admin.email.notification_settings.fields.manual_throttle_help', 'Thời gian giãn cách tối thiểu giữa 2 lần bấm nút gửi của cùng 1 tài khoản Admin.')} 
+                  content={t('admin.email.notification_settings.fields.manual_throttle_help', 'Minimum interval between send actions for the same Admin account.')} 
                 />
                </label>
                <input type="number" name="EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS" value={formValues.EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS} onChange={handleChange} className="notification-input" />
