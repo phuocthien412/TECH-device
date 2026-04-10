@@ -22,6 +22,8 @@ from app.services.expiry_email_renderer import (
     render_digest_email_text,
     render_srl_export_email_html,
     render_srl_export_email_text,
+    render_crud_notification_email_html,
+    render_crud_notification_email_text,
 )
 from app.services.logger import activity_logger
 from app.services.srl_export_service import build_srl_export_attachment
@@ -862,3 +864,72 @@ def queue_expiry_email_for_data_change() -> None:
         asyncio.create_task(run_expiry_email_for_data_change())
     except RuntimeError:
         logger.warning("No active event loop to queue expiry email for data change")
+
+
+async def send_immediate_crud_notification(
+    action_title: str,
+    resource_name: str,
+    actor_email: str,
+    changes: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, Any]:
+    db = get_database()
+    email_service = await get_email_service(db)
+    if not email_service:
+        logger.warning("SMTP is not configured or disabled; skip immediate crud notification")
+        return {"success": False, "reason": "smtp_disabled"}
+    
+    recipients = await _format_recipient_list(db, recipient_group=RECIPIENT_GROUP_SRL)
+    if not recipients:
+        logger.warning("No recipients in 'srl' group; skip immediate crud notification")
+        return {"success": False, "reason": "no_recipients"}
+    
+    timestamp = _to_business_now()
+    html_content = render_crud_notification_email_html(
+        action_title=action_title,
+        resource_name=resource_name,
+        actor_email=actor_email,
+        timestamp=timestamp,
+        changes=changes
+    )
+    text_content = render_crud_notification_email_text(
+        action_title=action_title,
+        resource_name=resource_name,
+        actor_email=actor_email,
+        timestamp=timestamp,
+        changes=changes
+    )
+    
+    subject = f"[AITC Notification] {action_title}: {resource_name}"
+    
+    sent_count = 0
+    for recipient in recipients:
+        ok = await email_service.send_email(
+            to_email=recipient,
+            subject=subject,
+            html_content=html_content,
+            text_content=text_content,
+            context={
+                "module": "srl_crud_notification",
+                "action": action_title,
+                "actor": actor_email,
+                "resource": resource_name,
+            }
+        )
+        if ok:
+            sent_count += 1
+            
+    return {"success": sent_count > 0, "sent": sent_count}
+
+
+async def run_immediate_crud_notification(**kwargs) -> None:
+    try:
+        await send_immediate_crud_notification(**kwargs)
+    except Exception as exc:
+        logger.error("Failed to run immediate crud notification: %s", exc)
+
+
+def queue_immediate_crud_notification(**kwargs) -> None:
+    try:
+        asyncio.create_task(run_immediate_crud_notification(**kwargs))
+    except RuntimeError:
+        logger.warning("No active event loop to queue immediate crud notification")

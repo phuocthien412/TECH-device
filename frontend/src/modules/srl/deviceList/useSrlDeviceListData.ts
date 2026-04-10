@@ -442,6 +442,8 @@ export const useSrlDeviceListData = ({
         getSpecValue,
         getDaysRemaining,
         getServiceStatusMeta,
+        getDeviceBrand,
+        getDeviceCategory,
         onSortDays: handleSortDays,
         onPreviewImage: (src) => setPreviewImage(src),
         onDelete: (id) => handleDelete(id),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Device } from '../../../types/device';
-import { detectBrandFromModel } from '../../../utils/analyticsConstants';
+import { detectBrandFromModel, detectCategoryFromModel, KEY_ALIASES } from '../../../utils/analyticsConstants';
 
 export type NamedOptionEntity = {
     name?: string;
@@ -59,7 +59,29 @@ export const getImageUrl = (fileBaseUrl: string | undefined, path?: string): str
 };
 
 export const getSpecValue = (record: Device, key: string): string => {
+    // 1. Exact match
     const rawValue = record.display?.[key];
+    
+    // 2. Try aliases if not found and key is known (brand, category, customer, model)
+    if ((rawValue === null || rawValue === undefined || rawValue === '') && key) {
+        const lowerKey = key.toLowerCase();
+        let aliasList: string[] = [];
+        
+        if (lowerKey === 'brand') aliasList = KEY_ALIASES.brand;
+        else if (lowerKey === 'category') aliasList = KEY_ALIASES.category;
+        else if (lowerKey === 'customer') aliasList = KEY_ALIASES.customer;
+        else if (lowerKey === 'model') aliasList = KEY_ALIASES.model;
+
+        if (aliasList.length > 0) {
+            for (const alias of aliasList) {
+                const aliasValue = record.display?.[alias];
+                if (aliasValue !== null && aliasValue !== undefined && aliasValue !== '') {
+                    return String(aliasValue);
+                }
+            }
+        }
+    }
+
     if (rawValue === null || rawValue === undefined) return '';
     if (typeof rawValue === 'string') return rawValue;
     if (typeof rawValue === 'number') return String(rawValue);
@@ -96,10 +118,23 @@ export const getDaysRemaining = (endDateValue: string): number | null => {
 };
 
 export const getDeviceBrand = (record: Device): string => {
+    // 1. Try explicit fields (including aliases via getSpecValue)
     const rawBrand = (record.brand || getSpecValue(record, 'Brand') || '').trim();
-    return (detectBrandFromModel(rawBrand) || rawBrand).trim();
+    if (rawBrand) {
+        return (detectBrandFromModel(rawBrand) || rawBrand).trim();
+    }
+
+    // 2. Fallback: detect from name
+    return detectBrandFromModel(record.name) || '';
 };
 
 export const getDeviceCategory = (record: Device): string => {
-    return (String(record.category || getSpecValue(record, 'Category') || getSpecValue(record, 'Product Type') || '')).trim();
+    // 1. Try explicit fields (including aliases via getSpecValue)
+    const rawCategory = (record.category || getSpecValue(record, 'Category') || getSpecValue(record, 'Product Type') || '').trim();
+    if (rawCategory) {
+        return rawCategory;
+    }
+
+    // 2. Fallback: detect from name
+    return detectCategoryFromModel(record.name) || '';
 };

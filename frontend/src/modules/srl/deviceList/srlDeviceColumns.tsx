@@ -23,6 +23,8 @@ type BuildSrlDeviceColumnsParams = {
     getSpecValue: (record: Device, key: string) => string;
     getDaysRemaining: (endDateValue: string) => number | null;
     getServiceStatusMeta: (value?: string) => { tone?: React.ComponentProps<typeof Tag>['tone']; label: string } | null;
+    getDeviceBrand: (record: Device) => string;
+    getDeviceCategory: (record: Device) => string;
     onSortDays: () => void;
     onPreviewImage: (src: string) => void;
     onDelete: (id: string) => void;
@@ -107,6 +109,8 @@ export const buildSrlDeviceColumns = ({
     getSpecValue,
     getDaysRemaining,
     getServiceStatusMeta,
+    getDeviceBrand,
+    getDeviceCategory,
     onSortDays,
     onPreviewImage,
     onDelete,
@@ -229,18 +233,24 @@ export const buildSrlDeviceColumns = ({
 
                                 {(showContract || showSerial || showSla || showTimeline || showNote || visibleColumns.has('brand') || visibleColumns.has('category')) && (
                                     <div className="device-list-mobile-details">
-                                        {visibleColumns.has('brand') && record.brand && (
-                                            <div className="device-list-mobile-detail-row">
-                                                <span className="device-list-mobile-label">{t('common.brand')}:</span>
-                                                <span className="device-list-mobile-value"><Tag tone="blue">{record.brand}</Tag></span>
-                                            </div>
-                                        )}
-                                        {visibleColumns.has('category') && record.category && (
-                                            <div className="device-list-mobile-detail-row">
-                                                <span className="device-list-mobile-label">{t('common.category')}:</span>
-                                                <span className="device-list-mobile-value"><Tag tone="green">{record.category}</Tag></span>
-                                            </div>
-                                        )}
+                                        {visibleColumns.has('brand') && (() => {
+                                            const brand = getDeviceBrand(record);
+                                            return brand ? (
+                                                <div className="device-list-mobile-detail-row">
+                                                    <span className="device-list-mobile-label">{t('common.brand')}:</span>
+                                                    <span className="device-list-mobile-value"><Tag tone="blue">{brand}</Tag></span>
+                                                </div>
+                                            ) : null;
+                                        })()}
+                                        {visibleColumns.has('category') && (() => {
+                                            const category = getDeviceCategory(record);
+                                            return category ? (
+                                                <div className="device-list-mobile-detail-row">
+                                                    <span className="device-list-mobile-label">{t('common.category')}:</span>
+                                                    <span className="device-list-mobile-value"><Tag tone="green">{category}</Tag></span>
+                                                </div>
+                                            ) : null;
+                                        })()}
                                         {showContract && contractId && (
                                             <div className="device-list-mobile-detail-row">
                                                 <span className="device-list-mobile-label">{t('cmp.device_list.contract')}:</span>
@@ -289,17 +299,23 @@ export const buildSrlDeviceColumns = ({
             title: t('common.brand', 'Thương hiệu'),
             key: 'brand',
             width: 120,
-            render: (_value, record) => record.brand ? (
-                <Tag tone="blue" style={{ fontSize: '12px' }}>{record.brand}</Tag>
-            ) : <span className="device-list-muted">-</span>,
+            render: (_value, record) => {
+                const brand = getDeviceBrand(record);
+                return brand ? (
+                    <Tag tone="blue" style={{ fontSize: '12px' }}>{brand}</Tag>
+                ) : <span className="device-list-muted">-</span>;
+            },
         },
         {
             title: t('common.category', 'Danh mục'),
             key: 'category',
             width: 120,
-            render: (_value, record) => record.category ? (
-                <Tag tone="green" style={{ fontSize: '12px' }}>{record.category}</Tag>
-            ) : <span className="device-list-muted">-</span>,
+            render: (_value, record) => {
+                const category = getDeviceCategory(record);
+                return category ? (
+                    <Tag tone="green" style={{ fontSize: '12px' }}>{category}</Tag>
+                ) : <span className="device-list-muted">-</span>;
+            },
         },
     ];
 

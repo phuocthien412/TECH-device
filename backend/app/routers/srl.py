@@ -16,7 +16,7 @@ from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.schemas.service_action import ServiceActionCreate, ServiceActionUpdate, ServiceActionResponse
 from app.services.notification_service import create_crud_notification, create_notification, ensure_expiry_notifications
-from app.services.expiry_email_service import queue_expiry_email_for_data_change
+from app.services.expiry_email_service import queue_expiry_email_for_data_change, queue_immediate_crud_notification
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from datetime import datetime, date, timedelta
 from bson import ObjectId
@@ -476,6 +476,13 @@ async def save_import(
 
     if results and await _is_smtp_service_enabled(db):
         queue_expiry_email_for_data_change()
+        # Add immediate summary notification for import
+        user_email = current_user.email if hasattr(current_user, "email") else current_user.get("email", "Unknown")
+        queue_immediate_crud_notification(
+            action_title="Imported Devices",
+            resource_name=f"{len(results)} device(s)",
+            actor_email=user_email
+        )
         
     return success(
         data=results,
@@ -912,6 +919,14 @@ async def update_device(
 
     if await _is_smtp_service_enabled(db):
         queue_expiry_email_for_data_change()
+        # Add immediate notification with changes
+        user_email = current_user.email if hasattr(current_user, "email") else current_user.get("email", "Unknown")
+        queue_immediate_crud_notification(
+            action_title="Device Updated",
+            resource_name=device_name,
+            actor_email=user_email,
+            changes=changes
+        )
         
     return success(message="Device updated successfully")
 
@@ -948,6 +963,13 @@ async def delete_device(
 
     if await _is_smtp_service_enabled(db):
         queue_expiry_email_for_data_change()
+        # Add immediate notification for delete
+        user_email = current_user.email if hasattr(current_user, "email") else current_user.get("email", "Unknown")
+        queue_immediate_crud_notification(
+            action_title="Device Deleted",
+            resource_name=device_name,
+            actor_email=user_email
+        )
         
     return success(message="Device deleted successfully")
 

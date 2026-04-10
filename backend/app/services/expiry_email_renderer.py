@@ -11,6 +11,7 @@ EXPIRY_LINK_PATH = "/admin/srl/expiring"
 _TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 _EXPIRY_DIGEST_TEMPLATE = _TEMPLATE_DIR / "expiry_digest.html"
 _SRL_EXPORT_TEMPLATE = _TEMPLATE_DIR / "srl_export_digest.html"
+_CRUD_NOTIFICATION_TEMPLATE = _TEMPLATE_DIR / "crud_notification.html"
 
 
 def build_expiry_email_subject(has_monthly: bool, has_weekly: bool, has_daily: bool, total_items: int) -> str:
@@ -205,3 +206,73 @@ def render_srl_export_email_text(
         "File Excel duoc dinh kem trong email.",
         "Email nay duoc gui tu dong tu he thong TECH-device.",
     ])
+
+
+def render_crud_notification_email_html(
+    action_title: str,
+    resource_name: str,
+    actor_email: str,
+    timestamp: datetime,
+    changes: Optional[List[Dict[str, str]]] = None,
+) -> str:
+    changes_section = ""
+    if changes:
+        rows = []
+        for change in changes:
+            field = escape(change.get("field", "N/A"))
+            old_val = escape(change.get("from", "-"))
+            new_val = escape(change.get("to", "-"))
+            rows.append(
+                f"<tr>"
+                f"<td style=\"padding:10px;border-bottom:1px solid #2d3748;color:#94a3b8;font-weight:700;\">{field}</td>"
+                f"<td style=\"padding:10px;border-bottom:1px solid #2d3748;color:#e2e8f0;text-decoration:line-through;opacity:0.6;\">{old_val}</td>"
+                f"<td style=\"padding:10px;border-bottom:1px solid #2d3748;color:#10b981;font-weight:700;\">{new_val}</td>"
+                f"</tr>"
+            )
+        
+        changes_section = (
+            f"<div style=\"margin-top:20px;\">"
+            f"<div style=\"font-size:13px;color:#94a3b8;margin-bottom:8px;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;\">Các thay đổi chi tiết:</div>"
+            f"<table style=\"width:100%;border-collapse:collapse;background:#1a202c;border:1px solid #2d3748;border-radius:8px;overflow:hidden;\">"
+            f"<thead><tr style=\"background:#2d3748;color:#cbd5e1;font-size:12px;\"><th style=\"padding:10px;text-align:left;\">Trường</th><th style=\"padding:10px;text-align:left;\">Giá trị cũ</th><th style=\"padding:10px;text-align:left;\">Giá trị mới</th></tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody>"
+            f"</table>"
+            f"</div>"
+        )
+
+    link = (settings.VITE_BASE_URL or "").rstrip("/") + "/admin/srl/devices"
+    template = _CRUD_NOTIFICATION_TEMPLATE.read_text(encoding="utf-8")
+    
+    return (
+        template
+        .replace("{{action_title}}", escape(action_title))
+        .replace("{{resource_name}}", escape(resource_name))
+        .replace("{{actor_email}}", escape(actor_email))
+        .replace("{{timestamp}}", escape(timestamp.strftime("%Y-%m-%d %H:%M:%S")))
+        .replace("{{changes_section}}", changes_section)
+        .replace("{{link}}", escape(link))
+    )
+
+
+def render_crud_notification_email_text(
+    action_title: str,
+    resource_name: str,
+    actor_email: str,
+    timestamp: datetime,
+    changes: Optional[List[Dict[str, str]]] = None,
+) -> str:
+    lines = [
+        f"AITC TECH-device - {action_title}",
+        f"Thực hiện bởi: {actor_email}",
+        f"Thiết bị: {resource_name}",
+        f"Thời gian: {timestamp.strftime('%Y-%m-%d %H:%M:%S')}",
+        "",
+    ]
+    if changes:
+        lines.append("Chi tiết thay đổi:")
+        for c in changes:
+            lines.append(f"- {c.get('field')}: {c.get('from')} -> {c.get('to')}")
+        lines.append("")
+    
+    lines.append("Truy cập hệ thống để biết thêm chi tiết.")
+    return "\n".join(lines)
