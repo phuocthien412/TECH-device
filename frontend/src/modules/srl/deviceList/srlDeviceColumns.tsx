@@ -4,6 +4,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { ArrowUpDown, ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
 import Tag from '../../../components/ui/Tag';
 import TooltipHelp from '../../../components/ui/TooltipHelp';
+import HighlightText from '../../../components/common/HighlightText';
 import { type ColumnType } from '../../../components/common/SimpleTable';
 import type { Device } from '../../../types/device';
 
@@ -30,6 +31,7 @@ type BuildSrlDeviceColumnsParams = {
     formatDate: (value: string) => string;
     truncateText: (value: string, maxLength: number) => string;
     hasPermission: (permission?: any) => boolean;
+    searchValue: string;
 };
 
 const EditableNote: React.FC<{
@@ -113,6 +115,7 @@ export const buildSrlDeviceColumns = ({
     formatDate,
     truncateText,
     hasPermission,
+    searchValue,
 }: BuildSrlDeviceColumnsParams): ColumnType<Device>[] => {
     const baseColumns: ColumnType<Device>[] = [
         {
@@ -213,14 +216,8 @@ export const buildSrlDeviceColumns = ({
                             onClick={() => navigate(`/admin/srl/devices/${record._id}`)}
                             title={record.name}
                         >
-                            {displayName}
+                            <HighlightText text={displayName || ''} query={searchValue} />
                         </button>
-                        {(record.brand || record.category) && (
-                            <div className="device-list-tags">
-                                {showBrand && record.brand && <Tag tone="blue">{record.brand}</Tag>}
-                                {record.category && <Tag tone="green">{record.category}</Tag>}
-                            </div>
-                        )}
                         {isMobile && (
                             <div className="device-list-mobile-info">
                                 {(showDaysRemaining || showStatus || showServiceStatus) && (
@@ -231,8 +228,20 @@ export const buildSrlDeviceColumns = ({
                                     </div>
                                 )}
 
-                                {(showContract || showSerial || showSla || showTimeline || showNote) && (
+                                {(showContract || showSerial || showSla || showTimeline || showNote || visibleColumns.has('brand') || visibleColumns.has('category')) && (
                                     <div className="device-list-mobile-details">
+                                        {visibleColumns.has('brand') && record.brand && (
+                                            <div className="device-list-mobile-detail-row">
+                                                <span className="device-list-mobile-label">{t('common.brand')}:</span>
+                                                <span className="device-list-mobile-value"><Tag tone="blue">{record.brand}</Tag></span>
+                                            </div>
+                                        )}
+                                        {visibleColumns.has('category') && record.category && (
+                                            <div className="device-list-mobile-detail-row">
+                                                <span className="device-list-mobile-label">{t('common.category')}:</span>
+                                                <span className="device-list-mobile-value"><Tag tone="green">{record.category}</Tag></span>
+                                            </div>
+                                        )}
                                         {showContract && contractId && (
                                             <div className="device-list-mobile-detail-row">
                                                 <span className="device-list-mobile-label">{t('cmp.device_list.contract')}:</span>
@@ -246,7 +255,9 @@ export const buildSrlDeviceColumns = ({
                                                     fontWeight: 700, 
                                                     color: 'var(--ui-primary)',
                                                     fontFamily: 'monospace'
-                                                }}>{serial}</span>
+                                                }}>
+                                                    <HighlightText text={serial} query={searchValue} />
+                                                </span>
                                             </div>
                                         )}
                                         {showSla && slaDetail && (
@@ -274,6 +285,22 @@ export const buildSrlDeviceColumns = ({
                     </div>
                 );
             },
+        },
+        {
+            title: t('common.brand', 'Thương hiệu'),
+            key: 'brand',
+            width: 120,
+            render: (_value, record) => record.brand ? (
+                <Tag tone="blue" style={{ fontSize: '12px' }}>{record.brand}</Tag>
+            ) : <span className="device-list-muted">-</span>,
+        },
+        {
+            title: t('common.category', 'Danh mục'),
+            key: 'category',
+            width: 120,
+            render: (_value, record) => record.category ? (
+                <Tag tone="green" style={{ fontSize: '12px' }}>{record.category}</Tag>
+            ) : <span className="device-list-muted">-</span>,
         },
     ];
 
@@ -311,7 +338,7 @@ export const buildSrlDeviceColumns = ({
                             borderRadius: '4px',
                             display: 'inline-block'
                         }}>
-                            {serial}
+                            <HighlightText text={serial} query={searchValue} />
                         </div>
                     );
                 },

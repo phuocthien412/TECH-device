@@ -117,10 +117,15 @@ async def create_employee(
 async def get_employees(
     skip: int = 0,
     limit: int = 10000,
+    search: str | None = None,
     current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employees
 ) -> Any:
     db = get_database()
-    cursor = db["employees"].find({}).skip(skip).limit(limit)
+    query = {}
+    if search:
+        query["$text"] = {"$search": search}
+    
+    cursor = db["employees"].find(query).skip(skip).limit(limit)
     employees = await cursor.to_list(length=limit)
     return success(data=employees, message="Lấy danh sách thành công")
 

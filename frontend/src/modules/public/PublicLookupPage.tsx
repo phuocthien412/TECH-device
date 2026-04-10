@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Search, X, Monitor, Calendar, Hash } from "lucide-react";
 import axios from "axios";
 import "../../styles/client/public/public-lookup.css";
+import HighlightText from "../../components/common/HighlightText";
 
 const API_BASE = import.meta.env.VITE_FILE_BASE_URL + "/api/v1";
 
@@ -276,7 +277,7 @@ const PublicLookupPage: React.FC = () => {
                     className="lookup-serial-chip"
                     title={item.serial_number}
                   >
-                    {item.serial_number}
+                    <HighlightText text={item.serial_number} query={query} />
                   </span>
                 ) : (
                   <span className="lookup-serial-empty">—</span>
@@ -284,7 +285,9 @@ const PublicLookupPage: React.FC = () => {
               </td>
               <td>
                 <span className="lookup-device-name" title={item.name}>
-                  {item.name || (
+                  {item.name ? (
+                    <HighlightText text={item.name} query={query} />
+                  ) : (
                     <span style={{ color: "#cbd5e1", fontStyle: "italic" }}>
                       —
                     </span>

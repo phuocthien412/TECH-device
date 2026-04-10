@@ -19,6 +19,8 @@ import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/admin/hrm/hrm-employee-list.css';
 import '../../styles/common/table/simple-table.css';
+import HighlightText from '../../components/common/HighlightText';
+import SearchActionInput from '../../components/common/SearchActionInput';
 
 interface ApiResponse<T> {
     data: T;
@@ -102,6 +104,7 @@ const EmployeeList: React.FC = () => {
     const [detailVisible, setDetailVisible] = useState(false);
     const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
+    const [searchQuery, setSearchQuery] = useState('');
     const deleteConfirmInputRef = useRef('');
 
 
@@ -320,6 +323,18 @@ const EmployeeList: React.FC = () => {
         });
     }, [confirm, fetchEmployees, notify, t]);
 
+    const filteredEmployees = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        if (!q) return employees;
+        return employees.filter(emp => {
+            return (emp.full_name || '').toLowerCase().includes(q) ||
+                (emp.email || '').toLowerCase().includes(q) ||
+                (emp.employee_code || '').toLowerCase().includes(q) ||
+                (emp.department || '').toLowerCase().includes(q) ||
+                (emp.position || '').toLowerCase().includes(q);
+        });
+    }, [employees, searchQuery]);
+
     const columns: ColumnType<Employee>[] = useMemo(() => {
         const cols: ColumnType<Employee>[] = [
             {
@@ -328,7 +343,7 @@ const EmployeeList: React.FC = () => {
                 width: 100,
                 render: (_, record) => (
                     <Tag tone="blue" className="hrm-employee-list-code-cell">
-                        {record.employee_code}
+                        <HighlightText text={record.employee_code} query={searchQuery} />
                     </Tag>
                 ),
             },
@@ -350,7 +365,7 @@ const EmployeeList: React.FC = () => {
                 render: (_, record) => (
                     <div className="hrm-employee-list-name-content">
                         <div className="hrm-employee-list-name-text">
-                            {record.full_name}
+                            <HighlightText text={record.full_name || ''} query={searchQuery} />
                         </div>
                     </div>
                 ),
@@ -361,7 +376,9 @@ const EmployeeList: React.FC = () => {
             cols.push({
                 title: t('hrm.email'),
                 key: 'email',
-                dataIndex: 'email',
+                render: (_, record) => (
+                    <HighlightText text={record.email || ''} query={searchQuery} />
+                ),
             });
         }
 
@@ -439,7 +456,7 @@ const EmployeeList: React.FC = () => {
         });
 
         return cols;
-    }, [t, screens, roleNames, isManagerUser, hasPermission, getImageUrl, openDeleteModal]);
+    }, [t, screens, roleNames, isManagerUser, hasPermission, getImageUrl, openDeleteModal, searchQuery]);
 
     const nextEmployeeCode = useMemo(() => {
         const codes = employees
@@ -525,12 +542,21 @@ const EmployeeList: React.FC = () => {
                                 {isMobile ? t('common.add') : t('hrm.add_employee')}
                             </Button>
                         )}
+                        <SearchActionInput
+                            placeholder={t('hrm.search_placeholder', 'Search employees...')}
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            onSearch={() => {}}
+                            onClear={() => setSearchQuery('')}
+                            size={isMobile ? 'small' : 'medium'}
+                            className="hrm-employee-search"
+                        />
                     </div>
                 </div>
 
                 <SimpleTable
                     columns={columns}
-                    dataSource={employees}
+                    dataSource={filteredEmployees}
                     loading={loading}
                     rowKey="employee_code"
                     pagination={{ pageSize: 10 }}

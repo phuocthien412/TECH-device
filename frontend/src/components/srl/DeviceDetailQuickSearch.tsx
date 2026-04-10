@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ExternalLink, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import axiosClient from '../../api/axiosClient';
 import type { ApiResponse, Device, DeviceRecord } from '../../types/device';
 import AppPagination from '../common/AppPagination';
 import Tag from '../ui/Tag';
+import HighlightText from '../common/HighlightText';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -15,10 +16,8 @@ const getImageUrl = (path?: string) => {
     return `${FILE_BASE_URL}${path}`;
 };
 
-const DEBOUNCE_MS = 350;
 const MIN_CHARS = 1;
 const MAX_QUERY_LEN = 120;
-const RESULT_LIMIT = 100;
 const MAX_PREVIEW_ROWS = 12;
 
 const formatDisplayValue = (val: unknown): string => {
@@ -69,17 +68,13 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(false);
-    const [results, setResults] = useState<Device[]>([]);
+    const [allDevices, setAllDevices] = useState<Device[]>([]);
     const [previewDevice, setPreviewDevice] = useState<DeviceRecord | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
     const [previewError, setPreviewError] = useState(false);
     const [sameDeviceHint, setSameDeviceHint] = useState(false);
-    
-    // Pagination
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 5;
-
-    const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     useEffect(() => {
         setPreviewDevice(null);
@@ -87,39 +82,41 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
         setSameDeviceHint(false);
     }, [currentDeviceId]);
 
-    const fetchResults = useCallback(async (search: string) => {
-        const trimmed = search.trim();
-        if (trimmed.length < MIN_CHARS) {
-            setResults([]);
-            return;
-        }
+    const fetchAll = useCallback(async () => {
         setLoading(true);
         try {
-            const params: Record<string, any> = { skip: 0, limit: RESULT_LIMIT, search: trimmed };
+            const params = { limit: 10000 };
             const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', { params });
             const api = response as unknown as ApiResponse<Device[]>;
             if (api.success && Array.isArray(api.data)) {
-                setResults(api.data);
-                setCurrentPage(1);
-            } else {
-                setResults([]);
+                setAllDevices(api.data);
             }
-        } catch {
-            setResults([]);
+        } catch (err) {
+            console.error('Failed to fetch SRL devices for quick search', err);
         } finally {
             setLoading(false);
         }
     }, []);
 
     useEffect(() => {
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => {
-            void fetchResults(query);
-        }, DEBOUNCE_MS);
-        return () => {
-            if (debounceRef.current) clearTimeout(debounceRef.current);
-        };
-    }, [query, fetchResults]);
+        void fetchAll();
+    }, [fetchAll]);
+
+    const results = useMemo(() => {
+        const trimmed = query.trim().toLowerCase();
+        if (trimmed.length < MIN_CHARS) return [];
+        
+        return allDevices.filter(d => {
+            const name = (d.name || '').toLowerCase();
+            const brand = (d.brand || '').toLowerCase();
+            const category = (d.category || '').toLowerCase();
+            return name.includes(trimmed) || brand.includes(trimmed) || category.includes(trimmed);
+        });
+    }, [allDevices, query]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [query]);
 
     const clearPreview = useCallback(() => {
         setPreviewDevice(null);
@@ -162,7 +159,6 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
         navigate(toPath(previewDevice._id));
         clearPreview();
         setQuery('');
-        setResults([]);
     };
 
     const previewRows = previewDevice ? buildPreviewRows(previewDevice, MAX_PREVIEW_ROWS) : [];
@@ -313,7 +309,9 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
                                                 />
                                             </div>
                                             <div className="device-detail-quick-search-body">
-                                                <span className="device-detail-quick-search-name">{d.name}</span>
+                                                <span className="device-detail-quick-search-name">
+                                                    <HighlightText text={d.name} query={query} />
+                                                </span>
                                                 <div className="device-detail-quick-search-meta">
                                                     {d.brand && <Tag tone="blue">{d.brand}</Tag>}
                                                     {d.category && <Tag tone="green">{d.category}</Tag>}

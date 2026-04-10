@@ -51,11 +51,15 @@ async def read_user_me(
 async def read_users(
     skip: int = 0,
     limit: int = 10000,
+    search: str | None = None,
     current_user: Any = Depends(require_permissions(["users.manage"]))  # Only admin/manager can list users
-    # permission: users.manage
 ) -> Any:
     db = get_database()
-    cursor = db["users"].find({"role": {"$ne": "admin"}}).skip(skip).limit(limit)
+    query: dict = {"role": {"$ne": "admin"}}
+    if search:
+        query["$text"] = {"$search": search}
+    
+    cursor = db["users"].find(query).skip(skip).limit(limit)
     users = await cursor.to_list(length=limit)
 
     normalized_users = []

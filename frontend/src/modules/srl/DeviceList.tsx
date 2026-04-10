@@ -65,6 +65,8 @@ const DeviceList: React.FC = () => {
         () => [
             { key: 'image', title: t('cmp.device_list.image') },
             { key: 'name', title: t('cmp.device_list.device_name') },
+            { key: 'brand', title: t('common.brand', 'Thương hiệu') },
+            { key: 'category', title: t('common.category', 'Danh mục') },
             { key: 'contract', title: t('cmp.device_list.contract') },
             { key: 'serial', title: t('cmp.device_list.serial') },
             { key: 'sla', title: 'SLA' },
@@ -160,16 +162,8 @@ const DeviceList: React.FC = () => {
                             inputClassName="device-list-search-input"
                             value={searchValue}
                             placeholder={t('cmp.device_list.search_placeholder')}
-                            onChange={(nextValue) => {
-                                setSearchValue(nextValue);
-                                if (!nextValue.trim()) {
-                                    fetchByFilterMode('', hasActiveFilters);
-                                }
-                            }}
-                            onClear={() => {
-                                setSearchValue('');
-                                fetchByFilterMode('', hasActiveFilters);
-                            }}
+                            onChange={handleSearch}
+                            onClear={() => handleSearch('')}
                             onSearch={handleSearch}
                             size={isMobile ? 'small' : 'medium'}
                         />

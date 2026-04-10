@@ -16,6 +16,7 @@ import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import LayoutSwitcher, { useLayoutPreference } from '../../components/common/LayoutSwitcher';
+import HighlightText from '../../components/common/HighlightText';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -134,7 +135,7 @@ const ClientSearchPage: React.FC = () => {
     const [pageSize, setPageSize] = useState(12);
     const [searchParams, setSearchParams] = useSearchParams();
     const [filters, setFilters] = useState({
-        keyword: '',
+        keyword: searchParams.get('q') || '',
         brand: undefined as string | undefined,
         category: undefined as string | undefined,
     });
@@ -159,13 +160,11 @@ const ClientSearchPage: React.FC = () => {
     const fetchDevices = useCallback(async () => {
         try {
             setLoading(true);
+            const params: Record<string, any> = { limit: 10000 };
+
             const [srlRes, cmpRes] = await Promise.allSettled([
-                axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', {
-                    params: { limit: 10000 },
-                }),
-                axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices', {
-                    params: { limit: 10000 },
-                }),
+                axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', { params }),
+                axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices', { params }),
             ]);
 
             const srlDevices: TaggedDevice[] =
@@ -226,15 +225,6 @@ const ClientSearchPage: React.FC = () => {
         fetchDevices();
         fetchBrandsAndCategories();
     }, [fetchDevices, fetchBrandsAndCategories]);
-
-    // Sync URL → state once on mount
-    useEffect(() => {
-        const queryFromUrl = searchParams.get('q');
-        if (queryFromUrl) {
-            setFilters(prev => ({ ...prev, keyword: queryFromUrl }));
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     /** Filtered results (memo, no separate state needed) */
     const filteredDevices = useMemo<TaggedDevice[]>(() => {
@@ -464,7 +454,9 @@ const ClientSearchPage: React.FC = () => {
                                                     </span>
                                                 </div>
                                                 <div className="client-search-device-card-body">
-                                                    <div className="client-search-device-card-title">{device.name}</div>
+                                                    <div className="client-search-device-card-title">
+                                                        <HighlightText text={device.name} query={filters.keyword} />
+                                                    </div>
                                                     <div className="client-search-device-card-tags">
                                                         {device.brand && <Tag tone="blue">{device.brand}</Tag>}
                                                         {device.category && <Tag tone="green">{device.category}</Tag>}
@@ -518,7 +510,9 @@ const ClientSearchPage: React.FC = () => {
                                                     />
                                                 </div>
                                                 <div className="client-search-list-row-body">
-                                                    <span className="client-search-list-row-name">{device.name}</span>
+                                                    <span className="client-search-list-row-name">
+                                                        <HighlightText text={device.name} query={filters.keyword} />
+                                                    </span>
                                                     <div className="client-search-list-row-meta">
                                                         {device.brand && <Tag tone="blue">{device.brand}</Tag>}
                                                         {device.category && <Tag tone="green">{device.category}</Tag>}

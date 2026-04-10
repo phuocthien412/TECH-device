@@ -261,6 +261,7 @@ export const useCmpDeviceListData = ({
         confirmDelete,
         handleDelete,
         hasPermission,
+        searchValue,
     });
 
     const columns = useMemo(() => {

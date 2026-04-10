@@ -18,6 +18,8 @@ import Empty from '../../components/ui/Empty';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/common/table/simple-table.css';
 import '../../styles/admin/hrm/department-list.css';
+import HighlightText from '../../components/common/HighlightText';
+import SearchActionInput from '../../components/common/SearchActionInput';
 
 const DepartmentList: React.FC = () => {
     const { t } = useTranslation();
@@ -31,6 +33,7 @@ const DepartmentList: React.FC = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [editingDept, setEditingDept] = useState<Department | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
 
     // Form state
     const [formName, setFormName] = useState('');
@@ -179,6 +182,16 @@ const DepartmentList: React.FC = () => {
         }
     };
 
+    const filteredDepartments = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        if (!q) return departments;
+        return departments.filter(d => 
+            (d.name || '').toLowerCase().includes(q) ||
+            (d.code || '').toLowerCase().includes(q) ||
+            (d.description || '').toLowerCase().includes(q)
+        );
+    }, [departments, searchQuery]);
+
     const columns: ColumnType<Department>[] = useMemo(() => [
         {
             title: t('hrm.departments.code', 'Code'),
@@ -186,7 +199,7 @@ const DepartmentList: React.FC = () => {
             width: 120,
             render: (_, record) => (
                 <Tag tone="blue" style={{ fontWeight: 600 }}>
-                    {record.code}
+                    <HighlightText text={record.code} query={searchQuery} />
                 </Tag>
             ),
         },
@@ -200,7 +213,7 @@ const DepartmentList: React.FC = () => {
                         <Layers size={18} />
                     </div>
                     <span className="dept-name-text">
-                        {record.name}
+                        <HighlightText text={record.name} query={searchQuery} />
                     </span>
                 </div>
             ),
@@ -262,7 +275,7 @@ const DepartmentList: React.FC = () => {
                 </div>
             )
         }
-    ], [t, hasPermission]);
+    ], [t, hasPermission, searchQuery]);
 
     const assignedRoles = roles.filter(r => r.department_id === selectedDeptForRoles?._id);
     const availableRoles = roles.filter(r => r.key !== 'admin' && r.department_id !== selectedDeptForRoles?._id);
@@ -302,12 +315,21 @@ const DepartmentList: React.FC = () => {
                                 {t('hrm.departments.add', 'Add Department')}
                             </Button>
                         )}
+                        <SearchActionInput
+                            placeholder={t('hrm.departments.search_placeholder', 'Search departments...')}
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            onSearch={() => {}}
+                            onClear={() => setSearchQuery('')}
+                            size="medium"
+                            className="dept-search-input"
+                        />
                     </div>
                 </div>
 
                 <SimpleTable
                     columns={columns}
-                    dataSource={departments}
+                    dataSource={filteredDepartments}
                     loading={loading}
                     rowKey="_id"
                     emptyText={<Empty description={t('hrm.departments.no_departments', 'No departments found')} />}

@@ -152,25 +152,28 @@ def _hash_lookup_session_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
-async def _validate_lookup_session(request: Request, db) -> bool:
+async def _validate_lookup_session(request: Request, db) -> tuple[bool, str]:
     raw_token = request.cookies.get(LOOKUP_SESSION_COOKIE)
     if not raw_token:
-        return False
+        return False, "Missing lookup session cookie."
 
     session_hash = _hash_lookup_session_token(raw_token)
     now = datetime.utcnow()
     session_doc = await db["public_lookup_sessions"].find_one({
         "session_hash": session_hash,
-        "expires_at": {"$gt": now},
     })
+    
     if not session_doc:
-        return False
+        return False, "Session not found or invalid."
+    
+    if session_doc.get("expires_at") and session_doc["expires_at"] < now:
+        return False, "Lookup session has expired."
 
     await db["public_lookup_sessions"].update_one(
         {"session_hash": session_hash},
         {"$set": {"last_seen_at": now, "expires_at": now + timedelta(minutes=settings.LOOKUP_SESSION_TTL_MINUTES)}}
     )
-    return True
+    return True, "OK"
 
 
 async def _issue_lookup_session_cookie(response: Response, db) -> None:
@@ -193,7 +196,7 @@ async def _issue_lookup_session_cookie(response: Response, db) -> None:
         httponly=True,
         secure=not settings.DEBUG_MODE,
         samesite="none" if not settings.DEBUG_MODE else "lax",
-        path="/api/v1/srl/public",
+        path="/",
     )
 
 # ... (Upload Endpoint - Keep existing)
@@ -634,25 +637,8 @@ async def get_devices(
             return False
     
     if search:
-        # Multi-field search: split search terms and search across multiple fields
-        search_terms = search.strip().split()
-        if search_terms:
-            search_conditions = []
-            for term in search_terms:
-                term_conditions = [
-                    {"name": {"$regex": term, "$options": "i"}},
-                    {"brand": {"$regex": term, "$options": "i"}},
-                    {"category": {"$regex": term, "$options": "i"}},
-                    {"display.Brand": {"$regex": term, "$options": "i"}},
-                    {"display.Product": {"$regex": term, "$options": "i"}},
-                    {"display.Product Type": {"$regex": term, "$options": "i"}},
-                    {"display.Switch Type": {"$regex": term, "$options": "i"}},
-                    {"display.Description": {"$regex": term, "$options": "i"}}
-                ]
-                search_conditions.append({"$or": term_conditions})
-            
-            # All search terms must match (AND logic between terms, OR logic within each term's fields)
-            query["$and"] = search_conditions
+        # High-performance Text Search replacing multi-field regex iteration
+        query["$text"] = {"$search": search}
         
     if brand_id:
         if is_valid_objectid(brand_id):
@@ -692,25 +678,8 @@ async def get_devices_count(
             return False
     
     if search:
-        # Multi-field search: split search terms and search across multiple fields
-        search_terms = search.strip().split()
-        if search_terms:
-            search_conditions = []
-            for term in search_terms:
-                term_conditions = [
-                    {"name": {"$regex": term, "$options": "i"}},
-                    {"brand": {"$regex": term, "$options": "i"}},
-                    {"category": {"$regex": term, "$options": "i"}},
-                    {"display.Brand": {"$regex": term, "$options": "i"}},
-                    {"display.Product": {"$regex": term, "$options": "i"}},
-                    {"display.Product Type": {"$regex": term, "$options": "i"}},
-                    {"display.Switch Type": {"$regex": term, "$options": "i"}},
-                    {"display.Description": {"$regex": term, "$options": "i"}}
-                ]
-                search_conditions.append({"$or": term_conditions})
-            
-            # All search terms must match (AND logic between terms, OR logic within each term's fields)
-            query["$and"] = search_conditions
+        # High-performance Text Search replacing multi-field regex iteration
+        query["$text"] = {"$search": search}
         
     if brand_id:
         if is_valid_objectid(brand_id):
@@ -1241,8 +1210,9 @@ async def public_lookup(
 
     # ── Layer 2: HttpOnly session cookie ─────────────────────────────────
     db = get_database()
-    if not await _validate_lookup_session(request, db):
-        raise HTTPException(status_code=403, detail="Invalid lookup session.")
+    is_valid, detail = await _validate_lookup_session(request, db)
+    if not is_valid:
+        raise HTTPException(status_code=403, detail=detail)
 
     # ── Layer 3: Rate limit + Ban ────────────────────────────────────────
     client_ip = get_client_ip(request)
@@ -1254,20 +1224,7 @@ async def public_lookup(
         raise HTTPException(status_code=400, detail="Query is required.")
 
     # ── Layer 5: Database Query ──────────────────────────────────────────
-    terms = clean_q.split()
-    and_conditions = []
-    for term in terms:
-        safe_term = re.escape(term)
-        and_conditions.append({
-            "$or": [
-                {"name": {"$regex": safe_term, "$options": "i"}},
-                {"display.Serial Number": {"$regex": safe_term, "$options": "i"}},
-                {"display.serial_number": {"$regex": safe_term, "$options": "i"}},
-                {"display.SN": {"$regex": safe_term, "$options": "i"}},
-                {"display.SerialNumber": {"$regex": safe_term, "$options": "i"}},
-            ]
-        })
-    mongo_query = {"$and": and_conditions}
+    mongo_query = {"$text": {"$search": clean_q}}
 
     projection = {
         "_id": 0,
@@ -1330,7 +1287,8 @@ async def public_lookup_session(
     """Create or refresh the public lookup session cookie."""
     db = get_database()
 
-    if await _validate_lookup_session(request, db):
+    is_valid, _ = await _validate_lookup_session(request, db)
+    if is_valid:
         return success(message="Lookup session already active")
 
     await _issue_lookup_session_cookie(response, db)

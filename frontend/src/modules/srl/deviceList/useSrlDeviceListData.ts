@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
 import axiosClient from '../../../api/axiosClient';
@@ -50,13 +50,7 @@ export const useSrlDeviceListData = ({
         total: 0,
     });
     const [useClientPagination, setUseClientPagination] = useState(false);
-    const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
-    const [showActions, setShowActions] = useState(false);
-    const [previewImage, setPreviewImage] = useState<string | null>(null);
-    const [filterState, setFilterState] = useState<Record<string, string[]>>({});
-    const [brandFilterOptions, setBrandFilterOptions] = useState<string[]>([]);
-    const [categoryFilterOptions, setCategoryFilterOptions] = useState<string[]>([]);
-    const [showColumnMenu, setShowColumnMenu] = useState(false);
+    const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(false);
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
         if (saved) {
@@ -68,6 +62,14 @@ export const useSrlDeviceListData = ({
         }
         return new Set();
     });
+    const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
+    const [showActions, setShowActions] = useState(false);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
+    const [filterState, setFilterState] = useState<Record<string, string[]>>({});
+    const [brandFilterOptions, setBrandFilterOptions] = useState<string[]>([]);
+    const [categoryFilterOptions, setCategoryFilterOptions] = useState<string[]>([]);
+    const [showColumnMenu, setShowColumnMenu] = useState(false);
+    const adaptiveThreshold = Number(import.meta.env.VITE_ADAPTIVE_SEARCH_THRESHOLD) || 5000;
 
     const screens = useBreakpoints();
     const isMobile = !screens.md;
@@ -110,7 +112,7 @@ export const useSrlDeviceListData = ({
         };
     }, [showColumnMenu]);
 
-    const fetchDevices = async (
+    const fetchDevices = useCallback(async (
         page = 1,
         pageSize = 20,
         searchText = searchValue,
@@ -123,7 +125,7 @@ export const useSrlDeviceListData = ({
             const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
                 params: {
                     skip,
-                    limit: pageSize,
+                    limit: fetchAll ? 10000 : pageSize,
                     ...(searchText ? { search: searchText } : {}),
                 },
             });
@@ -132,18 +134,29 @@ export const useSrlDeviceListData = ({
             if (apiResponse.success && Array.isArray(apiResponse.data)) {
                 setDevices(apiResponse.data);
 
-                const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count', {
-                    params: searchText ? { search: searchText } : undefined,
-                });
-                const countApiResponse = countResponse as unknown as ApiResponse<{ count: number }>;
-                const total = countApiResponse.success ? countApiResponse.data.count : apiResponse.data.length;
+                // Fetch total count if not already doing a full fetch to update total pages
+                if (!fetchAll) {
+                    const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count', {
+                        params: searchText ? { search: searchText } : undefined,
+                    });
+                    const countApiResponse = countResponse as unknown as ApiResponse<{ count: number }>;
+                    const total = countApiResponse.success ? countApiResponse.data.count : apiResponse.data.length;
 
-                setPagination((prev) => ({
-                    ...prev,
-                    current: page,
-                    pageSize: fetchAll ? (viewPageSize ?? prev.pageSize) : pageSize,
-                    total,
-                }));
+                    setPagination((prev) => ({
+                        ...prev,
+                        current: page,
+                        pageSize: pageSize,
+                        total,
+                    }));
+                } else {
+                    // In "fetch all" mode, total is just devices length
+                    setPagination((prev) => ({
+                        ...prev,
+                        current: page,
+                        pageSize: viewPageSize ?? prev.pageSize,
+                        total: apiResponse.data.length,
+                    }));
+                }
                 setUseClientPagination(fetchAll);
             } else {
                 setDevices([]);
@@ -153,7 +166,7 @@ export const useSrlDeviceListData = ({
         } finally {
             setLoading(false);
         }
-    };
+    }, [searchValue, t, notify]);
 
     const fetchFilterOptions = async () => {
         try {
@@ -216,27 +229,64 @@ export const useSrlDeviceListData = ({
     };
 
     useEffect(() => {
-        fetchDevices(pagination.current, pagination.pageSize);
+        const init = async () => {
+            setIsAdaptiveLoading(true);
+            try {
+                // 1. Get total count to decide strategy
+                const res = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count');
+                const apiRes = res as unknown as ApiResponse<{ count: number }>;
+                const count = apiRes.success ? apiRes.data.count : 0;
+                
+                if (count <= adaptiveThreshold) {
+                    // Under threshold: Fetch ALL for instant search
+                    await fetchDevices(1, 20, '', true, 20);
+                } else {
+                    // Over threshold: Standalone API search
+                    await fetchDevices(1, 20, '', false);
+                }
+            } catch {
+                await fetchDevices(1, 20, '', false);
+            } finally {
+                setIsAdaptiveLoading(false);
+            }
+        };
+        
+        init();
         fetchFilterOptions();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Debounce for server-side search when in high-volume mode
+    useEffect(() => {
+        if (useClientPagination || isAdaptiveLoading) return;
+        
+        const timer = setTimeout(() => {
+            fetchDevices(1, pagination.pageSize, searchValue);
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [searchValue, useClientPagination, isAdaptiveLoading, fetchDevices, pagination.pageSize]);
+
     const hasActiveFilters = useMemo(() => hasSelectedFilters(filterState), [filterState]);
 
-    const fetchByFilterMode = (nextSearch: string, activeFilters: boolean) => {
-        if (activeFilters) {
+    const fetchByFilterMode = useCallback((nextSearch: string, activeFilters: boolean) => {
+        // If we are already using client-side pagination (data loaded), just update search
+        if (useClientPagination) return;
+        
+        if (activeFilters || nextSearch.length > 0) {
             fetchDevices(1, 10000, nextSearch, true, pagination.pageSize);
             return;
         }
-        setUseClientPagination(false);
         fetchDevices(1, pagination.pageSize, nextSearch);
-    };
+    }, [useClientPagination, pagination.pageSize, fetchDevices]);
 
-    const handleSearch = (value: string) => {
-        const trimmed = value.trim();
-        setSearchValue(trimmed);
-        fetchByFilterMode(trimmed, hasActiveFilters);
-    };
+    const handleSearch = useCallback((value: string) => {
+        setSearchValue(value);
+        // Only trigger immediate fetch if we are NOT in client-side mode and value was cleared
+        if (!useClientPagination && value.trim() === '') {
+            fetchDevices(1, pagination.pageSize, '');
+        }
+    }, [useClientPagination, fetchDevices, pagination.pageSize]);
 
     const extractImages = (record: Device): string[] => {
         if (record.images && record.images.length > 0) return record.images;
@@ -269,16 +319,41 @@ export const useSrlDeviceListData = ({
 
     const filteredDevices = useMemo(() => {
         let result = devices;
+        
+        // 1. Filter by Brand
         if (filterState['brand'] && filterState['brand'].length > 0) {
             const selectedBrandSet = new Set(filterState['brand'].map((value) => value.trim().toLowerCase()));
             result = result.filter((device) => selectedBrandSet.has(getDeviceBrand(device).toLowerCase()));
         }
+        
+        // 2. Filter by Category
         if (filterState['category'] && filterState['category'].length > 0) {
             const selectedCategorySet = new Set(filterState['category'].map((value) => value.trim().toLowerCase()));
             result = result.filter((device) => selectedCategorySet.has(getDeviceCategory(device).toLowerCase()));
         }
+
+        // 3. Local Search filtering (Instant Search)
+        const q = searchValue.toLowerCase().trim();
+        if (q) {
+            const searchTerms = q.split(/\s+/).filter(t => t.length > 0);
+            result = result.filter(d => {
+                const name = (d.name || '').toLowerCase();
+                const serial = (getSpecValue(d, 'Serial Number') || getSpecValue(d, 'serial_number') || '').toLowerCase();
+                const brand = getDeviceBrand(d).toLowerCase();
+                const category = getDeviceCategory(d).toLowerCase();
+                
+                // Matches all terms (AND logic like ClientSearchPage)
+                return searchTerms.every(term => 
+                    name.includes(term) || 
+                    serial.includes(term) || 
+                    brand.includes(term) || 
+                    category.includes(term)
+                );
+            });
+        }
+        
         return result;
-    }, [devices, filterState]);
+    }, [devices, filterState, searchValue, useClientPagination]);
 
     const sortedDevices = useMemo(() => {
         if (!useClientPagination) return filteredDevices;
@@ -375,6 +450,7 @@ export const useSrlDeviceListData = ({
         formatDate,
         truncateText,
         hasPermission,
+        searchValue,
     });
 
     useEffect(() => {

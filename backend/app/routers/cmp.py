@@ -411,22 +411,8 @@ async def get_devices(
     
     # 1. Search Logic
     if search:
-        search_terms = search.strip().split()
-        if search_terms:
-            search_conditions = []
-            for term in search_terms:
-                term_conditions = [
-                    # Prioritize display.Product
-                    {"display.Product": {"$regex": term, "$options": "i"}},
-                    {"display.Brand": {"$regex": term, "$options": "i"}},
-                    {"display.Type": {"$regex": term, "$options": "i"}},
-                    {"display.Description": {"$regex": term, "$options": "i"}},
-                    # Fallback to other fields
-                    {"brand": {"$regex": term, "$options": "i"}},
-                    {"category": {"$regex": term, "$options": "i"}},
-                ]
-                search_conditions.append({"$or": term_conditions})
-            and_conditions.append({"$and": search_conditions})
+        # High-performance Text Search replacing multi-field regex iteration
+        and_conditions.append({"$text": {"$search": search}})
     
     # 2. Brand Filter
     brand_conditions = []
@@ -519,21 +505,8 @@ async def get_devices_count(
     and_conditions = []
     
     if search:
-        search_terms = search.strip().split()
-        if search_terms:
-            search_conditions = []
-            for term in search_terms:
-                term_conditions = [
-                    {"name": {"$regex": term, "$options": "i"}},
-                    {"brand": {"$regex": term, "$options": "i"}},
-                    {"category": {"$regex": term, "$options": "i"}},
-                    {"display.Brand": {"$regex": term, "$options": "i"}},
-                    {"display.Product": {"$regex": term, "$options": "i"}},
-                    {"display.Type": {"$regex": term, "$options": "i"}},
-                    {"display.Description": {"$regex": term, "$options": "i"}},
-                ]
-                search_conditions.append({"$or": term_conditions})
-            and_conditions.append({"$and": search_conditions})
+        # High-performance Text Search replacing multi-field regex iteration
+        and_conditions.append({"$text": {"$search": search}})
             
     # Brand
     brand_conditions = []

@@ -21,6 +21,22 @@ class Database:
         await self.db["captcha_challenges"].create_index("expires_at", expireAfterSeconds=0)
         # TTL index: IP attempts tự xóa sau 1 giờ
         await self.db["ip_attempts"].create_index("expires_at", expireAfterSeconds=0)
+        
+        # Wildcard Text Indexes for high-performance cross-field searches
+        await self.db["srl_devices"].create_index([("$**", "text")], default_language="none")
+        await self.db["cmp_devices"].create_index([("$**", "text")], default_language="none")
+        
+        # Compound Indexes for exact match filters (Brand/Category + Active Status)
+        await self.db["srl_devices"].create_index([("brand_id", 1), ("is_active", 1)])
+        await self.db["srl_devices"].create_index([("category_id", 1), ("is_active", 1)])
+        await self.db["cmp_devices"].create_index([("brand_id", 1), ("is_active", 1)])
+        await self.db["cmp_devices"].create_index([("category_id", 1), ("is_active", 1)])
+
+        # Text Indexes for other entities
+        await self.db["employees"].create_index([("$**", "text")], default_language="none")
+        await self.db["users"].create_index([("$**", "text")], default_language="none")
+        await self.db["departments"].create_index([("$**", "text")], default_language="none")
+        
         print("✅ MongoDB indexes ready")
 
     async def close(self):

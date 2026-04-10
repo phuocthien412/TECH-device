@@ -2,11 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
+import { RefreshCw } from 'lucide-react';
 import type { User } from '../../types/auth';
 import { useAppStore } from '../../store/useAppStore';
 import { usePermissions } from '../../hooks/usePermissions';
 import '../../styles/admin/user-list/admin-user-list.css';
 import type { ApiResponse, RoleOption } from '../../types/admin';
+import Button from '../../components/ui/Button';
+import HighlightText from '../../components/common/HighlightText';
+import SearchActionInput from '../../components/common/SearchActionInput';
 
 const UserList: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
@@ -14,6 +18,7 @@ const UserList: React.FC = () => {
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
     const [roles, setRoles] = useState<RoleOption[]>([]);
+    const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const { notify, contextHolder } = useNotify();
@@ -162,11 +167,21 @@ const UserList: React.FC = () => {
         }
     };
 
-    const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
+    const filteredUsers = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        if (!q) return users;
+        return users.filter(u => 
+            (u.full_name || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q) ||
+            (u.role || '').toLowerCase().includes(q)
+        );
+    }, [users, searchQuery]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
     const pagedUsers = useMemo(() => {
         const start = (currentPage - 1) * pageSize;
-        return users.slice(start, start + pageSize);
-    }, [currentPage, pageSize, users]);
+        return filteredUsers.slice(start, start + pageSize);
+    }, [currentPage, pageSize, filteredUsers]);
 
     useEffect(() => {
         if (currentPage > totalPages) {
@@ -184,15 +199,24 @@ const UserList: React.FC = () => {
             <div className="admin-user-list-card">
                 <div className="admin-user-list-card-header">
                     <div className="admin-user-list-title">{t('admin.user_list.title')}</div>
-                    <button
-                        type="button"
-                        className="admin-user-list-reload"
+                    <Button
+                        variant="secondary"
+                        size="small"
+                        icon={<RefreshCw size={16} />}
                         onClick={fetchUsers}
-                        title={t('admin.user_list.reload')}
                         disabled={loading}
                     >
                         {t('admin.user_list.reload')}
-                    </button>
+                    </Button>
+                    <SearchActionInput
+                        placeholder={t('admin.user_list.search_placeholder', 'Search users...')}
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        onSearch={() => {}}
+                        onClear={() => setSearchQuery('')}
+                        size="small"
+                        className="admin-user-search"
+                    />
                 </div>
                 {loading ? (
                     <div className="admin-user-list-loading">Loading...</div>
@@ -229,9 +253,11 @@ const UserList: React.FC = () => {
                                                         </div>
                                                         <div className="admin-user-list-name-content">
                                                             <div className="admin-user-list-name-text">
-                                                                {record.full_name || t('common.na')}
+                                                                <HighlightText text={record.full_name || t('common.na')} query={searchQuery} />
                                                             </div>
-                                                            <div className="admin-user-list-name-email">{record.email}</div>
+                                                            <div className="admin-user-list-name-email">
+                                                                <HighlightText text={record.email || ''} query={searchQuery} />
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </td>

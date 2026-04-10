@@ -4,6 +4,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import Tag from '../../../components/ui/Tag';
+import HighlightText from '../../../components/common/HighlightText';
 import { type ColumnType } from '../../../components/common/SimpleTable';
 import type { CmpDevice } from '../../../types/cmp';
 import { detectBrandFromModel } from '../../../utils/analyticsConstants';
@@ -29,6 +30,7 @@ type BuildCmpDeviceColumnsParams = {
     confirmDelete: (args: { title: string; content: string; onConfirm: () => void }) => void;
     handleDelete: (id: string) => void;
     hasPermission: (permission?: any) => boolean;
+    searchValue: string;
 };
 
 export const buildCmpDeviceColumns = ({
@@ -44,6 +46,7 @@ export const buildCmpDeviceColumns = ({
     confirmDelete,
     handleDelete,
     hasPermission,
+    searchValue,
 }: BuildCmpDeviceColumnsParams): ColumnType<CmpDevice>[] => {
     const allColumns: ColumnType<CmpDevice>[] = [
         {
@@ -99,7 +102,9 @@ export const buildCmpDeviceColumns = ({
                     onClick={() => navigate(`/admin/cmp/devices/${record._id}`)}
                     className="device-list-name-link cursor-pointer"
                 >
-                    <div className="device-list-item-name">{record.name}</div>
+                    <div className="device-list-item-name">
+                        <HighlightText text={record.name || ''} query={searchValue} />
+                    </div>
                     {isMobile && (
                         <div className="device-list-item-tags">
                             {record.brand && (
@@ -130,7 +135,9 @@ export const buildCmpDeviceColumns = ({
         {
             title: t('cmp.device_list.part_number') || 'Part Number',
             key: 'part_number',
-            render: (_val, record) => record.part_number || '-'
+            render: (_val, record) => record.part_number ? (
+                <HighlightText text={record.part_number} query={searchValue} />
+            ) : '-'
         },
         {
             title: t('cmp.device_list.description') || 'Description',

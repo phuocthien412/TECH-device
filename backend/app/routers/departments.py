@@ -18,13 +18,18 @@ router = APIRouter()
 
 @router.get("", response_model=APIResponse[List[dict]])
 async def list_departments(
+    search: str | None = None,
     db = Depends(get_database),
     current_user = Depends(get_current_user)
 ) -> Any:
     """
     Get all departments.
     """
-    cursor = db["departments"].find({})
+    query = {}
+    if search:
+        query["$text"] = {"$search": search}
+        
+    cursor = db["departments"].find(query)
     depts = await cursor.to_list(length=1000)
     
     # Enrich with role count
