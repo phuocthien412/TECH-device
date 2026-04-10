@@ -4,11 +4,21 @@ import { ExternalLink, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse, Device, DeviceRecord } from '../../types/device';
+import AppPagination from '../common/AppPagination';
+import Tag from '../ui/Tag';
+
+const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
+
+const getImageUrl = (path?: string) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${FILE_BASE_URL}${path}`;
+};
 
 const DEBOUNCE_MS = 350;
 const MIN_CHARS = 1;
 const MAX_QUERY_LEN = 120;
-const RESULT_LIMIT = 15;
+const RESULT_LIMIT = 100;
 const MAX_PREVIEW_ROWS = 12;
 
 const formatDisplayValue = (val: unknown): string => {
@@ -58,14 +68,17 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
-    const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<Device[]>([]);
     const [previewDevice, setPreviewDevice] = useState<DeviceRecord | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
     const [previewError, setPreviewError] = useState(false);
     const [sameDeviceHint, setSameDeviceHint] = useState(false);
-    const wrapperRef = useRef<HTMLDivElement>(null);
+    
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 5;
+
     const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     useEffect(() => {
@@ -73,16 +86,6 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
         setPreviewError(false);
         setSameDeviceHint(false);
     }, [currentDeviceId]);
-
-    useEffect(() => {
-        const onDocClick = (e: MouseEvent) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', onDocClick);
-        return () => document.removeEventListener('mousedown', onDocClick);
-    }, []);
 
     const fetchResults = useCallback(async (search: string) => {
         const trimmed = search.trim();
@@ -92,12 +95,12 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
         }
         setLoading(true);
         try {
-            const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                params: { skip: 0, limit: RESULT_LIMIT, search: trimmed },
-            });
+            const params: Record<string, any> = { skip: 0, limit: RESULT_LIMIT, search: trimmed };
+            const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', { params });
             const api = response as unknown as ApiResponse<Device[]>;
             if (api.success && Array.isArray(api.data)) {
                 setResults(api.data);
+                setCurrentPage(1);
             } else {
                 setResults([]);
             }
@@ -145,7 +148,6 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
     }, []);
 
     const handlePickDevice = (id: string) => {
-        setOpen(false);
         if (id === currentDeviceId) {
             setSameDeviceHint(true);
             setPreviewDevice(null);
@@ -163,9 +165,6 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
         setResults([]);
     };
 
-    const showPanel = open && query.trim().length >= MIN_CHARS;
-    const listId = 'device-detail-quick-search-list';
-
     const previewRows = previewDevice ? buildPreviewRows(previewDevice, MAX_PREVIEW_ROWS) : [];
     const totalKeys = previewDevice ? countDisplayKeys(previewDevice) : 0;
     const truncatedCount =
@@ -173,9 +172,11 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
 
     const showPreviewBlock =
         previewLoading || previewError || sameDeviceHint || previewDevice !== null;
+        
+    const paginatedResults = results.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     return (
-        <div ref={wrapperRef} className={`device-detail-quick-search ${className}`.trim()}>
+        <div className={`device-detail-quick-search ${className}`.trim()}>
             <div className="device-detail-quick-search-input-wrap">
                 <Search size={14} className="device-detail-quick-search-icon" aria-hidden />
                 <input
@@ -187,49 +188,13 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
                     value={query}
                     maxLength={MAX_QUERY_LEN}
                     autoComplete="off"
-                    aria-autocomplete="list"
-                    aria-expanded={showPanel}
-                    aria-controls={showPanel ? listId : undefined}
                     onChange={(e) => {
                         const v = e.target.value.slice(0, MAX_QUERY_LEN);
                         setQuery(v);
-                        setOpen(true);
                     }}
-                    onFocus={() => setOpen(true)}
                 />
             </div>
-            {showPanel && (
-                <div id={listId} className="device-detail-quick-search-dropdown" role="listbox">
-                    {loading ? (
-                        <div className="device-detail-quick-search-hint" role="status">
-                            {t('client.device_detail.quick_search_loading')}
-                        </div>
-                    ) : results.length === 0 ? (
-                        <div className="device-detail-quick-search-hint">
-                            {t('client.device_detail.quick_search_empty')}
-                        </div>
-                    ) : (
-                        results.map((d) => (
-                            <button
-                                key={d._id}
-                                type="button"
-                                role="option"
-                                aria-selected={d._id === currentDeviceId}
-                                className={`device-detail-quick-search-item ${d._id === currentDeviceId ? 'is-current' : ''}`}
-                                onClick={() => handlePickDevice(d._id)}
-                            >
-                                <span className="device-detail-quick-search-name">{d.name}</span>
-                                {(d.brand || d.category) && (
-                                    <span className="device-detail-quick-search-meta">
-                                        {[d.brand, d.category].filter(Boolean).join(' · ')}
-                                    </span>
-                                )}
-                            </button>
-                        ))
-                    )}
-                </div>
-            )}
-
+            
             {showPreviewBlock && (
                 <div className="device-detail-quick-search-preview">
                     <div className="device-detail-quick-search-preview-toolbar">
@@ -297,6 +262,78 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
                                 {t('client.device_detail.quick_search_preview_open_full')}
                             </button>
                         </div>
+                    )}
+                </div>
+            )}
+
+            {query.trim().length >= MIN_CHARS && (
+                <div className="device-detail-quick-search-list-container">
+                    {loading ? (
+                        <div className="device-detail-quick-search-hint" role="status">
+                            {t('client.device_detail.quick_search_loading')}
+                        </div>
+                    ) : results.length === 0 ? (
+                        <div className="device-detail-quick-search-hint">
+                            {t('client.device_detail.quick_search_empty')}
+                        </div>
+                    ) : (
+                        <>
+                            <div className="device-detail-quick-search-list">
+                                {paginatedResults.map((d) => {
+                                    const images: string[] = [];
+                                    if (d.images && Array.isArray(d.images)) {
+                                        d.images.forEach((img: string) => {
+                                            if (img) images.push(getImageUrl(img));
+                                        });
+                                    } else if (d.image) {
+                                        images.push(getImageUrl(d.image));
+                                    }
+                                    const primaryImage = images.length > 0 ? images[0] : '/images/customer-logo.png';
+                                    const isSelected = d._id === previewDevice?._id;
+                                    
+                                    return (
+                                        <button
+                                            key={d._id}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={d._id === currentDeviceId}
+                                            className={`device-detail-quick-search-item ${d._id === currentDeviceId ? 'is-current' : ''} ${isSelected ? 'is-selected' : ''}`}
+                                            onClick={() => handlePickDevice(d._id)}
+                                        >
+                                            <div className="device-detail-quick-search-thumb">
+                                                <img
+                                                    src={primaryImage}
+                                                    alt={d.name}
+                                                    onError={(e) => {
+                                                        const target = e.target as HTMLImageElement;
+                                                        if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                            target.src = '/images/customer-logo.png';
+                                                        }
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="device-detail-quick-search-body">
+                                                <span className="device-detail-quick-search-name">{d.name}</span>
+                                                <div className="device-detail-quick-search-meta">
+                                                    {d.brand && <Tag tone="blue">{d.brand}</Tag>}
+                                                    {d.category && <Tag tone="green">{d.category}</Tag>}
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {results.length > pageSize && (
+                                <div className="device-detail-quick-search-pagination">
+                                    <AppPagination
+                                        current={currentPage}
+                                        pageSize={pageSize}
+                                        total={results.length}
+                                        onChange={(page) => setCurrentPage(page)}
+                                    />
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             )}

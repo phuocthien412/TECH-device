@@ -15,6 +15,7 @@ import Empty from '../../components/ui/Empty';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
+import LayoutSwitcher, { useLayoutPreference } from '../../components/common/LayoutSwitcher';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -142,6 +143,7 @@ const ClientSearchPage: React.FC = () => {
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
+    const [layout, setLayout] = useLayoutPreference('client-search-layout', 'grid-3');
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
@@ -392,6 +394,14 @@ const ClientSearchPage: React.FC = () => {
                                 </div>
                             )}
                         </div>
+                        {/* Layout switcher */}
+                        {!isMobile && (
+                            <LayoutSwitcher
+                                value={layout}
+                                onChange={setLayout}
+                                modes={['grid-2', 'grid-3', 'grid-4', 'list']}
+                            />
+                        )}
                         <div className="client-search-results-meta">
                             {filters.brand && <Tag tone="blue">{filters.brand}</Tag>}
                             {filters.category && <Tag tone="green">{filters.category}</Tag>}
@@ -406,74 +416,125 @@ const ClientSearchPage: React.FC = () => {
                         <Empty description={t('client.search.empty_state')} />
                     ) : (
                         <>
-                            <div className="client-search-results-grid">
-                                {paginatedDevices.map((device) => {
-                                    const images: string[] = [];
-                                    if (device.images && Array.isArray(device.images)) {
-                                        device.images.forEach((img: string) => {
-                                            if (img) images.push(getImageUrl(img));
-                                        });
-                                    } else if (device.image) {
-                                        images.push(getImageUrl(device.image));
-                                    }
-                                    const primaryImage =
-                                        images.length > 0 ? images[0] : '/images/customer-logo.png';
-                                    const route = getDeviceRoute(device);
+                            {/* ── Grid layouts ──────────────────────────────────── */}
+                            {layout !== 'list' ? (
+                                <div className={`client-search-results-grid client-search-grid-${layout}`}>
+                                    {paginatedDevices.map((device) => {
+                                        const images: string[] = [];
+                                        if (device.images && Array.isArray(device.images)) {
+                                            device.images.forEach((img: string) => {
+                                                if (img) images.push(getImageUrl(img));
+                                            });
+                                        } else if (device.image) {
+                                            images.push(getImageUrl(device.image));
+                                        }
+                                        const primaryImage =
+                                            images.length > 0 ? images[0] : '/images/customer-logo.png';
+                                        const route = getDeviceRoute(device);
 
-                                    return (
-                                        <div
-                                            className="client-search-device-card"
-                                            key={`${device._source}-${device._id}`}
-                                            role="button"
-                                            tabIndex={0}
-                                            onClick={() => navigate(route)}
-                                            onKeyDown={(event) => {
-                                                if (event.key === 'Enter' || event.key === ' ') {
-                                                    event.preventDefault();
-                                                    navigate(route);
-                                                }
-                                            }}
-                                        >
-                                            <div className="client-search-device-card-cover">
-                                                <div className="client-search-device-cover-overlay" />
-                                                <img
-                                                    alt={device.name}
-                                                    src={primaryImage}
-                                                    className="client-search-device-card-image"
-                                                    onError={(e) => {
-                                                        const target = e.target as HTMLImageElement;
-                                                        if (
-                                                            target.src !==
-                                                            window.location.origin + '/images/customer-logo.png'
-                                                        ) {
-                                                            target.src = '/images/customer-logo.png';
-                                                        }
-                                                    }}
-                                                />
-                                                {/* Source badge */}
-                                                <span
-                                                    className={`client-search-source-badge client-search-source-badge--${device._source}`}
-                                                >
-                                                    {device._source.toUpperCase()}
-                                                </span>
-                                            </div>
-                                            <div className="client-search-device-card-body">
-                                                <div className="client-search-device-card-title">
-                                                    {device.name}
+                                        return (
+                                            <div
+                                                className="client-search-device-card"
+                                                key={`${device._source}-${device._id}`}
+                                                role="button"
+                                                tabIndex={0}
+                                                onClick={() => navigate(route)}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter' || event.key === ' ') {
+                                                        event.preventDefault();
+                                                        navigate(route);
+                                                    }
+                                                }}
+                                            >
+                                                <div className="client-search-device-card-cover">
+                                                    <div className="client-search-device-cover-overlay" />
+                                                    <img
+                                                        alt={device.name}
+                                                        src={primaryImage}
+                                                        className="client-search-device-card-image"
+                                                        onError={(e) => {
+                                                            const target = e.target as HTMLImageElement;
+                                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                                target.src = '/images/customer-logo.png';
+                                                            }
+                                                        }}
+                                                    />
+                                                    <span className={`client-search-source-badge client-search-source-badge--${device._source}`}>
+                                                        {device._source.toUpperCase()}
+                                                    </span>
                                                 </div>
-                                                <div className="client-search-device-card-tags">
-                                                    {device.brand && (
-                                                        <Tag tone="blue">{device.brand}</Tag>
-                                                    )}
-                                                    {device.category && (
-                                                        <Tag tone="green">{device.category}</Tag>
-                                                    )}
+                                                <div className="client-search-device-card-body">
+                                                    <div className="client-search-device-card-title">{device.name}</div>
+                                                    <div className="client-search-device-card-tags">
+                                                        {device.brand && <Tag tone="blue">{device.brand}</Tag>}
+                                                        {device.category && <Tag tone="green">{device.category}</Tag>}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                /* ── List layout ─────────────────────────────────── */
+                                <div className="client-search-results-list">
+                                    {paginatedDevices.map((device) => {
+                                        const images: string[] = [];
+                                        if (device.images && Array.isArray(device.images)) {
+                                            device.images.forEach((img: string) => {
+                                                if (img) images.push(getImageUrl(img));
+                                            });
+                                        } else if (device.image) {
+                                            images.push(getImageUrl(device.image));
+                                        }
+                                        const primaryImage =
+                                            images.length > 0 ? images[0] : '/images/customer-logo.png';
+                                        const route = getDeviceRoute(device);
+
+                                        return (
+                                            <div
+                                                className="client-search-list-row"
+                                                key={`${device._source}-${device._id}`}
+                                                role="button"
+                                                tabIndex={0}
+                                                onClick={() => navigate(route)}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter' || event.key === ' ') {
+                                                        event.preventDefault();
+                                                        navigate(route);
+                                                    }
+                                                }}
+                                            >
+                                                <div className="client-search-list-row-thumb">
+                                                    <img
+                                                        alt={device.name}
+                                                        src={primaryImage}
+                                                        className="client-search-list-row-img"
+                                                        onError={(e) => {
+                                                            const target = e.target as HTMLImageElement;
+                                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
+                                                                target.src = '/images/customer-logo.png';
+                                                            }
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div className="client-search-list-row-body">
+                                                    <span className="client-search-list-row-name">{device.name}</span>
+                                                    <div className="client-search-list-row-meta">
+                                                        {device.brand && <Tag tone="blue">{device.brand}</Tag>}
+                                                        {device.category && <Tag tone="green">{device.category}</Tag>}
+                                                        <span className={`client-search-source-chip client-search-source-chip--${device._source}`}>
+                                                            {device._source.toUpperCase()}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <svg className="client-search-list-row-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                                    <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                </svg>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                             <AppPagination
                                 current={currentPage}
                                 pageSize={pageSize}
