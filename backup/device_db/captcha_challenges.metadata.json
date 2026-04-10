@@ -1,1 +1,0 @@
-{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"expires_at":{"$numberInt":"1"}},"name":"expires_at_1","expireAfterSeconds":{"$numberInt":"0"}}],"uuid":"f38b735fdc154631aadd5e818d4a9624","collectionName":"captcha_challenges","type":"collection"}
