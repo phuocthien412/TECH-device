@@ -10,7 +10,9 @@ COPY . .
 # Build-time env cho Vite
 # Default to empty string for relative paths (simpler for Nginx proxy)
 ARG VITE_FILE_BASE_URL=""
+ARG VITE_ADAPTIVE_SEARCH_THRESHOLD=5000
 ENV VITE_FILE_BASE_URL=${VITE_FILE_BASE_URL}
+ENV VITE_ADAPTIVE_SEARCH_THRESHOLD=${VITE_ADAPTIVE_SEARCH_THRESHOLD}
 
 RUN npm run build
 

@@ -197,7 +197,6 @@ export const buildSrlDeviceColumns = ({
                     : null;
                 const noteValue = isMobile ? (getSpecValue(record, 'Note') || getSpecValue(record, 'note') || '') : '';
 
-                const showBrand = visibleColumns.has('brand');
                 const showContract = visibleColumns.has('contract');
                 const showSerial = visibleColumns.has('serial');
                 const showSla = visibleColumns.has('sla');

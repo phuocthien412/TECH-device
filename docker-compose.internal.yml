@@ -36,6 +36,7 @@ services:
       context: ./frontend
       args:
         VITE_FILE_BASE_URL: ${VITE_FILE_BASE_URL:-http://10.141.20.96:55001}
+        VITE_ADAPTIVE_SEARCH_THRESHOLD: ${VITE_ADAPTIVE_SEARCH_THRESHOLD:-5000}
     container_name: warranty-fe-internal
     restart: always
     depends_on:

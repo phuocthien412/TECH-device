@@ -34,6 +34,7 @@ services:
       context: ./frontend
       args:
         VITE_FILE_BASE_URL: ""
+        VITE_ADAPTIVE_SEARCH_THRESHOLD: ${VITE_ADAPTIVE_SEARCH_THRESHOLD:-5000}
     container_name: warranty-fe
     restart: always
     depends_on:

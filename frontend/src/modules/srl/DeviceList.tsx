@@ -29,7 +29,6 @@ const DeviceList: React.FC = () => {
     const {
         loading,
         searchValue,
-        setSearchValue,
         pagination,
         setPagination,
         useClientPagination,
@@ -46,7 +45,6 @@ const DeviceList: React.FC = () => {
         filteredDevices,
         filterGroups,
         totalLabel,
-        hasActiveFilters,
         fetchDevices,
         fetchFilterOptions,
         fetchByFilterMode,
