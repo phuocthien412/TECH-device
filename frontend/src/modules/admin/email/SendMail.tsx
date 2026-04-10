@@ -67,6 +67,7 @@ const SendMail: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
+  const hasInitialized = React.useRef(false);
 
   const validInputEmail = useMemo(() => normalizeEmail(gmailInput), [gmailInput]);
   const validEditEmail = useMemo(() => normalizeEmail(editEmailInput), [editEmailInput]);
@@ -128,6 +129,8 @@ const SendMail: React.FC = () => {
   }, [notify, sendOption, t]);
 
   useEffect(() => {
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
     void loadRecipients();
   }, [loadRecipients]);
 

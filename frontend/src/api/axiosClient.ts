@@ -11,6 +11,31 @@ const axiosClient = axios.create({
     withCredentials: true, // BẮT BUỘC: Để gửi/nhận Cookie HttpOnly
 });
 
+// Cache for deduplicating identical requests in flight
+const inflightRequests = new Map<string, Promise<any>>();
+
+// Helper to wrap the GET method for deduplication
+const originalGet = axiosClient.get.bind(axiosClient);
+
+// @ts-ignore - Override get with deduplication logic
+axiosClient.get = (url: string, config?: any) => {
+    const key = `${url}?${JSON.stringify(config?.params || {})}`;
+    
+    if (inflightRequests.has(key)) {
+        return inflightRequests.get(key);
+    }
+
+    const promise = originalGet(url, config).finally(() => {
+        // Clear from map after a short delay (100ms) to allow the same data 
+        // to be reused for near-simultaneous calls (like React Strict Mode)
+        // but still allow fresh data to be fetched later.
+        setTimeout(() => inflightRequests.delete(key), 100);
+    });
+
+    inflightRequests.set(key, promise);
+    return promise;
+};
+
 // Variables to handle singleton refresh
 let isRefreshing = false;
 let refreshSubscribers: ((token?: string) => void)[] = [];

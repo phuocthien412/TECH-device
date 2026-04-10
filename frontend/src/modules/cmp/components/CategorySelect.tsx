@@ -16,8 +16,11 @@ interface CategorySelectProps {
 const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeholder = "Select Category", style, className = '', size = 'medium', bordered = false }) => {
     const [options, setOptions] = useState<{ label: string; value: string }[]>([]);
     const [loading, setLoading] = useState(false);
+    const hasInitialized = React.useRef(false);
 
     useEffect(() => {
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
         fetchCategories();
     }, []);
 

@@ -1,6 +1,6 @@
 // src/modules/hrm/EmployeeForm.tsx
 // Version: 2.0 - Custom UI employee form with responsive sections
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
 import { useTranslation } from 'react-i18next';
@@ -101,6 +101,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     const isMobile = !screens.md;
 
     const [departments, setDepartments] = useState<{ _id: string; name: string }[]>([]);
+    const dataFetchedRef = useRef(false);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -127,7 +128,12 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         };
 
         if (visible) {
-            fetchData();
+            if (!dataFetchedRef.current) {
+                dataFetchedRef.current = true;
+                fetchData();
+            }
+        } else {
+            dataFetchedRef.current = false;
         }
 
         if (visible) {

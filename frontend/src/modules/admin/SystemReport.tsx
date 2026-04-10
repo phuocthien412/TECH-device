@@ -243,7 +243,7 @@ const SystemReport: React.FC = () => {
             setLoading(false);
             fetchingRef.current = false;
         }
-    }, [notify, selectedMonth, t]);
+    }, [notify, t]);
 
     const comparison = useMemo(() => {
         if (!summary) {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Pencil, Code, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -39,6 +39,7 @@ const CmpDeviceEdit: React.FC = () => {
     const [localImages, setLocalImages] = useState<(string | File)[]>([]);
 
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+    const hasInitialized = useRef(false);
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -83,7 +84,11 @@ const CmpDeviceEdit: React.FC = () => {
     }, [id, t, notify]);
 
     useEffect(() => {
-        if (id) fetchDevice();
+        if (hasInitialized.current) return;
+        if (id) {
+            hasInitialized.current = true;
+            fetchDevice();
+        }
     }, [id, fetchDevice]);
 
     const updateImages = (images: (string | File)[]) => {

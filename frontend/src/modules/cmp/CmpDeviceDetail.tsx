@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +40,7 @@ const CmpDeviceDetail: React.FC = () => {
     const [previewImage, setPreviewImage] = useState<string | null>(null);
 
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+    const lastOpenedId = useRef<string | null>(null);
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
         window.addEventListener('resize', handleResize);
@@ -65,7 +66,11 @@ const CmpDeviceDetail: React.FC = () => {
                 setLoading(false);
             }
         };
-        if (id) fetchDevice();
+        if (id) {
+            if (lastOpenedId.current === id) return;
+            lastOpenedId.current = id;
+            fetchDevice();
+        }
     }, [id]);
 
     const images = useMemo(() => {

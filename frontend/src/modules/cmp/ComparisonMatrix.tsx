@@ -1,6 +1,6 @@
 // src/modules/cmp/ComparisonMatrix.tsx
 // Version: 2.0 - Refactored to use SharedComparisonMatrix component
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +22,7 @@ const ComparisonMatrix: React.FC = () => {
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
     const { notify } = useNotify();
     const { t } = useTranslation();
+    const hasInitialized = useRef(false);
 
     // Detect mobile/desktop
     useEffect(() => {
@@ -46,8 +47,11 @@ const ComparisonMatrix: React.FC = () => {
     }, [notify, t]);
 
     useEffect(() => {
+        if (hasInitialized.current) return;
+
         const ids = searchParams.get('ids');
         if (ids) {
+            hasInitialized.current = true;
             // Only take first 4 ids
             const idList = ids.split(',');
             if (idList.length > 4) {

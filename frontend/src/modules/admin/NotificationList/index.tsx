@@ -28,6 +28,7 @@ const NotificationList: React.FC = () => {
     const [filter, setFilter] = useState<{ is_read?: boolean; module?: string }>({});
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const hasInitialized = React.useRef(false);
 
     // ── Data fetching ──────────────────────────────────────────────
     const fetchNotifications = useCallback(async () => {
@@ -60,7 +61,10 @@ const NotificationList: React.FC = () => {
     useEffect(() => { setCurrentPage(1); }, [notifications.length, filter]);
 
     useEffect(() => {
-        refresh();
+        if (!hasInitialized.current) {
+            hasInitialized.current = true;
+            refresh();
+        }
 
         const unsubscribe = notificationStream.subscribe((payload) => {
             if (matchesFilter(payload)) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
 import axiosClient from '../../../api/axiosClient';
@@ -41,6 +41,7 @@ export const useSrlDeviceListData = ({
 }: UseSrlDeviceListDataArgs) => {
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
+    const hasInitialized = useRef(false);
     const [devices, setDevices] = useState<Device[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchValue, setSearchValue] = useState('');
@@ -50,7 +51,7 @@ export const useSrlDeviceListData = ({
         total: 0,
     });
     const [useClientPagination, setUseClientPagination] = useState(false);
-    const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(false);
+    const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(true);
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
         if (saved) {
@@ -96,6 +97,9 @@ export const useSrlDeviceListData = ({
         localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify([]));
     };
 
+    // Track what was last fetched to prevent redundant calls
+    const lastFetchedRef = useRef<string>('');
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             const target = event.target as HTMLElement;
@@ -119,6 +123,9 @@ export const useSrlDeviceListData = ({
         fetchAll = false,
         viewPageSize?: number,
     ) => {
+        const fetchParamsKey = JSON.stringify({ page, pageSize, searchText, fetchAll });
+        if (lastFetchedRef.current === fetchParamsKey) return;
+
         setLoading(true);
         try {
             const skip = fetchAll ? 0 : (page - 1) * pageSize;
@@ -158,6 +165,7 @@ export const useSrlDeviceListData = ({
                     }));
                 }
                 setUseClientPagination(fetchAll);
+                lastFetchedRef.current = fetchParamsKey;
             } else {
                 setDevices([]);
             }
@@ -166,7 +174,7 @@ export const useSrlDeviceListData = ({
         } finally {
             setLoading(false);
         }
-    }, [searchValue, t, notify]);
+    }, [searchValue, pagination.pageSize]); // SearchValue and pagination.pageSize are needed for dependencies
 
     const fetchFilterOptions = async () => {
         try {
@@ -229,6 +237,9 @@ export const useSrlDeviceListData = ({
     };
 
     useEffect(() => {
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
+
         const init = async () => {
             setIsAdaptiveLoading(true);
             try {
@@ -258,14 +269,18 @@ export const useSrlDeviceListData = ({
 
     // Debounce for server-side search when in high-volume mode
     useEffect(() => {
-        if (useClientPagination || isAdaptiveLoading) return;
+        // Skip if:
+        // 1. Not fully initialized yet
+        // 2. Currently performing adaptive load
+        // 3. Already using client-side pagination (Instant Search handles it locally)
+        if (!hasInitialized.current || isAdaptiveLoading || useClientPagination) return;
         
         const timer = setTimeout(() => {
             fetchDevices(1, pagination.pageSize, searchValue);
         }, 500);
 
         return () => clearTimeout(timer);
-    }, [searchValue, useClientPagination, isAdaptiveLoading, fetchDevices, pagination.pageSize]);
+    }, [searchValue, pagination.pageSize, fetchDevices, useClientPagination]);
 
     const hasActiveFilters = useMemo(() => hasSelectedFilters(filterState), [filterState]);
 
@@ -282,11 +297,10 @@ export const useSrlDeviceListData = ({
 
     const handleSearch = useCallback((value: string) => {
         setSearchValue(value);
-        // Only trigger immediate fetch if we are NOT in client-side mode and value was cleared
-        if (!useClientPagination && value.trim() === '') {
-            fetchDevices(1, pagination.pageSize, '');
-        }
-    }, [useClientPagination, fetchDevices, pagination.pageSize]);
+        // We no longer trigger an immediate fetch here for clearing.
+        // The debounced useEffect (SearchWatcher) handles all searchValue changes 
+        // consistently (typing or clearing), preventing the double-fetch issue.
+    }, []); // SearchValue and fetchDevices are no longer needed as deps since they aren't used for logic inside
 
     const extractImages = (record: Device): string[] => {
         if (record.images && record.images.length > 0) return record.images;

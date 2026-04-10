@@ -1,6 +1,6 @@
 // src/modules/hrm/EmployeeDetail.tsx
 // Version: 2.0 - Custom UI detail modal with responsive layout
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Building2, IdCard, Mail, Phone, User, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
@@ -80,6 +80,9 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
     const isMobile = !screens.md;
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
+    const lastOpenedCode = useRef<string | null>(null);
+    const rolesFetchedRef = useRef(false);
+
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
         if (path.startsWith('http')) return path;
@@ -98,9 +101,12 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
 
     useEffect(() => {
         if (visible && employeeCode) {
+            if (lastOpenedCode.current === employeeCode) return;
+            lastOpenedCode.current = employeeCode;
             fetchEmployeeDetail();
         } else {
             setEmployee(null);
+            if (!visible) lastOpenedCode.current = null;
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible, employeeCode]);
@@ -122,7 +128,12 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
             }
         };
         if (visible) {
-            fetchRoles();
+            if (!rolesFetchedRef.current) {
+                rolesFetchedRef.current = true;
+                fetchRoles();
+            }
+        } else {
+            rolesFetchedRef.current = false;
         }
     }, [visible]);
 

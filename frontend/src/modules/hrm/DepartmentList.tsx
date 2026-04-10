@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Edit2, Plus, RefreshCw, Layers, Trash2, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
@@ -45,9 +45,13 @@ const DepartmentList: React.FC = () => {
     const [rolesLoading, setRolesLoading] = useState(false);
     const [selectedDeptForRoles, setSelectedDeptForRoles] = useState<Department | null>(null);
     const [roleToAssign, setRoleToAssign] = useState<string>('');
+    const hasInitialized = useRef(false);
 
     useEffect(() => {
-        fetchDepartments();
+        if (!hasInitialized.current) {
+            hasInitialized.current = true;
+            fetchDepartments();
+        }
     }, []);
 
     const fetchDepartments = async () => {

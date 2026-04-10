@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Users,
@@ -100,7 +100,12 @@ const CustomerOverview: React.FC = () => {
         return Array.from(map.values()).sort((a, b) => a.customer.localeCompare(b.customer));
     };
 
+    const hasInitialized = useRef(false);
+
     const fetchDevices = async () => {
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
+        
         setLoading(true);
         try {
             const countResp = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count');

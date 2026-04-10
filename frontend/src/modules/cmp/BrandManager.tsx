@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Tag } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
 import axiosClient from '../../api/axiosClient';
@@ -68,6 +68,7 @@ const BrandManager: React.FC = () => {
     const { confirm, confirmDelete } = useConfirmPopup();
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
+    const hasInitialized = useRef(false);
 
     const fetchBrands = useCallback(async () => {
         setLoading(true);
@@ -83,7 +84,10 @@ const BrandManager: React.FC = () => {
     }, [notify, t]);
 
     useEffect(() => {
-        fetchBrands();
+        if (!hasInitialized.current) {
+            hasInitialized.current = true;
+            fetchBrands();
+        }
     }, [fetchBrands]);
 
     const handleSave = async (values: BrandFormData) => {

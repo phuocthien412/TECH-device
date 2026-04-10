@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Edit2, HelpCircle } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
@@ -33,6 +33,7 @@ const DeviceDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
+    const hasInitialized = useRef(false);
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<DeviceRecord | null>(null);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -54,7 +55,11 @@ const DeviceDetail: React.FC = () => {
     };
 
     useEffect(() => {
-        if (id) fetchDevice();
+        if (hasInitialized.current) return;
+        if (id) {
+            hasInitialized.current = true;
+            fetchDevice();
+        }
     }, [id]);
 
     const getDaysRemainingLocal = (endDateValue?: string): number | null => {

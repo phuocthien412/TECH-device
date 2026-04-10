@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Pencil, Code, RefreshCw } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
@@ -63,6 +63,7 @@ const DeviceEdit: React.FC = () => {
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
+    const hasInitialized = useRef(false);
     const [loading, setLoading] = useState(false);
 
     const [device, setDevice] = useState<DeviceRecord | null>(null);
@@ -325,7 +326,11 @@ const DeviceEdit: React.FC = () => {
     }, [id, sanitizeData, t, notify]);
 
     useEffect(() => {
-        if (id) fetchDevice();
+        if (hasInitialized.current) return;
+        if (id) {
+            hasInitialized.current = true;
+            fetchDevice();
+        }
     }, [id, fetchDevice]);
 
     const handleDataChange = (newData: DeviceRawData) => {

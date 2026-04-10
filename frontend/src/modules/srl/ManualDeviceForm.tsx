@@ -48,6 +48,7 @@ const ManualDeviceForm: React.FC = () => {
     const [brands, setBrands] = useState<BrandSummary[]>([]);
     const [categories, setCategories] = useState<CategorySummary[]>([]);
     const [errors, setErrors] = useState<FormErrors>({});
+    const hasInitialized = useRef(false);
 
 
     const initialState: FormState = useMemo(() => ({
@@ -80,7 +81,9 @@ const ManualDeviceForm: React.FC = () => {
     ]), [t]);
 
     useEffect(() => {
+        if (hasInitialized.current) return;
         const loadMeta = async () => {
+            hasInitialized.current = true;
             try {
                 const [brandRes, categoryRes] = await Promise.all([
                     axiosClient.get<ApiResponse<BrandSummary[]>>('/brands'),

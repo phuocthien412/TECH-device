@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowUpDown, ChevronDown, ChevronUp, Laptop, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useNavigate } from 'react-router-dom';
@@ -131,7 +131,12 @@ const ClientProductList: React.FC = () => {
 
     const [filterState, setFilterState] = useState<Record<string, string[]>>({});
 
+    const hasInitialized = useRef(false);
+
     const fetchDevices = async () => {
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
+        
         try {
             setLoading(true);
             const response = await axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', {

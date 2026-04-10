@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Loader2, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
     type ColumnDef,
     type ColumnFiltersState,
@@ -158,6 +159,7 @@ export const SimpleTable = <T extends any>({
     pagination = DEFAULT_PAGINATION,
     emptyText
 }: SimpleTableProps<T>) => {
+    const { t } = useTranslation();
     const enablePagination = Boolean(pagination);
     const [paginationState, setPaginationState] = useState({
         pageIndex: 0,
@@ -288,18 +290,7 @@ export const SimpleTable = <T extends any>({
         return String(index);
     };
 
-    if (loading) {
-        return (
-            <div className="simple-table-container">
-                <div className="simple-table-loading">
-                    <Loader2 className="animate-spin" size={24} style={{ margin: '0 auto 8px' }} />
-                    <div>Loading...</div>
-                </div>
-            </div>
-        );
-    }
-
-    if (dataSource.length === 0) {
+    if (dataSource.length === 0 && !loading) {
         return (
             <div className="simple-table-container">
                 <div className="simple-table-empty">
@@ -311,6 +302,12 @@ export const SimpleTable = <T extends any>({
 
     return (
         <div className="simple-table-container">
+            {loading && (
+                <div className="simple-table-loading-overlay">
+                    <Loader2 className="animate-spin" size={28} />
+                    <div style={{ marginTop: '12px', fontWeight: 500 }}>{t('common.loading', 'Loading...')}</div>
+                </div>
+            )}
             {isMobile ? (
                 <div className="simple-table-cards">
                     {table.getRowModel().rows.length > 0 ? (

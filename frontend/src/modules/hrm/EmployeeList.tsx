@@ -106,6 +106,8 @@ const EmployeeList: React.FC = () => {
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
     const [searchQuery, setSearchQuery] = useState('');
     const deleteConfirmInputRef = useRef('');
+    const initialFetchDone = useRef(false);
+    const rolesFetchDone = useRef(false);
 
 
     const { notify, contextHolder } = useNotify();
@@ -158,7 +160,10 @@ const EmployeeList: React.FC = () => {
 
     useEffect(() => {
         // Initial fetch
-        fetchEmployees();
+        if (!initialFetchDone.current) {
+            initialFetchDone.current = true;
+            fetchEmployees();
+        }
 
         const streamUrl = `${FILE_BASE_URL || ''}/api/v1/employees/stream`;
         const source = new EventSource(streamUrl, { withCredentials: true });
@@ -200,7 +205,10 @@ const EmployeeList: React.FC = () => {
                 console.error('Failed to fetch role names', error);
             }
         };
-        fetchRoles();
+        if (!rolesFetchDone.current) {
+            rolesFetchDone.current = true;
+            fetchRoles();
+        }
 
         return () => {
             source.close();

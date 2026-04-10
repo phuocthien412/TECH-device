@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
 import axiosClient from '../../../api/axiosClient';
@@ -34,8 +34,10 @@ export const useCmpDeviceListData = ({
 }: UseCmpDeviceListDataArgs) => {
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
+    const hasInitialized = useRef(false);
     const [devices, setDevices] = useState<CmpDevice[]>([]);
     const [loading, setLoading] = useState(false);
+    const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(true);
     const [searchValue, setSearchValue] = useState('');
     const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
 
@@ -114,7 +116,13 @@ export const useCmpDeviceListData = ({
         }
     };
 
+    // Track what was last fetched to prevent redundant calls
+    const lastFetchedRef = useRef<string>('');
+
     const fetchDevices = async (page = 1, pageSize = 10, search = '') => {
+        const fetchParamsKey = JSON.stringify({ page, pageSize, search, filterState });
+        if (lastFetchedRef.current === fetchParamsKey) return;
+        
         try {
             setLoading(true);
             const skip = (page - 1) * pageSize;
@@ -161,6 +169,7 @@ export const useCmpDeviceListData = ({
             setDevices(data);
             setTotal(totalCount);
             setPagination({ current: page, pageSize });
+            lastFetchedRef.current = fetchParamsKey;
         } catch (error) {
             console.error(error);
             notify('error', t('common.error'), t('cmp.device_list.fetch_failed'));
@@ -170,13 +179,37 @@ export const useCmpDeviceListData = ({
     };
 
     useEffect(() => {
-        fetchDevices(pagination.current, pagination.pageSize, searchValue);
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
+        
+        const init = async () => {
+            setIsAdaptiveLoading(true);
+            try {
+                // Initial fetch
+                await fetchDevices(pagination.current, pagination.pageSize, searchValue);
+                // Load filters in background
+                await fetchFilterOptions();
+            } finally {
+                setIsAdaptiveLoading(false);
+            }
+        };
+        
+        init();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Reactive effect for search/pagination/filters (skips active loads and redundant parameters)
+    useEffect(() => {
+        if (!hasInitialized.current || isAdaptiveLoading) return;
+        
+        // Debounce search slightly to avoid rapid-fire requests
+        const timer = setTimeout(() => {
+            fetchDevices(pagination.current, pagination.pageSize, searchValue);
+        }, 300);
+
+        return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pagination.current, pagination.pageSize, searchValue, filterState]);
-
-    useEffect(() => {
-        fetchFilterOptions();
-    }, []);
 
     const handleRefresh = () => {
         fetchDevices(pagination.current, pagination.pageSize, searchValue);

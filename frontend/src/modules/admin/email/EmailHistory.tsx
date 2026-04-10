@@ -83,6 +83,7 @@ const EmailHistory: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [timeSort, setTimeSort] = useState<TimeSort>('desc');
+  const hasInitialized = React.useRef(false);
 
   const filteredHistory = useMemo(() => {
     if (activityFilter === 'all') return emailHistory;
@@ -131,6 +132,8 @@ const EmailHistory: React.FC = () => {
   }, [notify, t]);
 
   useEffect(() => {
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
     void loadEmailHistory();
   }, [loadEmailHistory]);
 

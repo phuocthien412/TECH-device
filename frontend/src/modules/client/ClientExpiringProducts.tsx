@@ -70,7 +70,12 @@ const ClientExpiringProducts: React.FC = () => {
         });
     };
 
+    const hasInitialized = useRef(false);
+
     const fetchDevices = async () => {
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
+
         if (fetchingRef.current) return;
         fetchingRef.current = true;
         setLoading(true);

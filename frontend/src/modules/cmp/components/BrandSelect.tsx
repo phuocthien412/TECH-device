@@ -14,8 +14,11 @@ interface BrandSelectProps {
 const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder = "Select Brand", style, className }) => {
     const [brands, setBrands] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+    const hasInitialized = React.useRef(false);
 
     useEffect(() => {
+        if (hasInitialized.current) return;
+        hasInitialized.current = true;
         fetchBrands();
     }, []);
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Layers } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
 import axiosClient from '../../api/axiosClient';
@@ -93,6 +93,7 @@ const CategoryManager: React.FC = () => {
     const { confirm, confirmDelete } = useConfirmPopup();
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
+    const hasInitialized = useRef(false);
 
     const fetchCategories = useCallback(async () => {
         setLoading(true);
@@ -111,7 +112,10 @@ const CategoryManager: React.FC = () => {
     }, [notify, t]);
 
     useEffect(() => {
-        fetchCategories();
+        if (!hasInitialized.current) {
+            hasInitialized.current = true;
+            fetchCategories();
+        }
     }, [fetchCategories]);
 
     const handleSave = async (values: CategoryFormData) => {
