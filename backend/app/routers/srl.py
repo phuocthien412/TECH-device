@@ -475,13 +475,13 @@ async def save_import(
     )
 
     if results and await _is_smtp_service_enabled(db):
-        queue_expiry_email_for_data_change()
-        # Add immediate summary notification for import
+        # Only send ONE consolidated notification with the attachment
         user_email = current_user.email if hasattr(current_user, "email") else current_user.get("email", "Unknown")
         queue_immediate_crud_notification(
             action_title="Imported Devices",
             resource_name=f"{len(results)} device(s)",
-            actor_email=user_email
+            actor_email=user_email,
+            include_srl_export=True
         )
         
     return success(
@@ -918,14 +918,14 @@ async def update_device(
     )
 
     if await _is_smtp_service_enabled(db):
-        queue_expiry_email_for_data_change()
-        # Add immediate notification with changes
+        # Only send ONE consolidated notification with the attachment
         user_email = current_user.email if hasattr(current_user, "email") else current_user.get("email", "Unknown")
         queue_immediate_crud_notification(
             action_title="Device Updated",
             resource_name=device_name,
             actor_email=user_email,
-            changes=changes
+            changes=changes,
+            include_srl_export=True
         )
         
     return success(message="Device updated successfully")
@@ -962,13 +962,13 @@ async def delete_device(
     )
 
     if await _is_smtp_service_enabled(db):
-        queue_expiry_email_for_data_change()
-        # Add immediate notification for delete
+        # Only send ONE consolidated notification with the attachment
         user_email = current_user.email if hasattr(current_user, "email") else current_user.get("email", "Unknown")
         queue_immediate_crud_notification(
             action_title="Device Deleted",
             resource_name=device_name,
-            actor_email=user_email
+            actor_email=user_email,
+            include_srl_export=True
         )
         
     return success(message="Device deleted successfully")

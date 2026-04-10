@@ -10,8 +10,8 @@ from app.core.config import settings
 EXPIRY_LINK_PATH = "/admin/srl/expiring"
 _TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 _EXPIRY_DIGEST_TEMPLATE = _TEMPLATE_DIR / "expiry_digest.html"
-_SRL_EXPORT_TEMPLATE = _TEMPLATE_DIR / "srl_export_digest.html"
-_CRUD_NOTIFICATION_TEMPLATE = _TEMPLATE_DIR / "crud_notification.html"
+_SRL_EXPORT_TEMPLATE = _TEMPLATE_DIR / "srl_notification.html"
+_CRUD_NOTIFICATION_TEMPLATE = _TEMPLATE_DIR / "srl_notification.html"
 
 
 def build_expiry_email_subject(has_monthly: bool, has_weekly: bool, has_daily: bool, total_items: int) -> str:
@@ -177,14 +177,42 @@ def render_srl_export_email_html(
     row_count: int,
     generated_at: datetime,
 ) -> str:
+    content_body = (
+        "<div style=\"border:1px solid #2a3a52;border-radius:12px;overflow:hidden;background:#0f1724;\">"
+        "<table class=\"info-table\" style=\"width:100%;border-collapse:collapse;\">"
+        "<tr>"
+        "<td class=\"td-label\" style=\"padding:11px 14px;background:#1a2435;border-bottom:1px solid #2a3a52;font-size:12px;font-weight:700;color:#9fb0c7;width:38%;white-space:nowrap;\">Tên file</td>"
+        f"<td class=\"td-value\" style=\"padding:11px 14px;border-bottom:1px solid #2a3a52;font-size:14px;color:#f8fafc;-webkit-text-fill-color:#f8fafc;word-break:break-all;\">{escape(file_name)}</td>"
+        "</tr>"
+        "<tr>"
+        "<td class=\"td-label\" style=\"padding:11px 14px;background:#1a2435;border-bottom:1px solid #2a3a52;font-size:12px;font-weight:700;color:#9fb0c7;white-space:nowrap;\">Phiên bản</td>"
+        f"<td class=\"td-value\" style=\"padding:11px 14px;border-bottom:1px solid #2a3a52;font-size:14px;color:#f8fafc;-webkit-text-fill-color:#f8fafc;\">{escape(version or '-')}</td>"
+        "</tr>"
+        "<tr>"
+        "<td class=\"td-label\" style=\"padding:11px 14px;background:#1a2435;border-bottom:1px solid #2a3a52;font-size:12px;font-weight:700;color:#9fb0c7;white-space:nowrap;\">Số dòng dữ liệu</td>"
+        f"<td class=\"td-value\" style=\"padding:11px 14px;border-bottom:1px solid #2a3a52;font-size:14px;color:#f8fafc;-webkit-text-fill-color:#f8fafc;\">{int(row_count or 0)}</td>"
+        "</tr>"
+        "<tr>"
+        "<td class=\"td-label\" style=\"padding:11px 14px;background:#1a2435;font-size:12px;font-weight:700;color:#9fb0c7;white-space:nowrap;\">Thời gian tạo</td>"
+        f"<td class=\"td-value\" style=\"padding:11px 14px;font-size:14px;color:#f8fafc;-webkit-text-fill-color:#f8fafc;\">{escape(generated_at.strftime('%Y-%m-%d %H:%M:%S'))}</td>"
+        "</tr>"
+        "</table>"
+        "</div>"
+        "<div style=\"margin-top:14px;padding:12px 14px;background:#2b2414;border:1px solid #5d4b1f;border-radius:10px;color:#f6d58b;font-size:13px;line-height:1.65;\">"
+        "Lưu ý: file Excel nằm ở phần đính kèm của email. Vui lòng tải về để kiểm tra dữ liệu chi tiết."
+        "</div>"
+    )
+
     template = _SRL_EXPORT_TEMPLATE.read_text(encoding="utf-8")
     return (
         template
-        .replace("{{recipient}}", escape(recipient))
-        .replace("{{file_name}}", escape(file_name))
-        .replace("{{version}}", escape(version or "-"))
-        .replace("{{row_count}}", str(int(row_count or 0)))
-        .replace("{{generated_at}}", escape(generated_at.strftime("%Y-%m-%d %H:%M:%S")))
+        .replace("{{tag}}", "AITC SRL EXPORT")
+        .replace("{{title}}", "Bản xuất dữ liệu SRL mới")
+        .replace("{{subtitle}}", "Hệ thống vừa tạo file Excel SRL mới nhất và đính kèm trong email này để phục vụ kiểm tra, đối soát hoặc báo cáo nội bộ.")
+        .replace("{{meta_info}}", f"Người nhận: <strong>{escape(recipient)}</strong>")
+        .replace("{{content_body}}", content_body)
+        .replace("{{action_button}}", "")
+        .replace("{{action_footer}}", "")
     )
 
 
@@ -241,16 +269,34 @@ def render_crud_notification_email_html(
         )
 
     link = (settings.VITE_BASE_URL or "").rstrip("/") + "/admin/srl/devices"
+    action_button = (
+        f"<div style=\"margin-top:24px;\">"
+        f"<a href=\"{escape(link)}\" style=\"display:inline-block;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;background:#0d9488;color:#ffffff;box-shadow:0 8px 18px rgba(13,148,136,.35);font-size:14px;\">Quản lý Device List</a>"
+        f"</div>"
+    )
+
+    content_body = (
+        f"<div style=\"margin-bottom:20px;\">"
+        f"<div style=\"font-size:13px;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;\">Chi tiết thiết bị:</div>"
+        f"<div style=\"background:#1e293b;border-radius:12px;padding:16px;border:1px solid #334155;\">"
+        f"<div style=\"font-size:18px;font-weight:700;color:#f8fafc;margin-bottom:4px;\">{escape(resource_name)}</div>"
+        f"<div style=\"font-size:13px;color:#94a3b8;\">Thời gian: {escape(timestamp.strftime('%Y-%m-%d %H:%M:%S'))}</div>"
+        f"</div>"
+        f"</div>"
+        f"{changes_section}"
+    )
+
     template = _CRUD_NOTIFICATION_TEMPLATE.read_text(encoding="utf-8")
     
     return (
         template
-        .replace("{{action_title}}", escape(action_title))
-        .replace("{{resource_name}}", escape(resource_name))
-        .replace("{{actor_email}}", escape(actor_email))
-        .replace("{{timestamp}}", escape(timestamp.strftime("%Y-%m-%d %H:%M:%S")))
-        .replace("{{changes_section}}", changes_section)
-        .replace("{{link}}", escape(link))
+        .replace("{{tag}}", "AITC TECH-DEVICE")
+        .replace("{{title}}", f"Thông báo: {escape(action_title)}")
+        .replace("{{subtitle}}", "Hệ thống nhận diện thay đổi dữ liệu thiết bị SRL. Dưới đây là thông tin chi tiết về thao tác.")
+        .replace("{{meta_info}}", f"Thực hiện bởi: <strong>{escape(actor_email)}</strong>")
+        .replace("{{content_body}}", content_body)
+        .replace("{{action_button}}", action_button)
+        .replace("{{action_footer}}", "<div>Đây là email tự động thông báo về thay đổi dữ liệu trong mô đun SRL.</div>")
     )
 
 

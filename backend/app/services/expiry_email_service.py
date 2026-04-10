@@ -871,6 +871,7 @@ async def send_immediate_crud_notification(
     resource_name: str,
     actor_email: str,
     changes: Optional[List[Dict[str, str]]] = None,
+    include_srl_export: bool = False,
 ) -> Dict[str, Any]:
     db = get_database()
     email_service = await get_email_service(db)
@@ -899,6 +900,19 @@ async def send_immediate_crud_notification(
         changes=changes
     )
     
+    attachments = []
+    if include_srl_export:
+        try:
+            export_attachment = await build_srl_export_attachment(db, now=timestamp)
+            if export_attachment:
+                attachments.append({
+                    "filename": export_attachment["filename"],
+                    "content_bytes": export_attachment["content_bytes"],
+                    "mime_type": export_attachment["mime_type"],
+                })
+        except Exception as exc:
+            logger.error("Failed to build SRL export attachment for crud notification: %s", exc)
+
     subject = f"[AITC Notification] {action_title}: {resource_name}"
     
     sent_count = 0
@@ -908,6 +922,7 @@ async def send_immediate_crud_notification(
             subject=subject,
             html_content=html_content,
             text_content=text_content,
+            attachments=attachments,
             context={
                 "module": "srl_crud_notification",
                 "action": action_title,
