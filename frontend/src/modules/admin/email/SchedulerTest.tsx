@@ -191,7 +191,12 @@ const SchedulerTest: React.FC = () => {
     }
   }, [notify, t]);
 
+  const isMounted = React.useRef(false);
+
   React.useEffect(() => {
+    if (isMounted.current) return;
+    isMounted.current = true;
+
     void (async () => {
       await fetchConfigs();
       await fetchMilestones();

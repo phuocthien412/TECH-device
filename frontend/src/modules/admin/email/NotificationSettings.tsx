@@ -89,9 +89,13 @@ const NotificationSettings: React.FC = () => {
     }
   }, [notify, t, configKeys]);
 
+  const isMounted = React.useRef(false);
+
   useEffect(() => {
+    if (isMounted.current) return;
+    isMounted.current = true;
     fetchConfigs();
-  }, []);
+  }, [fetchConfigs]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target as HTMLInputElement;
