@@ -85,7 +85,10 @@ export const usePermissions = (userRole: string | null) => {
 
             if (!permission) return true;
             if (permissions === null) return false; // deny while loading
-            const result = permissions.includes(permission);
+
+            const result = permissions.includes(permission) || (
+                permission.endsWith('.view') && permissions.includes(permission.replace(/\.view$/, '.manage'))
+            );
             console.log('Checking permission', permission, ':', result, 'Available:', permissions);
             return result;
         },

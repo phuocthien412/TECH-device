@@ -4,6 +4,28 @@ import Unauthorized from '../common/Unauthorized';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { ShieldCheck } from 'lucide-react';
 import { usePermissions } from '../../hooks/usePermissions';
+import type { PermissionKey } from '../../types/admin';
+
+const ADMIN_PORTAL_ENTRY_PERMISSIONS: PermissionKey[] = [
+    'configs.manage',
+    'users.manage',
+    'devices.manage',
+    'devices.expiring.manage',
+    'cmp.devices.manage',
+    'customers.manage',
+    'brands.manage',
+    'categories.manage',
+    'service.calendar.manage',
+    'employees.manage',
+    'departments.manage',
+    'roles.manage',
+    'prompts.manage',
+    'smtp.manage',
+    'expiry.email.manage',
+    'maintenance.manage',
+    'settings.export',
+    'configs.notifications.test',
+];
 
 const AdminProtectedRoute: React.FC = () => {
     const [loading, setLoading] = useState(true);
@@ -14,29 +36,20 @@ const AdminProtectedRoute: React.FC = () => {
     useConfirmPopup();
 
     useEffect(() => {
-        checkAdminAccess();
-    }, [hasPermission, permissionsLoading, userRole]);
-
-    const checkAdminAccess = async () => {
+        const checkAdminAccess = () => {
         setLoading(true);
         try {
-            const isLoggedInStorage = localStorage.getItem('isLoggedIn');
-            const userRole = localStorage.getItem('userRole');
+            const isLoggedInStorage = localStorage.getItem('isLoggedIn') === 'true';
 
             if (!isLoggedInStorage) {
                 setIsLoggedIn(false);
                 setIsAdmin(false);
             } else if (permissionsLoading) {
                 return;
-            } else if (userRole === 'client' && !hasPermission('configs.manage')) {
-                // Clients can only enter admin portal when explicitly granted system/config access
-                setIsLoggedIn(true);
-                setIsAdmin(false);
             } else {
-                // Admin, Manager, Staff, etc. are allowed into the portal
-                // Specific routes are guarded by usePermissions
                 setIsLoggedIn(true);
-                setIsAdmin(true);
+                const canEnterAdminPortal = ADMIN_PORTAL_ENTRY_PERMISSIONS.some((permission) => hasPermission(permission));
+                setIsAdmin(canEnterAdminPortal);
             }
         } catch (error) {
             console.error('Portal access verification error', error);
@@ -45,6 +58,9 @@ const AdminProtectedRoute: React.FC = () => {
             setLoading(false);
         }
     };
+
+        checkAdminAccess();
+    }, [hasPermission, permissionsLoading, userRole]);
 
     if (loading) {
         return (
