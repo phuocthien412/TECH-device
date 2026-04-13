@@ -618,7 +618,7 @@ const DeviceEdit: React.FC = () => {
                 {device?.service_status && device.service_status !== 'normal' && (
                     <div className="device-edit-grid device-detail-mb-24">
                         <div className="device-edit-field">
-                            <div className="device-detail-label">Service Start Date</div>
+                            <div className="device-detail-label">{t('cmp.device_detail.service_start_date', 'Service Start Date')}</div>
                             <input
                                 type="date"
                                 className="device-edit-input"
@@ -628,7 +628,7 @@ const DeviceEdit: React.FC = () => {
                             />
                         </div>
                         <div className="device-edit-field">
-                            <div className="device-detail-label">Service End Date</div>
+                            <div className="device-detail-label">{t('cmp.device_detail.service_end_date', 'Service End Date')}</div>
                             <input
                                 type="date"
                                 className="device-edit-input"

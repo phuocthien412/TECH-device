@@ -177,7 +177,9 @@ const BrandManager: React.FC = () => {
             return;
         }
         const title = editingBrand ? t('cmp.brand_manager.edit_brand') : t('cmp.brand_manager.new_brand');
-        const content = editingBrand ? 'Confirm update this brand?' : 'Confirm create new brand?';
+        const content = editingBrand 
+            ? t('cmp.brand_manager.update_confirm', 'Confirm update this brand?') 
+            : t('cmp.brand_manager.create_confirm', 'Confirm create new brand?');
         confirm({
             title,
             content,

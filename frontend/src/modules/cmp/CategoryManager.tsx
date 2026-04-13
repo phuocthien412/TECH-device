@@ -206,7 +206,9 @@ const CategoryManager: React.FC = () => {
             return;
         }
         const title = editingCategory ? t('cmp.category_manager.edit_category') : t('cmp.category_manager.new_category');
-        const content = editingCategory ? 'Confirm update this category?' : 'Confirm create new category?';
+        const content = editingCategory 
+            ? t('cmp.category_manager.update_confirm', 'Confirm update this category?') 
+            : t('cmp.category_manager.create_confirm', 'Confirm create new category?');
         confirm({
             title,
             content,

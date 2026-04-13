@@ -19,7 +19,7 @@ import Skeleton from '../../components/ui/Skeleton';
 const MaintenancePage: React.FC = () => {
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
-    
+
     // Selectors
 
     const [config, setConfig] = useState<MaintenanceConfig | null>(null);
@@ -226,12 +226,12 @@ const MaintenancePage: React.FC = () => {
                     <Server size={28} />
                 </div>
                 <div>
-                    <h1 className="mnt-header-title">Maintenance Management</h1>
-                    <p className="mnt-header-sub">Kiểm soát quyền truy cập và giám sát hệ thống toàn diện</p>
+                    <h1 className="mnt-header-title">{t('admin.maintenance.title', 'Maintenance Management')}</h1>
+                    <p className="mnt-header-sub">{t('admin.maintenance.subtitle', 'Kiểm soát quyền truy cập và giám sát hệ thống toàn diện')}</p>
                 </div>
                 <div className={`mnt-system-badge ${config.lockdown_enabled ? 'badge-locked' : 'badge-online'}`}>
                     {config.lockdown_enabled ? <WifiOff size={14} /> : <Wifi size={14} />}
-                    {config.lockdown_enabled ? 'LOCKDOWN' : 'ONLINE'}
+                    {config.lockdown_enabled ? t('admin.maintenance.lockdown_label', 'LOCKDOWN') : t('admin.maintenance.online_label', 'ONLINE')}
                 </div>
             </div>
 
@@ -242,7 +242,7 @@ const MaintenancePage: React.FC = () => {
                 <aside className="mnt-sidebar">
                     <div className="mnt-section-label">
                         <span className="mnt-section-num">01</span>
-                        <span>System Control</span>
+                        <span>{t('admin.maintenance.system_control', 'System Control')}</span>
                     </div>
 
                     {/* Lockdown Card */}
@@ -252,8 +252,8 @@ const MaintenancePage: React.FC = () => {
                                 <Shield size={20} />
                             </div>
                             <div>
-                                <h3 className="mnt-lockdown-title">System Firewall</h3>
-                                <p className="mnt-lockdown-sub">Lockdown Mode</p>
+                                <h3 className="mnt-lockdown-title">{t('admin.maintenance.system_firewall', 'System Firewall')}</h3>
+                                <p className="mnt-lockdown-sub">{t('admin.maintenance.lockdown_mode', 'Lockdown Mode')}</p>
                             </div>
                         </div>
 
@@ -265,7 +265,7 @@ const MaintenancePage: React.FC = () => {
                                     <span className="mnt-status-dot dot-success" />
                                 )}
                                 <span className="mnt-status-text">
-                                    {config.lockdown_enabled ? 'Đang chặn truy cập' : 'Hoạt động bình thường'}
+                                    {config.lockdown_enabled ? t('admin.maintenance.status_blocking', 'Đang chặn truy cập') : t('admin.maintenance.status_normal', 'Hoạt động bình thường')}
                                 </span>
                             </div>
                             <Switch
@@ -279,7 +279,7 @@ const MaintenancePage: React.FC = () => {
                             <div className="mnt-lockdown-meta">
                                 <div className="mnt-meta-row">
                                     <Activity size={13} />
-                                    <span className="mnt-meta-label">Bắt đầu</span>
+                                    <span className="mnt-meta-label">{t('admin.maintenance.start_label', 'Bắt đầu')}</span>
                                     <span className="mnt-meta-val">
                                         {config.lockdown_enabled_at
                                             ? formatToVietnamTime(config.lockdown_enabled_at)
@@ -288,14 +288,14 @@ const MaintenancePage: React.FC = () => {
                                 </div>
                                 <div className="mnt-meta-row">
                                     <Lock size={13} />
-                                    <span className="mnt-meta-label">Bởi</span>
+                                    <span className="mnt-meta-label">{t('admin.maintenance.by_label', 'Bởi')}</span>
                                     <span className="mnt-meta-val mnt-meta-highlight">{config.lockdown_enabled_by || 'Unknown'}</span>
                                 </div>
                             </div>
                         ) : (
                             <div className="mnt-lockdown-idle">
                                 <AlertTriangle size={15} />
-                                <span>Hệ thống ở chế độ công khai</span>
+                                <span>{t('admin.maintenance.idle_message', 'Hệ thống ở chế độ công khai')}</span>
                             </div>
                         )}
                     </div>
@@ -307,8 +307,8 @@ const MaintenancePage: React.FC = () => {
                                 <Activity size={17} />
                             </div>
                             <div>
-                                <p className="mnt-logging-title">Access Logs</p>
-                                <p className="mnt-logging-sub">Ghi lại các phiên bị chặn</p>
+                                <p className="mnt-logging-title">{t('admin.maintenance.access_logs', 'Access Logs')}</p>
+                                <p className="mnt-logging-sub">{t('admin.maintenance.access_logs_sub', 'Ghi lại các phiên bị chặn')}</p>
                             </div>
                         </div>
                         <Switch
@@ -325,11 +325,11 @@ const MaintenancePage: React.FC = () => {
                     <div className="mnt-stats-row">
                         <div className="mnt-stat-box">
                             <span className="mnt-stat-num">{config.trusted_ips.length}</span>
-                            <span className="mnt-stat-label">Trusted IPs</span>
+                            <span className="mnt-stat-label">{t('admin.maintenance.trusted_ips', 'Trusted IPs')}</span>
                         </div>
                         <div className="mnt-stat-box">
                             <span className="mnt-stat-num">{logsTotal}</span>
-                            <span className="mnt-stat-label">Log Events</span>
+                            <span className="mnt-stat-label">{t('admin.maintenance.log_events', 'Log Events')}</span>
                         </div>
                     </div>
                 </aside>
@@ -341,7 +341,7 @@ const MaintenancePage: React.FC = () => {
                     <div className="mnt-section">
                         <div className="mnt-section-label">
                             <span className="mnt-section-num">02</span>
-                            <span>IP Whitelist</span>
+                            <span>{t('admin.maintenance.ip_whitelist', 'IP Whitelist')}</span>
                             <Tag tone="purple" className="ml-auto">{config.trusted_ips.length} IPs</Tag>
                         </div>
 
@@ -392,9 +392,9 @@ const MaintenancePage: React.FC = () => {
                                 <table className="mnt-table">
                                     <thead>
                                         <tr>
-                                            <th>IP ADDRESS</th>
-                                            <th>LABEL / DESCRIPTION</th>
-                                            <th>AUTHOR</th>
+                                            <th>{t('admin.maintenance.table_ip', 'IP ADDRESS')}</th>
+                                            <th>{t('admin.maintenance.table_label', 'LABEL / DESCRIPTION')}</th>
+                                            <th>{t('admin.maintenance.table_author', 'AUTHOR')}</th>
                                             <th style={{ width: 56 }}></th>
                                         </tr>
                                     </thead>
@@ -415,7 +415,7 @@ const MaintenancePage: React.FC = () => {
                                                     <td className="text-secondary">{ip.label || <span className="opacity-40">—</span>}</td>
                                                     <td className="text-xs text-secondary">{ip.added_by}</td>
                                                     <td>
-                                                        <button className="mnt-del-btn" onClick={() => handleDeleteIp(ip.ip)} title="Xóa IP">
+                                                        <button className="mnt-del-btn" onClick={() => handleDeleteIp(ip.ip)} title={t('admin.maintenance.delete_ip_title', 'Xóa IP')}>
                                                             <Trash2 size={15} />
                                                         </button>
                                                     </td>
@@ -432,7 +432,7 @@ const MaintenancePage: React.FC = () => {
                     <div className="mnt-section">
                         <div className="mnt-section-label">
                             <span className="mnt-section-num">03</span>
-                            <span>Live Traffic Monitor</span>
+                            <span>{t('admin.maintenance.live_traffic', 'Live Traffic Monitor')}</span>
                             <div className={`mnt-live-badge ${syncPulse ? 'pulse-new' : ''}`}>
                                 <RefreshCw size={12} className={logsLoading ? 'animate-spin' : 'animate-spin-slow'} />
                                 LIVE
@@ -443,7 +443,7 @@ const MaintenancePage: React.FC = () => {
                             {/* Filter Bar */}
                             <div className="mnt-filter-bar">
                                 <div className="mnt-filter-group">
-                                    <span className="mnt-filter-label">Lọc log:</span>
+                                    <span className="mnt-filter-label">{t('admin.maintenance.filter_label', 'Lọc nhật ký:')}</span>
                                     <div className="mnt-filter-btns">
                                         {['ALL', 'BLOCK', 'ALLOW'].map(f => (
                                             <button
@@ -458,11 +458,11 @@ const MaintenancePage: React.FC = () => {
                                 </div>
                                 <div className="mnt-sync-info">
                                     <span className="mnt-showing-text">
-                                        Showing {logs.length} of {logsTotal} events
+                                        {t('admin.maintenance.showing_events', { current: logs.length, total: logsTotal })}
                                     </span>
                                     {lastSync && (
                                         <span className="mnt-last-sync">
-                                            synced {formatToVietnamTime(lastSync, false)}
+                                            {t('admin.maintenance.synced_label', { time: formatToVietnamTime(lastSync, false) })}
                                         </span>
                                     )}
                                 </div>
@@ -473,12 +473,12 @@ const MaintenancePage: React.FC = () => {
                                 <table className="mnt-table">
                                     <thead>
                                         <tr>
-                                            <th>TIME</th>
-                                            <th>ACTION</th>
-                                            <th>REMOTE IP</th>
-                                            <th>METHOD</th>
-                                            <th>END POINT</th>
-                                            <th>REASON</th>
+                                            <th>{t('admin.maintenance.table_time', 'TIME')}</th>
+                                            <th>{t('admin.maintenance.table_action', 'ACTION')}</th>
+                                            <th>{t('admin.maintenance.table_remote_ip', 'REMOTE IP')}</th>
+                                            <th>{t('admin.maintenance.table_method', 'METHOD')}</th>
+                                            <th>{t('admin.maintenance.table_endpoint', 'END POINT')}</th>
+                                            <th>{t('admin.maintenance.table_reason', 'REASON')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>

@@ -59,7 +59,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
 
         pending.forEach(file => {
             if (file.size > MAX_SIZE_BYTES) {
-                notify('error', t('common.error', 'Error'), `${file.name}: File quá lớn! (Max 20MB)`);
+                notify('error', t('common.error', 'Error'), `${file.name}: ${t('cmp.device_detail.file_too_large', 'File too large! (Max 20MB)')}`);
             } else {
                 validFiles.push(file);
             }
