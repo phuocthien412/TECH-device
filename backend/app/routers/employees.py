@@ -10,7 +10,7 @@ from datetime import datetime
 from fastapi.responses import StreamingResponse
 from app.core.response import success, APIResponse
 from app.core.database import get_database
-from app.core.auth import require_permissions
+from app.core.auth import require_permissions, get_current_access_scope
 from app.core.security import get_password_hash
 from app.models.employee import EmployeeInDB
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate, EmployeeResponse
@@ -30,6 +30,11 @@ def _get_role(user: Any) -> str:
     return ""
 
 
+async def _get_department_scope(db, current_user: Any) -> tuple[str | None, bool]:
+    scope = await get_current_access_scope(current_user, db)
+    return scope["department_name"], bool(scope["is_admin"])
+
+
 @router.post("", response_model=APIResponse[dict])
 async def create_employee(
     payload: EmployeeCreate,
@@ -38,6 +43,12 @@ async def create_employee(
     db = get_database()
 
     current_role = _get_role(current_user)
+    department_scope, is_admin = await _get_department_scope(db, current_user)
+
+    if department_scope and not is_admin and payload.department and payload.department != department_scope:
+        raise HTTPException(status_code=403, detail="Access denied. Employee must belong to your department scope.")
+    if department_scope and not is_admin and not payload.department:
+        payload.department = department_scope
 
     # Enforce role assignment rules
     if payload.role == UserRole.ADMIN.value:
@@ -121,9 +132,12 @@ async def get_employees(
     current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employees
 ) -> Any:
     db = get_database()
+    department_scope, is_admin = await _get_department_scope(db, current_user)
     query = {}
     if search:
         query["$text"] = {"$search": search}
+    if department_scope and not is_admin:
+        query["department"] = department_scope
     
     cursor = db["employees"].find(query).skip(skip).limit(limit)
     employees = await cursor.to_list(length=limit)
@@ -139,6 +153,7 @@ async def stream_employees(
 ) -> Any:
     """Stream employees list updates to replace periodic client polling."""
     db = get_database()
+    department_scope, is_admin = await _get_department_scope(db, current_user)
 
     async def event_generator():
         last_signature: str | None = None
@@ -151,7 +166,10 @@ async def stream_employees(
             if await request.is_disconnected():
                 break
 
-            cursor = db["employees"].find({}).skip(skip).limit(limit)
+            query = {}
+            if department_scope and not is_admin:
+                query["department"] = department_scope
+            cursor = db["employees"].find(query).skip(skip).limit(limit)
             employees = await cursor.to_list(length=limit)
             signature = json.dumps(employees, default=str, sort_keys=True)
 
@@ -180,12 +198,16 @@ async def get_employee_by_code(
     current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employee details
 ) -> Any:
     db = get_database()
+    department_scope, is_admin = await _get_department_scope(db, current_user)
     employee = await db["employees"].find_one({
         "employee_code": employee_code
     })
 
     if not employee:
         raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+
+    if department_scope and not is_admin and employee.get("department") != department_scope:
+        raise HTTPException(status_code=403, detail="Access denied. Employee is outside your department scope.")
 
     return success(data=employee, message="Lấy thông tin nhân viên thành công")
 
@@ -197,13 +219,19 @@ async def update_employee(
     current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can update employees
 ) -> Any:
     db = get_database()
+    department_scope, is_admin = await _get_department_scope(db, current_user)
 
     employee = await db["employees"].find_one({"employee_code": employee_code})
     if not employee:
         raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+    if department_scope and not is_admin and employee.get("department") != department_scope:
+        raise HTTPException(status_code=403, detail="Access denied. Employee is outside your department scope.")
 
     update_data = payload.model_dump(exclude_unset=True)
     current_role = _get_role(current_user)
+
+    if department_scope and not is_admin and update_data.get("department") and update_data["department"] != department_scope:
+        raise HTTPException(status_code=403, detail="Access denied. Employee must stay within your department scope.")
 
     # Không đổi mật khẩu nếu payload không chứa password hoặc password rỗng
     if "password" in update_data:
@@ -282,10 +310,13 @@ async def delete_employee(
 ) -> Any:
     """Delete employee and the corresponding user account (same email)."""
     db = get_database()
+    department_scope, is_admin = await _get_department_scope(db, current_user)
 
     employee = await db["employees"].find_one({"employee_code": employee_code})
     if not employee:
         raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+    if department_scope and not is_admin and employee.get("department") != department_scope:
+        raise HTTPException(status_code=403, detail="Access denied. Employee is outside your department scope.")
 
     # Delete employee first
     employee_delete_result = await db["employees"].delete_one({"employee_code": employee_code})

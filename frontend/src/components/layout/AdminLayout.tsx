@@ -19,9 +19,9 @@ import {
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/useNotify';
-import axiosClient from '../../api/axiosClient';
+import axiosClient, { resetAxiosAuthState } from '../../api/axiosClient';
 import { useAppStore } from '../../store/useAppStore';
-import { clearAppCaches, clearUserRole, getUserRole } from '../../utils/auth';
+import { clearAppCaches, clearUserRole, getUserRole, rotateAuthSessionId, setPostLoginTarget } from '../../utils/auth';
 import { notificationService, notificationStream } from '../../services/notificationService';
 import { notificationApi, type Notification } from '../../api/notificationApi';
 import { useNotificationStore } from '../../store/useNotificationStore';
@@ -112,23 +112,26 @@ const AdminLayout: React.FC = () => {
     };
 
     const handleLogout = useCallback(async () => {
+        const finalizeLogout = (type: 'success' | 'warning', title: string, message: string) => {
+            resetAxiosAuthState();
+            useAppStore.getState().logout();
+            localStorage.removeItem('isLoggedIn');
+            clearUserRole();
+            clearAppCaches();
+            rotateAuthSessionId();
+            setPostLoginTarget('/admin/dashboard');
+            notify(type, title, message);
+            // Use hard redirect to avoid stale guarded routes and suspended lazy trees.
+            window.location.replace('/login');
+        };
+
         try {
             await axiosClient.post('/auth/logout');
-            useAppStore.getState().logout();
-            localStorage.removeItem('isLoggedIn');
-            clearUserRole();
-            clearAppCaches();
-            notify('success', t('common.success'), t('common.logout'));
-            setTimeout(() => navigate('/login'), 500);
+            finalizeLogout('success', t('common.success'), t('common.logout'));
         } catch {
-            useAppStore.getState().logout();
-            localStorage.removeItem('isLoggedIn');
-            clearUserRole();
-            clearAppCaches();
-            notify('warning', t('common.warning', 'Warning'), t('common.logout_force_local', 'Network issue detected. You have been signed out locally.'));
-            setTimeout(() => navigate('/login'), 500);
+            finalizeLogout('warning', t('common.warning', 'Warning'), t('common.logout_force_local', 'Network issue detected. You have been signed out locally.'));
         }
-    }, [navigate, notify, t]);
+    }, [notify, t]);
 
     const handleLogoutConfirm = useCallback(() => {
         confirm({

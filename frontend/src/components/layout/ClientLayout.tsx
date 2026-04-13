@@ -19,10 +19,10 @@ import {
     GitCompare,
     MoreHorizontal
 } from 'lucide-react';
-import axiosClient from '../../api/axiosClient';
+import axiosClient, { resetAxiosAuthState } from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useAppStore } from '../../store/useAppStore';
-import { getUserRole, clearAppCaches, clearUserRole } from '../../utils/auth';
+import { getUserRole, clearAppCaches, clearUserRole, rotateAuthSessionId, setPostLoginTarget } from '../../utils/auth';
 import { usePermissions } from '../../hooks/usePermissions';
 import { SearchContext } from '../context/SearchContext';
 import SearchInput from '../common/SearchInput';
@@ -155,21 +155,24 @@ const ClientLayout: React.FC = () => {
             cancelText: t('common.no', 'No'),
             okType: 'danger',
             onConfirm: async () => {
+                const finalizeLogout = (type: 'success' | 'warning', message: string) => {
+                    resetAxiosAuthState();
+                    useAppStore.getState().logout();
+                    localStorage.removeItem('isLoggedIn');
+                    clearUserRole();
+                    clearAppCaches();
+                    rotateAuthSessionId();
+                    setPostLoginTarget('/client/dashboard');
+                    notify(type, message);
+                    // Use hard redirect to avoid stale guarded routes and suspended lazy trees.
+                    window.location.replace('/login');
+                };
+
                 try {
                     await axiosClient.post('/auth/logout');
-                    useAppStore.getState().logout();
-                    localStorage.removeItem('isLoggedIn');
-                    clearUserRole();
-                    clearAppCaches();
-                    notify('success', t('client.layout.logout') + ' ' + t('common.success'));
-                    navigate('/login');
+                    finalizeLogout('success', t('client.layout.logout') + ' ' + t('common.success'));
                 } catch {
-                    useAppStore.getState().logout();
-                    localStorage.removeItem('isLoggedIn');
-                    clearUserRole();
-                    clearAppCaches();
-                    notify('warning', t('common.warning', 'Warning') + ': ' + t('common.logout_force_local', 'Network issue detected. You have been signed out locally.'));
-                    navigate('/login');
+                    finalizeLogout('warning', t('common.warning', 'Warning') + ': ' + t('common.logout_force_local', 'Network issue detected. You have been signed out locally.'));
                 }
             }
         });
@@ -450,21 +453,19 @@ const ClientLayout: React.FC = () => {
                 <main className="client-content">
                     <div className="client-content-inner">
                         {/* Breadcrumbs */}
-                        {true && (
-                            <div className="client-breadcrumb">
-                                <Link to="/client/dashboard">{t('client.layout.home')}</Link>
-                                {breadcrumbItems.map((item) => (
-                                    <React.Fragment key={item.path}>
-                                        <ChevronRight size={14} className="client-breadcrumb-separator" />
-                                        {item.isLast ? (
-                                            <span className="client-breadcrumb-current">{item.label}</span>
-                                        ) : (
-                                            <Link to={item.path}>{item.label}</Link>
-                                        )}
-                                    </React.Fragment>
-                                ))}
-                            </div>
-                        )}
+                        <div className="client-breadcrumb">
+                            <Link to="/client/dashboard">{t('client.layout.home')}</Link>
+                            {breadcrumbItems.map((item) => (
+                                <React.Fragment key={item.path}>
+                                    <ChevronRight size={14} className="client-breadcrumb-separator" />
+                                    {item.isLast ? (
+                                        <span className="client-breadcrumb-current">{item.label}</span>
+                                    ) : (
+                                        <Link to={item.path}>{item.label}</Link>
+                                    )}
+                                </React.Fragment>
+                            ))}
+                        </div>
                         <Outlet />
                     </div>
                 </main>

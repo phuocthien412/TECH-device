@@ -8,6 +8,7 @@ from app.core.database import get_database
 from app.core.auth import require_permissions, has_permissions
 from app.dependencies import get_current_user
 from app.models.role import RoleCreate, RoleUpdate
+from app.services.notification_broker import notification_broker
 
 router = APIRouter()
 
@@ -20,7 +21,13 @@ async def list_roles(
     Cho phép mọi user đã đăng nhập xem danh sách role (để hiển thị lựa chọn).
     Chỉ các thao tác create/update/delete mới yêu cầu roles.manage.
     """
-    cursor = db["roles"].find({})
+    can_manage_roles = await has_permissions(current_user, ["roles.manage"], db)
+    projection = None
+    if not can_manage_roles:
+        # Keep minimal data needed for frontend permission checks.
+        projection = {"key": 1, "name": 1, "permissions": 1}
+
+    cursor = db["roles"].find({}, projection)
     roles = await cursor.to_list(length=200)
     for r in roles:
         if "_id" in r:
@@ -49,6 +56,15 @@ async def create_role(
         user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
         target=payload.key,
         details={"name": payload.name, "description": payload.description}
+    )
+
+    await notification_broker.publish(
+        {
+            "event": "permissions_updated",
+            "role_key": payload.key,
+            "updated_at": datetime.utcnow().isoformat(),
+            "source": "roles.create",
+        }
     )
 
     return success(data=doc, message="Tạo role thành công")
@@ -86,6 +102,16 @@ async def update_role(
         details={"changes": update_data}
     )
 
+    await notification_broker.publish(
+        {
+            "event": "permissions_updated",
+            "role_key": role_key,
+            "updated_at": datetime.utcnow().isoformat(),
+            "source": "roles.update",
+            "changed_fields": list(update_data.keys()),
+        }
+    )
+
     return success(data=role, message="Cập nhật role thành công")
 
 @router.delete("/{role_key}", response_model=APIResponse[dict])
@@ -105,6 +131,15 @@ async def delete_role(
         user={"id": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id')), "email": current_user.email if hasattr(current_user, 'email') else current_user.get('email')},
         target=role_key,
         details={}
+    )
+
+    await notification_broker.publish(
+        {
+            "event": "permissions_updated",
+            "role_key": role_key,
+            "updated_at": datetime.utcnow().isoformat(),
+            "source": "roles.delete",
+        }
     )
 
     return success(message="Xóa role thành công")

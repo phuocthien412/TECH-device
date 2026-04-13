@@ -12,6 +12,13 @@ interface FlashMessage {
     text: string;
 }
 
+interface PermissionUpdateEventPayload {
+    event?: string;
+    role_key?: string;
+    updated_at?: string;
+    source?: string;
+}
+
 type NotificationStreamListener = (notification: Notification) => void;
 
 let notificationStreamSource: EventSource | null = null;
@@ -38,6 +45,26 @@ const ensureNotificationStream = () => {
             notificationStreamListeners.forEach((listener) => listener(payload));
         } catch (error) {
             console.warn('Invalid notification stream payload', error);
+        }
+    });
+
+    notificationStreamSource.addEventListener('permissions_updated', (event) => {
+        const messageEvent = event as MessageEvent<string>;
+        if (!messageEvent.data) return;
+
+        try {
+            const payload = JSON.parse(messageEvent.data) as PermissionUpdateEventPayload;
+            window.dispatchEvent(
+                new CustomEvent('rolePermissionsUpdated', {
+                    detail: {
+                        roleKey: payload.role_key,
+                        source: payload.source || 'sse',
+                        updatedAt: payload.updated_at,
+                    },
+                })
+            );
+        } catch (error) {
+            console.warn('Invalid permissions_updated payload', error);
         }
     });
 

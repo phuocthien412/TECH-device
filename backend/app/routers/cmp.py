@@ -6,7 +6,7 @@ from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Q
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import get_admin_user, require_permissions, get_role_permissions
+from app.core.auth import get_admin_user, require_permissions, require_any_permissions
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.services.notification_service import create_crud_notification, create_notification
@@ -351,7 +351,7 @@ async def preview_import(
         
 @router.get("/import/standard-prompt", response_model=APIResponse[str])
 async def get_standard_prompt(
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["cmp.devices.manage"]))
 ) -> Any:
     try:
         # Path to the standard prompt file
@@ -395,7 +395,7 @@ async def get_devices(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["cmp.devices.manage"]))
 ) -> Any:
     db = get_database()
     
@@ -499,7 +499,7 @@ async def get_devices_count(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["cmp.devices.manage"]))
 ) -> Any:
     db = get_database()
     and_conditions = []
@@ -551,7 +551,7 @@ async def get_devices_count(
 @router.get("/devices/{device_id}", response_model=APIResponse[DeviceResponse])
 async def get_device_detail(
     device_id: str,
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["cmp.devices.manage"]))
 ) -> Any:
     db = get_database()
     device = await db["cmp_devices"].find_one({"_id": ObjectId(device_id)})
@@ -693,18 +693,8 @@ async def delete_device(
 @router.post("/compare", response_model=APIResponse[dict])
 async def compare_devices(
     device_ids: List[str] = Body(..., embed=True),
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_any_permissions(["cmp.comparison.manage", "client.comparison.view"]))
 ) -> Any:
-    # Check permissions manually: Admin/Staff need 'cmp.comparison.manage', Clients need 'client.comparison.view'
-    db = get_database()
-    if current_user.role != "admin":
-        perms = await get_role_permissions(db, current_user.role)
-        if "cmp.comparison.manage" not in perms and "client.comparison.view" not in perms:
-             raise HTTPException(
-                status_code=403, 
-                detail="Access denied. Missing permission 'cmp.comparison.manage' or 'client.comparison.view'"
-            )
-
     if len(device_ids) < 2:
         raise HTTPException(status_code=400, detail="Cần ít nhất 2 thiết bị để so sánh")
     if len(device_ids) > 5:

@@ -603,7 +603,7 @@ async def preview_import(
         
 @router.get("/import/standard-prompt", response_model=APIResponse[str])
 async def get_standard_prompt(
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     try:
         # Path to the standard prompt file
@@ -630,7 +630,7 @@ async def get_devices(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
     query = {}
@@ -670,7 +670,7 @@ async def get_devices_count(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     """Get total count of devices with optional filters"""
     db = get_database()
@@ -706,7 +706,7 @@ async def get_devices_count(
 
 @router.get("/devices/expiring-count", response_model=APIResponse[Dict[str, Any]])
 async def get_expiring_devices_count(
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     """Get expiring devices stats for 180/90/30 day milestones."""
     db = get_database()
@@ -728,7 +728,7 @@ async def get_expiring_devices_count(
 @router.get("/devices/expiring-count/stream")
 async def stream_expiring_devices_count(
     request: Request,
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["devices.manage"]))
 ):
     """Stream expiring devices count via SSE for client layout badge."""
     db = get_database()
@@ -787,7 +787,7 @@ async def stream_expiring_devices_count(
 @router.get("/devices/{device_id}", response_model=APIResponse[DeviceResponse])
 async def get_device_detail(
     device_id: str,
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["devices.manage"]))
 ) -> Any:
     db = get_database()
     device = await db["srl_devices"].find_one({"_id": ObjectId(device_id)})

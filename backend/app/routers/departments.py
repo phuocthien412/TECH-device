@@ -7,7 +7,7 @@ from bson import ObjectId
 
 from app.core.response import success, APIResponse
 from app.core.database import get_database
-from app.core.auth import require_permissions, has_permissions
+from app.core.auth import require_permissions, has_permissions, get_current_access_scope
 from app.dependencies import get_current_user
 from app.models.department import DepartmentCreate, DepartmentUpdate
 from app.services.logger import activity_logger
@@ -20,14 +20,20 @@ router = APIRouter()
 async def list_departments(
     search: str | None = None,
     db = Depends(get_database),
-    current_user = Depends(get_current_user)
+    current_user = Depends(require_permissions(["departments.manage"]))
 ) -> Any:
     """
     Get all departments.
     """
+    scope = await get_current_access_scope(current_user, db)
     query = {}
     if search:
         query["$text"] = {"$search": search}
+    if scope["department_id"] and not scope["is_admin"]:
+        try:
+            query["_id"] = ObjectId(scope["department_id"])
+        except Exception:
+            return success(data=[], message="Successfully fetched departments")
         
     cursor = db["departments"].find(query)
     depts = await cursor.to_list(length=1000)

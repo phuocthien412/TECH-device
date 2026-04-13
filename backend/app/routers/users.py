@@ -9,7 +9,7 @@ from bson import ObjectId
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import require_permissions
+from app.core.auth import require_permissions, get_current_access_scope
 from app.schemas.user import UserResponse, UserUpdate
 from app.core.security import get_password_hash, verify_password
 from app.services.notification_service import create_crud_notification
@@ -55,9 +55,16 @@ async def read_users(
     current_user: Any = Depends(require_permissions(["users.manage"]))  # Only admin/manager can list users
 ) -> Any:
     db = get_database()
+    scope = await get_current_access_scope(current_user, db)
     query: dict = {"role": {"$ne": "admin"}}
     if search:
         query["$text"] = {"$search": search}
+
+    if scope["department_name"] and not scope["is_admin"]:
+        employee_emails = await db["employees"].distinct("email", {"department": scope["department_name"]})
+        if not employee_emails:
+            return success(data=[], message="Get user list successfully")
+        query["email"] = {"$in": employee_emails}
     
     cursor = db["users"].find(query).skip(skip).limit(limit)
     users = await cursor.to_list(length=limit)
@@ -183,6 +190,14 @@ async def update_user_status(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
+    scope = await get_current_access_scope(current_user, db)
+    if scope["department_name"] and not scope["is_admin"]:
+        employee = await db["employees"].find_one({"email": existing_user.get("email"), "department": scope["department_name"]})
+        if not employee:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. User is outside your department scope."
+            )
     if existing_user.get("role") == "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -247,6 +262,14 @@ async def update_user_role(
     existing_user = await db["users"].find_one({"_id": obj_id})
     if not existing_user:
         raise HTTPException(status_code=404, detail="User not found")
+    scope = await get_current_access_scope(current_user, db)
+    if scope["department_name"] and not scope["is_admin"]:
+        employee = await db["employees"].find_one({"email": existing_user.get("email"), "department": scope["department_name"]})
+        if not employee:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied. User is outside your department scope."
+            )
     if existing_user.get("role") == "admin":
         raise HTTPException(status_code=403, detail="Không chỉnh sửa role của admin")
 

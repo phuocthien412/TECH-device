@@ -74,22 +74,57 @@ const Dashboard: React.FC = () => {
     const fetchStaticData = useCallback(async () => {
         setLoading(true);
         try {
-            const [brandRes, categoryRes, deviceRes] = await Promise.all([
+            const [brandRes, categoryRes, deviceRes] = await Promise.allSettled([
                 axiosClient.get<any, ApiResponse<BrandSummary[]>>('/brands'),
                 axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
                 axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=10000')
             ]);
 
+            const isHttp403 = (reason: any) => {
+                const status = reason?.response?.status;
+                return status === 403;
+            };
+
+            let shouldWarn = false;
+
+            const brands = brandRes.status === 'fulfilled'
+                ? (brandRes.value?.data || [])
+                : (() => {
+                    if (!isHttp403(brandRes.reason)) shouldWarn = true;
+                    return [] as BrandSummary[];
+                })();
+
+            const categories = categoryRes.status === 'fulfilled'
+                ? (categoryRes.value?.data || [])
+                : (() => {
+                    if (!isHttp403(categoryRes.reason)) shouldWarn = true;
+                    return [] as CategorySummary[];
+                })();
+
+            const deviceList = deviceRes.status === 'fulfilled'
+                ? (deviceRes.value?.data || [])
+                : (() => {
+                    if (!isHttp403(deviceRes.reason)) shouldWarn = true;
+                    return [] as DeviceSummary[];
+                })();
+
             setAdminEntities({
-                brands: brandRes?.data || [],
-                categories: categoryRes?.data || []
+                brands,
+                categories,
             });
 
-            if (deviceRes?.data) setDevices(deviceRes.data || []);
+            setDevices(deviceList);
             await fetchRealTimeStats();
+
+            if (shouldWarn) {
+                notificationService.alert(t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'), 'warning');
+            }
         } catch (error) {
             console.error('Fetch taxonomy data error:', error);
-            notificationService.alert(t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'), 'warning');
+            const status = (error as any)?.response?.status;
+            if (status !== 403) {
+                notificationService.alert(t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'), 'warning');
+            }
         } finally {
             setLoading(false);
         }

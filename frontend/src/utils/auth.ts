@@ -10,6 +10,67 @@ export const USER_ROLES = {
 
 export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
 
+export const AUTH_SESSION_STORAGE_KEY = 'auth_session_id';
+export const POST_LOGIN_TARGET_STORAGE_KEY = 'post_login_target';
+
+const createAuthSessionId = (): string => {
+    try {
+        return crypto.randomUUID();
+    } catch {
+        return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+};
+
+export const getAuthSessionId = (): string | null => {
+    try {
+        return sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    } catch {
+        return null;
+    }
+};
+
+export const rotateAuthSessionId = (): string => {
+    const nextId = createAuthSessionId();
+    try {
+        sessionStorage.setItem(AUTH_SESSION_STORAGE_KEY, nextId);
+    } catch {
+        // noop
+    }
+    return nextId;
+};
+
+export const clearAuthSessionId = (): void => {
+    try {
+        sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    } catch {
+        // noop
+    }
+};
+
+export const setPostLoginTarget = (path: string): void => {
+    try {
+        sessionStorage.setItem(POST_LOGIN_TARGET_STORAGE_KEY, path);
+    } catch {
+        // noop
+    }
+};
+
+export const getPostLoginTarget = (): string | null => {
+    try {
+        return sessionStorage.getItem(POST_LOGIN_TARGET_STORAGE_KEY);
+    } catch {
+        return null;
+    }
+};
+
+export const clearPostLoginTarget = (): void => {
+    try {
+        sessionStorage.removeItem(POST_LOGIN_TARGET_STORAGE_KEY);
+    } catch {
+        // noop
+    }
+};
+
 // Get user role from localStorage or API response
 export const getUserRole = (): UserRole | null => {
     try {

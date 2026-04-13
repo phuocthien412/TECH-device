@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Lock, User, Check, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import axiosClient from "../../api/axiosClient";
+import axiosClient, { resetAxiosAuthState } from "../../api/axiosClient";
 import { notificationService } from "../../services/notificationService";
 import { useAppStore } from "../../store/useAppStore";
-import { setUserRole, type UserRole } from "../../utils/auth";
+import { clearPostLoginTarget, getPostLoginTarget, rotateAuthSessionId, setUserRole, type UserRole } from "../../utils/auth";
 import type { AuthResponse } from "../../types/auth";
 import { validateLogin } from "../../utils/validators/auth";
 import "../../styles/admin/auth/auth.css";
@@ -57,6 +57,12 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { login, user } = useAppStore();
+  const redirectPathRef = useRef("/client/dashboard");
+  const hasRedirectedRef = useRef(false);
+
+  useEffect(() => {
+    resetAxiosAuthState();
+  }, []);
 
   const fetchCaptcha = useCallback(async () => {
     setCaptchaLoading(true);
@@ -178,6 +184,7 @@ const LoginPage: React.FC = () => {
         setCaptchaImageUrl(null);
         setCaptchaInput("");
         localStorage.setItem("isLoggedIn", "true");
+        rotateAuthSessionId();
 
         const authData = response.data;
         const role = authData?.role;
@@ -212,7 +219,9 @@ const LoginPage: React.FC = () => {
 
         setSuccessName(fetchedName);
         setShowSuccess(true);
-        setTimeout(() => navigate("/client/dashboard"), 2000);
+        redirectPathRef.current = getPostLoginTarget() || "/client/dashboard";
+        clearPostLoginTarget();
+        hasRedirectedRef.current = false;
       } else {
         const errorMsg =
           response?.message || t("common.error") || "Login failed";
@@ -281,6 +290,16 @@ const LoginPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const handleRedirectAnimationEnd = useCallback(
+    (event: React.AnimationEvent<HTMLDivElement>) => {
+      if (event.animationName !== 'auth-progress') return;
+      if (hasRedirectedRef.current) return;
+      hasRedirectedRef.current = true;
+      window.location.replace(redirectPathRef.current);
+    },
+    []
+  );
 
   return (
     <div className="auth-layout">
@@ -480,7 +499,10 @@ const LoginPage: React.FC = () => {
             </h2>
             <p className="auth-success-sub">{successName}</p>
             <div className="auth-redirect-bar">
-              <div className="auth-redirect-progress" />
+              <div
+                className="auth-redirect-progress"
+                onAnimationEnd={handleRedirectAnimationEnd}
+              />
             </div>
             <div className="auth-redirect-info">
               <span className="auth-redirect-spinner" />

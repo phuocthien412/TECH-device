@@ -1,23 +1,40 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { PermissionKey, RoleItem } from '../types/admin';
 import { USER_ROLES } from '../utils/auth';
 import axiosClient from '../api/axiosClient';
 import { useAppStore } from '../store/useAppStore';
+import { getAuthSessionId } from '../utils/auth';
+
+type RoutePermissionRule = {
+    pattern: RegExp;
+    permission?: PermissionKey;
+    roles?: string[];
+};
 
 export const usePermissions = (userRole: string | null) => {
     const permissions = useAppStore(state => state.permissions);
     const setPermissions = useAppStore(state => state.setPermissions);
     const [permissionsLoading, setPermissionsLoading] = useState(false);
+    const lastLoadedRoleRef = useRef<string | null>(null);
+    const lastLoadedSessionRef = useRef<string | null>(getAuthSessionId());
+    const authSessionId = getAuthSessionId();
 
     // Load permissions from backend
     const loadPermissions = useCallback(async (force = false) => {
         if (!userRole) {
             setPermissions([]);
+            lastLoadedRoleRef.current = null;
+            lastLoadedSessionRef.current = authSessionId;
             return;
         }
         
-        // Skip if already loaded and not forced
-        if (permissions !== null && !force) {
+        // Skip only when permissions were loaded for the same role and not forced.
+        if (
+            permissions !== null &&
+            !force &&
+            lastLoadedRoleRef.current === userRole &&
+            lastLoadedSessionRef.current === authSessionId
+        ) {
             return;
         }
 
@@ -29,21 +46,29 @@ export const usePermissions = (userRole: string | null) => {
             const perms = currentRole?.permissions || [];
             console.log('Loaded permissions for role', userRole, ':', perms);
             setPermissions(perms);
+            lastLoadedRoleRef.current = userRole;
+            lastLoadedSessionRef.current = authSessionId;
         } catch (error) {
             console.error('Failed to load role permissions', error);
             setPermissions([]);
+            lastLoadedRoleRef.current = userRole;
+            lastLoadedSessionRef.current = authSessionId;
         } finally {
             setPermissionsLoading(false);
         }
-    }, [userRole, permissions, setPermissions]);
+    }, [authSessionId, userRole, permissions, setPermissions]);
 
     useEffect(() => {
         loadPermissions();
 
         // Listen for role permission updates
         const handlePermissionUpdate = (event: any) => {
+            const roleKey = event?.detail?.roleKey as string | undefined;
+            if (!userRole) return;
+            if (roleKey && roleKey !== userRole) return;
+
             console.log('Received permission update event:', event.detail);
-            loadPermissions();
+            loadPermissions(true);
         };
 
         window.addEventListener('rolePermissionsUpdated', handlePermissionUpdate);
@@ -51,7 +76,7 @@ export const usePermissions = (userRole: string | null) => {
         return () => {
             window.removeEventListener('rolePermissionsUpdated', handlePermissionUpdate);
         };
-    }, [loadPermissions]);
+    }, [authSessionId, loadPermissions, userRole]);
 
     const hasPermission = useCallback(
         (permission?: PermissionKey) => {
@@ -68,7 +93,7 @@ export const usePermissions = (userRole: string | null) => {
     );
 
     // Route permission rules
-    const routePermissionRules = useMemo(
+    const routePermissionRules = useMemo<RoutePermissionRule[]>(
         () => [
             { pattern: /^\/admin\/cmp\/devices/, permission: 'cmp.devices.manage' as PermissionKey },
             { pattern: /^\/admin\/cmp\/expiring/, permission: 'devices.expiring.manage' as PermissionKey },
@@ -79,7 +104,7 @@ export const usePermissions = (userRole: string | null) => {
             { pattern: /^\/admin\/calendar/, permission: 'service.calendar.manage' as PermissionKey },
             { pattern: /^\/admin\/hrm\/employees/, permission: 'employees.manage' as PermissionKey },
             { pattern: /^\/admin\/hrm\/departments/, permission: 'departments.manage' as PermissionKey },
-            { pattern: /^\/admin\/settings\/roles/, permission: 'roles.manage' as PermissionKey, roles: [USER_ROLES.ADMIN] },
+            { pattern: /^\/admin\/settings\/roles/, permission: 'roles.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/prompts/, permission: 'prompts.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/smtp/, permission: 'smtp.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/email\/send(\/|$)/, permission: 'expiry.email.manage' as PermissionKey },
@@ -93,7 +118,7 @@ export const usePermissions = (userRole: string | null) => {
             { pattern: /^\/admin\/email(\/|$)/, permission: 'smtp.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/reports/, permission: 'configs.manage' as PermissionKey },
             { pattern: /^\/admin\/settings\/export/, permission: 'settings.export' as PermissionKey },
-            { pattern: /^\/admin\/settings\/maintenance/, permission: 'maintenance.manage' as PermissionKey, roles: [USER_ROLES.ADMIN] },
+            { pattern: /^\/admin\/settings\/maintenance/, permission: 'maintenance.manage' as PermissionKey },
             { pattern: /^\/client\/comparison/, permission: 'client.comparison.view' as PermissionKey },
             { pattern: /^\/client\/cmp-products/, permission: 'client.comparison.view' as PermissionKey },
         ],

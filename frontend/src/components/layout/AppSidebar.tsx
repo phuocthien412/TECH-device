@@ -15,7 +15,6 @@ import {
     Wrench,
 } from 'lucide-react';
 import type { PermissionKey } from '../../types/admin';
-import { USER_ROLES } from '../../utils/auth';
 import '../../styles/admin/app-sidebar/app-sidebar.css';
 
 type NavItem = {
@@ -124,7 +123,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 icon: <ShieldCheck size={18} />,
                 label: t('admin.role_permissions.title'),
                 requiredPermission: 'roles.manage',
-                forceRoles: [USER_ROLES.ADMIN],
             },
         ],
     },

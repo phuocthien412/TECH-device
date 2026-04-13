@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import { useAppStore } from '../../store/useAppStore';
+import type { User } from '../../types/auth';
+import { getAuthSessionId } from '../../utils/auth';
 
 const ProtectedRoute: React.FC = () => {
     const user = useAppStore(state => state.user);
@@ -17,26 +19,47 @@ const ProtectedRoute: React.FC = () => {
             return;
         }
 
+        let cancelled = false;
+        const verifySessionId = getAuthSessionId() || '';
+
         const verify = async () => {
-            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
             if (!isLoggedIn) {
-                setLoading(false);
-                setAuthenticated(false);
+                if (!cancelled) {
+                    setLoading(false);
+                    setAuthenticated(false);
+                }
                 return;
             }
             try {
                 const response = await axiosClient.get('/users/me');
-                const userData = (response as any).data;
+                if (cancelled) return;
+
+                const currentSessionId = getAuthSessionId() || '';
+                if (verifySessionId && currentSessionId && verifySessionId !== currentSessionId) {
+                    setAuthenticated(false);
+                    return;
+                }
+
+                const userData = (response as { data: User }).data;
                 login(userData);
             } catch {
-                localStorage.removeItem('isLoggedIn');
-                localStorage.removeItem('userRole');
-                setAuthenticated(false);
+                if (!cancelled) {
+                    localStorage.removeItem('isLoggedIn');
+                    localStorage.removeItem('userRole');
+                    setAuthenticated(false);
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         };
         verify();
+
+        return () => {
+            cancelled = true;
+        };
     }, [isAuthenticated, user, login, setAuthenticated]);
 
     if (loading) {

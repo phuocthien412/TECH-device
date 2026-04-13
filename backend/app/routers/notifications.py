@@ -52,12 +52,23 @@ async def stream_notifications(
                     yield ": keep-alive\n\n"
                     continue
 
+                event_name = payload.get("event") or "notification"
+
+                if event_name == "permissions_updated":
+                    role_key = payload.get("role_key")
+                    if role_key and user_role not in ["admin", role_key]:
+                        continue
+
+                    data = json.dumps(payload)
+                    yield f"event: {event_name}\ndata: {data}\n\n"
+                    continue
+
                 if user_role not in ["admin", "manager"]:
                     if not payload.get("user_id") or str(payload.get("user_id")) != str(user_id):
                         continue
 
                 data = json.dumps(payload)
-                yield f"event: notification\ndata: {data}\n\n"
+                yield f"event: {event_name}\ndata: {data}\n\n"
         finally:
             await notification_broker.unsubscribe(queue)
 
@@ -163,9 +174,22 @@ async def mark_notification_read(
         obj_id = ObjectId(notification_id)
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid notification ID format")
+
+    user_id = None
+    user_role = None
+    if hasattr(current_user, "id"):
+        user_id = current_user.id
+        user_role = getattr(current_user, "role", None)
+    elif isinstance(current_user, dict):
+        user_id = current_user.get("_id") or current_user.get("id")
+        user_role = current_user.get("role")
+
+    query = {"_id": obj_id}
+    if user_role not in ["admin", "manager"]:
+        query["user_id"] = str(user_id)
     
     result = await db["notifications"].update_one(
-        {"_id": obj_id},
+        query,
         {"$set": {"is_read": True, "updated_at": datetime.now()}}
     )
     
@@ -249,8 +273,21 @@ async def delete_notification(
         obj_id = ObjectId(notification_id)
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid notification ID format")
+
+    user_id = None
+    user_role = None
+    if hasattr(current_user, "id"):
+        user_id = current_user.id
+        user_role = getattr(current_user, "role", None)
+    elif isinstance(current_user, dict):
+        user_id = current_user.get("_id") or current_user.get("id")
+        user_role = current_user.get("role")
+
+    query = {"_id": obj_id}
+    if user_role not in ["admin", "manager"]:
+        query["user_id"] = str(user_id)
     
-    result = await db["notifications"].delete_one({"_id": obj_id})
+    result = await db["notifications"].delete_one(query)
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Notification not found")
