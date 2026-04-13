@@ -234,12 +234,17 @@ def require_any_permissions(required_any: List[str]):
     return dependency
 
 
-def require_client_portal_read_access():
+def require_client_portal_read_access(additional_permissions: Optional[List[str]] = None):
     """
     Dependency factory: cho phép đọc dữ liệu dùng chung trong client portal.
     """
+    required_permissions = list(CLIENT_PORTAL_READ_PERMISSIONS)
+    if additional_permissions:
+        for permission in additional_permissions:
+            if permission not in required_permissions:
+                required_permissions.append(permission)
 
-    return require_any_permissions(CLIENT_PORTAL_READ_PERMISSIONS)
+    return require_any_permissions(required_permissions)
 
 
 # Các helper cũ vẫn giữ để tránh lỗi import, nhưng ưu tiên dùng require_permissions

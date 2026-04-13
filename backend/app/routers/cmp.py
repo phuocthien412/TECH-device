@@ -395,7 +395,7 @@ async def get_devices(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(require_client_portal_read_access())
+    current_user = Depends(require_client_portal_read_access(["cmp.devices.manage"]))
 ) -> Any:
     db = get_database()
     
@@ -499,7 +499,7 @@ async def get_devices_count(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(require_client_portal_read_access())
+    current_user = Depends(require_client_portal_read_access(["cmp.devices.manage"]))
 ) -> Any:
     db = get_database()
     and_conditions = []

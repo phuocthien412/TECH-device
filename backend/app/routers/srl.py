@@ -632,7 +632,7 @@ async def get_devices(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
-    current_user = Depends(require_client_portal_read_access())
+    current_user = Depends(require_client_portal_read_access(["devices.manage"]))
 ) -> Any:
     db = get_database()
     query = {}
@@ -672,7 +672,7 @@ async def get_devices_count(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
-    current_user = Depends(require_client_portal_read_access())
+    current_user = Depends(require_client_portal_read_access(["devices.manage"]))
 ) -> Any:
     """Get total count of devices with optional filters"""
     db = get_database()

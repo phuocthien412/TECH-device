@@ -259,6 +259,16 @@ async def update_role(
     ...
 ```
 
+**Client Portal Read Access Hardening (April 2026)**
+
+- Gỡ trùng nguồn quyền client: `CLIENT_PORTAL_READ_PERMISSIONS` lấy trực tiếp từ `DEFAULT_ROLE_PERMS["client"]` để tránh lệch danh sách khi cập nhật role mặc định.
+- Tăng độ chặt helper quyền đọc: `require_client_portal_read_access(additional_permissions=...)` cho phép bổ sung quyền manage theo module, thay vì hardcode nhiều nhánh logic ở router.
+- Ràng buộc backend cho cả client và admin/manager:
+  - SRL read routes dùng `require_client_portal_read_access(["devices.manage"])`.
+  - CMP read routes dùng `require_client_portal_read_access(["cmp.devices.manage"])`.
+- Ý nghĩa bảo mật: frontend có thể bị sửa (bypass UI/menu), nhưng backend vẫn là lớp kiểm soát cuối cùng và trả `403` nếu thiếu quyền.
+- Trạng thái kiểm tra: không có lỗi compile/lint trên các file backend đã cập nhật (`auth.py`, `srl.py`, `cmp.py`).
+
 **Frontend Restrictions:**
 
 - Menu "Quản lý Quyền" chỉ hiển thị cho admin role (`usePermissions` hook kiểm tra `hasPermission('roles.manage')`)
