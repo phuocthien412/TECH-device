@@ -1574,6 +1574,31 @@
             },
             "menu_overview": "Overview"
         },
+        "overview": {
+            "title": "Contract & Device Overview",
+            "subtitle": "Excel-like table showing all contract and device fields.",
+            "columns": "Columns",
+            "select_all": "Select All",
+            "deselect_all": "Deselect All",
+            "column_settings": "Column Settings",
+            "contract_id": "Contract ID",
+            "deal_name": "Deal Name",
+            "end_user": "End User",
+            "si": "SI",
+            "si_pic": "SI PIC",
+            "si_email": "SI Email",
+            "si_phone": "SI Phone",
+            "distributor": "Distributor",
+            "product_model": "Product / Model",
+            "serial": "Serial Number",
+            "quantity": "Quantity",
+            "sla_detail": "Service Level Agreement",
+            "maintenance_year": "Maintenance Year",
+            "sla": "SLA",
+            "start_date": "Start Date",
+            "end_date": "End Date",
+            "note": "Note"
+        },
         "customer_insights": {
             "hero": {
                 "pulse": "Insights",
