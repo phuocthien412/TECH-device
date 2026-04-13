@@ -93,6 +93,8 @@ DEFAULT_ROLE_PERMS: Dict[str, List[str]] = {
     ],
 }
 
+CLIENT_PORTAL_READ_PERMISSIONS: List[str] = list(DEFAULT_ROLE_PERMS.get("client", []))
+
 
 def check_role_permission(current_user: UserInDB, required_roles: List[UserRole]) -> bool:
     """
@@ -230,6 +232,14 @@ def require_any_permissions(required_any: List[str]):
         )
 
     return dependency
+
+
+def require_client_portal_read_access():
+    """
+    Dependency factory: cho phép đọc dữ liệu dùng chung trong client portal.
+    """
+
+    return require_any_permissions(CLIENT_PORTAL_READ_PERMISSIONS)
 
 
 # Các helper cũ vẫn giữ để tránh lỗi import, nhưng ưu tiên dùng require_permissions

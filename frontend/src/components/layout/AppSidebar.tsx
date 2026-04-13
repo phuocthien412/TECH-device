@@ -93,7 +93,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 key: 'cmp',
                 icon: <Laptop size={18} />,
                 label: t('common.cmp'),
-                requiredPermission: 'devices.manage',
                 children: [
                     { key: '/admin/srl/devices', label: t('common.devices'), requiredPermission: 'devices.manage' },
                     { key: '/admin/cmp/devices', label: t('common.cmp_devices'), requiredPermission: 'cmp.devices.manage' },

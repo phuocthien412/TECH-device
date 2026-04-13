@@ -6,7 +6,7 @@ from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Form, Q
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import get_admin_user, require_permissions, require_any_permissions
+from app.core.auth import get_admin_user, require_permissions, require_any_permissions, require_client_portal_read_access
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.services.notification_service import create_crud_notification, create_notification
@@ -395,7 +395,7 @@ async def get_devices(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(require_permissions(["cmp.devices.manage"]))
+    current_user = Depends(require_client_portal_read_access())
 ) -> Any:
     db = get_database()
     
@@ -499,7 +499,7 @@ async def get_devices_count(
     external_antenna: Optional[bool] = None,
     spatial_streams: Optional[int] = None,
     power_sources: Optional[List[str]] = Query(None), # New
-    current_user = Depends(require_permissions(["cmp.devices.manage"]))
+    current_user = Depends(require_client_portal_read_access())
 ) -> Any:
     db = get_database()
     and_conditions = []

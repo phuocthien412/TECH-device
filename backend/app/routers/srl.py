@@ -11,7 +11,7 @@ from fastapi.responses import Response, StreamingResponse
 from app.core.response import success, APIResponse
 from app.core.database import get_database
 from app.dependencies import get_current_user
-from app.core.auth import require_permissions, require_any_permissions
+from app.core.auth import require_permissions, require_client_portal_read_access
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.schemas.service_action import ServiceActionCreate, ServiceActionUpdate, ServiceActionResponse
@@ -603,7 +603,7 @@ async def preview_import(
         
 @router.get("/import/standard-prompt", response_model=APIResponse[str])
 async def get_standard_prompt(
-    current_user = Depends(require_any_permissions(["prompts.manage"]))
+    current_user = Depends(require_permissions(["prompts.manage"]))
 ) -> Any:
     try:
         # Path to the standard prompt file
@@ -632,7 +632,7 @@ async def get_devices(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
-    current_user = Depends(require_permissions(["devices.manage"]))
+    current_user = Depends(require_client_portal_read_access())
 ) -> Any:
     db = get_database()
     query = {}
@@ -672,7 +672,7 @@ async def get_devices_count(
     search: Optional[str] = None,
     brand_id: Optional[str] = None,
     category_id: Optional[str] = None,
-    current_user = Depends(require_permissions(["devices.manage"]))
+    current_user = Depends(require_client_portal_read_access())
 ) -> Any:
     """Get total count of devices with optional filters"""
     db = get_database()
