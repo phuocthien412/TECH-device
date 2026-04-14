@@ -6,6 +6,7 @@ import { notificationApi, type Notification } from '../../../api/notificationApi
 import { notificationService } from '../../../services/notificationService';
 import { notificationStream } from '../../../services/notificationService';
 import { useNotificationStore } from '../../../store/useNotificationStore';
+import { resolveNotificationRoute } from '../../../utils/notificationUtils';
 import '../../../styles/admin/notification/notification.css';
 import Card from '../../../components/ui/Card';
 import Divider from '../../../components/ui/Divider';
@@ -150,15 +151,8 @@ const NotificationList: React.FC = () => {
     };
 
     const handleOpenNotification = async (item: Notification) => {
-        const routeMap: Record<string, string> = {
-            brands: '/admin/cmp/brands',
-            categories: '/admin/cmp/categories',
-            employees: '/admin/hrm/employees',
-            prompts: '/admin/settings/prompts',
-        };
-        const route = item.module === 'devices'
-            ? (item.action !== 'delete' && item.target_id ? `/admin/srl/devices/${item.target_id}` : '/admin/srl/devices')
-            : (routeMap[item.module] ?? '/admin/dashboard');
+        // Uses shared resolveNotificationRoute from notificationUtils
+        const route = resolveNotificationRoute(item);
 
         if (!item.is_read) {
             try {

@@ -14,7 +14,6 @@ import Avatar from '../../components/ui/Avatar';
 import Spinner from '../../components/ui/Spinner';
 import Empty from '../../components/ui/Empty';
 import AppPagination from '../../components/common/AppPagination';
-import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import '../../styles/admin/hrm/hrm-employee-detail.css';
 
 interface ApiResponse<T> {
@@ -74,7 +73,6 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
     const [profilePage, setProfilePage] = useState(1);
     const [profilePageSize, setProfilePageSize] = useState(6);
     const { notify, contextHolder } = useNotify();
-    const { confirm } = useConfirmPopup();
     const { t } = useTranslation();
     const screens = useBreakpoints();
     const isMobile = !screens.md;
@@ -202,15 +200,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
     };
 
     const handleClose = () => {
-        if (loading) {
-            onCancel();
-            return;
-        }
-        confirm({
-            title: t('common.confirm', 'Confirm'),
-            content: t('hrm.confirm_close_detail', 'Close employee details?'),
-            onConfirm: onCancel,
-        });
+        onCancel();
     };
 
     return (
@@ -231,7 +221,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
             >
                 {loading ? (
                     <div className="hrm-employee-detail-spinner-container">
-                        <Spinner size={32} label={t('common.loading', 'Loading')} />
+                        <Spinner size={32} label={t('common.loading')} />
                     </div>
                 ) : employee ? (
                     <div className="hrm-employee-detail-content">

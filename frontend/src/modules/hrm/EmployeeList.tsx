@@ -151,7 +151,7 @@ const EmployeeList: React.FC = () => {
             setEmployees(filtered);
         } catch {
             if (!isBackground) {
-                notify('error', t('common.error'), t('hrm.fetch_error', 'Unable to fetch employees'));
+                notify('error', t('common.error'), t('hrm.fetch_error'));
             }
         } finally {
             if (!isBackground) setLoading(false);
@@ -240,21 +240,21 @@ const EmployeeList: React.FC = () => {
                 }
 
                 await axiosClient.put(`/employees/${editingEmployee.employee_code}`, payload);
-                notify('success', t('common.success'), t('hrm.update_success', 'Employee updated'));
+                notify('success', t('common.success'), t('hrm.update_success'));
             } else {
                 const payload = restValues as EmployeeCreate;
                 if (!payload.role) {
                     payload.role = 'staff';
                 }
                 await axiosClient.post('/employees', payload);
-                notify('success', t('common.success'), t('hrm.create_success', 'Employee created'));
+                notify('success', t('common.success'), t('hrm.create_success'));
             }
             setModalVisible(false);
             setEditingEmployee(null);
             fetchEmployees();
         } catch (error: unknown) {
             const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.submit_error', 'Something went wrong'));
+            notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.submit_error'));
         } finally {
             setSubmitting(false);
         }
@@ -279,16 +279,16 @@ const EmployeeList: React.FC = () => {
         deleteConfirmInputRef.current = '';
 
         confirm({
-            title: t('hrm.confirm_delete_employee_title', 'Delete employee'),
+            title: t('hrm.confirm_delete_employee_title'),
             content: (
                 <div>
                     <p style={{ margin: '0 0 8px 0' }}>
-                        {t('hrm.confirm_delete_employee_message', 'You are deleting {{name}}. This action cannot be undone.', {
+                        {t('hrm.confirm_delete_employee_message', {
                             name: record.full_name || record.employee_code,
                         })}
                     </p>
                     <p style={{ margin: '0 0 10px 0', fontWeight: 600 }}>
-                        {t('hrm.delete_type_phrase_instruction', 'Type "{{phrase}}" to confirm deletion.', {
+                        {t('hrm.delete_type_phrase_instruction', {
                             phrase: DELETE_CONFIRM_PHRASE,
                         })}
                     </p>
@@ -298,7 +298,7 @@ const EmployeeList: React.FC = () => {
                         onChange={(event) => {
                             deleteConfirmInputRef.current = event.target.value;
                         }}
-                        placeholder={t('hrm.delete_type_phrase_placeholder', 'Enter confirmation phrase')}
+                        placeholder={t('hrm.delete_type_phrase_placeholder')}
                         style={{
                             width: '100%',
                             padding: '8px 10px',
@@ -310,21 +310,21 @@ const EmployeeList: React.FC = () => {
                 </div>
             ),
             okType: 'danger',
-            okText: t('common.delete', 'Delete'),
+            okText: t('common.delete'),
             onConfirm: async () => {
                 const typed = deleteConfirmInputRef.current.trim().toLowerCase();
                 if (typed !== DELETE_CONFIRM_PHRASE) {
-                    notify('error', t('common.error'), t('hrm.delete_phrase_mismatch', 'Confirmation phrase does not match'));
+                    notify('error', t('common.error'), t('hrm.delete_phrase_mismatch'));
                     throw new Error('Delete confirmation phrase mismatch');
                 }
 
                 try {
                     await axiosClient.delete(`/employees/${record.employee_code}`);
-                    notify('success', t('common.success'), t('hrm.delete_success', 'Employee deleted'));
+                    notify('success', t('common.success'), t('hrm.delete_success'));
                     await fetchEmployees();
                 } catch (error: unknown) {
                     const apiError = error as ApiError;
-                    notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.delete_error', 'Failed to delete employee'));
+                    notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.delete_error'));
                     throw error;
                 }
             },
@@ -515,7 +515,7 @@ const EmployeeList: React.FC = () => {
                                 {t('hrm.title')}
                             </h2>
                             <p className="hrm-employee-list-card-subtitle">
-                                {t('hrm.subtitle', 'Manage employee accounts and roles')}
+                                {t('hrm.subtitle')}
                             </p>
                         </div>
                     </div>
@@ -529,13 +529,7 @@ const EmployeeList: React.FC = () => {
                         <Button
                             variant="secondary"
                             icon={<RefreshCw size={16} />}
-                            onClick={() =>
-                                confirm({
-                                    title: t('common.confirm', 'Confirm'),
-                                    content: t('hrm.confirm_refresh', 'Reload employee list?'),
-                                    onConfirm: () => fetchEmployees(),
-                                })
-                            }
+                            onClick={() => fetchEmployees()}
                             size={isMobile ? 'small' : 'medium'}
                         >
                             {!isMobile && t('common.refresh')}
@@ -551,7 +545,7 @@ const EmployeeList: React.FC = () => {
                             </Button>
                         )}
                         <SearchActionInput
-                            placeholder={t('hrm.search_placeholder', 'Search employees...')}
+                            placeholder={t('hrm.search_placeholder')}
                             value={searchQuery}
                             onChange={setSearchQuery}
                             onSearch={() => {}}
@@ -568,7 +562,7 @@ const EmployeeList: React.FC = () => {
                     loading={loading}
                     rowKey="employee_code"
                     pagination={{ pageSize: 10 }}
-                    emptyText={<Empty description={t('hrm.empty_state', 'No employees found')} />}
+                    emptyText={<Empty description={t('hrm.empty_state')} />}
                 />
             </Card>
 

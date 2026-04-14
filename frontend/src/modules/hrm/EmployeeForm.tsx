@@ -119,8 +119,8 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             } catch (error) {
                 console.error('Failed to fetch data', error);
                 setRoles([
-                    { key: 'manager', name: t('hrm.role_manager') || 'Manager' },
-                    { key: 'staff', name: t('hrm.role_staff') || 'Staff' },
+                    { key: 'manager', name: t('hrm.role_manager') },
+                    { key: 'staff', name: t('hrm.role_staff') },
                 ]);
             } finally {
                 setRolesLoading(false);
@@ -214,7 +214,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
             nextErrors.email = t('hrm.email_invalid');
         }
         if (!formValues.department) {
-            nextErrors.department = t('hrm.department_required', 'Department is required');
+            nextErrors.department = t('hrm.department_required');
         }
         if (!formValues.role) {
             nextErrors.role = t('hrm.role_required');
@@ -245,7 +245,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         const validationErrors = validate();
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
-            notify('warning', t('common.warning', 'Warning'), t('hrm.form_error', 'Please check required fields'));
+            notify('warning', t('common.warning', 'Warning'), t('hrm.form_error'));
             return;
         }
 
@@ -293,7 +293,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     onSubmit(payload);
                 } catch (error) {
                     console.error('Avatar upload failed', error);
-                    notify('error', t('common.error'), t('hrm.avatar_upload_failed', 'Failed to upload avatar'));
+                    notify('error', t('common.error'), t('hrm.avatar_upload_failed'));
                 }
             },
         });
@@ -307,7 +307,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
         if (section === 'basic') {
             return (
                 <div className="hrm-employee-form-section">
-                    <div className="hrm-employee-form-section-title">{t('hrm.basic_info', 'Basic information')}</div>
+                    <div className="hrm-employee-form-section-title">{t('hrm.basic_info')}</div>
                     <div className="hrm-employee-form-grid">
                         <div className="hrm-employee-form-field">
                             <label>
@@ -593,13 +593,29 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     }, [formValues, initialValues, isEdit, avatarFile]);
 
 
+    const handleClose = () => {
+        if (hasChanges) {
+            confirm({
+                title: t('hrm.confirm_exit_form_title', 'Thoát mà không lưu?'),
+                content: t('hrm.confirm_exit_form_content', 'Các thay đổi chưa được lưu sẽ bị mất. Bạn có muốn thoát không?'),
+                okType: 'danger',
+                okText: t('common.exit', 'Thoát'),
+                cancelText: t('common.cancel'),
+                onConfirm: onCancel,
+            });
+        } else {
+            onCancel();
+        }
+    };
+
+
     return (
         <>
             {contextHolder}
             <Modal
                 title={isEdit ? t('hrm.edit_employee') : t('hrm.add_employee')}
                 open={visible}
-                onClose={onCancel}
+                onClose={handleClose}
                 onConfirm={handleConfirmSubmit}
                 confirmText={isEdit ? t('hrm.edit_employee') : t('hrm.add_employee')}
                 cancelText={t('common.cancel')}

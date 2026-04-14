@@ -25,8 +25,10 @@ import { clearAppCaches, clearUserRole, getUserRole, rotateAuthSessionId, setPos
 import { notificationService, notificationStream } from '../../services/notificationService';
 import { notificationApi, type Notification } from '../../api/notificationApi';
 import { useNotificationStore } from '../../store/useNotificationStore';
+import { useToastStore } from '../common/Toast';
 import { useAsyncInit } from '../../hooks/useAsyncInit';
 import { formatToVietnamTime } from '../../utils/timeZoneUtils';
+import { resolveNotificationRoute, getNotificationContent } from '../../utils/notificationUtils';
 
 interface NotificationItem {
     id: string;
@@ -199,15 +201,27 @@ const AdminLayout: React.FC = () => {
 
     useAsyncInit(async () => {
         refreshNotifications();
-        startUnreadNotificationSync();
         notificationService.checkFlash();
     });
 
     useEffect(() => {
         let mounted = true;
 
+        startUnreadNotificationSync();
+
         const unsubscribe = notificationStream.subscribe((payload) => {
             if (!mounted) return;
+            
+            // Side-effects (like Toasts) MUST be placed outside of the setState updater function.
+            // React 18 Strict Mode runs the setState updater function TWICE in development to detect side-effects.
+            const content = getNotificationContent(payload, t, i18n);
+            useToastStore.getState().addToast({
+                type: payload.type || 'info',
+                title: content.title,
+                description: content.message,
+                duration: 5000,
+            });
+
             setNotifications((prev) => {
                 if (prev.some((n) => n.id === payload.id)) {
                     return prev;
@@ -233,7 +247,7 @@ const AdminLayout: React.FC = () => {
             window.removeEventListener('focus', handleFocus);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [refreshNotifications, stopUnreadNotificationSync, toHeaderNotification]);
+    }, [refreshNotifications, startUnreadNotificationSync, stopUnreadNotificationSync, toHeaderNotification]);
 
     useEffect(() => {
         let mounted = true;
@@ -274,21 +288,6 @@ const AdminLayout: React.FC = () => {
         }
     }, [hasPermission, location.pathname, navigate, permissions, permissionsLoading, routePermissionRules, userRole]);
 
-    const resolveNotificationRoute = (notif: NotificationItem): string => {
-        if (!notif.module) return '/admin/notifications';
-        if (notif.module === 'devices') {
-            if (notif.action !== 'delete' && notif.target_id) {
-                return `/admin/srl/devices/${notif.target_id}`;
-            }
-            return '/admin/srl/devices';
-        }
-        if (notif.module === 'brands') return '/admin/cmp/brands';
-        if (notif.module === 'categories') return '/admin/cmp/categories';
-        if (notif.module === 'employees') return '/admin/hrm/employees';
-        if (notif.module === 'prompts') return '/admin/settings/prompts';
-        return '/admin/notifications';
-    };
-
     const handleNotificationClick = async (notif: NotificationItem) => {
         try {
             // Mark as read in background
@@ -301,48 +300,13 @@ const AdminLayout: React.FC = () => {
             console.error('Failed to mark notification as read:', error);
         }
 
-        // Navigation logic
+        // Navigation logic — uses shared resolveNotificationRoute from notificationUtils
         const route = resolveNotificationRoute(notif);
         if (route !== location.pathname) {
             setActiveMenu(null);
             setNotificationDrawerOpen(false);
             navigate(route);
         }
-    };
-
-    const getNotificationContent = (notif: NotificationItem) => {
-        if (notif.metadata?.title_translation_key && i18n.exists(notif.metadata.title_translation_key)) {
-            const title = t(notif.metadata.title_translation_key, notif.metadata.title_translation_params);
-            const baseMessage = notif.metadata.translation_key && i18n.exists(notif.metadata.translation_key)
-                ? t(notif.metadata.translation_key, notif.metadata.translation_params)
-                : notif.message;
-
-            const firstChange = Array.isArray(notif.metadata.changes) ? notif.metadata.changes[0] : undefined;
-            const detail = firstChange
-                ? ` ${firstChange.field}: ${firstChange.from ?? '-'} -> ${firstChange.to ?? '-'}`
-                : '';
-
-            return { title, message: `${baseMessage}${detail}`.trim() };
-        }
-
-        if (notif.module && notif.action) {
-            const resourceKey = `admin.notifications.module_${notif.module}`;
-            const actionKeyTitle = `admin.notifications.crud.${notif.action}_title`;
-            const actionKeyMsg = `admin.notifications.crud.${notif.action}_message`;
-
-            if (i18n.exists(resourceKey) && i18n.exists(actionKeyTitle)) {
-                const resourceName = t(resourceKey);
-                const title = t(actionKeyTitle, { resource: resourceName });
-                let message = t(actionKeyMsg, { resource: resourceName });
-
-                if (notif.target_name) {
-                    message = `${message} (${notif.target_name})`;
-                }
-
-                return { title, message };
-            }
-        }
-        return { title: notif.title, message: notif.message };
     };
 
     const renderNotificationItems = () => {
@@ -352,7 +316,8 @@ const AdminLayout: React.FC = () => {
         return (
             <div className="admin-layout-notification-list">
                 {notifications.map((notif) => {
-                    const content = getNotificationContent(notif);
+                    // Uses shared getNotificationContent from notificationUtils
+                    const content = getNotificationContent(notif, t, i18n);
                     const timeDisplay = notif.created_at
                         ? formatToVietnamTime(notif.created_at)
                         : notif.time;

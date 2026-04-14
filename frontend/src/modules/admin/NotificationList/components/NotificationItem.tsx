@@ -5,6 +5,7 @@ import Tag from '../../../../components/ui/Tag';
 import Space from '../../../../components/ui/Space';
 import type { Notification } from '../../../../api/notificationApi';
 import { formatToVietnamTime } from '../../../../utils/timeZoneUtils';
+import { getNotificationContent } from '../../../../utils/notificationUtils';
 
 const MODULE_COLORS: Record<string, string> = {
     users: 'blue',
@@ -42,8 +43,6 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
     const metadata = item.metadata;
     const [showAllChanges, setShowAllChanges] = useState(false);
 
-    const hasTranslatedTitle = !!metadata?.title_translation_key && i18n.exists(metadata.title_translation_key);
-    const hasTranslatedMessage = !!metadata?.translation_key && i18n.exists(metadata.translation_key);
 
     const noteChanges = useMemo(
         () => (Array.isArray(metadata?.note_changes)
@@ -106,9 +105,8 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
                     <Space size="middle" wrap>
                         <span className="notification-title">
                             <strong className="notification-title-strong">
-                                {hasTranslatedTitle && metadata?.title_translation_key
-                                    ? t(metadata.title_translation_key, metadata.title_translation_params)
-                                    : item.title}
+                                {/* Uses shared getNotificationContent from notificationUtils */}
+                                {getNotificationContent(item, t, i18n).title}
                             </strong>
                         </span>
                         {!item.is_read && (
@@ -146,9 +144,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ item, onOpen, onMar
 
                 <div className="notification-message-wrapper">
                     <p className="notification-message">
-                        {hasTranslatedMessage && metadata?.translation_key
-                            ? t(metadata.translation_key, metadata.translation_params)
-                            : item.message}
+                        {getNotificationContent(item, t, i18n).message}
                     </p>
                     {renderChanges(visibleDetailChanges)}
                     {visibleNoteChanges.length > 0 && (
