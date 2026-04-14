@@ -132,9 +132,13 @@ async def get_system_config(
     config = await db["system_configs"].find_one({"key": key})
     
     if not config:
-        # Return default or empty if not found, or 404?
-        # Let's return empty value for now to avoid blocking UI
-        return success(data={"key": key, "value": ""}, message="Config not found, returning empty")
+        fallback_value = getattr(settings, key, "")
+        if isinstance(fallback_value, list):
+            fallback_value = ",".join(str(item) for item in fallback_value)
+        return success(
+            data={"key": key, "value": fallback_value},
+            message="Config not found in DB, returning settings fallback",
+        )
         
     return success(data={"key": key, "value": config.get("value", "")}, message="Get config success")
 
