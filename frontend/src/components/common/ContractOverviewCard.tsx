@@ -4,6 +4,7 @@ import { FileText, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { SimpleTable, type ColumnType } from './SimpleTable';
 import ColumnSettingsDropdown from './ColumnSettingsDropdown';
+import SearchActionInput from './SearchActionInput';
 import '../../styles/admin/admin-contract-overview.css';
 
 type ApiResp<T> = { data?: T };
@@ -46,7 +47,6 @@ const ContractOverviewCard = <T extends BaseRow>({
     const [loading, setLoading] = useState(false);
     const fetchingRef = React.useRef(false);
     const [searchText, setSearchText] = useState('');
-    const [showSearch, setShowSearch] = useState(false);
 
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(storageKey);
@@ -219,38 +219,14 @@ const ContractOverviewCard = <T extends BaseRow>({
                     </div>
 
                     <div className={`${classPrefix}-contract-overview-controls`}>
-                        <div className={`${classPrefix}-contract-overview-settings-wrapper`}>
-                            <button
-                                className={`${classPrefix}-contract-overview-settings-btn${searchText ? ' is-active' : ''}`}
-                                onClick={() => setShowSearch(!showSearch)}
-                            >
-                                <Search size={16} />
-                                {t('common.search', 'Search')}
-                            </button>
-                            {showSearch && (
-                                <>
-                                    <div
-                                        style={{ position: 'fixed', inset: 0, zIndex: 1040 }}
-                                        onClick={() => setShowSearch(false)}
-                                    />
-                                    <div className="admin-contract-dropdown">
-                                        <div className="admin-contract-search-wrapper">
-                                            <Search
-                                                size={14}
-                                                className="admin-contract-search-icon"
-                                            />
-                                            <input
-                                                autoFocus
-                                                placeholder={searchPlaceholder}
-                                                value={searchText}
-                                                onChange={(e) => setSearchText(e.target.value)}
-                                                className="admin-contract-search-input"
-                                            />
-                                        </div>
-                                    </div>
-                                </>
-                            )}
-                        </div>
+                        <SearchActionInput
+                            value={searchText}
+                            onChange={setSearchText}
+                            onClear={() => setSearchText('')}
+                            onSearch={setSearchText}
+                            placeholder={searchPlaceholder}
+                            className={`${classPrefix}-contract-overview-search`}
+                        />
 
                         <ColumnSettingsDropdown
                             columns={allColumns.map(col => ({ key: col.key as string, title: col.title }))}

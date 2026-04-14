@@ -92,7 +92,8 @@
   width: 100%;
 }
 
-.notification-actions button {
+.notification-actions button,
+.notification-actions .ui-space {
   width: 100%;
 }
 
@@ -271,12 +272,21 @@
 }
 
 /* Buttons */
-.notification-btn {
-  border-radius: 6px;
+.notification-btn,
+.notification-btn-primary,
+.notification-btn-unread,
+.notification-btn-mark,
+.notification-btn-delete,
+.notification-btn-delete-all {
+  border-radius: 12px;
+  height: 42px;
+  min-height: 42px;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
 }
 
 .notification-btn-primary {
-  border-radius: 6px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
   font-weight: 500;
@@ -284,9 +294,8 @@
 }
 
 .notification-btn-unread {
-  border-radius: 6px;
   background: var(--notif-button-unread-bg);
-  border: var(--notif-button-unread-border);
+  border: 1px solid var(--notif-button-unread-border);
   color: var(--notif-button-unread-color);
   font-weight: 500;
 }
@@ -294,19 +303,16 @@
 .notification-btn-mark {
   color: #52c41a;
   font-weight: 500;
-  border-radius: 6px;
 }
 
 .notification-btn-delete {
   font-weight: 500;
-  border-radius: 6px;
 }
 
 .notification-btn-delete-all {
-  border-radius: 6px;
   background-color: #FEE2E2;
   color: #DC2626;
-  border-color: #FEE2E2;
+  border: 1px solid #FEE2E2;
   font-weight: 500;
 }
 
@@ -314,6 +320,17 @@
 .notification-badge-count {
   position: relative;
   display: inline-flex;
+  width: 100%;
+}
+
+.notification-badge-count button {
+    width: 100%;
+}
+
+@media (min-width: 576px) {
+    .notification-badge-count {
+        width: auto;
+    }
 }
 
 .notification-badge-count .ui-badge-count {
@@ -408,7 +425,8 @@
     width: auto;
   }
 
-  .notification-actions button {
+  .notification-actions button,
+  .notification-actions .ui-space {
     width: auto;
   }
 

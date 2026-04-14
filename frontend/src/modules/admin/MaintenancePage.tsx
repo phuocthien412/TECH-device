@@ -347,40 +347,40 @@ const MaintenancePage: React.FC = () => {
 
                         <div className="mnt-card">
                             {/* Add IP Form */}
-                            <div className="mnt-ip-form">
-                                <div className="mnt-ip-field">
+                            <div className="mnt-ip-add-container">
+                                <div className="mnt-ip-input-box">
                                     <label className="mnt-field-label">
                                         <Globe size={13} /> Địa chỉ IP
                                     </label>
                                     <input
                                         type="text"
-                                        className="mnt-input"
+                                        className="mnt-fresh-custom-input"
                                         value={newIp}
                                         onChange={e => setNewIp(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleAddIp()}
                                         placeholder="e.g. 1.2.3.4"
                                     />
                                 </div>
-                                <div className="mnt-ip-field">
+                                <div className="mnt-ip-input-box">
                                     <label className="mnt-field-label">
                                         <Wrench size={13} /> Mô tả (Label)
                                     </label>
                                     <input
                                         type="text"
-                                        className="mnt-input"
+                                        className="mnt-fresh-custom-input"
                                         value={newIpLabel}
                                         onChange={e => setNewIpLabel(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleAddIp()}
                                         placeholder="e.g. Office HQ"
                                     />
                                 </div>
-                                <div className="mnt-ip-action">
+                                <div className="mnt-ip-btn-box">
                                     <label className="mnt-field-label" style={{ visibility: 'hidden' }}>Action</label>
                                     <Button
                                         variant="primary"
                                         onClick={handleAddIp}
                                         disabled={!newIp.trim() || addingIp}
-                                        className="mnt-add-btn"
+                                        className="mnt-fresh-btn"
                                     >
                                         {addingIp ? <Spinner size={16} /> : <><Plus size={16} /> Cấp quyền</>}
                                     </Button>

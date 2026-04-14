@@ -55,23 +55,7 @@
 }
 
 .client-contract-overview-search {
-    width: 140px;
-}
-
-.client-contract-overview-search input {
-    height: 40px !important;
-    border-radius: 10px !important;
-    border-color: var(--border-color) !important;
-    font-size: 14px !important;
-    background: var(--bg-surface) !important;
-    color: var(--text-primary) !important;
-    padding-left: 38px !important;
-    transition: all 0.2s !important;
-}
-
-.client-contract-overview-search input:focus {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    min-width: 260px;
 }
 
 .client-contract-overview-settings-wrapper {
@@ -82,11 +66,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 40px;
+    height: 42px;
     padding: 0 16px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: 12px;
     cursor: pointer;
     font-size: 14px;
     font-weight: 600;

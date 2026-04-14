@@ -22,6 +22,7 @@ import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import SearchActionInput from '../../components/common/SearchActionInput';
 import { notificationService } from '../../services/notificationService';
 import { getSpecValue, getCustomerName } from '../../utils/commonHelpers';
 
@@ -36,6 +37,7 @@ const CustomerOverview: React.FC = () => {
     const [detailVisible, setDetailVisible] = useState(false);
     const [activeBrandIndex, setActiveBrandIndex] = useState(0);
     const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
+    const [searchText, setSearchText] = useState('');
 
     const unknownLabels = useMemo(
         () => ({
@@ -167,6 +169,17 @@ const CustomerOverview: React.FC = () => {
             categories: categorySet.size
         };
     }, [customers]);
+
+    const filteredCustomers = useMemo(() => {
+        if (!searchText.trim()) return customers;
+        const searchLower = searchText.toLowerCase();
+        return customers.filter(c => {
+            if (c.customer.toLowerCase().includes(searchLower)) return true;
+            if (Object.keys(c.brands).some(b => b.toLowerCase().includes(searchLower))) return true;
+            if (Object.keys(c.categories).some(cat => cat.toLowerCase().includes(searchLower))) return true;
+            return false;
+        });
+    }, [customers, searchText]);
 
     const columns: ColumnType<CustomerGroup>[] = [
         {
@@ -311,10 +324,23 @@ const CustomerOverview: React.FC = () => {
             </div>
 
             {/* Main Data Table */}
-            <Card title={t('client.customer_insights.table.title')}>
+            <Card>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 16 }}>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {t('client.customer_insights.table.title')}
+                    </h3>
+                    <SearchActionInput
+                        value={searchText}
+                        onChange={setSearchText}
+                        onClear={() => setSearchText('')}
+                        onSearch={setSearchText}
+                        placeholder={t('common.search', 'Search...')}
+                        size="medium"
+                    />
+                </div>
                 <SimpleTable
                     columns={columns}
-                    dataSource={customers}
+                    dataSource={filteredCustomers}
                     loading={loading}
                     rowKey="customer"
                     pagination={{ pageSize: 8 }}

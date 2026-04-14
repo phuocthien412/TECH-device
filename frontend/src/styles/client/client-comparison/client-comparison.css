@@ -395,8 +395,9 @@
 }
 
 .client-comparison-column-trigger-mobile {
-    min-height: 40px;
-    border-radius: 10px !important;
+    height: 42px;
+    min-height: 42px;
+    border-radius: 12px !important;
     border-color: #d8e4ed !important;
     background: #ffffff !important;
 }
@@ -488,7 +489,9 @@
     }
 
     .client-comparison-compare-btn {
-        min-height: 40px;
+        height: 42px;
+        min-height: 42px;
+        border-radius: 12px !important;
         width: 100%;
     }
 

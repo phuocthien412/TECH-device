@@ -270,4 +270,19 @@
   .scheduler-test-milestone-grid {
     grid-template-columns: 1fr;
   }
+  
+  .scheduler-test-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  
+  .scheduler-test-actions button {
+    width: 100%;
+    height: 42px !important;
+    min-height: 42px;
+    border-radius: 12px !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
 }

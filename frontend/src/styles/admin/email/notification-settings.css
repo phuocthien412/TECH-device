@@ -150,6 +150,33 @@
   }
 }
 
+@media (max-width: 768px) {
+  .notification-settings-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .notification-settings-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .notification-settings-actions button {
+    width: 100%;
+    height: 42px !important;
+    min-height: 42px;
+    border-radius: 12px !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .notification-form-row, 
+  .notification-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

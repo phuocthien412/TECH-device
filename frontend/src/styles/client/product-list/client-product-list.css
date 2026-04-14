@@ -277,21 +277,23 @@
     }
 
     .client-product-list-column-settings.is-mobile {
-        grid-column: 1 / -1;
+        grid-column: span 1;
     }
 
     .client-product-list-column-settings.is-mobile .admin-contract-overview-settings-btn,
     .client-product-list-column-trigger-mobile {
-        min-height: 40px;
+        height: 42px;
+        min-height: 42px;
         justify-content: center;
-        border-radius: 10px;
+        border-radius: 12px;
         border-color: #d8e4ed;
     }
 
     .client-product-list-advanced-search-btn-mobile {
         width: 100%;
-        min-height: 40px;
-        border-radius: 10px;
+        height: 42px;
+        min-height: 42px;
+        border-radius: 12px;
     }
 
     .client-product-list-title-row {

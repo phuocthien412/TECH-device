@@ -71,7 +71,7 @@
 }
 
 .admin-contract-overview-search {
-    width: 200px;
+    min-width: 260px;
 }
 
 .admin-contract-overview-search .search-input-control .ui-input-wrapper {
@@ -97,11 +97,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 32px;
+    height: 42px;
     padding: 0 16px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: 12px;
     cursor: pointer;
     font-size: 14px;
     font-weight: 600;

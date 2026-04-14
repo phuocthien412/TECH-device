@@ -94,20 +94,27 @@
 
 .hrm-employee-list-card-extra-mobile {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    width: 100%;
+}
+
+.hrm-employee-list-card-extra-mobile > div {
+    grid-column: 1 / -1;
     width: 100%;
 }
 
 .hrm-employee-list-card-extra-mobile button {
     width: 100%;
     justify-content: center;
-    height: 36px;
+    height: 42px;
+    min-height: 42px;
     font-size: 13px;
     padding: 0 8px;
     display: flex;
     align-items: center;
     gap: 6px;
+    border-radius: 12px !important;
 }
 
 .hrm-employee-list-card-extra-mobile button svg {
