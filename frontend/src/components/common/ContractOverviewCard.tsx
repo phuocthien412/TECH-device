@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { FileText, Search } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { SimpleTable, type ColumnType } from './SimpleTable';
 import ColumnSettingsDropdown from './ColumnSettingsDropdown';
@@ -42,7 +41,6 @@ const ContractOverviewCard = <T extends BaseRow>({
     fetchParams,
     rowKey = '_id',
 }: ContractOverviewCardProps<T>) => {
-    const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState(false);
     const fetchingRef = React.useRef(false);
@@ -155,7 +153,7 @@ const ContractOverviewCard = <T extends BaseRow>({
         return data.filter(record => {
             // Search in top-level fields
             const topLevelMatch = Object.entries(record).some(([key, value]) => {
-                if (key === 'specs') return false;
+                if (key === 'specs' || key === 'display') return false;
                 if (value === null || value === undefined) return false;
                 const strValue = String(value).toLowerCase();
                 return strValue.includes(searchLower);
@@ -163,18 +161,23 @@ const ContractOverviewCard = <T extends BaseRow>({
 
             if (topLevelMatch) return true;
 
-            // Search in specs object
-            const specs = (record as BaseRow & { specs?: Record<string, unknown> }).specs;
-            if (specs && typeof specs === 'object') {
-                return Object.values(specs).some(value => {
+            // Search deep in nested objects (like specs or display)
+            const searchInObject = (obj: unknown) => {
+                if (!obj || typeof obj !== 'object') return false;
+                return Object.values(obj).some(value => {
                     if (value === null || value === undefined) return false;
                     if (Array.isArray(value)) {
                         return value.some(v => String(v).toLowerCase().includes(searchLower));
                     }
+                    if (typeof value === 'object') return false; // Không lồng quá sâu
                     const strValue = String(value).toLowerCase();
                     return strValue.includes(searchLower);
                 });
-            }
+            };
+
+            const recordAny = record as Record<string, unknown>;
+            if (searchInObject(recordAny.specs)) return true;
+            if (searchInObject(recordAny.display)) return true;
 
             return false;
         });
