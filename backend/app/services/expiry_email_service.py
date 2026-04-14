@@ -297,7 +297,13 @@ async def _format_recipient_list(
         logger.warning("Failed to load saved email recipients from DB, fallback to env: %s", exc)
 
     if recipient_group == RECIPIENT_GROUP_SRL:
-        return []
+        recipients_raw = get_run_config("SRL_EMAIL_RECIPIENTS")
+        if isinstance(recipients_raw, str):
+            env_recipients = [item.strip() for item in recipients_raw.split(",") if item.strip()]
+        else:
+            env_recipients = settings.get_srl_email_recipients()
+
+        return _normalize_recipient_list(env_recipients)
 
     recipients_raw = get_run_config("EXPIRY_EMAIL_RECIPIENTS")
     if isinstance(recipients_raw, str):

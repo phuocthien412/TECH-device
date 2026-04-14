@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     # --- Expiry Email Notifications ---
     EXPIRY_EMAIL_ENABLED: bool = False
     EXPIRY_EMAIL_RECIPIENTS: str = ""
+    SRL_EMAIL_RECIPIENTS: str = ""
     EXPIRY_EMAIL_DAILY_HOUR: int = 8
     EXPIRY_EMAIL_WEEKLY_DAY: int = 0
     EXPIRY_EMAIL_WEEKLY_HOUR: int = 8
@@ -97,6 +98,9 @@ class Settings(BaseSettings):
 
     def get_expiry_email_recipients(self) -> list[str]:
         return [item.strip() for item in self.EXPIRY_EMAIL_RECIPIENTS.split(",") if item.strip()]
+
+    def get_srl_email_recipients(self) -> list[str]:
+        return [item.strip() for item in self.SRL_EMAIL_RECIPIENTS.split(",") if item.strip()]
 
     def get_expiry_email_core_keywords(self) -> list[str]:
         return [item.strip().lower() for item in self.EXPIRY_EMAIL_CORE_KEYWORDS.split(",") if item.strip()]

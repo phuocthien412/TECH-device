@@ -67,7 +67,6 @@ const SendMail: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
-  const hasInitialized = React.useRef(false);
 
   const validInputEmail = useMemo(() => normalizeEmail(gmailInput), [gmailInput]);
   const validEditEmail = useMemo(() => normalizeEmail(editEmailInput), [editEmailInput]);
@@ -129,8 +128,6 @@ const SendMail: React.FC = () => {
   }, [notify, sendOption, t]);
 
   useEffect(() => {
-    if (hasInitialized.current) return;
-    hasInitialized.current = true;
     void loadRecipients();
   }, [loadRecipients]);
 
@@ -235,9 +232,7 @@ const SendMail: React.FC = () => {
   const handleSyncWithDefaults = async (): Promise<void> => {
     try {
       setSyncing(true);
-      const configKey = sendOption === 'srl' ? 'EXPIRY_EMAIL_RECIPIENTS' : 'EXPIRY_EMAIL_RECIPIENTS'; 
-      // Note: both use same for now, or srl uses different? 
-      // Actually srl usually uses different if we have srl recipients config, but currently we only have EXPIRY_EMAIL_RECIPIENTS in our new settings.
+      const configKey = sendOption === 'srl' ? 'SRL_EMAIL_RECIPIENTS' : 'EXPIRY_EMAIL_RECIPIENTS';
       
       const response = (await axiosClient.get<ApiResponse<{ key: string, value: string }>>(`/admin/configs/${configKey}`)) as unknown as ApiResponse<{ key: string, value: string }>;
       
@@ -248,16 +243,16 @@ const SendMail: React.FC = () => {
 
       const defaultEmails = response.data.value
         .split(',')
-        .map(e => e.trim().toLowerCase())
-        .filter(e => EMAIL_REGEX.test(e));
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => EMAIL_REGEX.test(e));
       
       if (defaultEmails.length === 0) {
         notify('info', t('common.info'), t('admin.email.send.sync_empty_config', 'Default configuration contains no valid emails'));
         return;
       }
 
-      const existingEmails = new Set(savedRecipients.map(r => r.email));
-      const newEmails = defaultEmails.filter(e => !existingEmails.has(e));
+      const existingEmails = new Set(savedRecipients.map((r) => r.email));
+      const newEmails = defaultEmails.filter((e) => !existingEmails.has(e));
 
       if (newEmails.length === 0) {
         notify('info', t('common.info'), t('admin.email.send.sync_no_new', 'All default emails are already in the list'));

@@ -102,60 +102,60 @@ const s = (element: React.ReactElement) => (
 );
 
 const R = {
-  Login:               s(<LoginPage />),
-  Register:            s(<RegisterPage />),
-  Lookup:              s(<PublicLookupPage />),
-  ProtectedRoute:      s(<ProtectedRoute />),
+  Login: s(<LoginPage />),
+  Register: s(<RegisterPage />),
+  Lookup: s(<PublicLookupPage />),
+  ProtectedRoute: s(<ProtectedRoute />),
   AdminProtectedRoute: s(<AdminProtectedRoute />),
-  ClientLayout:        s(<ClientLayout />),
-  AdminLayout:         s(<AdminLayout />),
+  ClientLayout: s(<ClientLayout />),
+  AdminLayout: s(<AdminLayout />),
   // Client pages
-  ClientDashboard:         s(<ClientDashboard />),
-  ClientContractOverview:  s(<ClientContractOverview />),
-  ClientSearchPage:        s(<ClientSearchPage />),
-  ClientCustomerOverview:  s(<ClientCustomerOverview />),
-  ClientProductList:       s(<ClientProductList />),
-  ClientDeviceDetail:      s(<ClientDeviceDetail />),
-  ClientCmpDeviceDetail:   s(<ClientCmpDeviceDetail />),
-  ClientExpiringProducts:  s(<ClientExpiringProducts />),
-  ClientProfile:           s(<ClientProfile />),
-  ClientComparison:        s(<ClientComparison />),
+  ClientDashboard: s(<ClientDashboard />),
+  ClientContractOverview: s(<ClientContractOverview />),
+  ClientSearchPage: s(<ClientSearchPage />),
+  ClientCustomerOverview: s(<ClientCustomerOverview />),
+  ClientProductList: s(<ClientProductList />),
+  ClientDeviceDetail: s(<ClientDeviceDetail />),
+  ClientCmpDeviceDetail: s(<ClientCmpDeviceDetail />),
+  ClientExpiringProducts: s(<ClientExpiringProducts />),
+  ClientProfile: s(<ClientProfile />),
+  ClientComparison: s(<ClientComparison />),
   // Admin pages
-  Dashboard:               s(<Dashboard />),
-  AdminProfile:            s(<AdminProfile />),
-  HelpGuide:               s(<HelpGuide />),
-  NotificationList:        s(<NotificationList />),
-  DeviceList:              s(<DeviceList />),
-  ExpiringDevices:         s(<ExpiringDevices />),
-  ManualDeviceForm:        s(<ManualDeviceForm />),
-  DeviceDetail:            s(<DeviceDetail />),
-  DeviceEdit:              s(<DeviceEdit />),
-  AdminContractOverview:   s(<AdminContractOverview />),
-  BrandManager:            s(<BrandManager />),
-  CategoryManager:         s(<CategoryManager />),
-  CustomerInsights:        s(<CustomerInsights />),
-  ComparisonMatrix:        s(<ComparisonMatrix />),
-  CmpDeviceList:           s(<CmpDeviceList />),
-  CmpDeviceDetail:         s(<CmpDeviceDetail />),
-  CmpDeviceEdit:           s(<CmpDeviceEdit />),
-  ServiceCalendar:         s(<ServiceCalendar />),
-  EmployeeList:            s(<EmployeeList />),
-  DepartmentList:          s(<DepartmentList />),
-  PromptManager:           s(<PromptManager />),
-  RolePermissions:         s(<RolePermissions />),
-  SystemReport:            s(<SystemReport />),
-  MaintenancePage:         s(<MaintenancePage />),
-  SMTPSettings:            s(<SMTPSettings />),
-  SendMail:                s(<SendMail />),
-  EmailHistory:            s(<EmailHistory />),
-  NotificationSettings:    s(<NotificationSettings />),
-  SchedulerTest:           s(<SchedulerTest />),
-  ExportExcel:             s(<ExportExcel />),
-  DataBackup:              s(<DataBackup />),
+  Dashboard: s(<Dashboard />),
+  AdminProfile: s(<AdminProfile />),
+  HelpGuide: s(<HelpGuide />),
+  NotificationList: s(<NotificationList />),
+  DeviceList: s(<DeviceList />),
+  ExpiringDevices: s(<ExpiringDevices />),
+  ManualDeviceForm: s(<ManualDeviceForm />),
+  DeviceDetail: s(<DeviceDetail />),
+  DeviceEdit: s(<DeviceEdit />),
+  AdminContractOverview: s(<AdminContractOverview />),
+  BrandManager: s(<BrandManager />),
+  CategoryManager: s(<CategoryManager />),
+  CustomerInsights: s(<CustomerInsights />),
+  ComparisonMatrix: s(<ComparisonMatrix />),
+  CmpDeviceList: s(<CmpDeviceList />),
+  CmpDeviceDetail: s(<CmpDeviceDetail />),
+  CmpDeviceEdit: s(<CmpDeviceEdit />),
+  ServiceCalendar: s(<ServiceCalendar />),
+  EmployeeList: s(<EmployeeList />),
+  DepartmentList: s(<DepartmentList />),
+  PromptManager: s(<PromptManager />),
+  RolePermissions: s(<RolePermissions />),
+  SystemReport: s(<SystemReport />),
+  MaintenancePage: s(<MaintenancePage />),
+  SMTPSettings: s(<SMTPSettings />),
+  SendMail: s(<SendMail />),
+  EmailHistory: s(<EmailHistory />),
+  NotificationSettings: s(<NotificationSettings />),
+  SchedulerTest: s(<SchedulerTest />),
+  ExportExcel: s(<ExportExcel />),
+  DataBackup: s(<DataBackup />),
   // Utility pages
-  Unauthorized:            s(<Unauthorized />),
-  ServiceUnavailable:      s(<ServiceUnavailable />),
-  NotFound:                s(<NotFound />),
+  Unauthorized: s(<Unauthorized />),
+  ServiceUnavailable: s(<ServiceUnavailable />),
+  NotFound: s(<NotFound />),
 };
 
 const App: React.FC = () => {
@@ -170,7 +170,7 @@ const App: React.FC = () => {
       <GlobalConfirmDialog />
       <Routes>
         {/* Public Routes */}
-        <Route path="/login"  element={R.Login} />
+        <Route path="/login" element={R.Login} />
         <Route path="/register" element={R.Register} />
         <Route path="/lookup" element={R.Lookup} />
         <Route path="/" element={<Navigate to="/login" replace />} />
@@ -179,16 +179,16 @@ const App: React.FC = () => {
         <Route element={R.ProtectedRoute}>
           <Route path="/client" element={R.ClientLayout}>
             <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard"    element={R.ClientDashboard} />
-            <Route path="overview"     element={R.ClientContractOverview} />
-            <Route path="search"       element={R.ClientSearchPage} />
-            <Route path="customers"    element={R.ClientCustomerOverview} />
-            <Route path="products"     element={R.ClientProductList} />
-            <Route path="products/:id"      element={R.ClientDeviceDetail} />
-            <Route path="cmp-products/:id"  element={R.ClientCmpDeviceDetail} />
-            <Route path="expiring"     element={R.ClientExpiringProducts} />
-            <Route path="profile"      element={R.ClientProfile} />
-            <Route path="comparison"   element={R.ClientComparison} />
+            <Route path="dashboard" element={R.ClientDashboard} />
+            <Route path="overview" element={R.ClientContractOverview} />
+            <Route path="search" element={R.ClientSearchPage} />
+            <Route path="customers" element={R.ClientCustomerOverview} />
+            <Route path="products" element={R.ClientProductList} />
+            <Route path="products/:id" element={R.ClientDeviceDetail} />
+            <Route path="cmp-products/:id" element={R.ClientCmpDeviceDetail} />
+            <Route path="expiring" element={R.ClientExpiringProducts} />
+            <Route path="profile" element={R.ClientProfile} />
+            <Route path="comparison" element={R.ClientComparison} />
           </Route>
         </Route>
 
@@ -196,56 +196,56 @@ const App: React.FC = () => {
         <Route element={R.AdminProtectedRoute}>
           <Route path="/admin" element={R.AdminLayout}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="dashboard"     element={R.Dashboard} />
-            <Route path="profile"       element={R.AdminProfile} />
-            <Route path="help"          element={R.HelpGuide} />
+            <Route path="dashboard" element={R.Dashboard} />
+            <Route path="profile" element={R.AdminProfile} />
+            <Route path="help" element={R.HelpGuide} />
             <Route path="notifications" element={R.NotificationList} />
 
             {/* Module SRL */}
-            <Route path="srl/devices"        element={R.DeviceList} />
-            <Route path="srl/expiring"       element={R.ExpiringDevices} />
+            <Route path="srl/devices" element={R.DeviceList} />
+            <Route path="srl/expiring" element={R.ExpiringDevices} />
             <Route path="srl/devices/manual" element={R.ManualDeviceForm} />
-            <Route path="srl/devices/:id"      element={R.DeviceDetail} />
+            <Route path="srl/devices/:id" element={R.DeviceDetail} />
             <Route path="srl/devices/:id/edit" element={R.DeviceEdit} />
-            <Route path="srl/overview"       element={R.AdminContractOverview} />
-            <Route path="cmp/brands"         element={R.BrandManager} />
-            <Route path="cmp/categories"     element={R.CategoryManager} />
-            <Route path="cmp/customers"      element={R.CustomerInsights} />
-            <Route path="cmp/matrix"         element={R.ComparisonMatrix} />
-            <Route path="cmp/devices"        element={R.CmpDeviceList} />
-            <Route path="cmp/devices/:id"      element={R.CmpDeviceDetail} />
+            <Route path="srl/overview" element={R.AdminContractOverview} />
+            <Route path="cmp/brands" element={R.BrandManager} />
+            <Route path="cmp/categories" element={R.CategoryManager} />
+            <Route path="cmp/customers" element={R.CustomerInsights} />
+            <Route path="cmp/matrix" element={R.ComparisonMatrix} />
+            <Route path="cmp/devices" element={R.CmpDeviceList} />
+            <Route path="cmp/devices/:id" element={R.CmpDeviceDetail} />
             <Route path="cmp/devices/:id/edit" element={R.CmpDeviceEdit} />
-            <Route path="calendar"           element={R.ServiceCalendar} />
+            <Route path="calendar" element={R.ServiceCalendar} />
 
             {/* HRM */}
-            <Route path="hrm/employees"   element={R.EmployeeList} />
+            <Route path="hrm/employees" element={R.EmployeeList} />
             <Route path="hrm/departments" element={R.DepartmentList} />
 
             {/* Admin Configs */}
-            <Route path="settings/prompts"      element={R.PromptManager} />
-            <Route path="settings/roles"        element={R.RolePermissions} />
-            <Route path="settings/reports"      element={R.SystemReport} />
-            <Route path="settings/maintenance"  element={R.MaintenancePage} />
-            <Route path="settings/smtp"         element={<Navigate to="/admin/email/smtp" replace />} />
-            <Route path="settings/email"        element={<Navigate to="/admin/email" replace />} />
-            <Route path="settings/email/smtp"   element={<Navigate to="/admin/email/smtp" replace />} />
-            <Route path="settings/email/send"   element={<Navigate to="/admin/email/send" replace />} />
-            <Route path="settings/email/test"   element={<Navigate to="/admin/email/test" replace />} />
-            <Route path="email"                 element={<Navigate to="/admin/email/smtp" replace />} />
-            <Route path="email/smtp"            element={R.SMTPSettings} />
-            <Route path="email/send"            element={R.SendMail} />
-            <Route path="email/history"         element={R.EmailHistory} />
-            <Route path="email/settings"        element={R.NotificationSettings} />
-            <Route path="email/test"            element={R.SchedulerTest} />
-            <Route path="settings/export"       element={R.ExportExcel} />
-            <Route path="settings/backup"       element={R.DataBackup} />
+            <Route path="settings/prompts" element={R.PromptManager} />
+            <Route path="settings/roles" element={R.RolePermissions} />
+            <Route path="settings/reports" element={R.SystemReport} />
+            <Route path="settings/maintenance" element={R.MaintenancePage} />
+            <Route path="settings/smtp" element={<Navigate to="/admin/email/smtp" replace />} />
+            <Route path="settings/email" element={<Navigate to="/admin/email" replace />} />
+            <Route path="settings/email/smtp" element={<Navigate to="/admin/email/smtp" replace />} />
+            <Route path="settings/email/send" element={<Navigate to="/admin/email/send" replace />} />
+            <Route path="settings/email/test" element={<Navigate to="/admin/email/test" replace />} />
+            <Route path="email" element={<Navigate to="/admin/email/smtp" replace />} />
+            <Route path="email/smtp" element={R.SMTPSettings} />
+            <Route path="email/send" element={R.SendMail} />
+            <Route path="email/history" element={R.EmailHistory} />
+            <Route path="email/settings" element={R.NotificationSettings} />
+            <Route path="email/test" element={R.SchedulerTest} />
+            <Route path="settings/export" element={R.ExportExcel} />
+            <Route path="settings/backup" element={R.DataBackup} />
           </Route>
         </Route>
 
         {/* Utility Routes */}
         <Route path="/unauthorized" element={R.Unauthorized} />
-        <Route path="/503"          element={R.ServiceUnavailable} />
-        <Route path="*"             element={R.NotFound} />
+        <Route path="/503" element={R.ServiceUnavailable} />
+        <Route path="*" element={R.NotFound} />
       </Routes>
     </BrowserRouter>
   );
