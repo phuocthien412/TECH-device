@@ -41,7 +41,7 @@ const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOv
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
 
 // Lazy load CMP modules
-const DeviceList = lazy(() => import('./modules/srl/DeviceList'));
+const DeviceList = lazy(() => import('./modules/srl/SrlDeviceList'));
 const DeviceDetail = lazy(() => import('./modules/srl/DeviceDetail'));
 const DeviceEdit = lazy(() => import('./modules/srl/DeviceEdit'));
 const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));

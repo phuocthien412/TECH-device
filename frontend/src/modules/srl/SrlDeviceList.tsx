@@ -19,7 +19,7 @@ import { useSrlDeviceListData } from './deviceList/useSrlDeviceListData';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAppStore } from '../../store/useAppStore';
 
-const DeviceList: React.FC = () => {
+const SrlDeviceList: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { user } = useAppStore();
@@ -236,4 +236,4 @@ const DeviceList: React.FC = () => {
     );
 };
 
-export default DeviceList;
+export default SrlDeviceList;
