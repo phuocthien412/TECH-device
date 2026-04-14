@@ -302,8 +302,8 @@ export const buildSrlDeviceColumns = ({
             render: (_value, record) => {
                 const brand = getDeviceBrand(record);
                 return brand ? (
-                    <Tag tone="blue" style={{ fontSize: '12px' }}>{brand}</Tag>
-                ) : <span className="device-list-muted">-</span>;
+                    <Tag tone="blue" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>{brand}</Tag>
+                ) : <span className="device-list-muted" style={{ whiteSpace: 'nowrap' }}>-</span>;
             },
         },
         {
@@ -313,8 +313,8 @@ export const buildSrlDeviceColumns = ({
             render: (_value, record) => {
                 const category = getDeviceCategory(record);
                 return category ? (
-                    <Tag tone="green" style={{ fontSize: '12px' }}>{category}</Tag>
-                ) : <span className="device-list-muted">-</span>;
+                    <Tag tone="green" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>{category}</Tag>
+                ) : <span className="device-list-muted" style={{ whiteSpace: 'nowrap' }}>-</span>;
             },
         },
     ];
@@ -365,7 +365,7 @@ export const buildSrlDeviceColumns = ({
                     const slaDetail = getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
                     const year = getSpecValue(record, 'Maintenance Year') || getSpecValue(record, 'year') || getSpecValue(record, 'maintenance_year');
                     return (
-                        <div className="device-list-spec-container">
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '180px', maxWidth: '300px', whiteSpace: 'normal', wordBreak: 'break-word', lineHeight: '1.4' }}>
                             <span>{slaDetail || '-'}</span>
                             {year && <span className="device-list-muted">{year}</span>}
                         </div>
