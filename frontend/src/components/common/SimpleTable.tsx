@@ -330,7 +330,14 @@ export const SimpleTable = <T extends any>({
                     )}
                 </div>
             ) : (
-                <div style={{ overflowX: 'auto', minHeight: '300px' }}>
+                <div 
+                    tabIndex={0}
+                    style={{ 
+                    overflowX: 'auto', 
+                    overflowY: 'auto',
+                    minHeight: '300px',
+                    maxHeight: 'calc(100vh - 240px)' 
+                }}>
                     <table className="simple-table">
                         <thead>
                             {table.getHeaderGroups().map((headerGroup) => (

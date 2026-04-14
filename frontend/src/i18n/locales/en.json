@@ -1230,6 +1230,7 @@
       "days_left": "Days Left",
       "expired": "Expired",
       "soon_label": "{{days}} days left",
+      "menu": "Expiring",
       "active": "Active",
       "empty": "No devices expiring soon",
       "header_warning_title": "Expiration Warning",
@@ -1317,6 +1318,7 @@
       "send_menu": "Send Mail",
       "history_menu": "Email History",
       "settings_menu": "Notification Settings",
+      "test_menu": "Test Auto Send",
       "notification_settings": {
         "title": "Notification Settings",
         "subtitle": "Configure automated email schedules and expiry warning thresholds.",
@@ -1501,6 +1503,7 @@
       }
     },
     "maintenance": {
+      "menu": "System Maintenance",
       "title": "Maintenance Management",
       "subtitle": "Access control and comprehensive system monitoring",
       "system_control": "System Control",

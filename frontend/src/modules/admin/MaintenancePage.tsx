@@ -38,7 +38,7 @@ const MaintenancePage: React.FC = () => {
     const [lastSync, setLastSync] = useState<Date | null>(null);
     const [syncPulse, setSyncPulse] = useState(false); // flashes on each new data arrival
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
-    const logsLimit = 50;
+    const [logsLimit, setLogsLimit] = useState(50);
 
     // Guards against race conditions
     const logsInFlightRef = React.useRef(false);
@@ -523,7 +523,12 @@ const MaintenancePage: React.FC = () => {
                                         current={logsPage}
                                         pageSize={logsLimit}
                                         total={logsTotal}
-                                        onChange={(page: number) => setLogsPage(page)}
+                                        onChange={(page: number, pageSize?: number) => {
+                                            setLogsPage(page);
+                                            if (pageSize && pageSize !== logsLimit) {
+                                                setLogsLimit(pageSize);
+                                            }
+                                        }}
                                     />
                                 </div>
                             )}

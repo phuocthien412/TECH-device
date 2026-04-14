@@ -742,7 +742,8 @@
       "menu": "Email",
       "send_menu": "Gửi mail",
       "history_menu": "Lịch sử mail",
-      "settings_menu": "Cấu hình thông báo email",
+      "settings_menu": "Cấu hình thông báo",
+      "test_menu": "Test auto gửi",
       "send": {
         "title": "Gửi mail thông báo thiết bị",
         "subtitle": "Nhập Gmail, lưu lại danh sách nhận và gửi ngay thiết bị sắp hết hạn từ hệ thống.",
@@ -974,6 +975,7 @@
       "note": "Ghi chú"
     },
     "maintenance": {
+      "menu": "Bảo trì Hệ thống",
       "title": "Quản lý Bảo trì",
       "subtitle": "Kiểm soát quyền truy cập và giám sát hệ thống toàn diện",
       "system_control": "Kiểm soát hệ thống",
