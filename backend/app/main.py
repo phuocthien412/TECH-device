@@ -16,7 +16,7 @@ from app.core.config import settings
 from app.core.response import success, fail
 from app.core.security import api_rate_limiter
 from app.core.error_tracking import track_error, get_client_ip_for_tracking
-from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons, maintenance
+from app.routers import auth, users, srl, brands, admin, uploads, categories, employees, notifications, roles, health, departments, cmp, comparisons, maintenance, prompts
 from app.services.expiry_email_service import run_expiry_email_scheduler
 
 # Configure Logging
@@ -243,6 +243,7 @@ app.include_router(health.router, prefix="/api/v1/health", tags=["Health"])
 app.include_router(cmp.router, prefix="/api/v1/cmp", tags=["CMP"])
 app.include_router(comparisons.router, prefix="/api/v1/comparisons", tags=["Comparisons"])
 app.include_router(maintenance.router, prefix="/api/v1/admin/maintenance", tags=["Maintenance"])
+app.include_router(prompts.router, prefix="/api/v1/prompts", tags=["Prompts"])
 
 @app.get("/", tags=["System"])
 async def root():

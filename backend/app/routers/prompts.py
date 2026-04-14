@@ -17,7 +17,7 @@ PROMPT_FILES = {
     "standard-import": "app/prompts/DEVICE_JSON_STANDARD.txt"
 }
 
-@router.get("", response_model=APIResponse[dict])
+@router.get("", response_model=APIResponse[list])
 async def list_prompts(
     current_user = Depends(require_permissions(["prompts.manage"]))
 ) -> Any:
@@ -78,7 +78,7 @@ async def update_prompt(
                 "key": key, 
                 "content": content, 
                 "updated_at": datetime.now(),
-                "updated_by": str(current_user["_id"])
+                "updated_by": str(current_user.id) if hasattr(current_user, 'id') else str(current_user.get('_id'))
             }
         },
         upsert=True
