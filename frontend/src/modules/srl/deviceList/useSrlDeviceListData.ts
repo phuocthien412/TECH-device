@@ -226,9 +226,21 @@ export const useSrlDeviceListData = ({
         setLoading(true);
         try {
             await axiosClient.delete(`/srl/devices/${id}`);
+            
+            // Cập nhật State nội bộ ngay lập tức để UI biến mất dòng thiết bị (Optimistic Update)
+            setDevices((prev) => prev.filter((d) => d._id !== id));
+            setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
+            
             notify('success', t('common.delete', 'Delete'), t('cmp.device_list.delete_success', 'Deleted successfully'));
-            const page = useClientPagination ? 1 : pagination.current;
-            fetchDevices(page, pagination.pageSize, searchValue);
+            
+            // Xóa cache key để cho phép fetch lại nếu cần thiết trong tương lai, 
+            // tránh việc fetchDevices bị chặn bởi `lastFetchedRef.current === fetchParamsKey`
+            lastFetchedRef.current = '';
+            
+            if (!useClientPagination) {
+                // Nếu đang dùng Server Pagination, việc xoá đòi hỏi tải lại list để lấy đúng page tiếp theo
+                fetchDevices(pagination.current, pagination.pageSize, searchValue);
+            }
         } catch {
             notify('error', t('common.error'), t('common.error'));
         } finally {
