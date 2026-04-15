@@ -1,7 +1,7 @@
 // src/modules/hrm/EmployeeList.tsx
 // Version: 2.0 - Custom UI with responsive cards
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, Edit2, Plus, RefreshCw, Users, Layers, Trash2 } from 'lucide-react';
+import { Edit2, Plus, RefreshCw, Users, Layers, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
@@ -414,7 +414,7 @@ const EmployeeList: React.FC = () => {
                 key: 'department',
                 render: (_, record) => (
                     record.department ? (
-                        <div className="hrm-dept-wrapper">
+                        <div className="hrm-dept-wrapper hrm-employee-list-cell-nowrap">
                             <div className="hrm-dept-icon">
                                 <Layers size={16} />
                             </div>
@@ -443,12 +443,6 @@ const EmployeeList: React.FC = () => {
             width: 100,
             render: (_, record) => (
                 <div className="hrm-employee-list-action-cell">
-                    <Button
-                        variant="text"
-                        icon={<Eye size={16} />}
-                        onClick={() => openDetailModal(record.employee_code)}
-                        className="hrm-employee-list-view-button"
-                    />
                     {hasPermission('employees.edit') && !(isManagerUser && record.role === 'admin') && (
                         <Button
                             variant="text"
