@@ -181,6 +181,7 @@ export const useCmpDeviceListData = ({
     useEffect(() => {
         if (hasInitialized.current) return;
         hasInitialized.current = true;
+        lastFetchedRef.current = ''; // Đảm bảo luôn fetch mới khi mount
         
         const init = async () => {
             setIsAdaptiveLoading(true);
@@ -198,6 +199,14 @@ export const useCmpDeviceListData = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Reset flags khi component unmount để force re-fetch khi navigate back
+    useEffect(() => {
+        return () => {
+            hasInitialized.current = false;
+            lastFetchedRef.current = '';
+        };
+    }, []);
+
     // Reactive effect for search/pagination/filters (skips active loads and redundant parameters)
     useEffect(() => {
         if (!hasInitialized.current || isAdaptiveLoading) return;
@@ -212,6 +221,7 @@ export const useCmpDeviceListData = ({
     }, [pagination.current, pagination.pageSize, searchValue, filterState]);
 
     const handleRefresh = () => {
+        lastFetchedRef.current = ''; // Reset guard để force re-fetch
         fetchDevices(pagination.current, pagination.pageSize, searchValue);
     };
 
@@ -224,8 +234,13 @@ export const useCmpDeviceListData = ({
         try {
             await axiosClient.delete(`/cmp/devices/${id}`);
             notify('success', t('cmp.device_list.delete_success'));
-            fetchDevices(pagination.current, pagination.pageSize, searchValue);
+            // Xóa thiết bị khỏi local state ngay lập tức (optimistic update)
+            setDevices((prev) => prev.filter((d) => d._id !== id));
+            setTotal((prev) => Math.max(0, prev - 1));
             setSelectedDevices((prev) => prev.filter((d) => d !== id));
+            // Reset guard và re-fetch để đồng bộ với server
+            lastFetchedRef.current = '';
+            fetchDevices(pagination.current, pagination.pageSize, searchValue);
         } catch {
             notify('error', t('cmp.device_list.delete_failed'));
         }

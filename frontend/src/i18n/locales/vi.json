@@ -1291,6 +1291,7 @@
     "avatar_upload_failed": "Tải ảnh đại diện thất bại",
     "search_placeholder": "Tìm kiếm nhân viên...",
     "empty_state": "Không có nhân viên nào",
+    "view_detail": "Xem thẻ nhân viên",
     "basic_info": "Thông tin cơ bản",
     "department_required": "Vui lòng chọn phòng ban",
     "form_error": "Vui lòng kiểm tra lại các trường bắt buộc",
@@ -1672,8 +1673,8 @@
       },
       "stats": {
         "total_devices": "Tổng thiết bị",
-        "srl_devices": "Tổng thiết bị SRL",
-        "cmp_devices": "Tổng thiết bị CMP",
+        "srl_devices": "Thiết bị SRL",
+        "cmp_devices": "Thiết bị CMP",
         "categories": "Danh mục",
         "brands": "Thương hiệu"
       },

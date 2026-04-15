@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Laptop, Layers, LayoutGrid, Users } from 'lucide-react';
@@ -19,14 +19,15 @@ const DashboardStatsGrid: React.FC = () => {
     const clientStats = useAppStore(state => state.clientStats);
     const setClientStats = useAppStore(state => state.setClientStats);
 
+    const hasFetched = useRef(false);
+
     useEffect(() => {
-        if (!clientStats.isLoaded) {
-            fetchStats();
-        }
-    }, [clientStats.isLoaded]);
+        if (hasFetched.current) return;
+        hasFetched.current = true;
+        fetchStats();
+    }, []);
 
     const fetchStats = async () => {
-        if (clientStats.isLoaded) return;
         try {
             const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.allSettled([
                 axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count'),

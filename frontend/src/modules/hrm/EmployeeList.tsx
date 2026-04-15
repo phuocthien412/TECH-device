@@ -372,9 +372,13 @@ const EmployeeList: React.FC = () => {
                 key: 'full_name',
                 render: (_, record) => (
                     <div className="hrm-employee-list-name-content">
-                        <div className="hrm-employee-list-name-text">
+                        <button
+                            className="hrm-employee-list-name-btn"
+                            onClick={() => openDetailModal(record.employee_code)}
+                            title={t('hrm.view_detail')}
+                        >
                             <HighlightText text={record.full_name || ''} query={searchQuery} />
-                        </div>
+                        </button>
                     </div>
                 ),
             },
@@ -385,7 +389,9 @@ const EmployeeList: React.FC = () => {
                 title: t('hrm.email'),
                 key: 'email',
                 render: (_, record) => (
-                    <HighlightText text={record.email || ''} query={searchQuery} />
+                    <span className="hrm-employee-list-cell-nowrap">
+                        <HighlightText text={record.email || ''} query={searchQuery} />
+                    </span>
                 ),
             });
         }
@@ -395,7 +401,7 @@ const EmployeeList: React.FC = () => {
                 title: t('hrm.role'),
                 key: 'role',
                 render: (_, record) => (
-                    <Tag tone="purple" className="hrm-employee-list-role-tag">
+                    <Tag tone="purple" className="hrm-employee-list-role-tag hrm-employee-list-cell-nowrap">
                         {roleNames[record.role || ''] || record.role || 'staff'}
                     </Tag>
                 ),
@@ -425,7 +431,7 @@ const EmployeeList: React.FC = () => {
             title: t('hrm.status'),
             key: 'is_active',
             render: (_, record) => (
-                <Tag tone={record.is_active ? 'green' : 'red'} className="hrm-employee-list-status-tag">
+                <Tag tone={record.is_active ? 'green' : 'red'} className="hrm-employee-list-status-tag hrm-employee-list-cell-nowrap">
                     {record.is_active ? t('hrm.active') : t('hrm.inactive')}
                 </Tag>
             ),

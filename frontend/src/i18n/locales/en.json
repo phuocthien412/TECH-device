@@ -247,6 +247,7 @@
     "avatar_upload_failed": "Failed to upload avatar",
     "search_placeholder": "Search employees...",
     "empty_state": "No employees found",
+    "view_detail": "View employee card",
     "basic_info": "Basic information",
     "department_required": "Please select a department",
     "form_error": "Please check the required fields",
@@ -1739,8 +1740,8 @@
       },
       "stats": {
         "total_devices": "Total Devices",
-        "srl_devices": "Total SRL Devices",
-        "cmp_devices": "Total CMP Devices",
+        "srl_devices": "SRL Devices",
+        "cmp_devices": "CMP Devices",
         "categories": "Categories",
         "brands": "Brands"
       },
