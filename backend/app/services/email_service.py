@@ -218,7 +218,7 @@ async def get_email_service(db) -> Optional[EmailService]:
         return None
 
 
-def build_account_created_email_html(full_name: str, email: str, password: str, logo_url: str = "") -> str:
+def build_account_created_email_html(full_name: str, email: str, password: str, logo_url: str = "", login_url: str = "") -> str:
     """Build HTML email from external template file."""
     safe_name = escape(full_name or "Quý khách")
     safe_email = escape(email)
@@ -244,7 +244,8 @@ def build_account_created_email_html(full_name: str, email: str, password: str, 
         "{{full_name}}": safe_name,
         "{{email}}": safe_email,
         "{{password}}": safe_password,
-        "{{logo_url}}": logo_url
+        "{{logo_url}}": logo_url,
+        "{{login_url}}": login_url
     }
 
     # Apply all replacements
@@ -271,12 +272,14 @@ async def send_account_created_email(
     
     # Sử dụng trực tiếp đường link logo công khai theo yêu cầu của người dùng
     logo_url = "https://aitc-jsc.com/wp-content/uploads/2025/04/base-logo-sec.png"
+    login_url = f"{settings.VITE_BASE_URL.rstrip('/')}/client/dashboard"
 
     html_content = build_account_created_email_html(
         full_name=full_name,
         email=to_email,
         password=plain_password,
-        logo_url=logo_url
+        logo_url=logo_url,
+        login_url=login_url
     )
 
     text_content = (
