@@ -32,8 +32,8 @@ const DashboardStatsGrid: React.FC = () => {
             const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.allSettled([
                 axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count'),
                 axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count'),
-                axiosClient.get<ApiResponse<CategoryOption[]>>('/categories?limit=10000'),
-                axiosClient.get<ApiResponse<BrandOption[]>>('/brands?limit=10000'),
+                axiosClient.get<ApiResponse<CategoryOption[]>>('/categories', { params: { limit: 10000, is_active: true } }),
+                axiosClient.get<ApiResponse<BrandOption[]>>('/brands', { params: { limit: 10000, is_active: true } }),
             ]);
 
             const srlData = srlCountRes.status === 'fulfilled'

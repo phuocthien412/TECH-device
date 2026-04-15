@@ -67,7 +67,7 @@ async def get_categories(
     skip: int = 0,
     limit: int = 100,
     is_active: Optional[bool] = None,
-    current_user = Depends(require_permissions(["categories.manage"]))
+    current_user = Depends(get_current_user)  # Mọ cho tất cả user đă đăng nhập
 ) -> Any:
     db = get_database()
     query = {}
