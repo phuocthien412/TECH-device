@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Edit2, Plus, RefreshCw, Users, Layers, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/employee';
 import EmployeeForm from './EmployeeForm';
@@ -21,25 +20,8 @@ import '../../styles/admin/hrm/hrm-employee-list.css';
 import '../../styles/common/table/simple-table.css';
 import HighlightText from '../../components/common/HighlightText';
 import SearchActionInput from '../../components/common/SearchActionInput';
-
-interface ApiResponse<T> {
-    data: T;
-    message?: string;
-    success?: boolean;
-}
-
-interface RoleOption {
-    key: string;
-    name?: string;
-}
-
-interface ApiError {
-    response?: {
-        data?: {
-            detail?: string;
-        };
-    };
-}
+import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from '../../hooks/useEmployees';
+import { useRoles } from '../../hooks/useUsers';
 
 type EmployeeFormValues =
     | (EmployeeCreate & { confirm_password?: string })
@@ -96,20 +78,12 @@ const useBreakpoints = (): Breakpoints => {
 const EmployeeList: React.FC = () => {
     const DELETE_CONFIRM_PHRASE = 'i want to delete this';
 
-    const [employees, setEmployees] = useState<Employee[]>([]);
-    const [loading, setLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
-    const [submitting, setSubmitting] = useState(false);
     const [detailVisible, setDetailVisible] = useState(false);
     const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string | null>(null);
-    const [roleNames, setRoleNames] = useState<Record<string, string>>({});
     const [searchQuery, setSearchQuery] = useState('');
     const deleteConfirmInputRef = useRef('');
-    const initialFetchDone = useRef(false);
-    const rolesFetchDone = useRef(false);
-
-
     const { notify, contextHolder } = useNotify();
     const { confirm } = useConfirmPopup();
     const { t } = useTranslation();
@@ -138,85 +112,24 @@ const EmployeeList: React.FC = () => {
         return source.slice(0, 2).toUpperCase();
     };
 
-    const fetchEmployees = React.useCallback(async (isBackground = false) => {
-        if (!isBackground) setLoading(true);
-        try {
-            const response = await axiosClient.get<ApiResponse<Employee[]>>('/employees');
-            const data = response as unknown as ApiResponse<Employee[]>;
-            const currentEmail = currentUser?.email;
-            const filtered = (data.data ?? []).filter((emp) => {
-                if (currentEmail && emp.email === currentEmail) return false;
-                return true;
-            });
-            setEmployees(filtered);
-        } catch {
-            if (!isBackground) {
-                notify('error', t('common.error'), t('hrm.fetch_error'));
-            }
-        } finally {
-            if (!isBackground) setLoading(false);
-        }
-    }, [currentUser?.email, notify, t]);
-
-    useEffect(() => {
-        // Initial fetch
-        if (!initialFetchDone.current) {
-            initialFetchDone.current = true;
-            fetchEmployees();
-        }
-
-        const streamUrl = `${FILE_BASE_URL || ''}/api/v1/employees/stream`;
-        const source = new EventSource(streamUrl, { withCredentials: true });
-
-        source.addEventListener('employees', (event) => {
-            const messageEvent = event as MessageEvent<string>;
-            if (!messageEvent.data) return;
-
-            try {
-                const payload = JSON.parse(messageEvent.data) as { employees?: Employee[] };
-                const currentEmail = currentUser?.email;
-                const filtered = (payload.employees ?? []).filter((emp) => {
-                    if (currentEmail && emp.email === currentEmail) return false;
-                    return true;
-                });
-                setEmployees(filtered);
-            } catch (error) {
-                console.warn('Invalid employees stream payload', error);
-            }
+    const { data: employees = [], isLoading: loading, refetch: fetchEmployees } = useEmployees();
+    const { data: roleData = [] } = useRoles();
+    
+    const roleNames = useMemo(() => {
+        const map: Record<string, string> = {};
+        roleData.forEach((r) => {
+            if (r?.key) map[r.key] = r.name || r.key;
         });
+        return map;
+    }, [roleData]);
 
-        source.onerror = () => {
-            // EventSource auto-reconnect is enabled by browser.
-        };
-
-        const fetchRoles = async () => {
-            try {
-                const res = await axiosClient.get<ApiResponse<RoleOption[]>>('/roles');
-                const data = res as unknown as ApiResponse<RoleOption[]>;
-                const list = data.data ?? [];
-                const map: Record<string, string> = {};
-                list?.forEach((r) => {
-                    if (r?.key) {
-                        map[r.key] = r.name || r.key;
-                    }
-                });
-                setRoleNames(map);
-            } catch (error) {
-                console.error('Failed to fetch role names', error);
-            }
-        };
-        if (!rolesFetchDone.current) {
-            rolesFetchDone.current = true;
-            fetchRoles();
-        }
-
-        return () => {
-            source.close();
-        };
-    }, [FILE_BASE_URL, currentUser?.email, fetchEmployees]);
+    const { mutateAsync: createEmployee, isPending: isCreating } = useCreateEmployee();
+    const { mutateAsync: updateEmployee, isPending: isUpdating } = useUpdateEmployee();
+    const { mutateAsync: deleteEmployee } = useDeleteEmployee();
+    
+    const submitting = isCreating || isUpdating;
 
     const handleSubmit = async (values: EmployeeFormValues) => {
-        setSubmitting(true);
         try {
             const { confirm_password, ...restValues } = values as EmployeeFormValues & {
                 confirm_password?: string;
@@ -232,31 +145,22 @@ const EmployeeList: React.FC = () => {
                 void email;
                 const payload: EmployeeUpdate = { ...rest };
 
-                if (!payload.password) {
-                    delete payload.password;
-                }
-                if (!payload.role) {
-                    payload.role = editingEmployee.role || 'staff';
-                }
+                if (!payload.password) delete payload.password;
+                if (!payload.role) payload.role = editingEmployee.role || 'staff';
 
-                await axiosClient.put(`/employees/${editingEmployee.employee_code}`, payload);
+                await updateEmployee({ employeeCode: editingEmployee.employee_code as string, payload });
                 notify('success', t('common.success'), t('hrm.update_success'));
             } else {
                 const payload = restValues as EmployeeCreate;
-                if (!payload.role) {
-                    payload.role = 'staff';
-                }
-                await axiosClient.post('/employees', payload);
+                if (!payload.role) payload.role = 'staff';
+                
+                await createEmployee(payload);
                 notify('success', t('common.success'), t('hrm.create_success'));
             }
             setModalVisible(false);
             setEditingEmployee(null);
-            fetchEmployees();
-        } catch (error: unknown) {
-            const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.submit_error'));
-        } finally {
-            setSubmitting(false);
+        } catch (error: any) {
+            notify('error', t('common.error'), error?.response?.data?.detail || t('hrm.submit_error'));
         }
     };
 
@@ -319,12 +223,10 @@ const EmployeeList: React.FC = () => {
                 }
 
                 try {
-                    await axiosClient.delete(`/employees/${record.employee_code}`);
+                    await deleteEmployee(record.employee_code as string);
                     notify('success', t('common.success'), t('hrm.delete_success'));
-                    await fetchEmployees();
-                } catch (error: unknown) {
-                    const apiError = error as ApiError;
-                    notify('error', t('common.error'), apiError.response?.data?.detail || t('hrm.delete_error'));
+                } catch (error: any) {
+                    notify('error', t('common.error'), error?.response?.data?.detail || t('hrm.delete_error'));
                     throw error;
                 }
             },

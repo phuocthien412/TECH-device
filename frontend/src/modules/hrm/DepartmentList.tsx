@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Edit2, Plus, RefreshCw, Layers, Trash2, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import axiosClient from '../../api/axiosClient';
-import type { RoleItem } from '../../types/admin';
 import Select from '../../components/ui/Select';
 import { useNotify } from '../../hooks/useNotify';
-import { departmentApi, type Department, type DepartmentCreate, type DepartmentUpdate } from '../../api/departmentApi';
+import { type Department, type DepartmentCreate, type DepartmentUpdate } from '../../api/departmentApi';
+import { useDepartments, useCreateDepartment, useUpdateDepartment, useDeleteDepartment, useAssignRoleToDepartment, useRemoveRoleFromDepartment } from '../../hooks/useDepartments';
+import { useRoles } from '../../hooks/useUsers';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -28,11 +28,11 @@ const DepartmentList: React.FC = () => {
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
 
-    const [departments, setDepartments] = useState<Department[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { data: departments = [], isLoading: loading, refetch: fetchDepartments } = useDepartments();
+    const { data: roles = [], isLoading: rolesLoading } = useRoles();
+
     const [modalVisible, setModalVisible] = useState(false);
     const [editingDept, setEditingDept] = useState<Department | null>(null);
-    const [submitting, setSubmitting] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
     // Form state
@@ -41,44 +41,9 @@ const DepartmentList: React.FC = () => {
     const [formErrors, setFormErrors] = useState<{ name?: string }>({});
 
     const [roleModalVisible, setRoleModalVisible] = useState(false);
-    const [roles, setRoles] = useState<RoleItem[]>([]);
-    const [rolesLoading, setRolesLoading] = useState(false);
     const [selectedDeptForRoles, setSelectedDeptForRoles] = useState<Department | null>(null);
     const [roleToAssign, setRoleToAssign] = useState<string>('');
-    const hasInitialized = useRef(false);
 
-    useEffect(() => {
-        if (!hasInitialized.current) {
-            hasInitialized.current = true;
-            fetchDepartments();
-        }
-    }, []);
-
-    const fetchDepartments = async () => {
-        setLoading(true);
-        try {
-            const data = await departmentApi.getAll();
-            setDepartments(data);
-        } catch (error) {
-            console.error(error);
-            notify('error', t('common.error'), t('hrm.departments.fetch_error', 'Failed to fetch departments'));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchRoles = async () => {
-        setRolesLoading(true);
-        try {
-            const res = await axiosClient.get('/roles');
-            setRoles((res as any).data || []);
-        } catch (error) {
-            console.error(error);
-            notify('error', t('common.error'), t('hrm.departments.fetch_roles_error', 'Failed to fetch roles'));
-        } finally {
-            setRolesLoading(false);
-        }
-    };
 
     const handleOpenCreate = () => {
         setEditingDept(null);
@@ -99,9 +64,16 @@ const DepartmentList: React.FC = () => {
     const handleOpenManageRoles = (dept: Department) => {
         setSelectedDeptForRoles(dept);
         setRoleToAssign('');
-        fetchRoles();
         setRoleModalVisible(true);
     };
+
+    const { mutateAsync: createDepartment, isPending: isCreating } = useCreateDepartment();
+    const { mutateAsync: updateDepartment, isPending: isUpdating } = useUpdateDepartment();
+    const { mutateAsync: deleteDepartment } = useDeleteDepartment();
+    const { mutateAsync: assignRole, isPending: isAssigning } = useAssignRoleToDepartment();
+    const { mutateAsync: removeRole, isPending: isRemoving } = useRemoveRoleFromDepartment();
+
+    const submitting = isCreating || isUpdating || isAssigning || isRemoving;
 
     const handleDelete = (dept: Department) => {
         confirm({
@@ -109,9 +81,8 @@ const DepartmentList: React.FC = () => {
             content: t('hrm.departments.delete_confirm', { name: dept.name }),
             onConfirm: async () => {
                 try {
-                    await departmentApi.delete(dept._id);
+                    await deleteDepartment(dept._id);
                     notify('success', t('common.success'), t('hrm.departments.delete_success', 'Department deleted'));
-                    fetchDepartments();
                 } catch (error) {
                     notify('error', t('common.error'), t('hrm.departments.delete_error', 'Failed to delete department'));
                 }
@@ -125,64 +96,45 @@ const DepartmentList: React.FC = () => {
             return;
         }
 
-        setSubmitting(true);
         try {
             if (editingDept) {
                 const payload: DepartmentUpdate = {
                     name: formName,
                     description: formDesc
                 };
-                await departmentApi.update(editingDept._id, payload);
+                await updateDepartment({ id: editingDept._id, payload });
                 notify('success', t('common.success'), t('hrm.departments.update_success', 'Department updated'));
             } else {
                 const payload: DepartmentCreate = {
                     name: formName,
                     description: formDesc
-                    // code is auto-generated
                 };
-                await departmentApi.create(payload);
+                await createDepartment(payload);
                 notify('success', t('common.success'), t('hrm.departments.create_success', 'Department created'));
             }
             setModalVisible(false);
-            fetchDepartments();
         } catch (error: any) {
             notify('error', t('common.error'), error?.response?.data?.detail || t('common.error_occurred'));
-        } finally {
-            setSubmitting(false);
         }
     };
 
     const handleAssignRole = async () => {
         if (!selectedDeptForRoles || !roleToAssign) return;
-        setSubmitting(true);
         try {
-            await axiosClient.put(`/roles/${roleToAssign}`, {
-                department_id: selectedDeptForRoles._id
-            });
+            await assignRole({ roleKey: roleToAssign, departmentId: selectedDeptForRoles._id });
             notify('success', t('common.success'), t('hrm.departments.role_assigned', 'Role assigned successfully'));
             setRoleToAssign('');
-            await fetchRoles();
-            fetchDepartments(); // Update counts
         } catch (error) {
             notify('error', t('common.error'), t('hrm.departments.role_assign_error', 'Failed to assign role'));
-        } finally {
-            setSubmitting(false);
         }
     };
 
     const handleRemoveRole = async (roleKey: string) => {
-        setSubmitting(true);
         try {
-            await axiosClient.put(`/roles/${roleKey}`, {
-                department_id: null
-            });
+            await removeRole(roleKey);
             notify('success', t('common.success'), t('hrm.departments.role_removed', 'Role removed successfully'));
-            await fetchRoles();
-            fetchDepartments(); // Update counts
         } catch (error) {
             notify('error', t('common.error'), t('hrm.departments.role_remove_error', 'Failed to remove role'));
-        } finally {
-            setSubmitting(false);
         }
     };
 
@@ -306,7 +258,7 @@ const DepartmentList: React.FC = () => {
                         <Button
                             variant="secondary"
                             icon={<RefreshCw size={16} />}
-                            onClick={fetchDepartments}
+                            onClick={() => fetchDepartments()}
                         >
                             {t('common.refresh')}
                         </Button>
