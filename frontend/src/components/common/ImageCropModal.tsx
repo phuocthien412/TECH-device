@@ -1,12 +1,15 @@
 import React, { useState, useRef } from 'react';
-import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
+import Cropper from 'react-cropper';
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
-import getCroppedImg from '../../utils/cropImage';
 import { RefreshCcw } from 'lucide-react';
-import 'react-image-crop/dist/ReactCrop.css';
+import 'cropperjs/dist/cropper.css';
 import '../../styles/common/media/image-crop-modal.css';
+
+interface ReactCropperElement extends HTMLImageElement {
+    cropper?: any;
+}
 
 interface ImageCropModalProps {
     isOpen: boolean;
@@ -17,70 +20,60 @@ interface ImageCropModalProps {
     fileName?: string;
 }
 
-// Center the crop out of the box
-function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: number) {
-    return centerCrop(
-        makeAspectCrop(
-            {
-                unit: '%',
-                width: 90,
-            },
-            aspect,
-            mediaWidth,
-            mediaHeight
-        ),
-        mediaWidth,
-        mediaHeight
-    )
-}
-
 const ImageCropModal: React.FC<ImageCropModalProps> = ({
     isOpen,
     onClose,
     imageSrc,
     onCropCompleteAction,
-    aspectRatio = 1,
+    aspectRatio,
     fileName = 'avatar.jpg'
 }) => {
     const { t } = useTranslation();
-    const [crop, setCrop] = useState<Crop>();
-    const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
-    // Scale features standard for corner-drag croppers
-    const [scale, setScale] = useState(1);
-    const [rotation, setRotation] = useState(0);
+    const cropperRef = useRef<ReactCropperElement>(null);
     const [isLoading, setIsLoading] = useState(false);
-    
-    const imgRef = useRef<HTMLImageElement>(null);
-
-    function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
-        if (aspectRatio) {
-            const { width, height } = e.currentTarget;
-            setCrop(centerAspectCrop(width, height, aspectRatio));
-        }
-    }
 
     const handleConfirm = async () => {
-        if (!completedCrop || !imageSrc || !imgRef.current) return;
+        if (!cropperRef.current?.cropper) return;
+        const cropper = cropperRef.current.cropper;
+
         try {
             setIsLoading(true);
-            
-            // Standardizing pixelCrop parameters corresponding to image scaling/rotation
-            const pixelCropFixed = {
-                x: completedCrop.x,
-                y: completedCrop.y,
-                width: completedCrop.width,
-                height: completedCrop.height
-            };
 
-            const croppedFile = await getCroppedImg(imageSrc, pixelCropFixed, rotation, fileName, scale);
-            if (croppedFile) {
-                onCropCompleteAction(croppedFile);
+            // Xác định định dạng tệp để quyết định giữ nền trong suốt hay lấp trắng
+            const lowerName = fileName.toLowerCase();
+            const mimeType = lowerName.endsWith('.png') ? 'image/png' : (lowerName.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+
+            // Lấy canvas đã crop (với nền trắng nếu là JPEG)
+            const canvas = cropper.getCroppedCanvas({
+                fillColor: mimeType === 'image/jpeg' ? '#fff' : 'transparent',
+                imageSmoothingEnabled: true,
+                imageSmoothingQuality: 'high',
+            });
+
+            if (!canvas) {
+                console.error("Canvas is empty");
+                return;
             }
+
+            canvas.toBlob((blob: Blob | null) => {
+                if (blob) {
+                    const finalFile = new File([blob], fileName, { type: mimeType });
+                    onCropCompleteAction(finalFile);
+                }
+                setIsLoading(false);
+                onClose();
+            }, mimeType, 0.9);
+
         } catch (e) {
             console.error('Lỗi khi crop ảnh:', e);
-        } finally {
             setIsLoading(false);
             onClose();
+        }
+    };
+
+    const handleRotate = () => {
+        if (cropperRef.current?.cropper) {
+            cropperRef.current.cropper.rotate(90);
         }
     };
 
@@ -89,61 +82,35 @@ const ImageCropModal: React.FC<ImageCropModalProps> = ({
             isOpen={isOpen}
             onClose={onClose}
             title={t('common.crop_image', 'Chỉnh sửa hình ảnh')}
-            width="600px"
+            width="800px"
             footer={null}
         >
             <div className="crop-modal-content">
-                <div className="crop-container" style={{ display: 'flex', justifyContent: 'center', backgroundColor: '#222' }}>
-                    <ReactCrop
-                        crop={crop}
-                        onChange={(_, percentCrop) => setCrop(percentCrop)}
-                        onComplete={(c) => setCompletedCrop(c)}
-                        aspect={aspectRatio}
-                        circularCrop={aspectRatio === 1}
-                    >
-                        <img
-                            ref={imgRef}
-                            src={imageSrc}
-                            alt="Crop me"
-                            style={{ 
-                                transform: `scale(${scale}) rotate(${rotation}deg)`,
-                                maxHeight: '400px',
-                                objectFit: 'contain'
-                            }}
-                            onLoad={onImageLoad}
-                        />
-                    </ReactCrop>
+                <div className="crop-container" style={{ width: '100%', height: '400px', backgroundColor: '#222' }}>
+                    <Cropper
+                        src={imageSrc}
+                        style={{ height: '100%', width: '100%' }}
+                        initialAspectRatio={aspectRatio || NaN}
+                        guides={true} // Bật lưới lưới đứt khúc như trong ảnh
+                        ref={cropperRef}
+                        viewMode={1}
+                        zoomable={true}
+                        background={true}
+                        autoCropArea={0.8}
+                    />
                 </div>
-                <div className="crop-controls">
+                <div className="crop-controls" style={{ marginTop: '15px' }}>
                     <div className="control-row">
-                        <span className="control-label">{t('common.zoom', 'Thu phóng')}:</span>
-                        <input
-                            type="range"
-                            value={scale}
-                            min={0.1}
-                            max={3}
-                            step={0.1}
-                            aria-labelledby="Zoom"
-                            onChange={(e) => setScale(Number(e.target.value))}
-                            className="zoom-range"
-                        />
-                    </div>
-                    <div className="control-row">
-                        <RefreshCcw size={18} className="control-icon" />
-                        <span className="control-label">{t('common.rotate', 'Xoay góc')}:</span>
-                        <input
-                            type="range"
-                            value={rotation}
-                            min={0}
-                            max={360}
-                            step={1}
-                            aria-labelledby="Rotation"
-                            onChange={(e) => setRotation(Number(e.target.value))}
-                            className="rotation-range"
-                        />
+                        <Button variant="outline" onClick={handleRotate} size="small">
+                            <RefreshCcw size={16} style={{ marginRight: '8px' }} />
+                            {t('common.rotate_90', 'Xoay 90 độ')}
+                        </Button>
+                        <span style={{ marginLeft: '15px', color: '#666', fontSize: '13px' }}>
+                            {t('common.crop_hint', 'Dùng chuột lăn để thu phóng, kéo để di chuyển ảnh')}
+                        </span>
                     </div>
                 </div>
-                <div className="crop-actions">
+                <div className="crop-actions" style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                     <Button variant="secondary" onClick={onClose} disabled={isLoading}>
                         {t('common.cancel', 'Hủy')}
                     </Button>

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import axiosClient from '../api/axiosClient';
+import axios from 'axios';
 
 interface UploadResponse {
     success: boolean;
@@ -21,11 +21,11 @@ export const useImageUpload = () => {
                 formData.append('folder', folder);
             }
 
-            const response = await axiosClient.post<UploadResponse | any>('/uploads/images', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            });
+            const response = await axios.post<UploadResponse | any>(
+                import.meta.env.VITE_FILE_BASE_URL + '/api/v1/uploads/images', 
+                formData, 
+                { withCredentials: true }
+            );
             const data = response.data as any;
             return (data?.url || data?.data?.url || '') as string;
         }

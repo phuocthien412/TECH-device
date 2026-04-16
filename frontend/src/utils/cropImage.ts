@@ -41,6 +41,16 @@ export default async function getCroppedImg(
     canvas.width = bBoxWidth;
     canvas.height = bBoxHeight;
 
+    // Determine mime type from fileName
+    const lowerName = fileName.toLowerCase();
+    const mimeType = lowerName.endsWith('.png') ? 'image/png' : (lowerName.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+
+    // Fill the first canvas with white background if NOT png/webp (to avoid black background on transparent images)
+    if (mimeType === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    
     ctx.translate(bBoxWidth / 2, bBoxHeight / 2);
     ctx.rotate(rotRad);
     ctx.scale(scale, scale);
@@ -59,6 +69,12 @@ export default async function getCroppedImg(
     croppedCanvas.width = pixelCrop.width;
     croppedCanvas.height = pixelCrop.height;
 
+    // Lấp trắng cho canvas phụ nếu là JPEG
+    if (mimeType === 'image/jpeg') {
+        croppedCtx.fillStyle = '#ffffff';
+        croppedCtx.fillRect(0, 0, croppedCanvas.width, croppedCanvas.height);
+    }
+
     croppedCtx.drawImage(
         canvas,
         pixelCrop.x,
@@ -74,12 +90,12 @@ export default async function getCroppedImg(
     return new Promise((resolve, reject) => {
         croppedCanvas.toBlob((file) => {
             if (file) {
-                const finalFile = new File([file], fileName, { type: 'image/jpeg' });
+                const finalFile = new File([file], fileName, { type: mimeType });
                 resolve(finalFile);
             } else {
                 reject(new Error('Canvas is empty'));
             }
-        }, 'image/jpeg', 0.9);
+        }, mimeType, 0.9);
     });
 }
 

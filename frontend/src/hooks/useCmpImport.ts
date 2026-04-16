@@ -36,7 +36,10 @@ export const useCmpImportPreview = () => {
     return useMutation({
         mutationFn: async (formData: FormData) => {
             const response = await axiosClient.post('/cmp/import/preview', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
+                transformRequest: [(data, headers) => {
+                    delete headers['Content-Type'];
+                    return data;
+                }],
             });
             return response.data;
         },

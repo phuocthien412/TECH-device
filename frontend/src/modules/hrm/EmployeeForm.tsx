@@ -232,7 +232,10 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                         formData.append('file', avatarFile);
                         formData.append('folder', 'hrm/employee');
                         const response = await axiosClient.post('/uploads/images', formData, {
-                            headers: { 'Content-Type': 'multipart/form-data' },
+                            transformRequest: [(data, headers) => {
+                                delete headers['Content-Type'];
+                                return data;
+                            }],
                         });
                         const data = response as { data?: { url?: string } };
                         if (data?.data?.url) {

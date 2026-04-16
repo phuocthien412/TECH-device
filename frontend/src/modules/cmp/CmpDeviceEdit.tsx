@@ -294,7 +294,7 @@ const CmpDeviceEdit: React.FC = () => {
                         onChange={updateImages}
                         maxCount={5}
                         variant="card"
-                        enableCrop={true}
+                        enableCrop={false}
                     />
                 </div>
 

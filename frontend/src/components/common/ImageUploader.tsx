@@ -211,6 +211,28 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
         </div>
     );
 
+    const getPendingFileExtension = () => {
+        if (!pendingCropFile) return 'jpg';
+        const match = pendingCropFile.match(/data:image\/([a-zA-Z0-9]+);base64,/);
+        if (match && match[1] === 'png') return 'png';
+        if (match && match[1] === 'webp') return 'webp';
+        return 'jpg';
+    };
+
+    const CropModal = pendingCropFile && isCropModalOpen && (
+        <ImageCropModal
+            isOpen={isCropModalOpen}
+            onClose={() => {
+                setIsCropModalOpen(false);
+                setPendingCropFile(null);
+            }}
+            imageSrc={pendingCropFile}
+            onCropCompleteAction={handleCropComplete}
+            aspectRatio={variant === 'avatar' ? 1 : undefined} // Don't enforce 16/9 for cards
+            fileName={`uploaded_image_cropped.${getPendingFileExtension()}`}
+        />
+    );
+
     if (variant === 'card') {
         const defaultTitle = t('cmp.device_detail.images');
         return (
@@ -220,6 +242,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 extra={UploadButton}
             >
                 {ImageGrid}
+                {CropModal}
             </Card>
         );
     }
@@ -255,19 +278,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
 
             {variant === 'minimal' && ImageGrid}
             
-            {pendingCropFile && isCropModalOpen && (
-                <ImageCropModal
-                    isOpen={isCropModalOpen}
-                    onClose={() => {
-                        setIsCropModalOpen(false);
-                        setPendingCropFile(null);
-                    }}
-                    imageSrc={pendingCropFile}
-                    onCropCompleteAction={handleCropComplete}
-                    aspectRatio={variant === 'avatar' ? 1 : 16 / 9}
-                    fileName="uploaded_image_cropped.jpg"
-                />
-            )}
+            {CropModal}
         </div>
     );
 };

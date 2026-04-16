@@ -178,7 +178,10 @@ export const useSmartImportPreview = () => {
             const formData = new FormData();
             formData.append('content', textData);
             const res = await axiosClient.post('/srl/import/preview', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
+                transformRequest: [(data, headers) => {
+                    delete headers['Content-Type'];
+                    return data;
+                }],
             });
             return (res as any).data || res;
         }
