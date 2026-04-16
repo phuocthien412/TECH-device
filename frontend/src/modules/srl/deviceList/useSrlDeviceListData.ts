@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
-import axiosClient from '../../../api/axiosClient';
-import type { Device, ApiResponse } from '../../../types/device';
+import type { Device } from '../../../types/device';
 import { detectBrandFromModel } from '../../../utils/analyticsConstants';
 import { formatDate, truncateText } from '../../../utils/commonHelpers';
 import { buildSrlDeviceColumns } from './srlDeviceColumns';
 import {
-    type NamedOptionEntity,
     getDeviceBrand,
     getDeviceCategory,
     getDaysRemaining,
@@ -19,6 +17,9 @@ import {
 } from './srlDeviceHelpers';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useAppStore } from '../../../store/useAppStore';
+import { useSrlDevicesList, useSrlDevicesCount, useDeleteSrlDevice, useUpdateSrlDeviceNote } from '../../../hooks/useSrlDevices';
+import { useBrands } from '../../../hooks/useBrands';
+import { useCategories } from '../../../hooks/useCategories';
 
 const STORAGE_KEY_VISIBLE_COLUMNS = 'device_list_visible_columns';
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -41,17 +42,13 @@ export const useSrlDeviceListData = ({
 }: UseSrlDeviceListDataArgs) => {
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
-    const hasInitialized = useRef(false);
-    const [devices, setDevices] = useState<Device[]>([]);
-    const [loading, setLoading] = useState(false);
+    
     const [searchValue, setSearchValue] = useState('');
+    const [debouncedSearchValue, setDebouncedSearchValue] = useState('');
     const [pagination, setPagination] = useState({
         current: 1,
         pageSize: 20,
-        total: 0,
     });
-    const [useClientPagination, setUseClientPagination] = useState(false);
-    const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(true);
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
         if (saved) {
@@ -67,13 +64,58 @@ export const useSrlDeviceListData = ({
     const [showActions, setShowActions] = useState(false);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [filterState, setFilterState] = useState<Record<string, string[]>>({});
-    const [brandFilterOptions, setBrandFilterOptions] = useState<string[]>([]);
-    const [categoryFilterOptions, setCategoryFilterOptions] = useState<string[]>([]);
     const [showColumnMenu, setShowColumnMenu] = useState(false);
     const adaptiveThreshold = Number(import.meta.env.VITE_ADAPTIVE_SEARCH_THRESHOLD) || 5000;
 
     const screens = useBreakpoints();
     const isMobile = !screens.md;
+
+    // --- React Query Hooks ---
+    // Count Hook
+    const { data: serverCount = 0, isLoading: countLoading } = useSrlDevicesCount();
+    
+    // Adaptive logic: If total count is low, we fetch all into client. Else scale serverside.
+    const useClientPagination = serverCount > 0 && serverCount <= adaptiveThreshold;
+    const skip = useClientPagination ? 0 : (pagination.current - 1) * pagination.pageSize;
+    const limit = useClientPagination ? 10000 : pagination.pageSize;
+    const querySearch = useClientPagination ? '' : debouncedSearchValue;
+
+    // Data List Hook
+    const { 
+        data: devices = [], 
+        isLoading: isDevicesLoading,
+        isFetching 
+    } = useSrlDevicesList({ skip, limit, search: querySearch });
+
+    // Options Hooks
+    const { data: brandsData = [] } = useBrands();
+    const { data: categoriesData = [] } = useCategories();
+
+    // Mutations
+    const updateNoteMutation = useUpdateSrlDeviceNote();
+    const deleteDeviceMutation = useDeleteSrlDevice();
+
+    const loading = countLoading || isDevicesLoading || isFetching || updateNoteMutation.isPending || deleteDeviceMutation.isPending;
+
+    const brandFilterOptions = useMemo(() => {
+        return toUniqueSortedStrings(brandsData.map((b: any) => b.name));
+    }, [brandsData]);
+
+    const categoryFilterOptions = useMemo(() => {
+        return toUniqueSortedStrings(categoriesData.map((c: any) => c.name));
+    }, [categoriesData]);
+
+    // Handle debouncing inside the hook to prevent flicker when typing fast
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedSearchValue(searchValue);
+            if (!useClientPagination) {
+                // reset page when searching serverside
+                setPagination(prev => ({ ...prev, current: 1 }));
+            }
+        }, 500);
+        return () => clearTimeout(handler);
+    }, [searchValue, useClientPagination]);
 
     const handleColumnVisibilityChange = (columnKey: string, checked: boolean) => {
         const newVisibleColumns = new Set(visibleColumns);
@@ -97,125 +139,11 @@ export const useSrlDeviceListData = ({
         localStorage.setItem(STORAGE_KEY_VISIBLE_COLUMNS, JSON.stringify([]));
     };
 
-    // Track what was last fetched to prevent redundant calls
-    const lastFetchedRef = useRef<string>('');
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as HTMLElement;
-            if (!target.closest('.column-menu-container') && !target.closest('.column-menu-trigger')) {
-                setShowColumnMenu(false);
-            }
-        };
-
-        if (showColumnMenu) {
-            document.addEventListener('click', handleClickOutside);
-        }
-        return () => {
-            document.removeEventListener('click', handleClickOutside);
-        };
-    }, [showColumnMenu]);
-
-    const fetchDevices = useCallback(async (
-        page = 1,
-        pageSize = 20,
-        searchText = searchValue,
-        fetchAll = false,
-        viewPageSize?: number,
-    ) => {
-        const fetchParamsKey = JSON.stringify({ page, pageSize, searchText, fetchAll });
-        if (lastFetchedRef.current === fetchParamsKey) return;
-
-        setLoading(true);
-        try {
-            const skip = fetchAll ? 0 : (page - 1) * pageSize;
-            const response = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                params: {
-                    skip,
-                    limit: fetchAll ? 10000 : pageSize,
-                    ...(searchText ? { search: searchText } : {}),
-                },
-            });
-            const apiResponse = response as unknown as ApiResponse<Device[]>;
-
-            if (apiResponse.success && Array.isArray(apiResponse.data)) {
-                setDevices(apiResponse.data);
-
-                // Fetch total count if not already doing a full fetch to update total pages
-                if (!fetchAll) {
-                    const countResponse = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count', {
-                        params: searchText ? { search: searchText } : undefined,
-                    });
-                    const countApiResponse = countResponse as unknown as ApiResponse<{ count: number }>;
-                    const total = countApiResponse.success ? countApiResponse.data.count : apiResponse.data.length;
-
-                    setPagination((prev) => ({
-                        ...prev,
-                        current: page,
-                        pageSize: pageSize,
-                        total,
-                    }));
-                } else {
-                    // In "fetch all" mode, total is just devices length
-                    setPagination((prev) => ({
-                        ...prev,
-                        current: page,
-                        pageSize: viewPageSize ?? prev.pageSize,
-                        total: apiResponse.data.length,
-                    }));
-                }
-                setUseClientPagination(fetchAll);
-                lastFetchedRef.current = fetchParamsKey;
-            } else {
-                setDevices([]);
-            }
-        } catch {
-            setDevices([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [searchValue, pagination.pageSize]); // SearchValue and pagination.pageSize are needed for dependencies
-
-    const fetchFilterOptions = async () => {
-        try {
-            const [brandsResponse, categoriesResponse] = await Promise.all([
-                axiosClient.get<ApiResponse<NamedOptionEntity[]>>('/brands', {
-                    params: { skip: 0, limit: 1000, is_active: true },
-                }),
-                axiosClient.get<ApiResponse<NamedOptionEntity[]>>('/categories', {
-                    params: { skip: 0, limit: 1000, is_active: true },
-                }),
-            ]);
-
-            const brandsApiResponse = brandsResponse as unknown as ApiResponse<NamedOptionEntity[]>;
-            const categoriesApiResponse = categoriesResponse as unknown as ApiResponse<NamedOptionEntity[]>;
-
-            const brands = brandsApiResponse.success
-                ? toUniqueSortedStrings((brandsApiResponse.data || []).map((item) => item.name))
-                : [];
-            const categories = categoriesApiResponse.success
-                ? toUniqueSortedStrings((categoriesApiResponse.data || []).map((item) => item.name))
-                : [];
-
-            setBrandFilterOptions(brands);
-            setCategoryFilterOptions(categories);
-        } catch {
-            // noop
-        }
-    };
-
     const handleUpdateNote = async (id: string, note: string) => {
         try {
-            const device = devices.find((d) => d._id === id);
+            const device = devices.find((d: Device) => d._id === id);
             if (!device) return;
-
-            const newDisplay = { ...device.display, Note: note };
-            await axiosClient.put(`/srl/devices/${id}`, {
-                display: newDisplay,
-            });
-
-            // Update local state for immediate feedback
-            setDevices((prev) => prev.map((d) => (d._id === id ? { ...d, display: newDisplay } : d)));
+            await updateNoteMutation.mutateAsync({ id, note, display: device.display });
             notify('success', t('common.success'), t('cmp.device_list.update_note_success', 'Cập nhật ghi chú thành công'));
         } catch {
             notify('error', t('common.error'), t('common.update_failed', 'Cập nhật thất bại'));
@@ -223,96 +151,21 @@ export const useSrlDeviceListData = ({
     };
 
     const handleDelete = async (id: string) => {
-        setLoading(true);
         try {
-            await axiosClient.delete(`/srl/devices/${id}`);
-            
-            // Cập nhật State nội bộ ngay lập tức để UI biến mất dòng thiết bị (Optimistic Update)
-            setDevices((prev) => prev.filter((d) => d._id !== id));
-            setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
-            
+            await deleteDeviceMutation.mutateAsync(id);
+            // Optionally update total pagination conceptually as mutations succeed.
+            // React query will refetch so list is updated!
             notify('success', t('common.delete', 'Delete'), t('cmp.device_list.delete_success', 'Deleted successfully'));
-            
-            // Xóa cache key để cho phép fetch lại nếu cần thiết trong tương lai, 
-            // tránh việc fetchDevices bị chặn bởi `lastFetchedRef.current === fetchParamsKey`
-            lastFetchedRef.current = '';
-            
-            if (!useClientPagination) {
-                // Nếu đang dùng Server Pagination, việc xoá đòi hỏi tải lại list để lấy đúng page tiếp theo
-                fetchDevices(pagination.current, pagination.pageSize, searchValue);
-            }
         } catch {
             notify('error', t('common.error'), t('common.error'));
-        } finally {
-            setLoading(false);
         }
     };
 
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-
-        const init = async () => {
-            setIsAdaptiveLoading(true);
-            try {
-                // 1. Get total count to decide strategy
-                const res = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count');
-                const apiRes = res as unknown as ApiResponse<{ count: number }>;
-                const count = apiRes.success ? apiRes.data.count : 0;
-                
-                if (count <= adaptiveThreshold) {
-                    // Under threshold: Fetch ALL for instant search
-                    await fetchDevices(1, 20, '', true, 20);
-                } else {
-                    // Over threshold: Standalone API search
-                    await fetchDevices(1, 20, '', false);
-                }
-            } catch {
-                await fetchDevices(1, 20, '', false);
-            } finally {
-                setIsAdaptiveLoading(false);
-            }
-        };
-        
-        init();
-        fetchFilterOptions();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    // Debounce for server-side search when in high-volume mode
-    useEffect(() => {
-        // Skip if:
-        // 1. Not fully initialized yet
-        // 2. Currently performing adaptive load
-        // 3. Already using client-side pagination (Instant Search handles it locally)
-        if (!hasInitialized.current || isAdaptiveLoading || useClientPagination) return;
-        
-        const timer = setTimeout(() => {
-            fetchDevices(1, pagination.pageSize, searchValue);
-        }, 500);
-
-        return () => clearTimeout(timer);
-    }, [searchValue, pagination.pageSize, fetchDevices, useClientPagination]);
-
     const hasActiveFilters = useMemo(() => hasSelectedFilters(filterState), [filterState]);
-
-    const fetchByFilterMode = useCallback((nextSearch: string, activeFilters: boolean) => {
-        // If we are already using client-side pagination (data loaded), just update search
-        if (useClientPagination) return;
-        
-        if (activeFilters || nextSearch.length > 0) {
-            fetchDevices(1, 10000, nextSearch, true, pagination.pageSize);
-            return;
-        }
-        fetchDevices(1, pagination.pageSize, nextSearch);
-    }, [useClientPagination, pagination.pageSize, fetchDevices]);
 
     const handleSearch = useCallback((value: string) => {
         setSearchValue(value);
-        // We no longer trigger an immediate fetch here for clearing.
-        // The debounced useEffect (SearchWatcher) handles all searchValue changes 
-        // consistently (typing or clearing), preventing the double-fetch issue.
-    }, []); // SearchValue and fetchDevices are no longer needed as deps since they aren't used for logic inside
+    }, []);
 
     const extractImages = (record: Device): string[] => {
         if (record.images && record.images.length > 0) return record.images;
@@ -441,19 +294,6 @@ export const useSrlDeviceListData = ({
     const handleSortDays = () => {
         const nextOrder = sortState.order === 'ascend' ? 'descend' : sortState.order === 'descend' ? undefined : 'ascend';
         setSortState({ columnKey: 'days_remaining', order: nextOrder });
-
-        if (!nextOrder) {
-            if (hasActiveFilters) {
-                fetchDevices(1, 10000, searchValue, true, pagination.pageSize);
-                return;
-            }
-            setUseClientPagination(false);
-            fetchDevices(pagination.current, pagination.pageSize, searchValue);
-            return;
-        }
-
-        const totalToFetch = pagination.total || pagination.pageSize;
-        fetchDevices(1, totalToFetch, searchValue, true, pagination.pageSize);
     };
 
     const generatedColumns = buildSrlDeviceColumns({
@@ -512,7 +352,7 @@ export const useSrlDeviceListData = ({
         loading,
         searchValue,
         setSearchValue,
-        pagination,
+        pagination: { ...pagination, total: serverCount },
         setPagination,
         useClientPagination,
         sortState,
@@ -533,14 +373,12 @@ export const useSrlDeviceListData = ({
         filterGroups,
         totalLabel,
         hasActiveFilters,
-        fetchDevices,
-        fetchFilterOptions,
-        fetchByFilterMode,
         handleSearch,
         handleDelete,
         handleUpdateNote,
         handleColumnVisibilityChange,
         handleSelectAllColumns,
         handleDeselectAllColumns,
+        refetchDevices: useSrlDevicesList({ skip, limit, search: querySearch }).refetch,
     };
 };

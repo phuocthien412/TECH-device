@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Pencil, Code, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
+import { useCmpDevice, useUpdateCmpDevice } from '../../hooks/useCmpDevices';
+import { useImageUpload } from '../../hooks/useImageUpload';
 import type { CmpDevice } from '../../types/cmp';
 import Card from '../../components/ui/Card';
 import Empty from '../../components/ui/Empty';
@@ -39,7 +40,10 @@ const CmpDeviceEdit: React.FC = () => {
     const [localImages, setLocalImages] = useState<(string | File)[]>([]);
 
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
-    const hasInitialized = useRef(false);
+
+    const { data: deviceData, isLoading: loadingDevice, refetch } = useCmpDevice(id);
+    const updateCmpDevice = useUpdateCmpDevice();
+    const { uploadImage } = useImageUpload();
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -47,15 +51,12 @@ const CmpDeviceEdit: React.FC = () => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    const fetchDevice = useCallback(async () => {
+    useEffect(() => {
         if (!id) return;
-        try {
-            setLoading(true);
-            const res = await axiosClient.get(`/cmp/devices/${id}`);
-            const dev = res.data as CmpDevice;
+        if (deviceData && !device) {
+            const dev = deviceData;
             setDevice(dev);
 
-            // Sync images
             const existingImages: string[] = [];
             if (dev.images && Array.isArray(dev.images)) {
                 existingImages.push(...dev.images);
@@ -74,22 +75,13 @@ const CmpDeviceEdit: React.FC = () => {
             setOriginalFilter(JSON.parse(JSON.stringify(initialFilter)));
 
             setOriginalDevice(JSON.parse(JSON.stringify(dev)));
-
-        } catch (error) {
-            console.error(error);
-            notify('error', t('common.error'), t('cmp.device_list.fetch_failed'));
-        } finally {
-            setLoading(false);
         }
-    }, [id, t, notify]);
+    }, [deviceData, device, id]);
 
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        if (id) {
-            hasInitialized.current = true;
-            fetchDevice();
-        }
-    }, [id, fetchDevice]);
+    const handleRefetch = async () => {
+        setDevice(null);
+        await refetch();
+    };
 
     const updateImages = (images: (string | File)[]) => {
         setLocalImages(images);
@@ -124,7 +116,7 @@ const CmpDeviceEdit: React.FC = () => {
     }, [device, originalDevice, displayData, originalDisplay, filterData, originalFilter, hasImagesChanged]);
 
     const handleSave = async () => {
-        if (!device) return;
+        if (!device || !id) return;
 
         confirm({
             title: t('common.confirm'),
@@ -137,16 +129,9 @@ const CmpDeviceEdit: React.FC = () => {
                     const finalImageUrls: string[] = [];
                     for (const img of localImages) {
                         if (img instanceof File) {
-                            const formData = new FormData();
-                            formData.append('file', img);
-                            formData.append('folder', 'cmp/device');
                             try {
-                                const response = await axiosClient.post('/uploads/images', formData, {
-                                    headers: { 'Content-Type': 'multipart/form-data' },
-                                });
-                                const data = response.data as any;
-                                if (data?.url) finalImageUrls.push(data.url);
-                                else if (data?.data?.url) finalImageUrls.push(data.data.url);
+                                const uploadedPath = await uploadImage(img, 'cmp/device');
+                                if (uploadedPath) finalImageUrls.push(uploadedPath);
                             } catch (uploadErr) {
                                 console.error('Image upload failed', uploadErr);
                                 notify('error', t('common.error'), 'Image upload failed');
@@ -163,7 +148,7 @@ const CmpDeviceEdit: React.FC = () => {
                         name: device.name,
                         brand: device.brand,
                         category: device.category,
-                        image: finalImageUrls.length > 0 ? finalImageUrls[0] : null,
+                        image: finalImageUrls.length > 0 ? (finalImageUrls[0] || null) : null,
                         images: finalImageUrls,
                         display: {
                             ...displayData,
@@ -180,7 +165,7 @@ const CmpDeviceEdit: React.FC = () => {
                         ]
                     };
 
-                    await axiosClient.put(`/cmp/devices/${id}`, payload);
+                    await updateCmpDevice.mutateAsync({ id, payload });
 
                     notify('success', t('common.success'), t('cmp.device_detail.update_success'));
                     // Update original states
@@ -188,9 +173,6 @@ const CmpDeviceEdit: React.FC = () => {
                     setOriginalFilter(JSON.parse(JSON.stringify(filterData)));
                     setOriginalDevice(JSON.parse(JSON.stringify({ ...device, ...payload })));
 
-                    // No need to full fetch if we update local state properly, but safer to fetch
-                    fetchDevice();
-                    // navigate(`/admin/cmp/devices/${id}`); 
                     setTimeout(() => {
                         navigate(`/admin/cmp/devices/${id}`);
                     }, 100);
@@ -218,7 +200,7 @@ const CmpDeviceEdit: React.FC = () => {
         }
     };
 
-    if (loading && !device) {
+    if (loadingDevice && !device) {
         return (
             <div className="device-detail-loading">
                 <Spinner size={36} />
@@ -244,8 +226,8 @@ const CmpDeviceEdit: React.FC = () => {
                             <button
                                 type="button"
                                 className="ui-button ui-button-outline"
-                                onClick={() => fetchDevice()}
-                                disabled={loading}
+                                onClick={handleRefetch}
+                                disabled={loadingDevice}
                             >
                                 <RefreshCw size={16} />
                                 {t('common.refresh')}

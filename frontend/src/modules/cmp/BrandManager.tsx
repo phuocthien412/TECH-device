@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Tag } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
-import axiosClient from '../../api/axiosClient';
+import { useBrands, useCreateBrand, useUpdateBrand, useDeleteBrand } from '../../hooks/useBrands';
+import { useImageUpload } from '../../hooks/useImageUpload';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
-import type { Brand, BrandFormData, ApiResponse, ApiError } from '../../types/brand';
+import type { Brand, BrandFormData } from '../../types/brand';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
@@ -47,8 +48,14 @@ const useBreakpoints = () => {
 };
 
 const BrandManager: React.FC = () => {
-    const [brands, setBrands] = useState<Brand[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { data: brandsData, isLoading: loadingBrands, refetch } = useBrands();
+    const brands = Array.isArray(brandsData) ? brandsData : ((brandsData as any)?.data || []);
+    
+    const createBrand = useCreateBrand();
+    const updateBrand = useUpdateBrand();
+    const deleteBrand = useDeleteBrand();
+    const { uploadImage } = useImageUpload();
+
     const [modalVisible, setModalVisible] = useState(false);
     const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
     const pagination = { pageSize: 10 };
@@ -68,50 +75,23 @@ const BrandManager: React.FC = () => {
     const { confirm, confirmDelete } = useConfirmPopup();
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
-    const hasInitialized = useRef(false);
-
-    const fetchBrands = useCallback(async () => {
-        setLoading(true);
-        try {
-            const response = await axiosClient.get<ApiResponse<Brand[]>>('/brands');
-            const data = response as unknown as ApiResponse<Brand[]>;
-            if (data.data) setBrands(data.data);
-        } catch {
-            notify('error', t('common.error'), t('cmp.brand_manager.fetch_error'));
-        } finally {
-            setLoading(false);
-        }
-    }, [notify, t]);
-
-    useEffect(() => {
-        if (!hasInitialized.current) {
-            hasInitialized.current = true;
-            fetchBrands();
-        }
-    }, [fetchBrands]);
 
     const handleSave = async (values: BrandFormData) => {
         try {
             let logoUrl = values.logo;
             if (selectedLogoFile) {
-                const formData = new FormData();
-                formData.append('file', selectedLogoFile);
-                formData.append('folder', 'cmp/brand');
-                const response = await axiosClient.post('/uploads/images', formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                });
-                const data = response as { data?: { url?: string } };
-                if (data?.data?.url) {
-                    logoUrl = data.data.url;
+                const uploadedPath = await uploadImage(selectedLogoFile, 'cmp/brand');
+                if (uploadedPath) {
+                    logoUrl = uploadedPath;
                 }
             }
             const payload = { ...values, logo: logoUrl };
 
             if (editingBrand) {
-                await axiosClient.put(`/brands/${editingBrand._id}`, payload);
+                await updateBrand.mutateAsync({ id: editingBrand._id, payload });
                 notify('success', t('common.success'), t('cmp.brand_manager.update_success'));
             } else {
-                await axiosClient.post('/brands', payload);
+                await createBrand.mutateAsync(payload);
                 notify('success', t('common.success'), t('cmp.brand_manager.create_success'));
             }
             setModalVisible(false);
@@ -119,23 +99,19 @@ const BrandManager: React.FC = () => {
             setFormValues({ name: '', slug: '', logo: '', is_active: true });
             setSelectedLogoFile(null);
             setSlugTouched(false);
-            fetchBrands();
-        } catch (error: unknown) {
-            const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || t('cmp.brand_manager.save_error'));
+        } catch (error: any) {
+            notify('error', t('common.error'), error.response?.data?.detail || error.message || t('cmp.brand_manager.save_error'));
         }
     };
 
     const handleDelete = useCallback(async (id: string) => {
         try {
-            await axiosClient.delete(`/brands/${id}`);
+            await deleteBrand.mutateAsync(id);
             notify('success', t('common.success'), t('cmp.brand_manager.delete_success'));
-            fetchBrands();
-        } catch (error: unknown) {
-            const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || t('cmp.brand_manager.delete_error'));
+        } catch (error: any) {
+            notify('error', t('common.error'), error.response?.data?.detail || error.message || t('cmp.brand_manager.delete_error'));
         }
-    }, [notify, t, fetchBrands]);
+    }, [notify, t, deleteBrand]);
 
     const openModal = useCallback((brand?: Brand) => {
         setEditingBrand(brand || null);
@@ -325,7 +301,7 @@ const BrandManager: React.FC = () => {
                         <button
                             type="button"
                             className="ui-button ui-button-outline"
-                            onClick={fetchBrands}
+                            onClick={() => refetch()}
                         >
                             <RefreshCw size={16} />
                             {t('admin.user_list.reload', 'Reload')}
@@ -346,7 +322,7 @@ const BrandManager: React.FC = () => {
                 <SimpleTable
                     columns={columns}
                     dataSource={brands}
-                    loading={loading}
+                    loading={loadingBrands}
                     rowKey="_id"
                     pagination={{ pageSize: pagination.pageSize }}
                     emptyText={t('common.no_data', 'No data')}

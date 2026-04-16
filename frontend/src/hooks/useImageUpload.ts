@@ -12,37 +12,30 @@ interface UploadResponse {
     message: string;
 }
 
-interface UseImageUploadOptions {
-    folder?: string;
-    onSuccess?: (data: UploadResponse['data']) => void;
-    onError?: (error: Error) => void;
-}
-
-export const useImageUpload = (options?: UseImageUploadOptions) => {
-    return useMutation({
-        mutationFn: async (file: File) => {
+export const useImageUpload = () => {
+    const mutation = useMutation({
+        mutationFn: async ({ file, folder }: { file: File, folder?: string }) => {
             const formData = new FormData();
             formData.append('file', file);
-            if (options?.folder) {
-                formData.append('folder', options.folder);
+            if (folder) {
+                formData.append('folder', folder);
             }
 
-            const response = await axiosClient.post<UploadResponse>('/uploads/images', formData, {
+            const response = await axiosClient.post<UploadResponse | any>('/uploads/images', formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },
             });
-            return response.data; // Cấu trúc trả về trong API response.data bên backend
-        },
-        onSuccess: (data) => {
-            if (options?.onSuccess && data.data) {
-                options.onSuccess(data.data);
-            }
-        },
-        onError: (error: Error) => {
-            if (options?.onError) {
-                options.onError(error);
-            }
-        },
+            const data = response.data as any;
+            return (data?.url || data?.data?.url || '') as string;
+        }
     });
+
+    return {
+        uploadImage: async (file: File, folder?: string): Promise<string> => {
+            return await mutation.mutateAsync({ file, folder });
+        },
+        isUploading: mutation.isPending,
+        error: mutation.error
+    };
 };

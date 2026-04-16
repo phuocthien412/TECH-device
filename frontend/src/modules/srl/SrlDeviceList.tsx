@@ -45,9 +45,7 @@ const SrlDeviceList: React.FC = () => {
         filteredDevices,
         filterGroups,
         totalLabel,
-        fetchDevices,
-        fetchFilterOptions,
-        fetchByFilterMode,
+        refetchDevices,
         handleSearch,
         handleColumnVisibilityChange,
         handleSelectAllColumns,
@@ -114,7 +112,7 @@ const SrlDeviceList: React.FC = () => {
                                         confirm({
                                             title: t('common.confirm', 'Confirm'),
                                             content: t('common.refresh', 'Refresh list?'),
-                                            onConfirm: () => fetchDevices(pagination.current, pagination.pageSize, searchValue),
+                                            onConfirm: () => { refetchDevices(); },
                                         })
                                     }
                                     title={t('common.refresh')}
@@ -125,8 +123,7 @@ const SrlDeviceList: React.FC = () => {
                                     <div className="device-list-action-import-wrap">
                                         <SmartImport
                                             onSuccess={() => {
-                                                fetchDevices(1, pagination.pageSize, searchValue);
-                                                fetchFilterOptions();
+                                                refetchDevices();
                                             }}
                                             trigger={
                                                 <button
@@ -185,12 +182,9 @@ const SrlDeviceList: React.FC = () => {
                             const nextFilters = { ...filterState, [key]: values };
                             setFilterState(nextFilters);
                             setPagination((prev) => ({ ...prev, current: 1 }));
-
-                            fetchByFilterMode(searchValue, Object.values(nextFilters).some((selectedValues) => selectedValues?.length > 0));
                         }}
                         onClearFilters={() => {
                             setFilterState({});
-                            fetchByFilterMode(searchValue, false);
                         }}
                     />
                 </div>
@@ -212,15 +206,11 @@ const SrlDeviceList: React.FC = () => {
                     showTotal={(total, range) =>
                         isMobile ? `${total} ${totalLabel}` : `${range[0]}-${range[1]} of ${total} ${totalLabel}`}
                     onChange={(page, pageSize) => {
-                        if (useClientPagination) {
-                            setPagination((prev) => ({
-                                ...prev,
-                                current: page,
-                                pageSize: pageSize || prev.pageSize,
-                            }));
-                        } else {
-                            fetchDevices(page, pageSize || pagination.pageSize, searchValue);
-                        }
+                        setPagination((prev) => ({
+                            ...prev,
+                            current: page,
+                            pageSize: pageSize || prev.pageSize,
+                        }));
                     }}
                     size={isMobile ? 'small' : 'default'}
                     align={isMobile ? 'center' : 'right'}

@@ -1,10 +1,11 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Layers } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
-import axiosClient from '../../api/axiosClient';
+import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '../../hooks/useCategories';
+import { useImageUpload } from '../../hooks/useImageUpload';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
-import type { Category, CategoryFormData, ApiResponse, ApiError } from '../../types/category';
+import type { Category, CategoryFormData } from '../../types/category';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
@@ -71,8 +72,14 @@ const useBreakpoints = () => {
 };
 
 const CategoryManager: React.FC = () => {
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { data: categoriesData, isLoading: loadingCategories, refetch } = useCategories();
+    const categoriesList = Array.isArray(categoriesData) ? categoriesData : ((categoriesData as any)?.data || []);
+    const categories = useMemo(() => buildTree(categoriesList), [categoriesList]);
+
+    const createCategory = useCreateCategory();
+    const updateCategory = useUpdateCategory();
+    const deleteCategory = useDeleteCategory();
+    const { uploadImage } = useImageUpload();
     const [modalVisible, setModalVisible] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const pagination = { pageSize: 10 };
@@ -93,53 +100,23 @@ const CategoryManager: React.FC = () => {
     const { confirm, confirmDelete } = useConfirmPopup();
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
-    const hasInitialized = useRef(false);
-
-    const fetchCategories = useCallback(async () => {
-        setLoading(true);
-        try {
-            const response = await axiosClient.get<ApiResponse<Category[]>>('/categories');
-            const data = response as unknown as ApiResponse<Category[]>;
-            if (data.data) {
-                const tree = buildTree(data.data);
-                setCategories(tree);
-            }
-        } catch {
-            notify('error', t('common.error'), t('cmp.category_manager.fetch_error'));
-        } finally {
-            setLoading(false);
-        }
-    }, [notify, t]);
-
-    useEffect(() => {
-        if (!hasInitialized.current) {
-            hasInitialized.current = true;
-            fetchCategories();
-        }
-    }, [fetchCategories]);
 
     const handleSave = async (values: CategoryFormData) => {
         try {
             let imageUrl = values.image;
             if (selectedImageFile) {
-                const formData = new FormData();
-                formData.append('file', selectedImageFile);
-                formData.append('folder', 'cmp/category');
-                const response = await axiosClient.post('/uploads/images', formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                });
-                const data = response as { data?: { url?: string } };
-                if (data?.data?.url) {
-                    imageUrl = data.data.url;
+                const uploadedPath = await uploadImage(selectedImageFile, 'cmp/category');
+                if (uploadedPath) {
+                    imageUrl = uploadedPath;
                 }
             }
             const payload = { ...values, image: imageUrl };
 
             if (editingCategory) {
-                await axiosClient.put(`/categories/${editingCategory._id}`, payload);
+                await updateCategory.mutateAsync({ id: editingCategory._id, payload });
                 notify('success', t('common.success'), t('cmp.category_manager.update_success'));
             } else {
-                await axiosClient.post('/categories', payload);
+                await createCategory.mutateAsync(payload);
                 notify('success', t('common.success'), t('cmp.category_manager.create_success'));
             }
             setModalVisible(false);
@@ -147,23 +124,19 @@ const CategoryManager: React.FC = () => {
             setFormValues({ name: '', slug: '', parent_id: undefined, image: '', is_active: true });
             setSelectedImageFile(null);
             setSlugTouched(false);
-            fetchCategories();
-        } catch (error: unknown) {
-            const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || t('cmp.category_manager.save_error'));
+        } catch (error: any) {
+            notify('error', t('common.error'), error.response?.data?.detail || error.message || t('cmp.category_manager.save_error'));
         }
     };
 
     const handleDelete = useCallback(async (id: string) => {
         try {
-            await axiosClient.delete(`/categories/${id}`);
+            await deleteCategory.mutateAsync(id);
             notify('success', t('common.success'), t('cmp.category_manager.delete_success'));
-            fetchCategories();
-        } catch (error: unknown) {
-            const apiError = error as ApiError;
-            notify('error', t('common.error'), apiError.response?.data?.detail || t('cmp.category_manager.delete_error'));
+        } catch (error: any) {
+            notify('error', t('common.error'), error.response?.data?.detail || error.message || t('cmp.category_manager.delete_error'));
         }
-    }, [notify, t, fetchCategories]);
+    }, [notify, t, deleteCategory]);
 
     const openModal = useCallback((category?: Category) => {
         setEditingCategory(category || null);
@@ -361,7 +334,7 @@ const CategoryManager: React.FC = () => {
                         </div>
                     </div>
                     <div className="ui-card-extra">
-                        <button type="button" className="ui-button ui-button-outline" onClick={fetchCategories}>
+                        <button type="button" className="ui-button ui-button-outline" onClick={() => refetch()}>
                             <RefreshCw size={16} />
                             {t('admin.user_list.reload', 'Reload')}
                         </button>
@@ -377,7 +350,7 @@ const CategoryManager: React.FC = () => {
                 <SimpleTable
                     columns={columns}
                     dataSource={flattened}
-                    loading={loading}
+                    loading={loadingCategories}
                     rowKey="_id"
                     pagination={{ pageSize: pagination.pageSize }}
                     emptyText={t('common.no_data', 'No data')}

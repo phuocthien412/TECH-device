@@ -1,9 +1,7 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Edit2, HelpCircle } from 'lucide-react';
-import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import type { ApiResponse, DeviceRecord } from '../../types/device';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
 import Empty from '../../components/ui/Empty';
@@ -13,6 +11,7 @@ import '../../styles/admin/srl/admin-device-detail.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import DeviceDetailQuickSearch from '../../components/srl/DeviceDetailQuickSearch';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useSrlDevice } from '../../hooks/useSrlDevices';
 import { useAppStore } from '../../store/useAppStore';
 import { useBreakpoints, parseDateSafe } from './deviceList/srlDeviceHelpers';
 
@@ -33,34 +32,15 @@ const DeviceDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
-    const hasInitialized = useRef(false);
-    const [loading, setLoading] = useState(false);
-    const [device, setDevice] = useState<DeviceRecord | null>(null);
+    
+    // UI States
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
-    const fetchDevice = async () => {
-        try {
-            setLoading(true);
-            const response = await axiosClient.get<ApiResponse<DeviceRecord>>(`/srl/devices/${id}`);
-            const apiResponse = response as unknown as ApiResponse<DeviceRecord>;
-            setDevice(apiResponse.data || null);
-        } catch (error) {
-            console.error('Failed to fetch device:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        if (id) {
-            hasInitialized.current = true;
-            fetchDevice();
-        }
-    }, [id]);
+    // React Query hook
+    const { data: device = null, isLoading: loading } = useSrlDevice(id);
 
     const getDaysRemainingLocal = (endDateValue?: string): number | null => {
         if (!endDateValue) return null;

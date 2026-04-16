@@ -17,6 +17,7 @@ import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
+import { useSrlDevice } from '../../hooks/useSrlDevices';
 import '../../styles/admin/srl/admin-device-detail.css';
 
 
@@ -64,7 +65,7 @@ const DeviceEdit: React.FC = () => {
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const hasInitialized = useRef(false);
-    const [loading, setLoading] = useState(false);
+    const [localLoading, setLoading] = useState(false);
 
     const [device, setDevice] = useState<DeviceRecord | null>(null);
     const [editorData, setEditorData] = useState<DeviceRawData | null>(null);
@@ -255,83 +256,72 @@ const DeviceEdit: React.FC = () => {
         setEditorData(sanitizeData(nextData));
     }, [editorData, sanitizeData]);
 
-    const fetchDevice = useCallback(async () => {
-        if (!id) return;
-        try {
-            setLoading(true);
-            const response = await axiosClient.get<ApiResponse<DeviceRecord>, ApiResponse<DeviceRecord>>(`/srl/devices/${id}`);
-            const dev = response.data;
-            setDevice(dev);
+    const { data: rawDevice, isLoading: isDeviceLoading } = useSrlDevice(id);
+    const loading = localLoading || isDeviceLoading;
 
-            let initialData: DeviceRawData | undefined = undefined;
+    const initializeEditor = useCallback((dev: DeviceRecord) => {
+        setDevice(dev);
 
-            /* 
-               Adapt display/spec_order to DeviceRawData structure for the editor.
-               We put all display items into a "General" category or "Specifications" 
-               since we lost the category nesting.
-            */
-            const displayData = dev.display || {};
-            const specOrder = dev.spec_order || Object.keys(displayData);
+        let initialData: DeviceRawData | undefined = undefined;
 
-            // Construct attributes list based on spec_order
-            const attributes: SpecAttribute[] = specOrder.map(key => {
-                // Ensure key exists in displayData (or maybe it was just in order?)
-                return {
-                    key: key,
-                    value: String(displayData[key] ?? '')
-                };
-            });
+        /* 
+           Adapt display/spec_order to DeviceRawData structure for the editor.
+           We put all display items into a "General" category or "Specifications" 
+           since we lost the category nesting.
+        */
+        const displayData = dev.display || {};
+        const specOrder = dev.spec_order || Object.keys(displayData);
 
-            // Add any keys from displayData not in spec_order?
-            Object.keys(displayData).forEach(key => {
-                if (!specOrder.includes(key)) {
-                    attributes.push({ key, value: String(displayData[key]) });
-                }
-            });
-
-            initialData = {
-                general_info: { Product: dev.name },
-                specifications: [
-                    {
-                        category: 'Specifications',
-                        attributes: attributes,
-                    },
-                ],
-                images: (dev.images && dev.images.length > 0) ? dev.images : (dev.image ? [dev.image] : []),
-                image: dev.image,
+        // Construct attributes list based on spec_order
+        const attributes: SpecAttribute[] = specOrder.map(key => {
+            return {
+                key: key,
+                value: String(displayData[key] ?? '')
             };
+        });
 
-            if (initialData?.image && !initialData.images) {
-                initialData.images = [initialData.image];
+        // Add any keys from displayData not in spec_order?
+        Object.keys(displayData).forEach(key => {
+            if (!specOrder.includes(key)) {
+                attributes.push({ key, value: String(displayData[key]) });
             }
+        });
 
-            const sanitized = sanitizeData(initialData);
-            setEditorData(sanitized);
-            setOriginalData(JSON.parse(JSON.stringify(sanitized)));
-            setOriginalDevice(JSON.parse(JSON.stringify(dev)));
+        initialData = {
+            general_info: { Product: dev.name },
+            specifications: [
+                {
+                    category: 'Specifications',
+                    attributes: attributes,
+                },
+            ],
+            images: (dev.images && dev.images.length > 0) ? dev.images : (dev.image ? [dev.image] : []),
+            image: dev.image,
+        };
 
-            const initialImages: string[] = [];
-            if (sanitized?.images && Array.isArray(sanitized.images)) {
-                initialImages.push(...sanitized.images.filter((img: string | null) => !!img));
-            } else if (sanitized?.image) {
-                initialImages.push(sanitized.image);
-            }
-            setLocalImages(initialImages);
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            notify('error', t('common.error'), `${t('cmp.device_detail.fetch_failed')}: ${message}`);
-        } finally {
-            setLoading(false);
+        if (initialData?.image && !initialData.images) {
+            initialData.images = [initialData.image];
         }
-    }, [id, sanitizeData, t, notify]);
+
+        const sanitized = sanitizeData(initialData);
+        setEditorData(sanitized);
+        setOriginalData(JSON.parse(JSON.stringify(sanitized)));
+        setOriginalDevice(JSON.parse(JSON.stringify(dev)));
+
+        const initialImages: string[] = [];
+        if (sanitized?.images && Array.isArray(sanitized.images)) {
+            initialImages.push(...sanitized.images.filter((img: string | null) => !!img));
+        } else if (sanitized?.image) {
+            initialImages.push(sanitized.image);
+        }
+        setLocalImages(initialImages);
+    }, [sanitizeData]);
 
     useEffect(() => {
-        if (hasInitialized.current) return;
-        if (id) {
-            hasInitialized.current = true;
-            fetchDevice();
-        }
-    }, [id, fetchDevice]);
+        if (!rawDevice || hasInitialized.current) return;
+        hasInitialized.current = true;
+        initializeEditor(rawDevice);
+    }, [rawDevice, initializeEditor]);
 
     const handleDataChange = (newData: DeviceRawData) => {
         setEditorData(sanitizeData(newData));
@@ -360,10 +350,10 @@ const DeviceEdit: React.FC = () => {
                 title: t('common.confirm', 'Confirm'),
                 content: t('cmp.device_detail.reset_confirm', 'Are you sure you want to discard all changes?'),
                 okType: 'danger',
-                onConfirm: () => fetchDevice(),
+                onConfirm: () => { if (originalDevice) initializeEditor(originalDevice); },
             });
         } else {
-            fetchDevice();
+            if (originalDevice) initializeEditor(originalDevice);
         }
     };
 

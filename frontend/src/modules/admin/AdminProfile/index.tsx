@@ -1,13 +1,14 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Loader2, Save, Trash2, Upload, User, Layers, Phone } from 'lucide-react';
-import axiosClient from '../../../api/axiosClient';
 import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../../store/useAppStore';
 import { notificationService } from '../../../services/notificationService';
+import { useProfile, useUpdateProfile, useRoles } from '../../../hooks/useProfile';
+import { useImageUpload } from '../../../hooks/useImageUpload';
 import { useTranslation } from 'react-i18next';
 import Button from '../../../components/ui/Button';
 import '../../../styles/admin/profile/admin-profile.css';
-import type { ProfileFormValues, ApiResponse, UserData } from '../../../types/adminProfile';
+import type { ProfileFormValues, UserData } from '../../../types/adminProfile';
 import PasswordField from './components/PasswordField';
 import ImageCropModal from '../../../components/common/ImageCropModal';
 
@@ -18,9 +19,12 @@ const AdminProfile: React.FC = () => {
     const { t } = useTranslation();
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
-    const [loading, setLoading] = useState(false);
+    const { data: userData, isLoading: profileLoading } = useProfile();
+    const { data: rolesMap } = useRoles();
+    const updateProfileMutation = useUpdateProfile();
+    const { uploadImage, isUploading: uploadingAvatar } = useImageUpload();
+
     const [submitting, setSubmitting] = useState(false);
-    const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const [avatarPreview, setAvatarPreview] = useState<string | undefined>(undefined);
     const [formValues, setFormValues] = useState<ProfileFormValues>({
         full_name: '', old_password: '', password: '', confirm_password: '', email: '', avatar: '', phone: ''
@@ -35,7 +39,6 @@ const AdminProfile: React.FC = () => {
     const [roleNames, setRoleNames] = useState<Record<string, string>>({});
     const [departmentName, setDepartmentName] = useState<string>('');
     const [avatarSize, setAvatarSize] = useState<number>(96);
-    const fetchingRef = useRef(false);
 
     const [pendingCropFile, setPendingCropFile] = useState<string | null>(null);
     const [isCropModalOpen, setIsCropModalOpen] = useState(false);
@@ -56,47 +59,33 @@ const AdminProfile: React.FC = () => {
         return `${FILE_BASE_URL}${path}`;
     };
 
-    const initData = async () => {
-        if (fetchingRef.current) return;
-        fetchingRef.current = true;
-        setLoading(true);
-        try {
-            const [profileRes, rolesRes] = await Promise.all([
-                axiosClient.get<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me'),
-                axiosClient.get('/roles').catch(() => ({ data: [] }))
-            ]);
-
-            const userData = profileRes.data;
-            setInitialData(userData);
-            setFormValues((prev) => ({
-                ...prev,
-                full_name: userData.full_name ?? '',
-                email: userData.email ?? '',
-                avatar: userData.avatar ?? '',
-                phone: userData.phone ?? ''
-            }));
+    useEffect(() => {
+        if (userData) {
+            setInitialData(userData as any);
+            setFormValues((prev) => {
+                // Chỉ set nếu avatar chưa bị đổi trong quá trình preview
+                const currentFormAvatar = prev.avatar === avatarPreview ? prev.avatar : userData.avatar ?? '';
+                return {
+                    ...prev,
+                    full_name: userData.full_name ?? '',
+                    email: userData.email ?? '',
+                    avatar: currentFormAvatar,
+                    phone: userData.phone ?? ''
+                }
+            });
             setDepartmentName(userData.department || '');
-            if (user && userData) {
-                login({ ...user, full_name: userData.full_name ?? user.full_name ?? '', avatar: userData.avatar ?? user.avatar, role: userData.role ?? user.role });
+            // Đồng bộ Redux/Zustand Store
+            if (user) {
+                login({ ...user, full_name: userData.full_name ?? user.full_name ?? '', avatar: userData.avatar ?? user.avatar, role: (userData.role as any) ?? user.role });
             }
-
-            const roleList = (rolesRes as any).data as { key: string; name?: string }[];
-            const map: Record<string, string> = {};
-            roleList?.forEach((r) => { if (r?.key) map[r.key] = r.name || r.key; });
-            setRoleNames(map);
-        } catch (error) {
-            console.error('Failed to initialize profile data:', error);
-            notificationService.alert(t('common.error'), t('admin.profile.fetch_error'), 'error');
-        } finally {
-            setLoading(false);
-            fetchingRef.current = false;
         }
-    };
+    }, [userData]);
 
     useEffect(() => {
-        initData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        if (rolesMap) {
+            setRoleNames(rolesMap);
+        }
+    }, [rolesMap]);
 
     // Responsive avatar sizing
     useEffect(() => {
@@ -122,21 +111,16 @@ const AdminProfile: React.FC = () => {
     }, [formValues, initialData, showPasswordSection]);
 
     const handleAvatarUpload = async (file: File) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('folder', 'admin/profile');
-        setUploadingAvatar(true);
+        if (!file) return;
         try {
-            const uploadRes = await axiosClient.post('/uploads/images', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-            const uploadedPath = uploadRes?.data?.url;
-            if (!uploadedPath) throw new Error('No upload url returned');
-            setFormValues((prev) => ({ ...prev, avatar: uploadedPath }));
-            setAvatarPreview(uploadedPath);
+            const uploadedPath = await uploadImage(file, 'admin/profile');
+            if (uploadedPath) {
+                setFormValues((prev) => ({ ...prev, avatar: uploadedPath }));
+                setAvatarPreview(uploadedPath);
+            }
         } catch (error) {
             console.error('Avatar upload failed:', error);
             notificationService.alert(t('common.error'), t('admin.profile.avatar_upload_failed'), 'error');
-        } finally {
-            setUploadingAvatar(false);
         }
     };
 
@@ -197,8 +181,7 @@ const AdminProfile: React.FC = () => {
             if (formValues.password) { requestPayload.password = formValues.password; requestPayload.old_password = formValues.old_password; }
             if (Object.keys(requestPayload).length === 0) { setSubmitting(false); return; }
 
-            const response = await axiosClient.put<ApiResponse<UserData>, ApiResponse<UserData>>('/users/me', requestPayload);
-            const updatedUser = response.data;
+            const updatedUser = await updateProfileMutation.mutateAsync(requestPayload);
 
             if (user && updatedUser) {
                 login({ ...user, full_name: updatedUser.full_name ?? user.full_name ?? '', avatar: updatedUser.avatar ?? formValues.avatar ?? user.avatar, role: updatedUser.role ?? user.role });
@@ -224,7 +207,7 @@ const AdminProfile: React.FC = () => {
         }
     };
 
-    if (loading) {
+    if (profileLoading) {
         return (
             <div className="admin-profile-spinner" aria-live="polite">
                 <Loader2 className="admin-spinner-icon" />
