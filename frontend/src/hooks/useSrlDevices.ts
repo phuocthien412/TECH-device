@@ -27,6 +27,20 @@ export const useSrlDevicesList = (params: BaseDeviceListParams) => {
     });
 };
 
+export const useSrlAllDevices = () => {
+    return useQuery({
+        queryKey: ['srlAllDevices'],
+        queryFn: async () => {
+            const res = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
+                params: { limit: 10000 }
+            });
+            const apiData = res as unknown as ApiResponse<Device[]>;
+            return apiData.success && Array.isArray(apiData.data) ? apiData.data : [];
+        },
+        staleTime: 5 * 60 * 1000,
+    });
+};
+
 export const useSrlDevicesCount = (search?: string) => {
     return useQuery({
         queryKey: ['srlDevicesCount', search || ''],
@@ -81,5 +95,92 @@ export const useSrlDevice = (id?: string) => {
         },
         enabled: Boolean(id),
         staleTime: 5 * 60 * 1000,
+    });
+};
+export const useUpdateSrlDevice = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ id, payload }: { id: string, payload: any }) => {
+            const res = await axiosClient.put(`/srl/devices/${id}`, payload);
+            return (res as any).data || res;
+        },
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['srlDevices'] });
+            queryClient.invalidateQueries({ queryKey: ['srlDevice', variables.id] });
+        }
+    });
+};
+
+export const useSyncServiceActions = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ deviceId, status, startDate, endDate }: { deviceId: string, status: string, startDate: string, endDate?: string }) => {
+            const res = await axiosClient.get(`/srl/service-actions`, { params: { device_id: deviceId } });
+            const actions = ((res as any).data?.data || []) as any[];
+            const match = actions.find((action) => action.status === status) || actions[0];
+
+            if (match?._id) {
+                return await axiosClient.put(`/srl/service-actions/${match._id}`, { status, start_date: startDate, end_date: endDate || undefined });
+            } else {
+                return await axiosClient.post('/srl/service-actions', { device_id: deviceId, status, start_date: startDate, end_date: endDate || undefined });
+            }
+        },
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['srlDevice', variables.deviceId] });
+        }
+    });
+};
+
+export const useDeleteServiceActionsByDevice = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (deviceId: string) => {
+            const res = await axiosClient.get(`/srl/service-actions`, { params: { device_id: deviceId } });
+            const actions = ((res as any).data?.data || []) as any[];
+            for (const action of actions) {
+                await axiosClient.delete(`/srl/service-actions/${action._id}`);
+            }
+        },
+        onSuccess: (_, deviceId) => {
+            queryClient.invalidateQueries({ queryKey: ['srlDevice', deviceId] });
+        }
+    });
+};
+
+export const useSaveImportSrlDevices = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (payload: any[]) => {
+            const res = await axiosClient.post('/srl/import/save', payload);
+            return (res as any).data || res;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['srlDevices'] });
+            queryClient.invalidateQueries({ queryKey: ['srlDevicesCount'] });
+        }
+    });
+};
+
+export const useSmartImportPrompt = () => {
+    return useQuery({
+        queryKey: ['smartImportPrompt'],
+        queryFn: async () => {
+            const res = await axiosClient.get('/srl/import/standard-prompt');
+            return (res as any).data?.data || (res as any).data || 'No instructions found.';
+        },
+        staleTime: Infinity,
+    });
+};
+
+export const useSmartImportPreview = () => {
+    return useMutation({
+        mutationFn: async (textData: string) => {
+            const formData = new FormData();
+            formData.append('content', textData);
+            const res = await axiosClient.post('/srl/import/preview', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            return (res as any).data || res;
+        }
     });
 };

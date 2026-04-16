@@ -36,7 +36,6 @@ const CmpDeviceList: React.FC = () => {
         handleRefresh,
         handleSearch,
         handleCompare,
-        fetchFilterOptions,
         visibleColumns,
         availableColumns,
         handleColumnVisibilityChange,
@@ -55,7 +54,6 @@ const CmpDeviceList: React.FC = () => {
                 onRefresh={handleRefresh}
                 onImportSuccess={() => {
                     handleRefresh();
-                    fetchFilterOptions();
                 }}
                 onCompare={handleCompare}
                 visibleColumns={visibleColumns}

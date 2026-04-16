@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Tag } from 'lucide-react';
-import ImageUploader from '../../components/common/ImageUploader';
 import { useBrands, useCreateBrand, useUpdateBrand, useDeleteBrand } from '../../hooks/useBrands';
 import { useImageUpload } from '../../hooks/useImageUpload';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import type { Brand, BrandFormData } from '../../types/brand';
-import RequiredLabel from '../../components/common/RequiredLabel';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -15,6 +13,7 @@ import { formatDateOnly } from '../../utils/timeZoneUtils';
 import '../../styles/common/table/simple-table.css';
 import '../../styles/admin/brand-manager/brand-manager.css';
 import ImagePreviewModal from '../../components/common/ImagePreviewModal';
+import { BrandFormModal } from './components/BrandFormModal';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
@@ -329,99 +328,19 @@ const BrandManager: React.FC = () => {
                 />
             </div>
 
-            {modalVisible && (
-                <div className="ui-modal-backdrop" role="dialog" aria-modal="true">
-                    <div className="ui-modal brand-manager-modal">
-                        <div className="ui-modal-header">
-                            <h3 className="ui-modal-title">
-                                {editingBrand ? t('cmp.brand_manager.edit_brand') : t('cmp.brand_manager.new_brand')}
-                            </h3>
-                            <button type="button" className="ui-modal-close" onClick={handleCloseModal}>
-                                ×
-                            </button>
-                        </div>
-                        <form onSubmit={handleSubmit}>
-                            <div className="ui-modal-body">
-                                <div className="brand-manager-form">
-                                    <label className="brand-manager-field">
-                                        <span className="brand-manager-label">
-                                            <RequiredLabel label={t('common.name')} />
-                                        </span>
-                                        <input
-                                            className="brand-manager-input"
-                                            value={formValues.name}
-                                            onChange={(event) => {
-                                                const value = event.target.value;
-                                                setFormValues((prev) => ({
-                                                    ...prev,
-                                                    name: value,
-                                                    slug: !editingBrand && !slugTouched ? buildSlug(value) : prev.slug,
-                                                }));
-                                            }}
-                                            required
-                                        />
-                                    </label>
-
-                                    <label className="brand-manager-field">
-                                        <span className="brand-manager-label">
-                                            <RequiredLabel label={t('common.slug')} />
-                                        </span>
-                                        <input
-                                            className="brand-manager-input"
-                                            value={formValues.slug}
-                                            onChange={(event) => {
-                                                setSlugTouched(true);
-                                                setFormValues((prev) => ({ ...prev, slug: event.target.value }));
-                                            }}
-                                            required
-                                        />
-                                    </label>
-
-                                    <label className="brand-manager-field brand-manager-switch">
-                                        <span className="brand-manager-label">{t('common.status')}</span>
-                                        <span className="ui-switch">
-                                            <input
-                                                type="checkbox"
-                                                checked={formValues.is_active}
-                                                onChange={(event) =>
-                                                    setFormValues((prev) => ({ ...prev, is_active: event.target.checked }))
-                                                }
-                                            />
-                                            <span className="ui-switch-slider" />
-                                        </span>
-                                    </label>
-
-                                    <div className="brand-manager-field">
-                                        <ImageUploader
-                                            title={t('cmp.device_list.image')}
-                                            value={selectedLogoFile ? [selectedLogoFile] : (formValues.logo ? [formValues.logo] : [])}
-                                            onChange={(imgs) => {
-                                                const img = imgs[0];
-                                                if (img instanceof File) {
-                                                    setSelectedLogoFile(img);
-                                                } else {
-                                                    setSelectedLogoFile(null);
-                                                    setFormValues((prev) => ({ ...prev, logo: (img as string) || '' }));
-                                                }
-                                            }}
-                                            maxCount={1}
-                                            variant="avatar"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="ui-modal-footer">
-                                <button type="button" className="ui-button" onClick={handleCloseModal}>
-                                    {t('common.cancel', 'Cancel')}
-                                </button>
-                                <button type="submit" className="ui-button ui-button-primary">
-                                    {editingBrand ? t('common.save', 'Save') : t('common.create', 'Create')}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            <BrandFormModal
+                visible={modalVisible}
+                editingBrand={editingBrand}
+                formValues={formValues}
+                setFormValues={setFormValues}
+                onClose={handleCloseModal}
+                onSubmit={handleSubmit}
+                selectedLogoFile={selectedLogoFile}
+                setSelectedLogoFile={setSelectedLogoFile}
+                slugTouched={slugTouched}
+                setSlugTouched={setSlugTouched}
+                buildSlug={buildSlug}
+            />
 
             <ImagePreviewModal
                 visible={!!previewImage}

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Upload, FileText, Save, CheckCircle2, Copy, Bot, FileSpreadsheet, Download } from 'lucide-react';
 import { saveAs } from 'file-saver';
-import axiosClient from '../../api/axiosClient';
 import CategorySelect from '../cmp/components/CategorySelect';
 import { useTranslation } from 'react-i18next';
 import { parseContractTrackingExcel } from '../../utils/excelParser';
@@ -22,11 +21,8 @@ import '../../styles/admin/srl/smart-import.css';
 
 
 
-interface Brand {
-    _id: string;
-    name: string;
-    is_active?: boolean;
-}
+import { useBrands } from '../../hooks/useBrands';
+import { useSmartImportPrompt, useSmartImportPreview, useSaveImportSrlDevices } from '../../hooks/useSrlDevices';
 
 interface SmartImportProps {
     onSuccess?: () => void;
@@ -49,8 +45,11 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const [currentStep, setCurrentStep] = useState(0);
     const [loading, setLoading] = useState(false);
 
-    // Metadata
-    const [brands, setBrands] = useState<Brand[]>([]);
+    const { data: brandsConfig = [] } = useBrands();
+    const brands = useMemo(() => brandsConfig.filter((b) => b.is_active !== false), [brandsConfig]);
+    const { mutateAsync: getPreview } = useSmartImportPreview();
+    const { mutateAsync: saveImport } = useSaveImportSrlDevices();
+    const { data: cachedAiPrompt } = useSmartImportPrompt();
 
     // Form Data
     const [textData, setTextData] = useState('');
@@ -66,7 +65,6 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
 
     useEffect(() => {
         if (isModalOpen) {
-            fetchMetadata();
             setCurrentStep(0);
             setJsonContent('');
             setTextData('');
@@ -78,31 +76,12 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         }
     }, [isModalOpen]);
 
-    const fetchMetadata = async () => {
-        try {
-            const [brandRes] = await Promise.all([
-                axiosClient.get('/brands', { params: { is_active: true } })
-            ]);
-            // Handle different response structures
-            const brandData = brandRes.data?.data || brandRes.data || [];
-            setBrands(brandData.filter((b: Brand) => b.is_active !== false));
-        } catch {
-            console.error("Failed to fetch metadata");
-        }
-    };
-
     const fetchAiPrompt = async () => {
         try {
-            setLoading(true);
-            const response = await axiosClient.get('/srl/import/standard-prompt');
-            // Handle different response structures
-            const promptData = response.data?.data || response.data || 'No instructions found.';
-            setAiPrompt(promptData);
+            setAiPrompt(cachedAiPrompt as string);
             setPromptModalOpen(true);
         } catch {
             notify('error', t('common.error'), t('cmp.smart_import.fetch_ai_failed'));
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -202,14 +181,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                 return;
             }
 
-            const formData = new FormData();
-            formData.append('content', textData);
-
-            const response = await axiosClient.post('/srl/import/preview', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-
-            const data = response.data;
+            const data = await getPreview(textData);
             setJsonContent(JSON.stringify(data, null, 2));
             setCurrentStep(1);
         } catch (error: unknown) {
@@ -281,7 +253,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                 onConfirm: async () => {
                     setLoading(true);
                     try {
-                        await axiosClient.post('/srl/import/save', payload);
+                        await saveImport(payload);
                         notify('success', t('common.success'), t('cmp.smart_import.import_success'));
                         setIsModalOpen(false);
                         if (onSuccess) onSuccess();

@@ -2,9 +2,9 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
-import type { CmpDevice } from '../../types/cmp';
+import { useCmpDevice } from '../../hooks/useCmpDevices';
+
 
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -32,10 +32,10 @@ const CmpDeviceDetail: React.FC = () => {
     const { hasPermission } = usePermissions(user?.role || null);
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { notify, contextHolder } = useNotify();
+    const { contextHolder } = useNotify();
 
-    const [device, setDevice] = useState<CmpDevice | null>(null);
-    const [loading, setLoading] = useState(false);
+    const { data: device, isLoading: loading } = useCmpDevice(id);
+
     const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -47,28 +47,10 @@ const CmpDeviceDetail: React.FC = () => {
     }, []);
 
     useEffect(() => {
-        const fetchDevice = async () => {
-            try {
-                setLoading(true);
-                const res = await axiosClient.get(`/cmp/devices/${id}`);
-                const responseData = (res as any).data;
-                if (responseData && typeof responseData === 'object' && 'data' in responseData && !('name' in responseData)) {
-                    setDevice(responseData.data);
-                } else {
-                    setDevice(responseData);
-                }
-                setPrimaryImageIndex(0);
-            } catch (error) {
-                console.error(error);
-                notify('error', t('common.error'), 'Failed to fetch device details');
-            } finally {
-                setLoading(false);
-            }
-        };
-        if (id) {
-            fetchDevice();
+        if (device) {
+            setPrimaryImageIndex(0);
         }
-    }, [id]);
+    }, [device]);
 
     const images = useMemo(() => {
         if (!device) return [];

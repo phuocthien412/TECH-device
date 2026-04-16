@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import ImageUploader from '../../components/common/ImageUploader';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import axiosClient from '../../api/axiosClient';
-import type { ApiResponse, BrandSummary, CategorySummary } from '../../types/admin';
-import type { Device } from '../../types/customer';
+
+import { useBrands } from '../../hooks/useBrands';
+import { useCategories } from '../../hooks/useCategories';
+import { useImageUpload } from '../../hooks/useImageUpload';
+import { useSaveImportSrlDevices } from '../../hooks/useSrlDevices';
 import RequiredLabel from '../../components/common/RequiredLabel';
 import Card from '../../components/ui/Card';
 import Select from '../../components/ui/Select';
@@ -45,11 +47,11 @@ const ManualDeviceForm: React.FC = () => {
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const [submitting, setSubmitting] = useState(false);
-    const [brands, setBrands] = useState<BrandSummary[]>([]);
-    const [categories, setCategories] = useState<CategorySummary[]>([]);
+    const { data: brands = [] } = useBrands();
+    const { data: categories = [] } = useCategories();
+    const { uploadImage } = useImageUpload();
+    const { mutateAsync: saveImport } = useSaveImportSrlDevices();
     const [errors, setErrors] = useState<FormErrors>({});
-    const hasInitialized = useRef(false);
-
 
     const initialState: FormState = useMemo(() => ({
         name: '',
@@ -80,26 +82,6 @@ const ManualDeviceForm: React.FC = () => {
         { value: 'repaired', label: t('cmp.device_list.service_status_repaired') },
     ]), [t]);
 
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        const loadMeta = async () => {
-            hasInitialized.current = true;
-            try {
-                const [brandRes, categoryRes] = await Promise.all([
-                    axiosClient.get<ApiResponse<BrandSummary[]>>('/brands'),
-                    axiosClient.get<ApiResponse<CategorySummary[]>>('/categories'),
-                ]);
-                const brandApiResponse = brandRes as unknown as ApiResponse<BrandSummary[]>;
-                const categoryApiResponse = categoryRes as unknown as ApiResponse<CategorySummary[]>;
-                setBrands((brandApiResponse.success && Array.isArray(brandApiResponse.data)) ? brandApiResponse.data : []);
-                setCategories((categoryApiResponse.success && Array.isArray(categoryApiResponse.data)) ? categoryApiResponse.data : []);
-            } catch (error) {
-                console.error('Failed to load brands/categories', error);
-                notify('error', t('common.error'), t('cmp.manual_device.error'));
-            }
-        };
-        loadMeta();
-    }, [notify, t]);
 
     const hasChanges = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialRef.current), [form]);
 
@@ -192,17 +174,9 @@ const ManualDeviceForm: React.FC = () => {
                     const finalImages: string[] = [];
                     for (const img of form.images) {
                         if (img instanceof File) {
-                            const formData = new FormData();
-                            formData.append('file', img);
-                            formData.append('folder', 'srl/manual-device');
                             try {
-                                const response = await axiosClient.post('/uploads/images', formData, {
-                                    headers: { 'Content-Type': 'multipart/form-data' },
-                                });
-                                const data = response as { data?: { url?: string } };
-                                if (data?.data?.url) {
-                                    finalImages.push(data.data.url);
-                                }
+                                const url = await uploadImage(img, 'srl/manual-device');
+                                if (url) finalImages.push(url);
                             } catch (uploadErr) {
                                 console.error('Image upload failed', uploadErr);
                                 notify('error', t('common.error'), t('cmp.device_detail.upload_failed'));
@@ -247,7 +221,7 @@ const ManualDeviceForm: React.FC = () => {
                         images: finalImages,
                     };
 
-                    await axiosClient.post<ApiResponse<Device[]>>('/srl/import/save', [payload]);
+                    await saveImport([payload]);
                     notify('success', t('common.success'), t('cmp.manual_device.success'));
                     navigate('/admin/srl/devices');
                 } catch (error) {

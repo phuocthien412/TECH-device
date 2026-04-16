@@ -1,7 +1,7 @@
 // src/modules/cmp/components/BrandSelect.tsx
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Select from '../../../components/ui/Select';
-import axiosClient from '../../../api/axiosClient';
+import { useBrands } from '../../../hooks/useBrands';
 
 interface BrandSelectProps {
     value?: string;
@@ -12,27 +12,16 @@ interface BrandSelectProps {
 }
 
 const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder = "Select Brand", style, className }) => {
-    const [brands, setBrands] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
-    const hasInitialized = React.useRef(false);
-
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-        fetchBrands();
-    }, []);
-
-    const fetchBrands = async () => {
-        setLoading(true);
-        try {
-            const response = await axiosClient.get('/brands', { params: { is_active: true } }); const brandData = response.data?.data || response.data || [];
-            setBrands(brandData.filter((b: any) => b.is_active !== false));
-        } catch (error) {
-            console.error('Failed to fetch brands', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const { data: brands, isLoading } = useBrands();
+    
+    // Default format expected by Select: { label: string, value: string }
+    // Ensure data is mapped properly
+    const options = React.useMemo(() => {
+        if (!brands) return [];
+        return brands
+            .filter((b: any) => b.is_active !== false)
+            .map((b: any) => ({ label: b.name, value: b.name }));
+    }, [brands]);
 
     return (
         <Select
@@ -41,10 +30,10 @@ const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder 
             placeholder={placeholder}
             value={value}
             onChange={onChange}
-            loading={loading}
+            loading={isLoading}
             showSearch
             allowClear
-            options={brands.map((b) => ({ label: b.name, value: b.name }))}
+            options={options}
         />
     );
 };

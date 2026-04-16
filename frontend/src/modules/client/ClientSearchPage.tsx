@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
-import axiosClient from '../../api/axiosClient';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useSrlAllDevices } from '../../hooks/useSrlDevices';
+import { useCmpAllDevices } from '../../hooks/useCmpDevices';
+import { useBrands } from '../../hooks/useBrands';
+import { useCategories } from '../../hooks/useCategories';
 import '../../styles/client/search/client-search.css';
-import type { ApiResponse, BrandOption, CategoryOption, ClientDevice } from '../../types/client';
+import type { BrandOption, CategoryOption, ClientDevice } from '../../types/client';
 import Card from '../../components/ui/Card';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
@@ -16,15 +19,10 @@ import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
 import LayoutSwitcher, { useLayoutPreference } from '../../components/common/LayoutSwitcher';
-import HighlightText from '../../components/common/HighlightText';
+import ClientSearchGrid from './components/ClientSearchGrid';
 
-const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
-const getImageUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http')) return path;
-    return `${FILE_BASE_URL}${path}`;
-};
+
 
 type DeviceSource = 'srl' | 'cmp';
 
@@ -125,7 +123,6 @@ const matchesFilters = (
 };
 
 const ClientSearchPage: React.FC = () => {
-    const [loading, setLoading] = useState(false);
     // All devices from both sources, tagged
     const [allDevices, setAllDevices] = useState<TaggedDevice[]>([]);
     // Counts per source (total, before filtering)
@@ -140,91 +137,38 @@ const ClientSearchPage: React.FC = () => {
         category: undefined as string | undefined,
     });
 
-    const navigate = useNavigate();
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
-    const { notify, contextHolder } = useNotify();
+    const { contextHolder } = useNotify();
     const [layout, setLayout] = useLayoutPreference('client-search-layout', 'grid-3');
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
-    // Options for Selects
-    const [options, setOptions] = useState({
-        brands: [] as BrandOption[],
-        categories: [] as CategoryOption[],
-    });
-    const [brandsLoading, setBrandsLoading] = useState(false);
-    const [categoriesLoading, setCategoriesLoading] = useState(false);
+    const { data: srlDevicesResult = [], isLoading: isSrlLoading } = useSrlAllDevices();
+    const { data: cmpDevicesResult = [], isLoading: isCmpLoading } = useCmpAllDevices();
+    const { data: brandsResult = [], isLoading: isBrandsLoading } = useBrands();
+    const { data: categoriesResult = [], isLoading: isCategoriesLoading } = useCategories();
 
-    /** Fetch both SRL and CMP devices in parallel */
-    const fetchDevices = useCallback(async () => {
-        try {
-            setLoading(true);
-            const params: Record<string, any> = { limit: 10000 };
+    const loading = isSrlLoading || isCmpLoading;
+    const brandsLoading = isBrandsLoading;
+    const categoriesLoading = isCategoriesLoading;
 
-            const [srlRes, cmpRes] = await Promise.allSettled([
-                axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', { params }),
-                axiosClient.get<ApiResponse<ClientDevice[]>>('/cmp/devices', { params }),
-            ]);
+    const options = useMemo(() => ({
+        brands: brandsResult.filter((b: any) => b.is_active) as BrandOption[],
+        categories: categoriesResult.filter((c: any) => c.is_active) as CategoryOption[],
+    }), [brandsResult, categoriesResult]);
 
-            const srlDevices: TaggedDevice[] =
-                srlRes.status === 'fulfilled'
-                    ? ((srlRes.value as unknown as ApiResponse<ClientDevice[]>).data || []).map(
-                          d => ({ ...d, _source: 'srl' as DeviceSource }),
-                      )
-                    : [];
-
-            const cmpDevices: TaggedDevice[] =
-                cmpRes.status === 'fulfilled'
-                    ? ((cmpRes.value as unknown as ApiResponse<ClientDevice[]>).data || []).map(
-                          d => ({ ...d, _source: 'cmp' as DeviceSource }),
-                      )
-                    : [];
-
-            setSourceCounts({ srl: srlDevices.length, cmp: cmpDevices.length });
-            // SRL first so customer-owned devices appear before catalog
-            setAllDevices([...srlDevices, ...cmpDevices]);
-        } catch {
-            notify('error', t('common.error'), t('client.search.fetch_error'));
-        } finally {
-            setLoading(false);
-        }
-    }, [notify, t]);
-
-    const fetchBrandsAndCategories = useCallback(async () => {
-        try {
-            setBrandsLoading(true);
-            setCategoriesLoading(true);
-            const [brandsResponse, categoriesResponse] = await Promise.all([
-                axiosClient.get<ApiResponse<BrandOption[]>>('/brands'),
-                axiosClient.get<ApiResponse<CategoryOption[]>>('/categories'),
-            ]);
-            setOptions(prev => ({
-                ...prev,
-                brands: ((brandsResponse as unknown as ApiResponse<BrandOption[]>).data || []).filter(
-                    b => b.is_active,
-                ),
-                categories: (
-                    (categoriesResponse as unknown as ApiResponse<CategoryOption[]>).data || []
-                ).filter(c => c.is_active),
-            }));
-        } catch {
-            notify('error', t('common.error'), t('client.search.fetch_brands_categories_error'));
-        } finally {
-            setBrandsLoading(false);
-            setCategoriesLoading(false);
-        }
-    }, [notify, t]);
+    useEffect(() => {
+        const srlTagged = srlDevicesResult.map(d => ({ ...d, _source: 'srl' as DeviceSource }));
+        const cmpTagged = cmpDevicesResult.map(d => ({ ...d, _source: 'cmp' as DeviceSource }));
+        setAllDevices([...srlTagged, ...cmpTagged] as TaggedDevice[]);
+        setSourceCounts({ srl: srlTagged.length, cmp: cmpTagged.length });
+    }, [srlDevicesResult, cmpDevicesResult]);
 
     const handleClearFilters = () => {
         setFilters({ keyword: '', brand: undefined, category: undefined });
         setSearchParams({});
     };
-
-    useEffect(() => {
-        fetchDevices();
-        fetchBrandsAndCategories();
-    }, [fetchDevices, fetchBrandsAndCategories]);
 
     /** Filtered results (memo, no separate state needed) */
     const filteredDevices = useMemo<TaggedDevice[]>(() => {
@@ -407,128 +351,12 @@ const ClientSearchPage: React.FC = () => {
                     ) : (
                         <>
                             {/* ── Grid layouts ──────────────────────────────────── */}
-                            {layout !== 'list' ? (
-                                <div className={`client-search-results-grid client-search-grid-${layout}`}>
-                                    {paginatedDevices.map((device) => {
-                                        const images: string[] = [];
-                                        if (device.images && Array.isArray(device.images)) {
-                                            device.images.forEach((img: string) => {
-                                                if (img) images.push(getImageUrl(img));
-                                            });
-                                        } else if (device.image) {
-                                            images.push(getImageUrl(device.image));
-                                        }
-                                        const primaryImage =
-                                            images.length > 0 ? images[0] : '/images/customer-logo.png';
-                                        const route = getDeviceRoute(device);
-
-                                        return (
-                                            <div
-                                                className="client-search-device-card"
-                                                key={`${device._source}-${device._id}`}
-                                                role="button"
-                                                tabIndex={0}
-                                                onClick={() => navigate(route)}
-                                                onKeyDown={(event) => {
-                                                    if (event.key === 'Enter' || event.key === ' ') {
-                                                        event.preventDefault();
-                                                        navigate(route);
-                                                    }
-                                                }}
-                                            >
-                                                <div className="client-search-device-card-cover">
-                                                    <div className="client-search-device-cover-overlay" />
-                                                    <img
-                                                        alt={device.name}
-                                                        src={primaryImage}
-                                                        className="client-search-device-card-image"
-                                                        onError={(e) => {
-                                                            const target = e.target as HTMLImageElement;
-                                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                                target.src = '/images/customer-logo.png';
-                                                            }
-                                                        }}
-                                                    />
-                                                    <span className={`client-search-source-badge client-search-source-badge--${device._source}`}>
-                                                        {device._source.toUpperCase()}
-                                                    </span>
-                                                </div>
-                                                <div className="client-search-device-card-body">
-                                                    <div className="client-search-device-card-title">
-                                                        <HighlightText text={device.name} query={filters.keyword} />
-                                                    </div>
-                                                    <div className="client-search-device-card-tags">
-                                                        {device.brand && <Tag tone="blue">{device.brand}</Tag>}
-                                                        {device.category && <Tag tone="green">{device.category}</Tag>}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ) : (
-                                /* ── List layout ─────────────────────────────────── */
-                                <div className="client-search-results-list">
-                                    {paginatedDevices.map((device) => {
-                                        const images: string[] = [];
-                                        if (device.images && Array.isArray(device.images)) {
-                                            device.images.forEach((img: string) => {
-                                                if (img) images.push(getImageUrl(img));
-                                            });
-                                        } else if (device.image) {
-                                            images.push(getImageUrl(device.image));
-                                        }
-                                        const primaryImage =
-                                            images.length > 0 ? images[0] : '/images/customer-logo.png';
-                                        const route = getDeviceRoute(device);
-
-                                        return (
-                                            <div
-                                                className="client-search-list-row"
-                                                key={`${device._source}-${device._id}`}
-                                                role="button"
-                                                tabIndex={0}
-                                                onClick={() => navigate(route)}
-                                                onKeyDown={(event) => {
-                                                    if (event.key === 'Enter' || event.key === ' ') {
-                                                        event.preventDefault();
-                                                        navigate(route);
-                                                    }
-                                                }}
-                                            >
-                                                <div className="client-search-list-row-thumb">
-                                                    <img
-                                                        alt={device.name}
-                                                        src={primaryImage}
-                                                        className="client-search-list-row-img"
-                                                        onError={(e) => {
-                                                            const target = e.target as HTMLImageElement;
-                                                            if (target.src !== window.location.origin + '/images/customer-logo.png') {
-                                                                target.src = '/images/customer-logo.png';
-                                                            }
-                                                        }}
-                                                    />
-                                                </div>
-                                                <div className="client-search-list-row-body">
-                                                    <span className="client-search-list-row-name">
-                                                        <HighlightText text={device.name} query={filters.keyword} />
-                                                    </span>
-                                                    <div className="client-search-list-row-meta">
-                                                        {device.brand && <Tag tone="blue">{device.brand}</Tag>}
-                                                        {device.category && <Tag tone="green">{device.category}</Tag>}
-                                                        <span className={`client-search-source-chip client-search-source-chip--${device._source}`}>
-                                                            {device._source.toUpperCase()}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <svg className="client-search-list-row-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                                                    <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                                </svg>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
+                            <ClientSearchGrid
+                                paginatedDevices={paginatedDevices}
+                                layout={layout}
+                                keyword={filters.keyword}
+                                getDeviceRoute={getDeviceRoute}
+                            />
                             <AppPagination
                                 current={currentPage}
                                 pageSize={pageSize}

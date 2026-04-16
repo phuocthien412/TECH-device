@@ -1,7 +1,9 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import type { TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
-import axiosClient from '../../../api/axiosClient';
+import { useBrands } from '../../../hooks/useBrands';
+import { useCategories } from '../../../hooks/useCategories';
+import { useCmpDevicesList, useCmpDevicesCount, useDeleteCmpDevice } from '../../../hooks/useCmpDevices';
 import type { CmpDevice } from '../../../types/cmp';
 import { detectBrandFromModel } from '../../../utils/analyticsConstants';
 import { toUniqueSortedStrings } from '../../../utils/filterUtils';
@@ -12,9 +14,6 @@ import { useAppStore } from '../../../store/useAppStore';
 
 const STORAGE_KEY_CMP_VISIBLE_COLUMNS = 'cmp_device_list_visible_columns';
 
-type NamedOptionEntity = {
-    name?: string;
-};
 
 type ConfirmDeleteFn = (args: { title: string; content: string; onConfirm: () => void }) => void;
 type NotifyFn = (type: 'success' | 'error' | 'warning' | 'info', title: string, message?: string) => void;
@@ -34,17 +33,13 @@ export const useCmpDeviceListData = ({
 }: UseCmpDeviceListDataArgs) => {
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
-    const hasInitialized = useRef(false);
     const [devices, setDevices] = useState<CmpDevice[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(true);
     const [searchValue, setSearchValue] = useState('');
     const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
 
     const [filterState, setFilterState] = useState<Record<string, string[]>>({});
     const [brandFilterOptions, setBrandFilterOptions] = useState<string[]>([]);
     const [categoryFilterOptions, setCategoryFilterOptions] = useState<string[]>([]);
-
     const [total, setTotal] = useState(0);
     const [pagination, setPagination] = useState({
         current: 1,
@@ -53,6 +48,67 @@ export const useCmpDeviceListData = ({
 
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+    const { data: brandsDataRaw } = useBrands();
+    const { data: categoriesDataRaw } = useCategories();
+    
+    useEffect(() => {
+        if (brandsDataRaw) {
+            setBrandFilterOptions(toUniqueSortedStrings(brandsDataRaw.map((item: any) => item.name)));
+        }
+    }, [brandsDataRaw]);
+
+    useEffect(() => {
+        if (categoriesDataRaw) {
+            setCategoryFilterOptions(toUniqueSortedStrings(categoriesDataRaw.map((item: any) => item.name)));
+        }
+    }, [categoriesDataRaw]);
+
+    const queryParams = useMemo(() => {
+        const skip = (pagination.current - 1) * pagination.pageSize;
+        const params: Record<string, unknown> = {
+            skip,
+            limit: pagination.pageSize,
+            search: searchValue,
+        };
+
+        if (filterState['brand']?.length > 0) params.brands = filterState['brand'];
+        if (filterState['category']?.length > 0) params.categories = filterState['category'];
+
+        const wifiStandards = filterState['wifi_standard'] || [];
+        if (wifiStandards.includes('Wifi 6')) params.wifi6 = true;
+        if (wifiStandards.includes('Wifi 6E')) params.wifi6e = true;
+        if (wifiStandards.includes('Wifi 7')) params.wifi7 = true;
+
+        if (filterState['mimo']?.length > 0) params.mimo = filterState['mimo'];
+        if (filterState['device_type']?.length > 0) params.device_type = filterState['device_type'][0];
+        if (filterState['spatial_streams']?.length > 0) {
+            params.spatial_streams = parseInt(filterState['spatial_streams'][0]);
+        }
+        if (filterState['power_source']?.length > 0) {
+            params.power_sources = filterState['power_source'];
+        }
+
+        const antenna = filterState['antenna_type'] || [];
+        if (antenna.includes('Internal')) params.internal_antenna = true;
+        if (antenna.includes('External')) params.external_antenna = true;
+
+        return params;
+    }, [pagination.current, pagination.pageSize, searchValue, filterState]);
+
+    const { data: listData, isLoading: isListLoading, refetch: refetchList } = useCmpDevicesList(queryParams);
+    const { data: totalData, isLoading: isCountLoading, refetch: refetchCount } = useCmpDevicesCount(queryParams);
+    const deleteMutation = useDeleteCmpDevice();
+
+    useEffect(() => {
+        if (listData) setDevices(listData);
+    }, [listData]);
+
+    useEffect(() => {
+        if (totalData !== undefined) setTotal(totalData);
+    }, [totalData]);
+
+    const loading = isListLoading || isCountLoading || deleteMutation.isPending;
 
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(STORAGE_KEY_CMP_VISIBLE_COLUMNS);
@@ -95,134 +151,9 @@ export const useCmpDeviceListData = ({
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    const fetchFilterOptions = async () => {
-        try {
-            const [brandsResponse, categoriesResponse] = await Promise.all([
-                axiosClient.get('/brands', {
-                    params: { skip: 0, limit: 1000, is_active: true },
-                }),
-                axiosClient.get('/categories', {
-                    params: { skip: 0, limit: 1000, is_active: true },
-                }),
-            ]);
-
-            const brandsData = (brandsResponse.data as { data?: NamedOptionEntity[] })?.data || [];
-            const categoriesData = (categoriesResponse.data as { data?: NamedOptionEntity[] })?.data || [];
-
-            setBrandFilterOptions(toUniqueSortedStrings(brandsData.map((item) => item.name)));
-            setCategoryFilterOptions(toUniqueSortedStrings(categoriesData.map((item) => item.name)));
-        } catch (error) {
-            console.error('Failed to fetch CMP filter options', error);
-        }
-    };
-
-    // Track what was last fetched to prevent redundant calls
-    const lastFetchedRef = useRef<string>('');
-
-    const fetchDevices = async (page = 1, pageSize = 10, search = '') => {
-        const fetchParamsKey = JSON.stringify({ page, pageSize, search, filterState });
-        if (lastFetchedRef.current === fetchParamsKey) return;
-        
-        try {
-            setLoading(true);
-            const skip = (page - 1) * pageSize;
-
-            const params: Record<string, unknown> = {
-                skip,
-                limit: pageSize,
-                search,
-            };
-
-            if (filterState['brand']?.length > 0) params.brands = filterState['brand'];
-            if (filterState['category']?.length > 0) params.categories = filterState['category'];
-
-            const wifiStandards = filterState['wifi_standard'] || [];
-            if (wifiStandards.includes('Wifi 6')) params.wifi6 = true;
-            if (wifiStandards.includes('Wifi 6E')) params.wifi6e = true;
-            if (wifiStandards.includes('Wifi 7')) params.wifi7 = true;
-
-            if (filterState['mimo']?.length > 0) params.mimo = filterState['mimo'];
-            if (filterState['device_type']?.length > 0) params.device_type = filterState['device_type'][0];
-            if (filterState['spatial_streams']?.length > 0) {
-                params.spatial_streams = parseInt(filterState['spatial_streams'][0]);
-            }
-            if (filterState['power_source']?.length > 0) {
-                params.power_sources = filterState['power_source'];
-            }
-
-            const antenna = filterState['antenna_type'] || [];
-            if (antenna.includes('Internal')) params.internal_antenna = true;
-            if (antenna.includes('External')) params.external_antenna = true;
-
-            const res = await axiosClient.get('/cmp/devices', {
-                params,
-                paramsSerializer: { indexes: null },
-            });
-
-            const data = (res.data as CmpDevice[]) || [];
-            const countRes = await axiosClient.get('/cmp/devices/count', {
-                params,
-                paramsSerializer: { indexes: null },
-            });
-            const totalCount = (countRes.data as { count: number })?.count || 0;
-
-            setDevices(data);
-            setTotal(totalCount);
-            setPagination({ current: page, pageSize });
-            lastFetchedRef.current = fetchParamsKey;
-        } catch (error) {
-            console.error(error);
-            notify('error', t('common.error'), t('cmp.device_list.fetch_failed'));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-        lastFetchedRef.current = ''; // Đảm bảo luôn fetch mới khi mount
-        
-        const init = async () => {
-            setIsAdaptiveLoading(true);
-            try {
-                // Initial fetch
-                await fetchDevices(pagination.current, pagination.pageSize, searchValue);
-                // Load filters in background
-                await fetchFilterOptions();
-            } finally {
-                setIsAdaptiveLoading(false);
-            }
-        };
-        
-        init();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    // Reset flags khi component unmount để force re-fetch khi navigate back
-    useEffect(() => {
-        return () => {
-            hasInitialized.current = false;
-            lastFetchedRef.current = '';
-        };
-    }, []);
-
-    // Reactive effect for search/pagination/filters (skips active loads and redundant parameters)
-    useEffect(() => {
-        if (!hasInitialized.current || isAdaptiveLoading) return;
-        
-        // Debounce search slightly to avoid rapid-fire requests
-        const timer = setTimeout(() => {
-            fetchDevices(pagination.current, pagination.pageSize, searchValue);
-        }, 300);
-
-        return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [pagination.current, pagination.pageSize, searchValue, filterState]);
-
     const handleRefresh = () => {
-        lastFetchedRef.current = ''; // Reset guard để force re-fetch
-        fetchDevices(pagination.current, pagination.pageSize, searchValue);
+        refetchList();
+        refetchCount();
     };
 
     const handleSearch = (value: string) => {
@@ -232,15 +163,9 @@ export const useCmpDeviceListData = ({
 
     const handleDelete = async (id: string) => {
         try {
-            await axiosClient.delete(`/cmp/devices/${id}`);
+            await deleteMutation.mutateAsync(id);
             notify('success', t('cmp.device_list.delete_success'));
-            // Xóa thiết bị khỏi local state ngay lập tức (optimistic update)
-            setDevices((prev) => prev.filter((d) => d._id !== id));
-            setTotal((prev) => Math.max(0, prev - 1));
             setSelectedDevices((prev) => prev.filter((d) => d !== id));
-            // Reset guard và re-fetch để đồng bộ với server
-            lastFetchedRef.current = '';
-            fetchDevices(pagination.current, pagination.pageSize, searchValue);
         } catch {
             notify('error', t('cmp.device_list.delete_failed'));
         }
@@ -346,7 +271,6 @@ export const useCmpDeviceListData = ({
         handleSelectAll,
         isAllSelected,
         handleCompare,
-        fetchFilterOptions,
         visibleColumns: Array.from(visibleColumns),
         availableColumns: getCmpAvailableColumns(t),
         handleColumnVisibilityChange,

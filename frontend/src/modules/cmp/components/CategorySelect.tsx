@@ -1,7 +1,7 @@
 // src/modules/cmp/components/CategorySelect.tsx
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Select from '../../../components/ui/Select';
-import axiosClient from '../../../api/axiosClient';
+import { useCategories } from '../../../hooks/useCategories';
 
 interface CategorySelectProps {
     value?: string;
@@ -14,49 +14,28 @@ interface CategorySelectProps {
 }
 
 const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeholder = "Select Category", style, className = '', size = 'medium', bordered = false }) => {
-    const [options, setOptions] = useState<{ label: string; value: string }[]>([]);
-    const [loading, setLoading] = useState(false);
-    const hasInitialized = React.useRef(false);
+    const { data: categories, isLoading } = useCategories();
 
-    useEffect(() => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-        fetchCategories();
-    }, []);
+    const options = React.useMemo(() => {
+        if (!categories) return [];
+        const activeCategories = categories.filter((c: any) => c.is_active !== false);
 
-    const fetchCategories = async () => {
-        setLoading(true);
-        try {
-            const response = await axiosClient.get('/categories', { params: { is_active: true } });
-            const categories = response.data?.data || response.data || [];
-            const activeCategories = categories.filter((c: any) => c.is_active !== false);
+        const catMap = new Map<string, any>();
+        activeCategories.forEach((c: any) => catMap.set(c._id, c));
 
-            // Build Map for easy lookup
-            const catMap = new Map<string, any>();
-            activeCategories.forEach((c: any) => catMap.set(c._id, c));
+        const getPath = (cat: any): string => {
+            if (!cat.parent_id || !catMap.has(cat.parent_id)) {
+                return cat.name;
+            }
+            const parent = catMap.get(cat.parent_id);
+            return `${getPath(parent)} / ${cat.name}`;
+        };
 
-            // Helper to get full path
-            const getPath = (cat: any): string => {
-                if (!cat.parent_id || !catMap.has(cat.parent_id)) {
-                    return cat.name;
-                }
-                const parent = catMap.get(cat.parent_id);
-                return `${getPath(parent)} / ${cat.name}`;
-            };
-
-            // Generate Options
-            const opts = activeCategories.map((c: any) => ({
-                label: getPath(c),
-                value: c.name
-            })).sort((a: any, b: any) => a.label.localeCompare(b.label));
-
-            setOptions(opts);
-        } catch (error) {
-            console.error('Failed to fetch categories');
-        } finally {
-            setLoading(false);
-        }
-    };
+        return activeCategories.map((c: any) => ({
+            label: getPath(c),
+            value: c.name
+        })).sort((a: any, b: any) => a.label.localeCompare(b.label));
+    }, [categories]);
 
     return (
         <Select
@@ -65,7 +44,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
             placeholder={placeholder}
             value={value}
             onChange={onChange}
-            loading={loading}
+            loading={isLoading}
             showSearch
             allowClear
             options={options}
