@@ -215,7 +215,7 @@ export const buildSrlDeviceColumns = ({
                     <div>
                         <button
                             type="button"
-                            className={`device-list-name-link device-list-name-link-single-line ${isMobile ? 'mobile' : 'desktop'}`}
+                            className={`device-list-name-link device-list-name-link-multiline ${isMobile ? 'mobile' : 'desktop'}`}
                             onClick={() => navigate(`/admin/srl/devices/${record._id}`)}
                             title={record.name}
                         >
