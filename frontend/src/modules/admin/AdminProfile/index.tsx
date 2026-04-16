@@ -9,6 +9,7 @@ import Button from '../../../components/ui/Button';
 import '../../../styles/admin/profile/admin-profile.css';
 import type { ProfileFormValues, ApiResponse, UserData } from '../../../types/adminProfile';
 import PasswordField from './components/PasswordField';
+import ImageCropModal from '../../../components/common/ImageCropModal';
 
 type FieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
 
@@ -35,6 +36,9 @@ const AdminProfile: React.FC = () => {
     const [departmentName, setDepartmentName] = useState<string>('');
     const [avatarSize, setAvatarSize] = useState<number>(96);
     const fetchingRef = useRef(false);
+
+    const [pendingCropFile, setPendingCropFile] = useState<string | null>(null);
+    const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
     const avatarWrapRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -144,8 +148,21 @@ const AdminProfile: React.FC = () => {
     const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
-        await handleAvatarUpload(file);
+
+        const reader = new FileReader();
+        reader.addEventListener('load', () => {
+            setPendingCropFile(reader.result?.toString() || null);
+            setIsCropModalOpen(true);
+        });
+        reader.readAsDataURL(file);
+        
         event.target.value = '';
+    };
+
+    const handleCropComplete = async (croppedFile: File) => {
+        setIsCropModalOpen(false);
+        setPendingCropFile(null);
+        await handleAvatarUpload(croppedFile);
     };
 
     const validateForm = (values: ProfileFormValues): FieldErrors => {
@@ -381,6 +398,19 @@ const AdminProfile: React.FC = () => {
                         </div>
                     )}
                 </form>
+                {pendingCropFile && isCropModalOpen && (
+                    <ImageCropModal
+                        isOpen={isCropModalOpen}
+                        onClose={() => {
+                            setIsCropModalOpen(false);
+                            setPendingCropFile(null);
+                        }}
+                        imageSrc={pendingCropFile}
+                        onCropCompleteAction={handleCropComplete}
+                        aspectRatio={1}
+                        fileName="admin_avatar_cropped.jpg"
+                    />
+                )}
             </div>
         </div>
     );

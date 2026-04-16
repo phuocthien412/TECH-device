@@ -12,6 +12,7 @@ import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
+import ImageCropModal from '../../components/common/ImageCropModal';
 import '../../styles/client/profile/client-profile.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -46,6 +47,9 @@ const ClientProfile: React.FC = () => {
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const [pendingCropFile, setPendingCropFile] = useState<string | null>(null);
+    const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
     const [form, setForm] = useState<FormState>({
         full_name: '',
@@ -199,6 +203,12 @@ const ClientProfile: React.FC = () => {
         }
     };
 
+    const handleCropComplete = async (croppedFile: File) => {
+        setIsCropModalOpen(false);
+        setPendingCropFile(null);
+        await handleAvatarUpload(croppedFile);
+    };
+
     const handleSave = async () => {
         const validationErrors = validate();
         if (Object.keys(validationErrors).length > 0) {
@@ -304,7 +314,15 @@ const ClientProfile: React.FC = () => {
                             className="client-profile-file"
                             onChange={(event) => {
                                 const file = event.target.files?.[0];
-                                if (file) handleAvatarUpload(file);
+                                if (!file) return;
+
+                                const reader = new FileReader();
+                                reader.addEventListener('load', () => {
+                                    setPendingCropFile(reader.result?.toString() || null);
+                                    setIsCropModalOpen(true);
+                                });
+                                reader.readAsDataURL(file);
+
                                 event.currentTarget.value = '';
                             }}
                             disabled={uploading}
@@ -523,6 +541,20 @@ const ClientProfile: React.FC = () => {
                     </div>
                 </Card>
             </div>
+            
+            {pendingCropFile && isCropModalOpen && (
+                <ImageCropModal
+                    isOpen={isCropModalOpen}
+                    onClose={() => {
+                        setIsCropModalOpen(false);
+                        setPendingCropFile(null);
+                    }}
+                    imageSrc={pendingCropFile}
+                    onCropCompleteAction={handleCropComplete}
+                    aspectRatio={1}
+                    fileName="client_avatar_cropped.jpg"
+                />
+            )}
         </div>
     );
 };

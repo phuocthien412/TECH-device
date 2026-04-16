@@ -1,9 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Trash2, UploadCloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/useNotify';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import Card from '../../components/ui/Card';
+import ImageCropModal from './ImageCropModal';
 import '../../styles/common/media/image-uploader.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -25,6 +26,7 @@ interface ImageUploaderProps {
     isMobile?: boolean;
     variant?: 'card' | 'minimal' | 'avatar';
     emptyText?: string;
+    enableCrop?: boolean;
 }
 
 const ImageUploader: React.FC<ImageUploaderProps> = ({
@@ -35,11 +37,21 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
     isMobile = false,
     variant = 'card',
     emptyText,
+    enableCrop = false,
 }) => {
     const { t } = useTranslation();
     const { notify } = useNotify();
     const { confirmDelete } = useConfirmPopup();
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [pendingCropFile, setPendingCropFile] = useState<string | null>(null);
+    const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+
+    useEffect(() => {
+        return () => {
+            if (pendingCropFile) setPendingCropFile(null);
+        };
+    }, []);
 
     const images = Array.isArray(value) ? value.filter(Boolean) : (value ? [value] : []);
 
@@ -67,6 +79,19 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
 
         if (validFiles.length === 0) return;
 
+        const shouldCrop = (variant === 'avatar' || enableCrop) && validFiles.length === 1;
+
+        if (shouldCrop) {
+            const file = validFiles[0];
+            const reader = new FileReader();
+            reader.addEventListener('load', () => {
+                setPendingCropFile(reader.result?.toString() || null);
+                setIsCropModalOpen(true);
+            });
+            reader.readAsDataURL(file);
+            return;
+        }
+
         // Calculate how many we can add
         const remainingSlots = maxCount === 1 ? 1 : maxCount - images.length;
         // If maxCount is 1, we replace the existing one, so we take the first new file
@@ -77,6 +102,16 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
         } else {
             onChange?.([...images, ...toUpload]);
         }
+    };
+
+    const handleCropComplete = (croppedFile: File) => {
+        if (maxCount === 1) {
+            onChange?.([croppedFile]);
+        } else {
+            onChange?.([...images, croppedFile]);
+        }
+        setIsCropModalOpen(false);
+        setPendingCropFile(null);
     };
 
     const handleRemoveImage = (target: string | File) => {
@@ -219,6 +254,20 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
             )}
 
             {variant === 'minimal' && ImageGrid}
+            
+            {pendingCropFile && isCropModalOpen && (
+                <ImageCropModal
+                    isOpen={isCropModalOpen}
+                    onClose={() => {
+                        setIsCropModalOpen(false);
+                        setPendingCropFile(null);
+                    }}
+                    imageSrc={pendingCropFile}
+                    onCropCompleteAction={handleCropComplete}
+                    aspectRatio={variant === 'avatar' ? 1 : 16 / 9}
+                    fileName="uploaded_image_cropped.jpg"
+                />
+            )}
         </div>
     );
 };
