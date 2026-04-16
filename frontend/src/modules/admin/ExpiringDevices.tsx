@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Clock, RefreshCw, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import axiosClient from '../../api/axiosClient';
-import type { ApiResponse, Device } from '../../types/device';
+import type { Device } from '../../types/device';
+import { useSrlAllDevices } from '../../hooks/useSrlDevices';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
@@ -28,9 +28,8 @@ const ExpiringDevices: React.FC = () => {
     
     // Selectors
     const setExpiringOverview = useAppStore(state => state.setExpiringOverview);
-    const [devices, setDevices] = useState<Array<Device & { daysRemaining: number | null; endDateValue?: string }>>([]);
-    const [loading, setLoading] = useState(false);
-    const fetchingRef = React.useRef(false);
+    
+    const { data: apiDevices = [], isLoading: loading, refetch } = useSrlAllDevices();
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
     const [selectedSegments, setSelectedSegments] = useState<ExpiringSegment[]>(['within30', 'within90', 'within180', 'expired']);
     const [sortMenuOpen, setSortMenuOpen] = useState(false);
@@ -69,32 +68,20 @@ const ExpiringDevices: React.FC = () => {
         });
     };
 
-    const hasInitialized = useRef(false);
+    const devices = useMemo(() => {
+        return apiDevices.map((d: Device) => {
+            const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
+            return {
+                ...d,
+                endDateValue: end,
+                daysRemaining: getDaysRemaining(end)
+            };
+        });
+    }, [apiDevices]);
 
-    const fetchDevices = async () => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-
-        if (fetchingRef.current) return;
-        fetchingRef.current = true;
-        setLoading(true);
-        try {
-            const resp = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                params: { limit: 10000 }
-            });
-            const apiResponse = resp as unknown as ApiResponse<Device[]>;
-            const data = (apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : [];
-            const mapped = data.map((d: Device) => {
-                const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
-                return {
-                    ...d,
-                    endDateValue: end,
-                    daysRemaining: getDaysRemaining(end)
-                };
-            });
-            setDevices(mapped);
-
-            const milestoneSummary = getExpiringMilestoneCounts(mapped.map((d) => d.daysRemaining));
+    useEffect(() => {
+        if (!loading && devices.length > 0) {
+            const milestoneSummary = getExpiringMilestoneCounts(devices.map((d) => d.daysRemaining));
             setExpiringOverview({
                 count: milestoneSummary.warningTotal,
                 milestones: {
@@ -104,17 +91,8 @@ const ExpiringDevices: React.FC = () => {
                 },
                 expiredCount: milestoneSummary.expired,
             });
-        } catch {
-            setDevices([]);
-        } finally {
-            setLoading(false);
-            fetchingRef.current = false;
         }
-    };
-
-    useEffect(() => {
-        fetchDevices();
-    }, []);
+    }, [devices, loading, setExpiringOverview]);
 
     const allExpiringDevices = useMemo(
         () =>
@@ -225,7 +203,7 @@ const ExpiringDevices: React.FC = () => {
                                         confirm({
                                             title: t('common.confirm', 'Confirm'),
                                             content: t('admin.expiring.confirm_refresh', 'Refresh expiring devices list?'),
-                                            onConfirm: fetchDevices,
+                                            onConfirm: () => { refetch(); },
                                         });
                                     }}
                                     title={t('common.refresh')}

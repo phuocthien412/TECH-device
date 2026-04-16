@@ -66,3 +66,42 @@ export const useUpdateUserRole = () => {
         }
     });
 };
+
+export const useCreateRole = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (payload: { key: string; name: string; description?: string; department_id?: string; permissions?: string[] }) => {
+            const response = await axiosClient.post('/roles', payload);
+            return response;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['roles'] });
+        }
+    });
+};
+
+export const useUpdateRole = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ key, payload }: { key: string; payload: any }) => {
+            const response = await axiosClient.put(`/roles/${key}`, payload);
+            return response;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['roles'] });
+        }
+    });
+};
+
+export const useDeleteRole = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (key: string) => {
+            const response = await axiosClient.delete(`/roles/${key}`);
+            return response;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['roles'] });
+        }
+    });
+};

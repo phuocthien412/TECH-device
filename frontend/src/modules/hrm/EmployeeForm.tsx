@@ -1,6 +1,6 @@
 // src/modules/hrm/EmployeeForm.tsx
 // Version: 2.0 - Custom UI employee form with responsive sections
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import ImageUploader from '../../components/common/ImageUploader';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,8 @@ import type { Employee, EmployeeCreate, EmployeeUpdate } from '../../types/emplo
 import { useAppStore } from '../../store/useAppStore';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
+import { useRoles } from '../../hooks/useUsers';
+import { useDepartments } from '../../hooks/useDepartments';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
@@ -59,8 +61,9 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
     const { user: currentUser } = useAppStore();
     const currentRole = currentUser?.role;
-    const [roles, setRoles] = useState<{ key: string; name: string; department_id?: string }[]>([]);
-    const [rolesLoading, setRolesLoading] = useState(false);
+
+    const { data: roles = [], isLoading: rolesLoading } = useRoles();
+    const { data: departments = [] } = useDepartments();
 
     const [errors, setErrors] = useState<FormErrors>({});
     const [showPassword, setShowPassword] = useState(false);
@@ -100,42 +103,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     const screens = useBreakpoints();
     const isMobile = !screens.md;
 
-    const [departments, setDepartments] = useState<{ _id: string; name: string }[]>([]);
-    const dataFetchedRef = useRef(false);
-
     useEffect(() => {
-        const fetchData = async () => {
-            setRolesLoading(true);
-            try {
-                // Fetch roles
-                const rolesRes = await axiosClient.get('/roles');
-                const rolesList = (rolesRes as any).data as { key: string; name: string; department_id?: string }[];
-                setRoles(rolesList || []);
-
-                // Fetch departments
-                const deptRes = await axiosClient.get('/departments');
-                const deptList = deptRes.data as { _id: string; name: string }[];
-                setDepartments(deptList || []);
-            } catch (error) {
-                console.error('Failed to fetch data', error);
-                setRoles([
-                    { key: 'manager', name: t('hrm.role_manager') },
-                    { key: 'staff', name: t('hrm.role_staff') },
-                ]);
-            } finally {
-                setRolesLoading(false);
-            }
-        };
-
-        if (visible) {
-            if (!dataFetchedRef.current) {
-                dataFetchedRef.current = true;
-                fetchData();
-            }
-        } else {
-            dataFetchedRef.current = false;
-        }
-
         if (visible) {
             if (initialValues) {
                 setFormValues({
