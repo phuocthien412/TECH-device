@@ -38,6 +38,18 @@ const ExportExcel: React.FC = () => {
         saveAs(new Blob([buffer]), fileName);
     };
 
+    const getFormattedDate = () => {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        return `${yyyy}.${mm}.${dd}`;
+    };
+
+    const generateExportFileName = (contentName: string, version = 'v1.0') => {
+        return `TEC-DOC-${contentName}-${version}-${getFormattedDate()}.xlsx`;
+    };
+
     const exportSrlDevices = async () => {
         setLoading('srl');
         try {
@@ -46,7 +58,7 @@ const ExportExcel: React.FC = () => {
             });
             const devices = (res as unknown as ApiResponse<ClientDevice[]>).data || [];
             const workbook = await buildSrlDevicesWorkbook(devices);
-            await saveWorkbook(workbook, 'srl_devices.xlsx');
+            await saveWorkbook(workbook, generateExportFileName('ThietBiSRL'));
             notify('success', t('common.success'), t('admin.export.success'));
         } catch (err) {
             console.error(err);
@@ -62,7 +74,7 @@ const ExportExcel: React.FC = () => {
             const res = await axiosClient.get<ApiResponse<CmpDevice[]>>('/cmp/devices', { params: { limit: 10000 } });
             const devices = (res as unknown as ApiResponse<CmpDevice[]>).data || [];
             const workbook = await buildCmpDevicesWorkbook(devices);
-            await saveWorkbook(workbook, 'cmp_devices.xlsx');
+            await saveWorkbook(workbook, generateExportFileName('ThietBiCMP'));
             notify('success', t('common.success'), t('admin.export.success'));
         } catch (err) {
             console.error(err);
@@ -80,7 +92,7 @@ const ExportExcel: React.FC = () => {
             });
             const devices = (res as unknown as ApiResponse<ClientDevice[]>).data || [];
             const workbook = await buildExpiringDevicesWorkbook(devices);
-            await saveWorkbook(workbook, 'expiring_devices.xlsx');
+            await saveWorkbook(workbook, generateExportFileName('ThietBiSapHetHan'));
             notify('success', t('common.success'), t('admin.export.success'));
         } catch (err) {
             console.error(err);
@@ -96,7 +108,7 @@ const ExportExcel: React.FC = () => {
             const res = await axiosClient.get<ApiResponse<Brand[]>>('/brands');
             const brands = (res as unknown as ApiResponse<Brand[]>).data || [];
             const workbook = await buildBrandsWorkbook(brands);
-            await saveWorkbook(workbook, 'brands.xlsx');
+            await saveWorkbook(workbook, generateExportFileName('ThuongHieu'));
             notify('success', t('common.success'), t('admin.export.success'));
         } catch (err) {
             console.error(err);
@@ -112,7 +124,7 @@ const ExportExcel: React.FC = () => {
             const res = await axiosClient.get<ApiResponse<Category[]>>('/categories');
             const categories = (res as unknown as ApiResponse<Category[]>).data || [];
             const workbook = await buildCategoriesWorkbook(categories);
-            await saveWorkbook(workbook, 'categories.xlsx');
+            await saveWorkbook(workbook, generateExportFileName('DanhMuc'));
             notify('success', t('common.success'), t('admin.export.success'));
         } catch (err) {
             console.error(err);
