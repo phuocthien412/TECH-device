@@ -26,6 +26,7 @@ import SearchActionInput from '../../components/common/SearchActionInput';
 import { getSpecValue, getCustomerName } from '../../utils/commonHelpers';
 
 const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
+const CustomerBarChart = lazy(() => import('../../components/chart/CustomerBarChart'));
 
 const CustomerOverview: React.FC = () => {
     const { t } = useTranslation();
@@ -36,6 +37,8 @@ const CustomerOverview: React.FC = () => {
     const [activeBrandIndex, setActiveBrandIndex] = useState(0);
     const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
     const [searchText, setSearchText] = useState('');
+    const [brandChartType, setBrandChartType] = useState<'pie' | 'bar'>('pie');
+    const [categoryChartType, setCategoryChartType] = useState<'pie' | 'bar'>('pie');
 
     const unknownLabels = useMemo(
         () => ({
@@ -331,24 +334,45 @@ const CustomerOverview: React.FC = () => {
                 {selectedData ? (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24, padding: '16px 0' }}>
                         <div>
-                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-                                {t('client.customer_insights.charts.brand')}
-                            </h5>
+                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 16, position: 'relative', width: '100%' }}>
+                                <h5 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {t('client.customer_insights.charts.brand')}
+                                </h5>
+                                <div style={{ position: 'absolute', right: 0, display: 'flex', background: 'var(--bg-secondary)', borderRadius: 20, padding: 2 }}>
+                                    <button
+                                        onClick={() => setBrandChartType('pie')}
+                                        style={{ border: 'none', background: brandChartType === 'pie' ? 'var(--bg-card)' : 'transparent', color: brandChartType === 'pie' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '4px 12px', borderRadius: 18, fontSize: 12, cursor: 'pointer', transition: 'all 0.2s', boxShadow: brandChartType === 'pie' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                    >Pie</button>
+                                    <button
+                                        onClick={() => setBrandChartType('bar')}
+                                        style={{ border: 'none', background: brandChartType === 'bar' ? 'var(--bg-card)' : 'transparent', color: brandChartType === 'bar' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '4px 12px', borderRadius: 18, fontSize: 12, cursor: 'pointer', transition: 'all 0.2s', boxShadow: brandChartType === 'bar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                    >Bar</button>
+                                </div>
+                            </div>
                             {brandData.length ? (
                                 <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Spinner /></div>}>
-                                    <CustomerPieChart
-                                        data={brandData}
-                                        colors={COLOR_PALETTE}
-                                        height={340}
-                                        innerRadius={70}
-                                        outerRadius={100}
-                                        paddingAngle={4}
-                                        activeIndex={activeBrandIndex}
-                                        onSliceHover={setActiveBrandIndex}
-                                        showLegend
-                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
-                                        useActiveShape
-                                    />
+                                    {brandChartType === 'pie' ? (
+                                        <CustomerPieChart
+                                            data={brandData}
+                                            colors={COLOR_PALETTE}
+                                            height={340}
+                                            innerRadius={70}
+                                            outerRadius={100}
+                                            paddingAngle={4}
+                                            activeIndex={activeBrandIndex}
+                                            onSliceHover={setActiveBrandIndex}
+                                            showLegend
+                                            legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                            useActiveShape
+                                        />
+                                    ) : (
+                                        <CustomerBarChart 
+                                            data={brandData}
+                                            colors={COLOR_PALETTE}
+                                            height={340}
+                                            showLegend={false}
+                                        />
+                                    )}
                                 </Suspense>
                             ) : (
                                 <Empty description={t('client.customer_insights.labels.no_brand_data')} />
@@ -356,24 +380,45 @@ const CustomerOverview: React.FC = () => {
                         </div>
 
                         <div>
-                            <h5 style={{ textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-                                {t('client.customer_insights.charts.category')}
-                            </h5>
+                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 16, position: 'relative', width: '100%' }}>
+                                <h5 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {t('client.customer_insights.charts.category')}
+                                </h5>
+                                <div style={{ position: 'absolute', right: 0, display: 'flex', background: 'var(--bg-secondary)', borderRadius: 20, padding: 2 }}>
+                                    <button
+                                        onClick={() => setCategoryChartType('pie')}
+                                        style={{ border: 'none', background: categoryChartType === 'pie' ? 'var(--bg-card)' : 'transparent', color: categoryChartType === 'pie' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '4px 12px', borderRadius: 18, fontSize: 12, cursor: 'pointer', transition: 'all 0.2s', boxShadow: categoryChartType === 'pie' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                    >Pie</button>
+                                    <button
+                                        onClick={() => setCategoryChartType('bar')}
+                                        style={{ border: 'none', background: categoryChartType === 'bar' ? 'var(--bg-card)' : 'transparent', color: categoryChartType === 'bar' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '4px 12px', borderRadius: 18, fontSize: 12, cursor: 'pointer', transition: 'all 0.2s', boxShadow: categoryChartType === 'bar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                    >Bar</button>
+                                </div>
+                            </div>
                             {categoryData.length ? (
                                 <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Spinner /></div>}>
-                                    <CustomerPieChart
-                                        data={categoryData}
-                                        colors={COLOR_PALETTE}
-                                        height={340}
-                                        innerRadius={70}
-                                        outerRadius={100}
-                                        paddingAngle={4}
-                                        activeIndex={activeCategoryIndex}
-                                        onSliceHover={setActiveCategoryIndex}
-                                        showLegend
-                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
-                                        useActiveShape
-                                    />
+                                    {categoryChartType === 'pie' ? (
+                                        <CustomerPieChart
+                                            data={categoryData}
+                                            colors={COLOR_PALETTE}
+                                            height={340}
+                                            innerRadius={70}
+                                            outerRadius={100}
+                                            paddingAngle={4}
+                                            activeIndex={activeCategoryIndex}
+                                            onSliceHover={setActiveCategoryIndex}
+                                            showLegend
+                                            legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                            useActiveShape
+                                        />
+                                    ) : (
+                                        <CustomerBarChart 
+                                            data={categoryData}
+                                            colors={COLOR_PALETTE}
+                                            height={340}
+                                            showLegend={false}
+                                        />
+                                    )}
                                 </Suspense>
                             ) : (
                                 <Empty description={t('client.customer_insights.labels.no_category_data')} />

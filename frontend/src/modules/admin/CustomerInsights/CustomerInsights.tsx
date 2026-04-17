@@ -15,6 +15,7 @@ import '../../../styles/admin/customer-insights/admin-customer-insights.css';
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../../utils/analyticsConstants';
 
 const CustomerPieChart = lazy(() => import('../../../components/chart/CustomerPieChart'));
+const CustomerBarChart = lazy(() => import('../../../components/chart/CustomerBarChart'));
 
 type Breakpoints = {
     sm: boolean;
@@ -68,6 +69,8 @@ const CustomerInsights: React.FC = () => {
     });
     const [activeBrandIndex, setActiveBrandIndex] = useState(0);
     const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
+    const [brandChartType, setBrandChartType] = useState<'pie' | 'bar'>('pie');
+    const [categoryChartType, setCategoryChartType] = useState<'pie' | 'bar'>('pie');
 
     const screens = useBreakpoints();
     const isMobile = !screens.md;
@@ -348,8 +351,18 @@ const CustomerInsights: React.FC = () => {
                             {selectedData ? (
                                 <div className="customer-insights-grid">
                                     <div className="customer-insights-panel">
-                                        <div className="customer-insights-panel-title">
+                                        <div className="customer-insights-panel-title" style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 10, width: '100%' }}>
                                             {t('cmp.customers.charts.brand')}
+                                            <div style={{ position: 'absolute', right: 0, display: 'flex', background: 'var(--bg-secondary)', borderRadius: 20, padding: 2 }}>
+                                                <button
+                                                    onClick={() => setBrandChartType('pie')}
+                                                    style={{ border: 'none', background: brandChartType === 'pie' ? 'var(--bg-card)' : 'transparent', color: brandChartType === 'pie' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '2px 10px', borderRadius: 18, fontSize: 11, cursor: 'pointer', transition: 'all 0.2s', boxShadow: brandChartType === 'pie' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                                >Pie</button>
+                                                <button
+                                                    onClick={() => setBrandChartType('bar')}
+                                                    style={{ border: 'none', background: brandChartType === 'bar' ? 'var(--bg-card)' : 'transparent', color: brandChartType === 'bar' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '2px 10px', borderRadius: 18, fontSize: 11, cursor: 'pointer', transition: 'all 0.2s', boxShadow: brandChartType === 'bar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                                >Bar</button>
+                                            </div>
                                         </div>
                                         {brandData.length ? (
                                             <div className="customer-insights-chart-container">
@@ -360,19 +373,28 @@ const CustomerInsights: React.FC = () => {
                                                         </div>
                                                     }
                                                 >
-                                                    <CustomerPieChart
-                                                        data={brandData}
-                                                        colors={COLOR_PALETTE}
-                                                        height={340}
-                                                        innerRadius={70}
-                                                        outerRadius={100}
-                                                        paddingAngle={4}
-                                                        activeIndex={activeBrandIndex}
-                                                        onSliceHover={setActiveBrandIndex}
-                                                        showLegend
-                                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
-                                                        useActiveShape
-                                                    />
+                                                    {brandChartType === 'pie' ? (
+                                                        <CustomerPieChart
+                                                            data={brandData}
+                                                            colors={COLOR_PALETTE}
+                                                            height={340}
+                                                            innerRadius={70}
+                                                            outerRadius={100}
+                                                            paddingAngle={4}
+                                                            activeIndex={activeBrandIndex}
+                                                            onSliceHover={setActiveBrandIndex}
+                                                            showLegend
+                                                            legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                                            useActiveShape
+                                                        />
+                                                    ) : (
+                                                        <CustomerBarChart 
+                                                            data={brandData}
+                                                            colors={COLOR_PALETTE}
+                                                            height={340}
+                                                            showLegend={false}
+                                                        />
+                                                    )}
                                                 </Suspense>
                                             </div>
                                         ) : (
@@ -381,8 +403,18 @@ const CustomerInsights: React.FC = () => {
                                     </div>
 
                                     <div className="customer-insights-panel">
-                                        <div className="customer-insights-panel-title">
+                                        <div className="customer-insights-panel-title" style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 10, width: '100%' }}>
                                             {t('cmp.customers.charts.category')}
+                                            <div style={{ position: 'absolute', right: 0, display: 'flex', background: 'var(--bg-secondary)', borderRadius: 20, padding: 2 }}>
+                                                <button
+                                                    onClick={() => setCategoryChartType('pie')}
+                                                    style={{ border: 'none', background: categoryChartType === 'pie' ? 'var(--bg-card)' : 'transparent', color: categoryChartType === 'pie' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '2px 10px', borderRadius: 18, fontSize: 11, cursor: 'pointer', transition: 'all 0.2s', boxShadow: categoryChartType === 'pie' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                                >Pie</button>
+                                                <button
+                                                    onClick={() => setCategoryChartType('bar')}
+                                                    style={{ border: 'none', background: categoryChartType === 'bar' ? 'var(--bg-card)' : 'transparent', color: categoryChartType === 'bar' ? 'var(--text-primary)' : 'var(--text-secondary)', padding: '2px 10px', borderRadius: 18, fontSize: 11, cursor: 'pointer', transition: 'all 0.2s', boxShadow: categoryChartType === 'bar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}
+                                                >Bar</button>
+                                            </div>
                                         </div>
                                         {categoryData.length ? (
                                             <div className="customer-insights-chart-container">
@@ -393,19 +425,28 @@ const CustomerInsights: React.FC = () => {
                                                         </div>
                                                     }
                                                 >
-                                                    <CustomerPieChart
-                                                        data={categoryData}
-                                                        colors={COLOR_PALETTE}
-                                                        height={340}
-                                                        innerRadius={70}
-                                                        outerRadius={100}
-                                                        paddingAngle={4}
-                                                        activeIndex={activeCategoryIndex}
-                                                        onSliceHover={setActiveCategoryIndex}
-                                                        showLegend
-                                                        legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
-                                                        useActiveShape
-                                                    />
+                                                    {categoryChartType === 'pie' ? (
+                                                        <CustomerPieChart
+                                                            data={categoryData}
+                                                            colors={COLOR_PALETTE}
+                                                            height={340}
+                                                            innerRadius={70}
+                                                            outerRadius={100}
+                                                            paddingAngle={4}
+                                                            activeIndex={activeCategoryIndex}
+                                                            onSliceHover={setActiveCategoryIndex}
+                                                            showLegend
+                                                            legendProps={{ verticalAlign: 'bottom', height: 36, iconType: 'circle' }}
+                                                            useActiveShape
+                                                        />
+                                                    ) : (
+                                                        <CustomerBarChart 
+                                                            data={categoryData}
+                                                            colors={COLOR_PALETTE}
+                                                            height={340}
+                                                            showLegend={false}
+                                                        />
+                                                    )}
                                                 </Suspense>
                                             </div>
                                         ) : (

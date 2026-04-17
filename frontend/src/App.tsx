@@ -46,7 +46,7 @@ const DeviceDetail = lazy(() => import('./modules/admin/srl/DeviceDetail'));
 const DeviceEdit = lazy(() => import('./modules/admin/srl/DeviceEdit'));
 const BrandManager = lazy(() => import('./modules/admin/BrandManager/BrandManager'));
 const CategoryManager = lazy(() => import('./modules/admin/CategoryManager/CategoryManager'));
-const CustomerInsights = lazy(() => import('./modules/admin/cmp/CustomerInsights'));
+const CustomerInsights = lazy(() => import('./modules/admin/CustomerInsights/CustomerInsights'));
 const ManualDeviceForm = lazy(() => import('./modules/admin/srl/ManualDeviceForm'));
 
 // Lazy load HRM modules
