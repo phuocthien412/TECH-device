@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit, Plus, Trash2, Shield, Lock } from 'lucide-react';
-import axiosClient from '../../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import type { PermissionKey, RoleItem } from '../../../types/admin';
 import '../../../styles/admin/role-permission/admin-role-permissions.css';
@@ -10,6 +9,8 @@ import Divider from '../../../components/ui/Divider';
 import Spinner from '../../../components/ui/Spinner';
 import { notificationService } from '../../../services/notificationService';
 import { useAppStore } from '../../../store/useAppStore';
+import { useRoles, useCreateRole, useUpdateRole, useDeleteRole } from '../../../hooks/useUsers';
+import { useDepartments } from '../../../hooks/useDepartments';
 import RoleFormModal from './components/RoleFormModal';
 import PermissionGroup from './components/PermissionGroup';
 import type { RoleFormState, RoleFormErrors } from './components/RoleFormModal';
@@ -83,10 +84,15 @@ const RolePermissions: React.FC = () => {
     const { t } = useTranslation();
     const { user } = useAppStore();
 
-    const [roles, setRoles] = useState<RoleItem[]>([]);
-    const [departments, setDepartments] = useState<{ _id: string; name: string }[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [saving, setSaving] = useState(false);
+    const { data: rolesData = [], isLoading: rolesLoading } = useRoles();
+    const { data: departments = [] } = useDepartments();
+
+    const { mutateAsync: createRole } = useCreateRole();
+    const { mutateAsync: updateRole } = useUpdateRole();
+    const { mutateAsync: deleteRole } = useDeleteRole();
+
+    const roles = rolesData as RoleItem[];
+
     const [selectedRoleKey, setSelectedRoleKey] = useState<string | null>(null);
 
     const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -95,8 +101,8 @@ const RolePermissions: React.FC = () => {
     const [editForm, setEditForm] = useState<RoleFormState>(EMPTY_FORM);
     const [createErrors, setCreateErrors] = useState<RoleFormErrors>({});
     const [editErrors, setEditErrors] = useState<RoleFormErrors>({});
-    const roleFetchingRef = React.useRef(false);
-    const deptFetchingRef = React.useRef(false);
+
+    const [saving, setSaving] = useState(false);
 
     const filteredRoles = useMemo(() => {
         if (!user?.role) return roles;
@@ -108,43 +114,13 @@ const RolePermissions: React.FC = () => {
         [filteredRoles, selectedRoleKey]
     );
 
-    const loadRoles = async () => {
-        if (roleFetchingRef.current) return;
-        roleFetchingRef.current = true;
-        setLoading(true);
-        try {
-            const res = await axiosClient.get('/roles');
-            const list = (res as any).data as RoleItem[];
-            setRoles(list || []);
-            const available = user?.role ? list.filter((r) => r.key !== user.role) : list;
-            if (!selectedRoleKey && available?.length) {
-                setSelectedRoleKey(available[0].key);
-            } else if (selectedRoleKey && user?.role && selectedRoleKey === user.role) {
-                setSelectedRoleKey(available?.length ? available[0].key : null);
-            }
-        } catch (error) {
-            console.error('Fetch roles failed', error);
-            notificationService.alert(t('admin.role_permissions.msg.fetch_error'), t('admin.role_permissions.msg.fetch_error'), 'error');
-        } finally {
-            setLoading(false);
-            roleFetchingRef.current = false;
+    useEffect(() => {
+        if (!selectedRoleKey && filteredRoles?.length) {
+            setSelectedRoleKey(filteredRoles[0].key);
+        } else if (selectedRoleKey && user?.role && selectedRoleKey === user.role) {
+            setSelectedRoleKey(filteredRoles?.length ? filteredRoles[0].key : null);
         }
-    };
-
-    const loadDepartments = async () => {
-        if (deptFetchingRef.current) return;
-        deptFetchingRef.current = true;
-        try {
-            const res = await axiosClient.get('/departments');
-            setDepartments((res as any).data || []);
-        } catch (error) {
-            console.error('Fetch departments failed', error);
-        } finally {
-            deptFetchingRef.current = false;
-        }
-    };
-
-    useEffect(() => { loadRoles(); loadDepartments(); }, [t, user?.role]);
+    }, [filteredRoles, selectedRoleKey, user?.role]);
 
     const validateRole = (values: RoleFormState, isCreate: boolean): RoleFormErrors => {
         const nextErrors: RoleFormErrors = {};
@@ -167,13 +143,12 @@ const RolePermissions: React.FC = () => {
         if (Object.keys(nextErrors).length) { setCreateErrors(nextErrors); return; }
         try {
             setSaving(true);
-            await axiosClient.post('/roles', { key: createForm.key, name: createForm.name, description: createForm.description, department_id: createForm.department_id, permissions: [] });
+            await createRole({ key: createForm.key, name: createForm.name, description: createForm.description, department_id: createForm.department_id, permissions: [] });
             notificationService.alert(t('admin.role_permissions.msg.create_success'), t('admin.role_permissions.msg.create_success'), 'success');
             const newKey = createForm.key;
             setCreateModalOpen(false);
             setCreateForm(EMPTY_FORM);
             setCreateErrors({});
-            await loadRoles();
             setSelectedRoleKey(newKey);
         } catch (error: any) {
             console.error('Create role failed', error);
@@ -194,10 +169,9 @@ const RolePermissions: React.FC = () => {
         if (Object.keys(nextErrors).length) { setEditErrors(nextErrors); return; }
         try {
             setSaving(true);
-            await axiosClient.put(`/roles/${editForm.key}`, { name: editForm.name, description: editForm.description, department_id: editForm.department_id });
+            await updateRole({ key: editForm.key, payload: { name: editForm.name, description: editForm.description, department_id: editForm.department_id } });
             notificationService.alert(t('admin.role_permissions.msg.save_success'), t('admin.role_permissions.msg.save_success'), 'success');
             setEditModalOpen(false);
-            await loadRoles();
             setSelectedRoleKey(editForm.key);
         } catch (error: any) {
             console.error('Edit role failed', error);
@@ -212,9 +186,8 @@ const RolePermissions: React.FC = () => {
         if (!result.isConfirmed) return;
         setSaving(true);
         try {
-            await axiosClient.delete(`/roles/${roleKey}`);
+            await deleteRole(roleKey);
             notificationService.alert(t('admin.role_permissions.msg.delete_success'), t('admin.role_permissions.msg.delete_success'), 'success');
-            await loadRoles();
             if (selectedRoleKey === roleKey) {
                 const available = user?.role ? roles.filter((r) => r.key !== user.role && r.key !== roleKey) : roles.filter((r) => r.key !== roleKey);
                 setSelectedRoleKey(available.length > 0 ? available[0].key : null);
@@ -243,9 +216,8 @@ const RolePermissions: React.FC = () => {
             const nextPerms = checked
                 ? Array.from(new Set([...(selectedRole.permissions || []), ...affectedKeys]))
                 : (selectedRole.permissions || []).filter((p) => !affectedKeys.includes(p));
-            await axiosClient.put(`/roles/${selectedRole.key}`, { permissions: nextPerms });
+            await updateRole({ key: selectedRole.key, payload: { permissions: nextPerms } });
             notificationService.alert(t('admin.role_permissions.msg.save_success'), t('admin.role_permissions.msg.save_success'), 'success');
-            await loadRoles();
             setSelectedRoleKey(selectedRole.key);
             window.dispatchEvent(new CustomEvent('rolePermissionsUpdated', { detail: { roleKey: selectedRole.key, permissions: nextPerms } }));
         } catch (error) {
@@ -274,7 +246,7 @@ const RolePermissions: React.FC = () => {
                         </button>
                     }
                 >
-                    {loading ? (
+                    {rolesLoading ? (
                         <div className="role-loading"><Spinner size={28} /></div>
                     ) : (
                         <div className="role-list">
@@ -318,7 +290,7 @@ const RolePermissions: React.FC = () => {
                     }
                     className="permissions-card"
                 >
-                    {(loading || saving) && <div className="role-saving"><Spinner size={24} /></div>}
+                    {(rolesLoading || saving) && <div className="role-saving"><Spinner size={24} /></div>}
                     {!selectedRole && <span>{t('admin.role_permissions.select_role_hint')}</span>}
                     {selectedRole && (
                         <>

@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers, Eye, EyeOff, Phone } from 'lucide-react';
-import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
-import type { ApiResponse, ClientUserProfile } from '../../types/client';
 import { useAppStore } from '../../store/useAppStore';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
@@ -12,6 +10,9 @@ import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { useNotify } from '../../hooks/useNotify';
+import ImageCropModal from '../../components/common/ImageCropModal';
+import { useProfile, useRoles, useUpdateProfile } from '../../hooks/useProfile';
+import { useImageUpload } from '../../hooks/useImageUpload';
 import '../../styles/client/profile/client-profile.css';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -36,16 +37,21 @@ type FormErrors = Partial<Record<keyof FormState, string>>;
 
 const ClientProfile: React.FC = () => {
     const { user, login } = useAppStore();
-    const [profile, setProfile] = useState<ClientUserProfile | null>(null);
-    const [roleNames, setRoleNames] = useState<Record<string, string>>({});
-    const [loading, setLoading] = useState(false);
+    const { data: profile, isLoading: profileLoading } = useProfile();
+    const { data: roleNamesData } = useRoles();
+    const roleNames = roleNamesData || {};
+    const updateProfileMutation = useUpdateProfile();
+    const { uploadImage, isUploading: uploading } = useImageUpload();
+
     const [saving, setSaving] = useState(false);
-    const [uploading, setUploading] = useState(false);
     const [errors, setErrors] = useState<FormErrors>({});
     const { t } = useTranslation();
     const { confirm } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const [pendingCropFile, setPendingCropFile] = useState<string | null>(null);
+    const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
     const [form, setForm] = useState<FormState>({
         full_name: '',
@@ -57,49 +63,24 @@ const ClientProfile: React.FC = () => {
         phone: '',
     });
 
-    const fetchProfile = async () => {
-        setLoading(true);
-        try {
-            const res = await axiosClient.get<ApiResponse<ClientUserProfile>>('/users/me');
-            const data = (res as unknown as ApiResponse<ClientUserProfile>).data;
-            setProfile(data);
-            setForm({
-                full_name: data.full_name || '',
-                email: data.email || '',
-                avatar: data.avatar || '',
-                old_password: '',
-                password: '',
-                confirm_password: '',
-                phone: data.phone || '',
-            });
-        } catch (error) {
-            console.error('Fetch profile failed', error);
-            notify('error', t('common.error'), t('client.profile.error_update'));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchRoles = async () => {
-        try {
-            const res = await axiosClient.get('/roles');
-            const list = (res as any).data as { key: string; name?: string }[];
-            const map: Record<string, string> = {};
-            list?.forEach((r) => {
-                if (r?.key) {
-                    map[r.key] = r.name || r.key;
-                }
-            });
-            setRoleNames(map);
-        } catch (error) {
-            console.error('Fetch roles failed', error);
-        }
-    };
-
     useEffect(() => {
-        fetchProfile();
-        fetchRoles();
-    }, []);
+        if (profile) {
+            setForm((prev) => ({
+                ...prev,
+                full_name: profile.full_name || '',
+                email: profile.email || '',
+                avatar: prev.avatar || profile.avatar || '',
+                phone: profile.phone || '',
+            }));
+            if (user) {
+                login({
+                    ...user,
+                    full_name: profile.full_name ?? user.full_name,
+                    avatar: profile.avatar ?? user.avatar
+                });
+            }
+        }
+    }, [profile]);
 
     const roleTone = (role?: string): React.ComponentProps<typeof Tag>['tone'] => {
         if (!role) return 'neutral';
@@ -177,26 +158,23 @@ const ClientProfile: React.FC = () => {
     };
 
     const handleAvatarUpload = async (file: File) => {
-        setUploading(true);
+        if (!file) return;
         try {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('folder', 'client/profile');
-            const uploadRes = await axiosClient.post('/uploads/images', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            const uploadedPath = (uploadRes as any)?.data?.url;
-            if (!uploadedPath) throw new Error('No upload url returned');
-
-            // Just update form state, don't save to DB or Store yet
-            setForm((prev) => ({ ...prev, avatar: uploadedPath }));
-            notify('success', t('common.success'), t('client.profile.upload_avatar_success'));
+            const uploadedPath = await uploadImage(file, 'client/profile');
+            if (uploadedPath) {
+                setForm((prev) => ({ ...prev, avatar: uploadedPath }));
+                notify('success', t('common.success'), t('client.profile.upload_avatar_success'));
+            }
         } catch (err) {
             console.error('Avatar upload failed:', err);
             notify('error', t('common.error'), t('client.profile.upload_avatar_error'));
-        } finally {
-            setUploading(false);
         }
+    };
+
+    const handleCropComplete = async (croppedFile: File) => {
+        setIsCropModalOpen(false);
+        setPendingCropFile(null);
+        await handleAvatarUpload(croppedFile);
     };
 
     const handleSave = async () => {
@@ -229,8 +207,7 @@ const ClientProfile: React.FC = () => {
                         return;
                     }
 
-                    const res = await axiosClient.put<ApiResponse<ClientUserProfile>>('/users/me', payload);
-                    const updatedUser = (res as any).data || res;
+                    const updatedUser = await updateProfileMutation.mutateAsync(payload);
 
                     notify('success', t('common.success'), t('client.profile.success_update'));
 
@@ -243,7 +220,6 @@ const ClientProfile: React.FC = () => {
                         });
                     }
 
-                    await fetchProfile();
                     // Reset sensitive fields
                     setForm((prev) => ({
                         ...prev,
@@ -263,7 +239,7 @@ const ClientProfile: React.FC = () => {
         });
     };
 
-    if (loading && !profile) {
+    if (profileLoading) {
         return (
             <div className="client-profile-page">
                 {contextHolder}
@@ -304,7 +280,15 @@ const ClientProfile: React.FC = () => {
                             className="client-profile-file"
                             onChange={(event) => {
                                 const file = event.target.files?.[0];
-                                if (file) handleAvatarUpload(file);
+                                if (!file) return;
+
+                                const reader = new FileReader();
+                                reader.addEventListener('load', () => {
+                                    setPendingCropFile(reader.result?.toString() || null);
+                                    setIsCropModalOpen(true);
+                                });
+                                reader.readAsDataURL(file);
+
                                 event.currentTarget.value = '';
                             }}
                             disabled={uploading}
@@ -523,6 +507,20 @@ const ClientProfile: React.FC = () => {
                     </div>
                 </Card>
             </div>
+            
+            {pendingCropFile && isCropModalOpen && (
+                <ImageCropModal
+                    isOpen={isCropModalOpen}
+                    onClose={() => {
+                        setIsCropModalOpen(false);
+                        setPendingCropFile(null);
+                    }}
+                    imageSrc={pendingCropFile}
+                    onCropCompleteAction={handleCropComplete}
+                    aspectRatio={1}
+                    fileName="client_avatar_cropped.jpg"
+                />
+            )}
         </div>
     );
 };

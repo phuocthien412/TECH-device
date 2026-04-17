@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs, { Dayjs } from 'dayjs';
 import 'dayjs/locale/vi';
 import 'dayjs/locale/en';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Calendar as CalendarIcon } from 'lucide-react';
-import axiosClient from '../../api/axiosClient';
-import type { ApiResponse } from '../../types/admin';
-import type { DeviceRecord, ServiceActionRecord, ServiceStatus } from '../../types/device';
+import type { DeviceRecord, ServiceStatus, ServiceActionRecord } from '../../types/device';
+import { useServiceActions, useCreateServiceAction, useDeleteServiceAction } from '../../hooks/useServiceActions';
+import { useSrlAllDevices } from '../../hooks/useSrlDevices';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import Modal from '../../components/ui/Modal';
@@ -37,9 +37,6 @@ const ServiceCalendar: React.FC = () => {
     const canCreate = hasPermission('service.calendar.create');
     const canDelete = hasPermission('service.calendar.delete');
 
-    const [devices, setDevices] = useState<DeviceRecord[]>([]);
-    const [actions, setActions] = useState<ServiceActionRecord[]>([]);
-
     // Calendar state
     const [currentDate, setCurrentDate] = useState<Dayjs>(dayjs());
     const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs());
@@ -48,14 +45,29 @@ const ServiceCalendar: React.FC = () => {
     const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
     const [selectedStatus, setSelectedStatus] = useState<ServiceStatus | ''>('');
 
+    // Fetch Devices using hook
+    const { data: devicesList = [] } = useSrlAllDevices();
+    const devices = devicesList as DeviceRecord[];
+
+    // Fetch Actions using hook, based on selected month window
+    const startOfMonth = currentDate.startOf('month').subtract(7, 'day');
+    const endOfMonth = currentDate.endOf('month').add(7, 'day');
+    const queryParams: Record<string, string> = {
+        start_date: startOfMonth.format('YYYY-MM-DD'),
+        end_date: endOfMonth.format('YYYY-MM-DD'),
+    };
+    if (selectedDeviceId) queryParams.device_id = selectedDeviceId;
+
+    const { data: actions = [] } = useServiceActions(queryParams);
+    const { mutateAsync: createServiceAction } = useCreateServiceAction();
+    const { mutateAsync: deleteServiceAction } = useDeleteServiceAction();
+
     // Modal state
     const [modalOpen, setModalOpen] = useState(false);
     const [formState, setFormState] = useState<ActionFormState>({
         startDate: null,
         endDate: null
     });
-    const devicesFetchingRef = React.useRef(false);
-    const actionsFetchingRef = React.useRef(false);
 
     const weeks = t('admin.calendar.weeks', { returnObjects: true }) as string[];
 
@@ -81,47 +93,7 @@ const ServiceCalendar: React.FC = () => {
         return { color, label };
     }, [statusOptions, t]);
 
-    useEffect(() => {
-        (async () => {
-            if (devicesFetchingRef.current) return;
-            devicesFetchingRef.current = true;
-            try {
-                const res = await axiosClient.get('/srl/devices', { params: { limit: 10000 } }) as ApiResponse<DeviceRecord[]>;
-                setDevices(Array.isArray(res.data) ? res.data : []);
-            } catch (error) {
-                console.error('Failed to load devices', error);
-                setDevices([]);
-            } finally {
-                devicesFetchingRef.current = false;
-            }
-        })();
-    }, []);
 
-    const fetchActions = useCallback(async () => {
-        if (actionsFetchingRef.current) return;
-        actionsFetchingRef.current = true;
-        try {
-            const params: Record<string, string> = {};
-            if (selectedDeviceId) params.device_id = selectedDeviceId;
-
-            const startOfMonth = currentDate.startOf('month').subtract(7, 'day');
-            const endOfMonth = currentDate.endOf('month').add(7, 'day');
-            params.start_date = startOfMonth.format('YYYY-MM-DD');
-            params.end_date = endOfMonth.format('YYYY-MM-DD');
-
-            const res = await axiosClient.get('/srl/service-actions', { params }) as ApiResponse<ServiceActionRecord[]>;
-            setActions(Array.isArray(res.data) ? res.data : []);
-        } catch (error) {
-            console.error('Failed to load service actions', error);
-            setActions([]);
-        } finally {
-            actionsFetchingRef.current = false;
-        }
-    }, [selectedDeviceId, currentDate]);
-
-    useEffect(() => {
-        (async () => { await fetchActions(); })();
-    }, [fetchActions]);
 
     const filteredActions = useMemo(() => {
         if (!selectedStatus) return actions;
@@ -210,15 +182,14 @@ const ServiceCalendar: React.FC = () => {
         }
 
         try {
-            await axiosClient.post('/srl/service-actions', {
+            await createServiceAction({
                 device_id: formState.deviceId,
-                status: formState.status,
+                status: formState.status as any,
                 start_date: start.format('YYYY-MM-DD'),
                 end_date: end?.format('YYYY-MM-DD')
             });
             addToast({ type: 'success', title: t('common.success'), description: t('admin.calendar.toast.create_success') });
             setModalOpen(false);
-            fetchActions();
         } catch (error) {
             console.error('Save service action failed', error);
             addToast({ type: 'error', title: t('common.error'), description: t('admin.calendar.toast.create_error') });
@@ -231,9 +202,8 @@ const ServiceCalendar: React.FC = () => {
             content: t('common.confirm_delete_content_generic'),
             onConfirm: async () => {
                 try {
-                    await axiosClient.delete(`/srl/service-actions/${actionId}`);
+                    await deleteServiceAction(actionId);
                     addToast({ type: 'success', title: t('common.success'), description: t('admin.calendar.toast.delete_success') });
-                    fetchActions();
                 } catch (error) {
                     console.error('Delete failed', error);
                     addToast({ type: 'error', title: t('common.error'), description: t('admin.calendar.toast.delete_error') });

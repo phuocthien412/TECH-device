@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutDashboard } from 'lucide-react';
 import dayjs from 'dayjs';
 import axiosClient from '../../../api/axiosClient';
-import { notificationService } from '../../../services/notificationService';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import '../../../styles/admin/dashboard/admin-dashboard.css';
 import type { ApiResponse, BrandSummary, CategorySummary, DeviceSummary, SystemStats } from '../../../types/admin';
 import Skeleton from '../../../components/ui/Skeleton';
-import { useAsyncInit } from '../../../hooks/useAsyncInit';
+import { useBrands } from '../../../hooks/useBrands';
+import { useCategories } from '../../../hooks/useCategories';
+import { useSrlAllDevices } from '../../../hooks/useSrlDevices';
 import { useStream } from '../../../hooks/useStream';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -30,8 +31,22 @@ const Dashboard: React.FC = () => {
     const setAdminStats = useAppStore(state => state.setAdminStats);
     const setAdminEntities = useAppStore(state => state.setAdminEntities);
 
-    const [devices, setDevices] = useState<DeviceSummary[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { data: brands = [], isLoading: brandsLoading } = useBrands();
+    const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+    const { data: devicesList = [], isLoading: devicesLoading } = useSrlAllDevices();
+    
+    // Auto-sync brands and categories to app store
+    useEffect(() => {
+        if (!brandsLoading && !categoriesLoading) {
+            setAdminEntities({
+                brands: brands as any,
+                categories: categories as any,
+            });
+        }
+    }, [brands, categories, brandsLoading, categoriesLoading, setAdminEntities]);
+
+    const devices = devicesList as unknown as DeviceSummary[];
+    const loading = brandsLoading || categoriesLoading || devicesLoading;
     const [lastUpdated, setLastUpdated] = useState('');
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
@@ -71,68 +86,9 @@ const Dashboard: React.FC = () => {
         }
     }, [setAdminStats]);
 
-    const fetchStaticData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [brandRes, categoryRes, deviceRes] = await Promise.allSettled([
-                axiosClient.get<any, ApiResponse<BrandSummary[]>>('/brands'),
-                axiosClient.get<any, ApiResponse<CategorySummary[]>>('/categories'),
-                axiosClient.get<any, ApiResponse<DeviceSummary[]>>('/srl/devices?limit=10000')
-            ]);
-
-            const isHttp403 = (reason: any) => {
-                const status = reason?.response?.status;
-                return status === 403;
-            };
-
-            let shouldWarn = false;
-
-            const brands = brandRes.status === 'fulfilled'
-                ? (brandRes.value?.data || [])
-                : (() => {
-                    if (!isHttp403(brandRes.reason)) shouldWarn = true;
-                    return [] as BrandSummary[];
-                })();
-
-            const categories = categoryRes.status === 'fulfilled'
-                ? (categoryRes.value?.data || [])
-                : (() => {
-                    if (!isHttp403(categoryRes.reason)) shouldWarn = true;
-                    return [] as CategorySummary[];
-                })();
-
-            const deviceList = deviceRes.status === 'fulfilled'
-                ? (deviceRes.value?.data || [])
-                : (() => {
-                    if (!isHttp403(deviceRes.reason)) shouldWarn = true;
-                    return [] as DeviceSummary[];
-                })();
-
-            setAdminEntities({
-                brands,
-                categories,
-            });
-
-            setDevices(deviceList);
-            await fetchRealTimeStats();
-
-            if (shouldWarn) {
-                notificationService.alert(t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'), 'warning');
-            }
-        } catch (error) {
-            console.error('Fetch taxonomy data error:', error);
-            const status = (error as any)?.response?.status;
-            if (status !== 403) {
-                notificationService.alert(t('admin.dashboard.notifications.title'), t('admin.dashboard.notifications.taxonomy_outdated'), 'warning');
-            }
-        } finally {
-            setLoading(false);
-        }
-    }, [t, fetchRealTimeStats, setAdminEntities]);
-
-    useAsyncInit(async () => {
-        await fetchStaticData();
-    });
+    useEffect(() => {
+        fetchRealTimeStats();
+    }, [fetchRealTimeStats]);
 
     useStream(`${FILE_BASE_URL}/api/v1/admin/stats/stream`, {
         stats: (event: MessageEvent<string>) => {

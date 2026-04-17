@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import axiosClient from '../../api/axiosClient';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin/srl/admin-device-detail.css';
-import type { ApiResponse, ClientDevice } from '../../types/client';
+import type { ClientDevice } from '../../types/client';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
 import Spinner from '../../components/ui/Spinner';
@@ -50,6 +49,8 @@ const useBreakpoints = (): Breakpoints => {
     return state;
 };
 
+import { useSrlDevice } from '../../hooks/useSrlDevices';
+
 const getImageUrl = (path?: string) => {
     if (!path) return '';
     if (path.startsWith('http')) return path;
@@ -58,33 +59,15 @@ const getImageUrl = (path?: string) => {
 
 const ClientDeviceDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
-    const [loading, setLoading] = useState(false);
-    const [device, setDevice] = useState<ClientDevice | null>(null);
+    const { data: rawDevice = null, isLoading: loading } = useSrlDevice(id);
+    const device = rawDevice as ClientDevice | null;
+    
     const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const { t } = useTranslation();
     const screens = useBreakpoints();
     const isMobile = !screens.md;
     const { contextHolder } = useNotify();
-
-    useEffect(() => {
-        const fetchDevice = async () => {
-            try {
-                setLoading(true);
-                const response = await axiosClient.get<ApiResponse<ClientDevice>>(`/srl/devices/${id}`);
-                setDevice((response as unknown as ApiResponse<ClientDevice>).data);
-                setPrimaryImageIndex(0);
-            } catch (error) {
-                console.error('Failed to fetch device:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (id) {
-            fetchDevice();
-        }
-    }, [id]);
 
     const getSpec = (keys: string | string[]): string => {
         if (!device?.display) return '';
@@ -316,42 +299,6 @@ const ClientDeviceDetail: React.FC = () => {
                 </div>
 
                 <div className="device-detail-right">
-                    {/* <Card title={t('client.device_detail.product_overview')} className="device-detail-card">
-                        <div className={`device-detail-info-grid ${isMobile ? 'single' : 'double'}`}>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">{t('client.device_detail.name')}</div>
-                                <div className="device-detail-info-value">{device.name}</div>
-                            </div>
-                            {device.brand && (
-                                <div className="device-detail-info-item">
-                                    <div className="device-detail-info-label">{t('client.device_detail.brand')}</div>
-                                    <div className="device-detail-info-value">{device.brand}</div>
-                                </div>
-                            )}
-                            {device.category && (
-                                <div className="device-detail-info-item">
-                                    <div className="device-detail-info-label">{t('client.device_detail.category')}</div>
-                                    <div className="device-detail-info-value">{device.category}</div>
-                                </div>
-                            )}
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">{t('client.device_detail.created_at')}</div>
-                                <div className="device-detail-info-value">
-                                    {device.created_at
-                                        ? new Date(device.created_at).toISOString().slice(0, 10)
-                                        : t('common.na')}
-                                </div>
-                            </div>
-                            <div className="device-detail-info-item">
-                                <div className="device-detail-info-label">{t('client.device_detail.updated_at')}</div>
-                                <div className="device-detail-info-value">
-                                    {device.updated_at
-                                        ? new Date(device.updated_at).toISOString().slice(0, 10)
-                                        : t('common.na')}
-                                </div>
-                            </div>
-                        </div>
-                    </Card> */}
                     {renderSpecs()}
                 </div>
             </div>

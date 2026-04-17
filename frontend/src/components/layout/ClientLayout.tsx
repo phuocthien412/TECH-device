@@ -109,18 +109,17 @@ const ClientLayout: React.FC = () => {
         }
     }, [expiringCountLoaded, setExpiringCount]);
 
-    const streamRef = React.useRef<EventSource | null>(null);
+    useEffect(() => {
+        if (canSeeExpiring && !expiringCountLoaded) {
+            fetchExpiringCount();
+        }
+    }, [canSeeExpiring, expiringCountLoaded, fetchExpiringCount]);
 
     useEffect(() => {
-        if (!canSeeExpiring || streamRef.current) return;
-        
-        if (!expiringCountLoaded) {
-            (async () => { await fetchExpiringCount(); })();
-        }
+        if (!canSeeExpiring) return;
 
         const streamUrl = `${FILE_BASE_URL}/api/v1/srl/devices/expiring-count/stream`;
         const source = new EventSource(streamUrl, { withCredentials: true });
-        streamRef.current = source;
 
         source.addEventListener('expiring_count', (event) => {
             const messageEvent = event as MessageEvent<string>;
@@ -139,12 +138,9 @@ const ClientLayout: React.FC = () => {
         };
 
         return () => {
-            if (streamRef.current) {
-                streamRef.current.close();
-                streamRef.current = null;
-            }
+            source.close();
         };
-    }, [FILE_BASE_URL, canSeeExpiring, fetchExpiringCount, expiringCountLoaded, setExpiringCount]);
+    }, [FILE_BASE_URL, canSeeExpiring, setExpiringCount]);
 
     // Handlers
     const handleLogout = () => {

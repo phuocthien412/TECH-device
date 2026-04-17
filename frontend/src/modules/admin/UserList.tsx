@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
@@ -7,28 +6,30 @@ import type { User } from '../../types/auth';
 import { useAppStore } from '../../store/useAppStore';
 import { usePermissions } from '../../hooks/usePermissions';
 import '../../styles/admin/user-list/admin-user-list.css';
-import type { ApiResponse, RoleOption } from '../../types/admin';
 import Button from '../../components/ui/Button';
+import { useUsers, useRoles, useUpdateUserStatus, useUpdateUserRole } from '../../hooks/useUsers';
 import HighlightText from '../../components/common/HighlightText';
 import SearchActionInput from '../../components/common/SearchActionInput';
 
 const UserList: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [updatingId, setUpdatingId] = useState<string | null>(null);
-    const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
-    const [roles, setRoles] = useState<RoleOption[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const { notify, contextHolder } = useNotify();
     const { t } = useTranslation();
-    const fetchingRef = React.useRef(false);
     const currentUser = useAppStore(state => state.user);
     const { hasPermission } = usePermissions(currentUser?.role || null);
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
     const pageSizes = [5, 10, 20];
     const canEdit = hasPermission('users.edit');
+
+    const { data: users = [], isLoading: usersLoading, refetch: fetchUsers } = useUsers();
+    const { data: rolesConfig = [] } = useRoles();
+    const { mutateAsync: updateStatus } = useUpdateUserStatus();
+    const { mutateAsync: updateRole } = useUpdateUserRole();
+    
+    // Fallback logic inside component to filter roles
+    const roles = rolesConfig;
 
     const getImageUrl = (path?: string) => {
         if (!path || path.trim() === '') return '';
@@ -50,44 +51,7 @@ const UserList: React.FC = () => {
         return source.slice(0, 2).toUpperCase();
     };
 
-    const fetchUsers = async () => {
-        if (fetchingRef.current) return;
-        fetchingRef.current = true;
-        setLoading(true);
-        try {
-            const [userRes, roleRes] = await Promise.all([
-                axiosClient.get<ApiResponse<User[]>>('/users'),
-                axiosClient.get('/roles').catch(() => ({ data: [] })),
-            ]);
-            const data = userRes as unknown as ApiResponse<User[]>;
-            const roleData = (roleRes as any).data as { key: string; name: string }[];
-            setRoles(roleData || []);
 
-            const currentId = currentUser?.id || currentUser?._id;
-            const currentEmail = currentUser?.email;
-
-            const filtered = (data.data ?? []).filter((u) => {
-                if (u.role === 'admin') return false;
-                const uid = u.id || u._id;
-                if (currentId && uid && uid === currentId) return false;
-                if (currentEmail && u.email === currentEmail) return false;
-                return true;
-            });
-
-            setUsers(filtered);
-        } catch (error: unknown) {
-            console.error('Failed to fetch users', error);
-            notify('error', t('common.error'), t('admin.user_list.fetch_failed'));
-        } finally {
-            setLoading(false);
-            fetchingRef.current = false;
-        }
-    };
-
-    useEffect(() => {
-        fetchUsers();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     const confirmToggleStatus = (user: User, nextStatus: boolean) => {
         const id = user.id || user._id || '';
@@ -112,6 +76,7 @@ const UserList: React.FC = () => {
         }
     };
 
+    const [updatingId, setUpdatingId] = useState<string | null>(null);
     const handleToggleStatus = async (userId: string, isActive: boolean) => {
         if (!userId) {
             notify('error', t('common.error'), t('admin.user_list.missing_user_info'));
@@ -120,11 +85,8 @@ const UserList: React.FC = () => {
 
         setUpdatingId(userId);
         try {
-            await axiosClient.patch(`/users/${userId}/status`, null, {
-                params: { is_active: isActive },
-            });
+            await updateStatus({ userId, isActive });
             notify('success', t('common.success'), t('admin.user_list.update_success'));
-            fetchUsers();
         } catch (error: unknown) {
             console.error('Failed to toggle user status', error);
             notify('error', t('common.error'), t('admin.user_list.update_failed'));
@@ -147,6 +109,7 @@ const UserList: React.FC = () => {
         return base.filter((r) => r.key !== 'admin');
     }, [currentUser?.role, roles]);
 
+    const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
     const handleRoleChange = async (record: User, newRole: string) => {
         if (record.role === newRole) return;
         const id = record.id || record._id;
@@ -156,9 +119,8 @@ const UserList: React.FC = () => {
         }
         setRoleUpdatingId(id);
         try {
-            await axiosClient.put(`/users/${id}/role`, { role: newRole });
+            await updateRole({ userId: id, role: newRole });
             notify('success', t('common.success'), 'Role updated');
-            fetchUsers();
         } catch (error: unknown) {
             console.error('Failed to update role', error);
             notify('error', t('common.error'), 'Role update failed');
@@ -203,8 +165,8 @@ const UserList: React.FC = () => {
                         variant="secondary"
                         size="small"
                         icon={<RefreshCw size={16} />}
-                        onClick={fetchUsers}
-                        disabled={loading}
+                        onClick={() => fetchUsers()}
+                        disabled={usersLoading}
                     >
                         {t('admin.user_list.reload')}
                     </Button>
@@ -218,7 +180,7 @@ const UserList: React.FC = () => {
                         className="admin-user-search"
                     />
                 </div>
-                {loading ? (
+                {usersLoading ? (
                     <div className="admin-user-list-loading">Loading...</div>
                 ) : (
                     <div className="admin-user-list-table">

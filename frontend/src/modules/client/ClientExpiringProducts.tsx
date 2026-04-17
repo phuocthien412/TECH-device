@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Clock, RefreshCw, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import axiosClient from '../../api/axiosClient';
-import type { ApiResponse, ClientDevice } from '../../types/client';
+import { useSrlAllDevices } from '../../hooks/useSrlDevices';
+import type { ClientDevice } from '../../types/client';
 import AppPagination from '../../components/common/AppPagination';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
@@ -29,9 +29,8 @@ const ClientExpiringProducts: React.FC = () => {
     const setExpiringOverview = useAppStore(state => state.setExpiringOverview);
     
     // State
-    const [devices, setDevices] = useState<Array<ClientDevice & { daysRemaining: number | null; endDateValue?: string }>>([]);
-    const [loading, setLoading] = useState(false);
-    const fetchingRef = useRef(false);
+    const [devicesLocal, setDevicesLocal] = useState<Array<ClientDevice & { daysRemaining: number | null; endDateValue?: string }>>([]);
+    const { data: fetchDevicesResult = [], isLoading: loading, refetch: refetchDevices } = useSrlAllDevices();
     const [pagination, setPagination] = useState({ current: 1, pageSize: 12 });
     const [selectedSegments, setSelectedSegments] = useState<ExpiringSegment[]>(['within30', 'within90', 'within180', 'expired']);
     const [sortMenuOpen, setSortMenuOpen] = useState(false);
@@ -70,66 +69,41 @@ const ClientExpiringProducts: React.FC = () => {
         });
     };
 
-    const hasInitialized = useRef(false);
-
-    const fetchDevices = async () => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-
-        if (fetchingRef.current) return;
-        fetchingRef.current = true;
-        setLoading(true);
-        try {
-            const resp = await axiosClient.get<ApiResponse<ClientDevice[]>>('/srl/devices', {
-                params: { limit: 10000 }
-            });
-            const apiResponse = resp as unknown as ApiResponse<ClientDevice[]>;
-            const data = (apiResponse.success && Array.isArray(apiResponse.data)) ? apiResponse.data : [];
-            
-            const mapped = data.map((d: ClientDevice) => {
-                const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
-                return {
-                    ...d,
-                    endDateValue: end,
-                    daysRemaining: getDaysRemaining(end)
-                };
-            });
-            setDevices(mapped);
-
-            // Update app store overview if needed
-            const milestoneSummary = getExpiringMilestoneCounts(mapped.map((d) => d.daysRemaining));
-            setExpiringOverview({
-                count: milestoneSummary.warningTotal,
-                milestones: {
-                    within30: milestoneSummary.within30,
-                    within90: milestoneSummary.within90,
-                    within180: milestoneSummary.within180,
-                },
-                expiredCount: milestoneSummary.expired,
-            });
-        } catch (err) {
-            console.error('Failed to fetch devices:', err);
-            setDevices([]);
-        } finally {
-            setLoading(false);
-            fetchingRef.current = false;
-        }
-    };
-
     useEffect(() => {
-        fetchDevices();
-    }, []);
+        if (!fetchDevicesResult) return;
+        const mapped = fetchDevicesResult.map((d: ClientDevice) => {
+            const end = (d.display?.['End Date'] as string) || (d.display?.['end_date'] as string) || '';
+            return {
+                ...d,
+                endDateValue: end,
+                daysRemaining: getDaysRemaining(end)
+            };
+        });
+        setDevicesLocal(mapped);
+
+        // Update app store overview if needed
+        const milestoneSummaryInfo = getExpiringMilestoneCounts(mapped.map((d) => d.daysRemaining));
+        setExpiringOverview({
+            count: milestoneSummaryInfo.warningTotal,
+            milestones: {
+                within30: milestoneSummaryInfo.within30,
+                within90: milestoneSummaryInfo.within90,
+                within180: milestoneSummaryInfo.within180,
+            },
+            expiredCount: milestoneSummaryInfo.expired,
+        });
+    }, [fetchDevicesResult, setExpiringOverview]);
 
     const allExpiringDevices = useMemo(
         () =>
-            devices
+            devicesLocal
                 .filter((d) => d.daysRemaining !== null && ((d.daysRemaining ?? 0) < 0 || (d.daysRemaining ?? 0) <= 180))
                 .sort((a, b) => {
                     const aVal = a.daysRemaining ?? Number.POSITIVE_INFINITY;
                     const bVal = b.daysRemaining ?? Number.POSITIVE_INFINITY;
                     return aVal - bVal;
                 }),
-        [devices]
+        [devicesLocal]
     );
 
     const expiringDevices = useMemo(() => {
@@ -231,7 +205,7 @@ const ClientExpiringProducts: React.FC = () => {
                                         confirm({
                                             title: t('common.confirm', 'Confirm'),
                                             content: t('client.expiring.confirm_refresh', 'Tải lại danh sách sản phẩm?'),
-                                            onConfirm: fetchDevices,
+                                            onConfirm: () => { refetchDevices(); },
                                         });
                                     }}
                                     title={t('common.refresh')}

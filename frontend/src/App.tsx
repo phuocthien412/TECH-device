@@ -41,17 +41,17 @@ const AdminContractOverview = lazy(() => import('./modules/admin/AdminContractOv
 const ServiceCalendar = lazy(() => import('./modules/admin/ServiceCalendar'));
 
 // Lazy load CMP modules
-const DeviceList = lazy(() => import('./modules/srl/SrlDeviceList'));
-const DeviceDetail = lazy(() => import('./modules/srl/DeviceDetail'));
-const DeviceEdit = lazy(() => import('./modules/srl/DeviceEdit'));
-const BrandManager = lazy(() => import('./modules/cmp/BrandManager'));
-const CategoryManager = lazy(() => import('./modules/cmp/CategoryManager'));
-const CustomerInsights = lazy(() => import('./modules/cmp/CustomerInsights'));
-const ManualDeviceForm = lazy(() => import('./modules/srl/ManualDeviceForm'));
+const DeviceList = lazy(() => import('./modules/admin/srl/SrlDeviceList'));
+const DeviceDetail = lazy(() => import('./modules/admin/srl/DeviceDetail'));
+const DeviceEdit = lazy(() => import('./modules/admin/srl/DeviceEdit'));
+const BrandManager = lazy(() => import('./modules/admin/BrandManager/BrandManager'));
+const CategoryManager = lazy(() => import('./modules/admin/CategoryManager/CategoryManager'));
+const CustomerInsights = lazy(() => import('./modules/admin/cmp/CustomerInsights'));
+const ManualDeviceForm = lazy(() => import('./modules/admin/srl/ManualDeviceForm'));
 
 // Lazy load HRM modules
-const EmployeeList = lazy(() => import('./modules/hrm/EmployeeList'));
-const DepartmentList = lazy(() => import('./modules/hrm/DepartmentList'));
+const EmployeeList = lazy(() => import('./modules/admin/hrm/EmployeeList'));
+const DepartmentList = lazy(() => import('./modules/admin/hrm/DepartmentList'));
 
 // Lazy load client modules
 const ClientProductList = lazy(() => import('./modules/client/ClientProductList'));
@@ -67,10 +67,10 @@ const ClientComparison = lazy(() => import('./modules/client/ClientComparison'))
 const ExportExcel = lazy(() => import('./modules/admin/ExportExcel'));
 
 // Lazy load extra CMP modules
-const ComparisonMatrix = lazy(() => import('./modules/cmp/ComparisonMatrix'));
-const CmpDeviceList = lazy(() => import('./modules/cmp/CmpDeviceList'));
-const CmpDeviceDetail = lazy(() => import('./modules/cmp/CmpDeviceDetail'));
-const CmpDeviceEdit = lazy(() => import('./modules/cmp/CmpDeviceEdit'));
+const ComparisonMatrix = lazy(() => import('./modules/admin/cmp/ComparisonMatrix'));
+const CmpDeviceList = lazy(() => import('./modules/admin/cmp/CmpDeviceList'));
+const CmpDeviceDetail = lazy(() => import('./modules/admin/cmp/CmpDeviceDetail'));
+const CmpDeviceEdit = lazy(() => import('./modules/admin/cmp/CmpDeviceEdit'));
 const DataBackup = lazy(() => import('./modules/admin/DataBackup'));
 
 // Lazy load common pages

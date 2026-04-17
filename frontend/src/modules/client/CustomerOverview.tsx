@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Users,
@@ -9,8 +9,8 @@ import {
     RefreshCw
 } from 'lucide-react';
 
-import axiosClient from '../../api/axiosClient';
-import type { CustomerRow, CustomerGroup, ApiResponse, Device } from '../../types/customer';
+import { useSrlAllDevices } from '../../hooks/useSrlDevices';
+import type { CustomerRow, CustomerGroup, Device } from '../../types/customer';
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
 
 // Custom UI Components
@@ -23,7 +23,6 @@ import Spinner from '../../components/ui/Spinner';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
 import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import SearchActionInput from '../../components/common/SearchActionInput';
-import { notificationService } from '../../services/notificationService';
 import { getSpecValue, getCustomerName } from '../../utils/commonHelpers';
 
 const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieChart'));
@@ -31,7 +30,6 @@ const CustomerPieChart = lazy(() => import('../../components/chart/CustomerPieCh
 const CustomerOverview: React.FC = () => {
     const { t } = useTranslation();
     useConfirmPopup(); // Imported as requested, avoiding unused variable error
-    const [loading, setLoading] = useState(false);
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
     const [detailVisible, setDetailVisible] = useState(false);
@@ -102,57 +100,31 @@ const CustomerOverview: React.FC = () => {
         return Array.from(map.values()).sort((a, b) => a.customer.localeCompare(b.customer));
     };
 
-    const hasInitialized = useRef(false);
-
-    const fetchDevices = async () => {
-        if (hasInitialized.current) return;
-        hasInitialized.current = true;
-        
-        setLoading(true);
-        try {
-            const countResp = await axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count');
-            const countData = countResp as unknown as ApiResponse<{ count: number }>;
-            const total = countData.success ? countData.data.count : 0;
-
-            const pageSize = 200;
-            const devices: Device[] = [];
-            const iterations = Math.max(1, Math.ceil(total / pageSize));
-
-            for (let i = 0; i < iterations; i++) {
-                const resp = await axiosClient.get<ApiResponse<Device[]>>('/srl/devices', {
-                    params: { skip: i * pageSize, limit: pageSize }
-                });
-                const apiData = resp as unknown as ApiResponse<Device[]>;
-                if (apiData.success && Array.isArray(apiData.data)) {
-                    devices.push(...apiData.data);
-                }
-            }
-
-            const rows = devices.map(mapDeviceToRow).filter((row) => row.customer);
-            if (!rows.length) {
-                notificationService.toast('warning', t('cmp.customers.errors.no_rows'));
-                setCustomers([]);
-                setSelectedCustomer(null);
-                setDetailVisible(false);
-                return;
-            }
-
-            const grouped = aggregateRows(rows);
-            setCustomers(grouped);
-            // Don't auto-select first customer to keep UI clean, let user choose
-            // setSelectedCustomer(grouped[0]?.customer ?? null); 
-
-        } catch (error) {
-            console.error('Failed to fetch devices for customer overview', error);
-            notificationService.toast('error', t('cmp.customers.errors.parse_failed'));
-        } finally {
-            setLoading(false);
-        }
-    };
+    const { data: devices = [], isLoading: loading, refetch: fetchDevices } = useSrlAllDevices();
 
     useEffect(() => {
-        fetchDevices();
-    }, []);
+        if (!devices || devices.length === 0) {
+            setCustomers([]);
+            setSelectedCustomer(null);
+            setDetailVisible(false);
+            if (!loading && devices.length === 0) {
+                // To avoid flashing warning on initial load, maybe only warn if not loading
+                // But honestly no need for toast here if empty initially.
+            }
+            return;
+        }
+
+        const rows = devices.map(mapDeviceToRow).filter((row) => row.customer);
+        if (!rows.length) {
+            setCustomers([]);
+            setSelectedCustomer(null);
+            setDetailVisible(false);
+            return;
+        }
+
+        const grouped = aggregateRows(rows);
+        setCustomers(grouped);
+    }, [devices, loading]);
 
     const summary = useMemo(() => {
         const totalDevices = customers.reduce((sum, c) => sum + c.total, 0);
@@ -284,7 +256,7 @@ const CustomerOverview: React.FC = () => {
                         {t('client.customer_insights.hero.subtitle')}
                     </p>
                     <Button
-                        onClick={fetchDevices}
+                        onClick={() => fetchDevices()}
                         disabled={loading}
                         variant="secondary"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
