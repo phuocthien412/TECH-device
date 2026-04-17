@@ -85,7 +85,7 @@ export const useSrlDeviceListData = ({
         data: devices = [], 
         isLoading: isDevicesLoading,
         isFetching 
-    } = useSrlDevicesList({ skip, limit, search: querySearch });
+    } = useSrlDevicesList({ skip, limit, search: querySearch, enabled: !countLoading });
 
     // Options Hooks
     const { data: brandsData = [] } = useBrands();
@@ -291,10 +291,14 @@ export const useSrlDeviceListData = ({
         },
     ], [t, mergedBrandOptions, mergedCategoryOptions]);
 
-    const handleSortDays = useCallback(() => {
-        const nextOrder = sortState.order === 'ascend' ? 'descend' : sortState.order === 'descend' ? undefined : 'ascend';
-        setSortState({ columnKey: 'days_remaining', order: nextOrder });
-    }, [sortState.order]);
+    const handleSort = useCallback((columnKey: string) => {
+        setSortState((prev) => {
+            if (prev.columnKey === columnKey) {
+                return { columnKey, order: prev.order === 'ascend' ? 'descend' : prev.order === 'descend' ? undefined : 'ascend' };
+            }
+            return { columnKey, order: 'ascend' };
+        });
+    }, []);
 
     const generatedColumns = useMemo(() => buildSrlDeviceColumns({
         t,
@@ -302,7 +306,7 @@ export const useSrlDeviceListData = ({
         isMobile,
         visibleColumns,
         showActions,
-        sortOrder: sortState.order,
+        sortState,
         getImageUrl: (path) => getImageUrl(FILE_BASE_URL, path),
         getPrimaryImage,
         getSpecValue,
@@ -310,7 +314,7 @@ export const useSrlDeviceListData = ({
         getServiceStatusMeta,
         getDeviceBrand,
         getDeviceCategory,
-        onSortDays: handleSortDays,
+        onSort: handleSort,
         onPreviewImage: (src) => setPreviewImage(src),
         onDelete: (id) => handleDelete(id),
         onUpdateNote: (id, note) => handleUpdateNote(id, note),
@@ -320,9 +324,9 @@ export const useSrlDeviceListData = ({
         hasPermission,
         searchValue,
     }), [
-        t, navigate, isMobile, visibleColumns, showActions, sortState.order,
+        t, navigate, isMobile, visibleColumns, showActions, sortState,
         getPrimaryImage, getSpecValue, getDaysRemaining, getServiceStatusMeta,
-        getDeviceBrand, getDeviceCategory, handleSortDays, handleDelete, handleUpdateNote,
+        getDeviceBrand, getDeviceCategory, handleSort, handleDelete, handleUpdateNote,
         confirmDelete, formatDate, truncateText, hasPermission, searchValue
     ]);
 

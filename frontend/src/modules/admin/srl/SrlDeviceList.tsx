@@ -24,7 +24,7 @@ const SrlDeviceList: React.FC = () => {
     const navigate = useNavigate();
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
-    const { confirm, confirmDelete } = useConfirmPopup();
+    const { confirmDelete } = useConfirmPopup();
     const { notify, contextHolder } = useNotify();
     const {
         loading,
@@ -108,13 +108,7 @@ const SrlDeviceList: React.FC = () => {
                                 <button
                                     type="button"
                                     className="ui-button ui-button-outline device-list-mobile-action-btn device-list-action-refresh"
-                                    onClick={() =>
-                                        confirm({
-                                            title: t('common.confirm', 'Confirm'),
-                                            content: t('common.refresh', 'Refresh list?'),
-                                            onConfirm: () => { refetchDevices(); },
-                                        })
-                                    }
+                                    onClick={() => refetchDevices()}
                                     title={t('common.refresh')}
                                 >
                                     <RefreshCw size={16} />

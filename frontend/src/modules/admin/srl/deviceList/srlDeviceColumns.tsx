@@ -9,15 +9,13 @@ import { type ColumnType } from '../../../../components/common/SimpleTable';
 import type { Device } from '../../../../types/device';
 
 
-type SortOrder = 'ascend' | 'descend' | undefined;
-
 type BuildSrlDeviceColumnsParams = {
     t: TFunction;
     navigate: NavigateFunction;
     isMobile: boolean;
     visibleColumns: Set<string>;
     showActions: boolean;
-    sortOrder: SortOrder;
+    sortState: { columnKey?: string; order?: 'ascend' | 'descend' };
     getImageUrl: (path?: string) => string;
     getPrimaryImage: (record: Device) => string | undefined;
     getSpecValue: (record: Device, key: string) => string;
@@ -25,7 +23,7 @@ type BuildSrlDeviceColumnsParams = {
     getServiceStatusMeta: (value?: string) => { tone?: React.ComponentProps<typeof Tag>['tone']; label: string } | null;
     getDeviceBrand: (record: Device) => string;
     getDeviceCategory: (record: Device) => string;
-    onSortDays: () => void;
+    onSort: (columnKey: string) => void;
     onPreviewImage: (src: string) => void;
     onDelete: (id: string) => void;
     onUpdateNote: (id: string, note: string) => void;
@@ -103,7 +101,7 @@ export const buildSrlDeviceColumns = ({
     isMobile,
     visibleColumns,
     showActions,
-    sortOrder,
+    sortState,
     getImageUrl,
     getPrimaryImage,
     getSpecValue,
@@ -111,7 +109,7 @@ export const buildSrlDeviceColumns = ({
     getServiceStatusMeta,
     getDeviceBrand,
     getDeviceCategory,
-    onSortDays,
+    onSort,
     onPreviewImage,
     onDelete,
     onUpdateNote,
@@ -373,7 +371,20 @@ export const buildSrlDeviceColumns = ({
                 },
             },
             {
-                title: t('cmp.device_list.timeline'),
+                title: (
+                    <button
+                        type="button"
+                        onClick={() => onSort('timeline')}
+                        style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
+                        aria-label={t('common.sort')}
+                        title={t('common.sort')}
+                    >
+                        {t('cmp.device_list.timeline')}
+                        {sortState.columnKey === 'timeline' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                        {sortState.columnKey === 'timeline' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                        {(sortState.columnKey !== 'timeline' || !sortState.order) && <ArrowUpDown size={14} />}
+                    </button>
+                ),
                 key: 'timeline',
                 render: (_value: any, record: Device) => {
                     const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
@@ -392,15 +403,15 @@ export const buildSrlDeviceColumns = ({
                 title: (
                     <button
                         type="button"
-                        onClick={onSortDays}
+                        onClick={() => onSort('days_remaining')}
                         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit' }}
                         aria-label={t('common.sort', 'Sort')}
                         title={t('common.sort', 'Sort')}
                     >
                         {t('cmp.device_list.days_remaining')}
-                        {sortOrder === 'ascend' && <ChevronUp size={14} />}
-                        {sortOrder === 'descend' && <ChevronDown size={14} />}
-                        {!sortOrder && <ArrowUpDown size={14} />}
+                        {sortState.columnKey === 'days_remaining' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                        {sortState.columnKey === 'days_remaining' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                        {(sortState.columnKey !== 'days_remaining' || !sortState.order) && <ArrowUpDown size={14} />}
                     </button>
                 ),
                 key: 'days_remaining',
@@ -428,30 +439,41 @@ export const buildSrlDeviceColumns = ({
             },
             {
                 title: (
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                        {t('cmp.device_list.status')}
-                        <TooltipHelp 
-                            title={t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}
-                            content={`
-                                <div class="tooltip-row">
-                                    <div class="tooltip-dot" style="background-color: #dc2626"></div>
-                                    <span>${t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
-                                </div>
-                                <div class="tooltip-row">
-                                    <div class="tooltip-dot" style="background-color: #d97706"></div>
-                                    <span>${t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
-                                </div>
-                                <div class="tooltip-row">
-                                    <div class="tooltip-dot" style="background-color: #ca8a04"></div>
-                                    <span>${t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
-                                </div>
-                                <div class="tooltip-row">
-                                    <div class="tooltip-dot" style="background-color: #16a34a"></div>
-                                    <span>${t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
-                                </div>
-                            `}
-                        />
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => onSort('status')}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit' }}
+                        aria-label={t('common.sort')}
+                        title={t('common.sort')}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                            {t('cmp.device_list.status')}
+                            <TooltipHelp 
+                                title={t('cmp.device_list.status_legend', 'Trạng thái hợp đồng')}
+                                content={`
+                                    <div class="tooltip-row">
+                                        <div class="tooltip-dot" style="background-color: #dc2626"></div>
+                                        <span>${t('cmp.device_list.red_desc', 'Hết hạn hoặc sắp hết hạn (≤ 30 ngày)')}</span>
+                                    </div>
+                                    <div class="tooltip-row">
+                                        <div class="tooltip-dot" style="background-color: #d97706"></div>
+                                        <span>${t('cmp.device_list.orange_desc', 'Sắp đến hạn (31 - 90 ngày)')}</span>
+                                    </div>
+                                    <div class="tooltip-row">
+                                        <div class="tooltip-dot" style="background-color: #ca8a04"></div>
+                                        <span>${t('cmp.device_list.yellow_desc', 'Còn hạn (91 - 180 ngày)')}</span>
+                                    </div>
+                                    <div class="tooltip-row">
+                                        <div class="tooltip-dot" style="background-color: #16a34a"></div>
+                                        <span>${t('cmp.device_list.green_desc', 'Còn hạn dài (> 180 ngày)')}</span>
+                                    </div>
+                                `}
+                            />
+                        </div>
+                        {sortState.columnKey === 'status' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                        {sortState.columnKey === 'status' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                        {(sortState.columnKey !== 'status' || !sortState.order) && <ArrowUpDown size={14} />}
+                    </button>
                 ),
                 key: 'status',
                 width: 120,
@@ -477,7 +499,20 @@ export const buildSrlDeviceColumns = ({
                 },
             },
             {
-                title: t('cmp.device_list.service_status'),
+                title: (
+                    <button
+                        type="button"
+                        onClick={() => onSort('service_status')}
+                        style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
+                        aria-label={t('common.sort')}
+                        title={t('common.sort')}
+                    >
+                        {t('cmp.device_list.service_status')}
+                        {sortState.columnKey === 'service_status' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                        {sortState.columnKey === 'service_status' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                        {(sortState.columnKey !== 'service_status' || !sortState.order) && <ArrowUpDown size={14} />}
+                    </button>
+                ),
                 key: 'service_status',
                 render: (_value: any, record: Device) => {
                     const serviceMeta = getServiceStatusMeta(record.service_status);

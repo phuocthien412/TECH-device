@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, Laptop, Search } from 'lucide-react';
+import { Laptop, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useSrlAllDevices } from '../../hooks/useSrlDevices';
@@ -54,10 +54,10 @@ const useBreakpoints = (): Breakpoints => {
 
 
 const ClientProductList: React.FC = () => {
-    const { data: fetchDevicesResult = [], isLoading: loading, refetch: refetchDevices } = useSrlAllDevices();
+    const { data: fetchDevicesResult = [], isLoading: loading } = useSrlAllDevices();
     const [devices, setDevices] = useState<ClientDevice[]>([]);
     const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
-    const [sortState, setSortState] = useState<{ columnKey?: 'days_remaining'; order?: 'ascend' | 'descend' }>({});
+    const [sortState, setSortState] = useState<{ columnKey?: string; order?: 'ascend' | 'descend' }>({});
     const navigate = useNavigate();
     const { t } = useTranslation();
     const screens = useBreakpoints();
@@ -183,9 +183,9 @@ const ClientProductList: React.FC = () => {
     }, [devices, filterState]);
 
     const sortedDevices = useMemo(() => {
-        if (sortState.columnKey !== 'days_remaining' || !sortState.order) return filteredDevices;
+        if (!sortState.columnKey || !sortState.order) return filteredDevices;
 
-        const getSortValue = (record: ClientDevice) => {
+        const getDaysSortValue = (record: ClientDevice) => {
             const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
             if (!end) return Number.POSITIVE_INFINITY;
 
@@ -199,9 +199,16 @@ const ClientProductList: React.FC = () => {
         };
 
         return [...filteredDevices].sort((a, b) => {
-            const aValue = getSortValue(a);
-            const bValue = getSortValue(b);
-            return sortState.order === 'descend' ? bValue - aValue : aValue - bValue;
+            if (['days_remaining', 'status', 'timeline'].includes(sortState.columnKey as string)) {
+                const aValue = getDaysSortValue(a);
+                const bValue = getDaysSortValue(b);
+                return sortState.order === 'descend' ? bValue - aValue : aValue - bValue;
+            } else if (sortState.columnKey === 'service_status') {
+                const statusA = (a.service_status || getSpecValue(a, 'Service Status') || getSpecValue(a, 'service_status') || '').toLowerCase();
+                const statusB = (b.service_status || getSpecValue(b, 'Service Status') || getSpecValue(b, 'service_status') || '').toLowerCase();
+                return sortState.order === 'descend' ? statusB.localeCompare(statusA) : statusA.localeCompare(statusB);
+            }
+            return 0;
         });
     }, [filteredDevices, sortState]);
 
@@ -209,11 +216,6 @@ const ClientProductList: React.FC = () => {
         const start = (pagination.current - 1) * pagination.pageSize;
         return sortedDevices.slice(start, start + pagination.pageSize);
     }, [pagination, sortedDevices]);
-
-
-
-
-
 
     const hasFilterOptions = brandOptions.length > 0 || categoryOptions.length > 0;
 
@@ -233,17 +235,16 @@ const ClientProductList: React.FC = () => {
         [t],
     );
 
-
-
-
-
-
-
-    const handleSortDaysRemaining = () => {
-        setSortState((prev) => ({
-            columnKey: 'days_remaining',
-            order: prev.order === 'ascend' ? 'descend' : prev.order === 'descend' ? undefined : 'ascend',
-        }));
+    const handleSort = (columnKey: string) => {
+        setSortState((prev) => {
+            if (prev.columnKey === columnKey) {
+                return {
+                    columnKey,
+                    order: prev.order === 'ascend' ? 'descend' : prev.order === 'descend' ? undefined : 'ascend',
+                };
+            }
+            return { columnKey, order: 'ascend' };
+        });
         setPagination((prev) => ({ ...prev, current: 1 }));
     };
 
@@ -271,14 +272,6 @@ const ClientProductList: React.FC = () => {
                                 onClick={() => navigate('/client/search')}
                             >
                                 {t('client.product_list.advanced_search')}
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                onClick={() => { refetchDevices(); }}
-                                title={t('common.refresh', 'Làm mới')}
-                                disabled={loading}
-                            >
-                                <ArrowUpDown size={16} />
                             </Button>
                             <div className={`client-product-list-column-settings ${isMobile ? 'is-mobile' : ''}`}>
                                 <ColumnSettingsDropdown
@@ -321,7 +314,7 @@ const ClientProductList: React.FC = () => {
                     loading={loading}
                     visibleColumns={visibleColumns}
                     sortState={sortState}
-                    handleSortDaysRemaining={handleSortDaysRemaining}
+                    handleSort={handleSort}
                     isMobile={isMobile}
                 />
 

@@ -14,10 +14,6 @@ from app.schemas.user import UserResponse, UserUpdate
 from app.core.security import get_password_hash, verify_password
 from app.services.notification_service import create_crud_notification
 from app.models.notification import NotificationAction, NotificationModule
-from pydantic import BaseModel
-
-class UserRoleUpdate(BaseModel):
-    role: str
 
 router = APIRouter()
 
@@ -46,37 +42,6 @@ async def read_user_me(
 
     return success(data=user_data, message="Get profile successfully")
 
-
-@router.get("/", response_model=APIResponse[List[UserResponse]])
-async def read_users(
-    skip: int = 0,
-    limit: int = 10000,
-    search: str | None = None,
-    current_user: Any = Depends(require_permissions(["users.manage"]))  # Only admin/manager can list users
-) -> Any:
-    db = get_database()
-    scope = await get_current_access_scope(current_user, db)
-    query: dict = {"role": {"$ne": "admin"}}
-    if search:
-        query["$text"] = {"$search": search}
-
-    if scope["department_name"] and not scope["is_admin"]:
-        employee_emails = await db["employees"].distinct("email", {"department": scope["department_name"]})
-        if not employee_emails:
-            return success(data=[], message="Get user list successfully")
-        query["email"] = {"$in": employee_emails}
-    
-    cursor = db["users"].find(query).skip(skip).limit(limit)
-    users = await cursor.to_list(length=limit)
-
-    normalized_users = []
-    for user in users:
-        if "_id" in user:
-            user["_id"] = str(user["_id"])
-            user["id"] = user["_id"]
-        normalized_users.append(user)
-
-    return success(data=normalized_users, message="Get user list successfully")
 
 
 @router.put("/me", response_model=APIResponse[UserResponse])
@@ -167,118 +132,3 @@ async def update_user_me(
     return success(data=updated_user, message="Profile updated successfully")
 
 
-@router.patch("/{user_id}/status", response_model=APIResponse[UserResponse])
-async def update_user_status(
-    user_id: str,
-    is_active: bool,
-    current_user: Any = Depends(require_permissions(["users.manage"]))
-) -> Any:
-    """Toggle user active/inactive status (manager or admin only)."""
-    db = get_database()
-
-    try:
-        obj_id = ObjectId(user_id)
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid user id format"
-        )
-
-    existing_user = await db["users"].find_one({"_id": obj_id})
-    if not existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-    scope = await get_current_access_scope(current_user, db)
-    if scope["department_name"] and not scope["is_admin"]:
-        employee = await db["employees"].find_one({"email": existing_user.get("email"), "department": scope["department_name"]})
-        if not employee:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied. User is outside your department scope."
-            )
-    if existing_user.get("role") == "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin accounts cannot be modified"
-        )
-
-    await db["users"].update_one(
-        {"_id": obj_id},
-        {"$set": {"is_active": is_active, "updated_at": datetime.now()}}
-    )
-
-    if existing_user.get("email"):
-        await db["employees"].update_one(
-            {"email": existing_user["email"]},
-            {"$set": {"is_active": is_active, "updated_at": datetime.now()}},
-            upsert=False
-        )
-
-    updated_user = await db["users"].find_one({"_id": obj_id})
-    if updated_user and "_id" in updated_user:
-        updated_user["_id"] = str(updated_user["_id"])
-        updated_user["id"] = updated_user["_id"]
-
-    # Create notification
-    user_id = None
-    if hasattr(current_user, "id"):
-        user_id = str(current_user.id)
-    elif isinstance(current_user, dict):
-        user_id = str(current_user.get("_id") or current_user.get("id", ""))
-    
-    user_name = updated_user.get("full_name") or updated_user.get("email", "User")
-    await create_crud_notification(
-        action=NotificationAction.STATUS_CHANGE,
-        module=NotificationModule.USERS,
-        resource_name=user_name,
-        resource_id=str(obj_id),
-        user_id=user_id,
-        additional_info=f"Status changed to {'Active' if is_active else 'Inactive'}"
-    )
-
-    return success(data=updated_user, message="Account status updated successfully")
-
-@router.put("/{user_id}/role", response_model=APIResponse[dict])
-async def update_user_role(
-    user_id: str,
-    payload: UserRoleUpdate = Body(..., description="Payload chứa field 'role'"),
-    current_user: Any = Depends(require_permissions(["users.manage"]))
-) -> Any:
-    """Cập nhật role động cho user."""
-    db = get_database()
-    try:
-        role_value = payload.role  # type: ignore[attr-defined]
-    except Exception:
-        raise HTTPException(status_code=400, detail="Thiếu field role")
-    try:
-        obj_id = ObjectId(user_id)
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid user id format"
-        )
-    existing_user = await db["users"].find_one({"_id": obj_id})
-    if not existing_user:
-        raise HTTPException(status_code=404, detail="User not found")
-    scope = await get_current_access_scope(current_user, db)
-    if scope["department_name"] and not scope["is_admin"]:
-        employee = await db["employees"].find_one({"email": existing_user.get("email"), "department": scope["department_name"]})
-        if not employee:
-            raise HTTPException(
-                status_code=403,
-                detail="Access denied. User is outside your department scope."
-            )
-    if existing_user.get("role") == "admin":
-        raise HTTPException(status_code=403, detail="Không chỉnh sửa role của admin")
-
-    await db["users"].update_one(
-        {"_id": obj_id},
-        {"$set": {"role": role_value, "updated_at": datetime.now()}}
-    )
-    updated = await db["users"].find_one({"_id": obj_id})
-    if updated and "_id" in updated:
-        updated["_id"] = str(updated["_id"])
-        updated["id"] = updated["_id"]
-    return success(data=updated, message="Cập nhật role thành công")

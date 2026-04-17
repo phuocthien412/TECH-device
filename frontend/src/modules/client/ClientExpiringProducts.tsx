@@ -219,16 +219,16 @@ const ClientExpiringProducts: React.FC = () => {
                     <div className="expiring-header-actions">
                         <div className="expiring-counts">
                             <span className={`expiring-pill ${milestoneSummary.within30 > 0 ? 'expiring-pill--danger' : ''}`}>
-                                {t('admin.expiring.count_within_30', { count: milestoneSummary.within30, defaultValue: `Mốc 30 ngày: ${milestoneSummary.within30}` })}
+                                {t('admin.expiring.count_within_30', { count: milestoneSummary.within30, defaultValue: 'Mốc 30 ngày: {{count}}' })}
                             </span>
                             <span className={`expiring-pill ${milestoneSummary.within90 > 0 ? 'expiring-pill--warning' : ''}`}>
-                                {t('admin.expiring.count_within_90', { count: milestoneSummary.within90, defaultValue: `Mốc 90 ngày: ${milestoneSummary.within90}` })}
+                                {t('admin.expiring.count_within_90', { count: milestoneSummary.within90, defaultValue: 'Mốc 90 ngày: {{count}}' })}
                             </span>
                             <span className={`expiring-pill ${milestoneSummary.within180 > 0 ? 'expiring-pill--caution' : ''}`}>
-                                {t('admin.expiring.count_within_180', { count: milestoneSummary.within180, defaultValue: `Mốc 180 ngày: ${milestoneSummary.within180}` })}
+                                {t('admin.expiring.count_within_180', { count: milestoneSummary.within180, defaultValue: 'Mốc 180 ngày: {{count}}' })}
                             </span>
                             <span className={`expiring-pill ${milestoneSummary.expired > 0 ? 'expiring-pill--danger' : ''}`}>
-                                {t('admin.expiring.count_expired', { count: milestoneSummary.expired, defaultValue: `Đã hết hạn: ${milestoneSummary.expired}` })}
+                                {t('admin.expiring.count_expired', { count: milestoneSummary.expired, defaultValue: 'Đã hết hạn: {{count}}' })}
                             </span>
                         </div>
                     </div>

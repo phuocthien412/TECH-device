@@ -833,7 +833,7 @@
     },
     "backup": {
       "menu": "Backup & Restore",
-      "title": "Data Backup & Restore",
+      "title": "Data Backup & Restore JSON",
       "subtitle": "Export system data to JSON or import from a backup file.",
       "choose_action": "What would you like to do?",
       "back_to_selector": "Back to selection",
@@ -1227,6 +1227,7 @@
       "title": "Warranty & Contract Expiry",
       "subtitle": "Devices with 180 days (or less) remaining before warranty/contract expiration.",
       "product": "Product",
+      "customer": "Customer",
       "end_date": "Expiration Date",
       "days_left": "Days Left",
       "expired": "Expired",
@@ -1235,7 +1236,17 @@
       "active": "Active",
       "empty": "No devices expiring soon",
       "header_warning_title": "Expiration Warning",
-      "header_warning_total": "{{count}} devices need monitoring"
+      "header_warning_total": "{{count}} devices need monitoring",
+      "sort_30": "≤ 30 days",
+      "sort_90": "≤ 90 days",
+      "sort_180": "≤ 180 days",
+      "sort_expired": "Expired",
+      "sort_click_hint": "Click to select milestones",
+      "confirm_refresh": "Refresh expiring devices list?",
+      "count_within_30": "≤ 30 days: {{count}}",
+      "count_within_90": "≤ 90 days: {{count}}",
+      "count_within_180": "≤ 180 days: {{count}}",
+      "count_expired": "Expired: {{count}}"
     },
     "overview": {
       "title": "Contract & Device Overview",
@@ -1716,6 +1727,7 @@
       "title": "Expiring devices",
       "subtitle": "Devices with 180 days or less remaining on warranty/contract.",
       "product": "Product",
+      "customer": "Customer",
       "end_date": "End date",
       "days_left": "Days left",
       "expired": "Expired",
@@ -1726,7 +1738,8 @@
       "count_expiring": "Expiring: {{count}}",
       "count_expired": "Expired: {{count}}",
       "header_warning_title": "Expiry warning",
-      "header_warning_total": "{{count}} devices need attention"
+      "header_warning_total": "{{count}} devices need attention",
+      "confirm_refresh": "Refresh products list?"
     },
     "dashboard": {
       "hero": {
