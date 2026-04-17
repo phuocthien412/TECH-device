@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { Plus, Pencil, Trash2, RefreshCw, Layers } from 'lucide-react';
+import { Plus, Pencil, Trash2, Layers } from 'lucide-react';
 import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '../../../hooks/useCategories';
 import { useImageUpload } from '../../../hooks/useImageUpload';
 import { useNotify } from '../../../hooks/useNotify';
@@ -71,7 +71,7 @@ const useBreakpoints = () => {
 };
 
 const CategoryManager: React.FC = () => {
-    const { data: categoriesData, isLoading: loadingCategories, refetch } = useCategories();
+    const { data: categoriesData, isLoading: loadingCategories } = useCategories();
     const categoriesList = Array.isArray(categoriesData) ? categoriesData : ((categoriesData as any)?.data || []);
     const categories = useMemo(() => buildTree(categoriesList), [categoriesList]);
 
@@ -333,10 +333,7 @@ const CategoryManager: React.FC = () => {
                         </div>
                     </div>
                     <div className="ui-card-extra">
-                        <button type="button" className="ui-button ui-button-outline" onClick={() => refetch()}>
-                            <RefreshCw size={16} />
-                            {t('admin.user_list.reload', 'Reload')}
-                        </button>
+
                         {hasPermission('categories.create') && (
                             <button type="button" className="ui-button ui-button-primary" onClick={() => openModal()}>
                                 <Plus size={16} />

@@ -27,7 +27,7 @@ import { SmartImportStepsProgress } from './components/SmartImportStepsProgress'
 import '../../../styles/admin/srl/smart-import.css';
 import '../../../styles/admin/cmp/smart-import/cmp-smart-import.css';
 
-const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
+const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }> = ({ onSuccess, trigger }) => {
     const { t } = useTranslation();
     const { notify } = useNotify();
     
@@ -260,7 +260,13 @@ const CmpSmartImport: React.FC<SmartImportProps> = ({ onSuccess }) => {
 
     return (
         <>
-            <Button icon={<Upload size={16} />} onClick={() => setIsModalOpen(true)} title={t('cmp.smart_import.title')} />
+            {trigger ? (
+                <div onClick={() => setIsModalOpen(true)} style={{ display: 'inline-block' }}>
+                    {trigger}
+                </div>
+            ) : (
+                <Button icon={<Upload size={16} />} onClick={() => setIsModalOpen(true)} title={t('cmp.smart_import.title')} />
+            )}
 
             <Modal title={t('cmp.smart_import.modal_title')} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} footer={null} width={800}>
                 <SmartImportStepsProgress currentStep={currentStep} />

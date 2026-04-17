@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, RefreshCw, Tag } from 'lucide-react';
+import { Plus, Pencil, Trash2, Tag } from 'lucide-react';
 import { useBrands, useCreateBrand, useUpdateBrand, useDeleteBrand } from '../../../hooks/useBrands';
 import { useImageUpload } from '../../../hooks/useImageUpload';
 import { useNotify } from '../../../hooks/useNotify';
@@ -47,7 +47,7 @@ const useBreakpoints = () => {
 };
 
 const BrandManager: React.FC = () => {
-    const { data: brandsData, isLoading: loadingBrands, refetch } = useBrands();
+    const { data: brandsData, isLoading: loadingBrands } = useBrands();
     const brands = Array.isArray(brandsData) ? brandsData : ((brandsData as any)?.data || []);
     
     const createBrand = useCreateBrand();
@@ -297,14 +297,7 @@ const BrandManager: React.FC = () => {
                         </div>
                     </div>
                     <div className="ui-card-extra">
-                        <button
-                            type="button"
-                            className="ui-button ui-button-outline"
-                            onClick={() => refetch()}
-                        >
-                            <RefreshCw size={16} />
-                            {t('admin.user_list.reload', 'Reload')}
-                        </button>
+
                         {hasPermission('brands.create') && (
                             <button
                                 type="button"

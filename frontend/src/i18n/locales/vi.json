@@ -679,7 +679,7 @@
     },
     "backup": {
       "menu": "Sao lưu & Khôi phục",
-      "title": "Sao lưu & Khôi phục dữ liệu",
+      "title": "Sao lưu & Khôi phục dữ liệu JSON",
       "subtitle": "Xuất dữ liệu hệ thống ra JSON hoặc nhập từ file sao lưu.",
       "choose_action": "Bạn muốn thực hiện thao tác nào?",
       "back_to_selector": "Quay lại lựa chọn",
@@ -931,6 +931,7 @@
       "title": "Thiết bị sắp hết hạn",
       "subtitle": "Thiết bị còn 180 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.",
       "product": "Sản phẩm",
+      "customer": "Khách hàng",
       "end_date": "Ngày hết hạn",
       "days_left": "Ngày còn lại",
       "expired": "Đã hết hạn",
@@ -941,7 +942,16 @@
       "count_expiring": "Sắp hết hạn: {{count}}",
       "count_expired": "Đã hết hạn: {{count}}",
       "header_warning_title": "Cảnh báo hạn bảo hành",
-      "header_warning_total": "{{count}} thiết bị cần theo dõi"
+      "header_warning_total": "{{count}} thiết bị cần theo dõi",
+      "sort_30": "Mốc 30 ngày",
+      "sort_90": "Mốc 90 ngày",
+      "sort_180": "Mốc 180 ngày",
+      "sort_expired": "Đã hết hạn",
+      "sort_click_hint": "Bấm để chọn mốc hiển thị",
+      "confirm_refresh": "Tải lại danh sách thiết bị sắp hết hạn?",
+      "count_within_30": "Mốc 30 ngày: {{count}}",
+      "count_within_90": "Mốc 90 ngày: {{count}}",
+      "count_within_180": "Mốc 180 ngày: {{count}}"
     },
     "overview": {
       "title": "Tổng quan Hợp đồng & Thiết bị",
@@ -1585,6 +1595,24 @@
       "menu_customers": "Khách hàng",
       "menu_expiring": "Sắp hết hạn",
       "menu_overview": "Tổng quan"
+    },
+    "expiring": {
+      "title": "Thiết bị sắp hết hạn",
+      "subtitle": "Thiết bị còn 180 ngày (hoặc ít hơn) trước khi hết hạn bảo hành/hợp đồng.",
+      "product": "Sản phẩm",
+      "customer": "Khách hàng",
+      "end_date": "Ngày hết hạn",
+      "days_left": "Ngày còn lại",
+      "expired": "Đã hết hạn",
+      "soon_label": "Còn {{days}} ngày",
+      "active": "Còn hạn",
+      "empty": "Chưa có thiết bị sắp hết hạn",
+      "menu": "Thiết bị sắp hết hạn",
+      "count_expiring": "Sắp hết hạn: {{count}}",
+      "count_expired": "Đã hết hạn: {{count}}",
+      "header_warning_title": "Cảnh báo hạn bảo hành",
+      "header_warning_total": "{{count}} thiết bị cần theo dõi",
+      "confirm_refresh": "Tải lại danh sách thiết bị sắp hết hạn?"
     },
     "overview": {
       "title": "Tổng quan Hợp đồng & Thiết bị",

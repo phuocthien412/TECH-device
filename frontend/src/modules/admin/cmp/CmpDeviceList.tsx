@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, RefreshCw, Smartphone } from 'lucide-react';
+import { ChevronDown, ChevronUp, Smartphone, Upload } from 'lucide-react';
 
 import { useNotify } from '../../../hooks/useNotify';
 import { useConfirmPopup } from '../../../components/common/ConfirmPopup';
@@ -26,7 +26,7 @@ const CmpDeviceList: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { notify, contextHolder } = useNotify();
-    const { confirm, confirmDelete } = useConfirmPopup();
+    const { confirmDelete } = useConfirmPopup();
     
     const { user } = useAppStore();
     const { hasPermission } = usePermissions(user?.role || null);
@@ -87,23 +87,19 @@ const CmpDeviceList: React.FC = () => {
                                         {t('cmp.device_list.compare_btn')} ({selectedDevices.length})
                                     </Button>
                                 )}
-                                <button
-                                    type="button"
-                                    className="ui-button ui-button-outline device-list-mobile-action-btn device-list-action-refresh"
-                                    onClick={() =>
-                                        confirm({
-                                            title: t('common.confirm', 'Confirm'),
-                                            content: t('common.refresh', 'Refresh list?'),
-                                            onConfirm: () => { handleRefresh(); },
-                                        })
-                                    }
-                                    title={t('common.refresh')}
-                                >
-                                    <RefreshCw size={16} />
-                                </button>
                                 {hasPermission('cmp.devices.create') && (
                                     <div className="device-list-action-import-wrap">
-                                        <CmpSmartImport onSuccess={handleRefresh} />
+                                        <CmpSmartImport 
+                                            onSuccess={handleRefresh} 
+                                            trigger={
+                                                <button
+                                                    type="button"
+                                                    className="admin-contract-overview-settings-btn device-list-action-import"
+                                                >
+                                                    <Upload size={16} />
+                                                </button>
+                                            }
+                                        />
                                     </div>
                                 )}
                             </div>

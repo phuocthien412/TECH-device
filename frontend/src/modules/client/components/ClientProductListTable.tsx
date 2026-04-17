@@ -26,8 +26,8 @@ export interface ClientProductListTableProps {
     devices: ClientDevice[];
     loading: boolean;
     visibleColumns: Set<string>;
-    sortState: { columnKey?: 'days_remaining'; order?: 'ascend' | 'descend' };
-    handleSortDaysRemaining: () => void;
+    sortState: { columnKey?: string; order?: 'ascend' | 'descend' };
+    handleSort: (columnKey: string) => void;
     isMobile: boolean;
 }
 
@@ -36,7 +36,7 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
     loading,
     visibleColumns,
     sortState,
-    handleSortDaysRemaining,
+    handleSort,
     isMobile,
 }) => {
     const { t } = useTranslation();
@@ -130,25 +130,70 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
                         {showContractDesktop && <th>{t('cmp.device_list.contract')}</th>}
                         {showSerialDesktop && <th>{t('cmp.device_list.serial')}</th>}
                         {showSlaDesktop && <th>{t('cmp.device_list.sla')}</th>}
-                        {showTimelineDesktop && <th>{t('cmp.device_list.timeline')}</th>}
+                        {showTimelineDesktop && (
+                            <th>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSort('timeline')}
+                                    style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
+                                    aria-label={t('common.sort')}
+                                    title={t('common.sort')}
+                                >
+                                    {t('cmp.device_list.timeline')}
+                                    {sortState.columnKey === 'timeline' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                                    {sortState.columnKey === 'timeline' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                                    {(sortState.columnKey !== 'timeline' || !sortState.order) && <ArrowUpDown size={14} />}
+                                </button>
+                            </th>
+                        )}
                         {showDaysRemainingDesktop && (
                             <th>
                                 <button
                                     type="button"
-                                    onClick={handleSortDaysRemaining}
+                                    onClick={() => handleSort('days_remaining')}
                                     style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
-                                    aria-label={t('common.sort', 'Sort')}
-                                    title={t('common.sort', 'Sort')}
+                                    aria-label={t('common.sort')}
+                                    title={t('common.sort')}
                                 >
                                     {t('cmp.device_list.days_remaining')}
-                                    {sortState.order === 'ascend' && <ChevronUp size={14} />}
-                                    {sortState.order === 'descend' && <ChevronDown size={14} />}
-                                    {!sortState.order && <ArrowUpDown size={14} />}
+                                    {sortState.columnKey === 'days_remaining' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                                    {sortState.columnKey === 'days_remaining' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                                    {(sortState.columnKey !== 'days_remaining' || !sortState.order) && <ArrowUpDown size={14} />}
                                 </button>
                             </th>
                         )}
-                        {showStatusDesktop && <th>{t('cmp.device_list.status')}</th>}
-                        {showServiceStatusDesktop && <th>{t('cmp.device_list.service_status')}</th>}
+                        {showStatusDesktop && (
+                            <th>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSort('status')}
+                                    style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
+                                    aria-label={t('common.sort')}
+                                    title={t('common.sort')}
+                                >
+                                    {t('cmp.device_list.status')}
+                                    {sortState.columnKey === 'status' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                                    {sortState.columnKey === 'status' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                                    {(sortState.columnKey !== 'status' || !sortState.order) && <ArrowUpDown size={14} />}
+                                </button>
+                            </th>
+                        )}
+                        {showServiceStatusDesktop && (
+                            <th>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSort('service_status')}
+                                    style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit' }}
+                                    aria-label={t('common.sort')}
+                                    title={t('common.sort')}
+                                >
+                                    {t('cmp.device_list.service_status')}
+                                    {sortState.columnKey === 'service_status' && sortState.order === 'ascend' && <ChevronUp size={14} />}
+                                    {sortState.columnKey === 'service_status' && sortState.order === 'descend' && <ChevronDown size={14} />}
+                                    {(sortState.columnKey !== 'service_status' || !sortState.order) && <ArrowUpDown size={14} />}
+                                </button>
+                            </th>
+                        )}
                         {showNoteDesktop && <th>{t('cmp.device_list.note')}</th>}
                     </tr>
                 </thead>

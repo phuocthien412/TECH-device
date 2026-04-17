@@ -6,6 +6,7 @@ interface BaseDeviceListParams {
     skip?: number;
     limit?: number;
     search?: string;
+    enabled?: boolean;
 }
 
 export const useSrlDevicesList = (params: BaseDeviceListParams) => {
@@ -22,6 +23,7 @@ export const useSrlDevicesList = (params: BaseDeviceListParams) => {
             const data = (res as unknown as ApiResponse<Device[]>).data;
             return Array.isArray(data) ? data : [];
         },
+        enabled: params.enabled,
         placeholderData: keepPreviousData,
         staleTime: 5 * 60 * 1000,
     });
