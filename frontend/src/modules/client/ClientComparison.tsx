@@ -18,7 +18,7 @@ import ImagePreviewModal from '../../components/common/ImagePreviewModal';
 import SharedComparisonMatrix from '../../components/comparison/SharedComparisonMatrix';
 import ColumnSettingsDropdown from '../../components/common/ColumnSettingsDropdown';
 import DeviceFilter, { type FilterGroup } from '../../components/common/DeviceFilter';
-import { createCmpDeviceFilterGroups } from '../cmp/deviceList/cmpDeviceFilterGroups';
+import { createCmpDeviceFilterGroups } from '../admin/cmp/deviceList/cmpDeviceFilterGroups';
 import { detectBrandFromModel } from '../../utils/analyticsConstants';
 import { toUniqueSortedStrings } from '../../utils/filterUtils';
 
