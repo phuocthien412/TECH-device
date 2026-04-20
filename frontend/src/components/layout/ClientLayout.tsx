@@ -12,7 +12,6 @@ import {
     LogOut,
     Menu,
     X,
-    ChevronRight,
     Moon,
     Sun,
     Settings,
@@ -56,7 +55,7 @@ const ClientLayout: React.FC = () => {
     }, [clientTheme]);
 
     const [userRole] = useState(getUserRole());
-    const { permissionsLoading, hasPermission } = usePermissions(userRole);
+    const { hasPermission } = usePermissions(userRole);
 
     const [searchText, setSearchText] = useState('');
     const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
@@ -88,12 +87,12 @@ const ClientLayout: React.FC = () => {
     const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL || '';
 
     // Permissions
-    const canSeeAdmin = !permissionsLoading && hasPermission('configs.manage');
-    const canSeeExpiring = !permissionsLoading && hasPermission('client.expiring.view');
-    const canSeeOverview = !permissionsLoading && hasPermission('client.overview.view');
-    const canSeeProducts = !permissionsLoading && hasPermission('client.products.view');
-    const canSeeCustomers = !permissionsLoading && hasPermission('client.customers.view');
-    const canSeeComparison = !permissionsLoading && hasPermission('client.comparison.view');
+    const canSeeAdmin = hasPermission('configs.manage');
+    const canSeeExpiring = hasPermission('client.expiring.view');
+    const canSeeOverview = hasPermission('client.overview.view');
+    const canSeeProducts = hasPermission('client.products.view');
+    const canSeeCustomers = hasPermission('client.customers.view');
+    const canSeeComparison = hasPermission('client.comparison.view');
 
     // Helpers
     const fetchExpiringCount = useCallback(async () => {
@@ -229,17 +228,6 @@ const ClientLayout: React.FC = () => {
         }] : []),
     ];
 
-    // Breadcrumb Logic
-    const breadcrumbItems = location.pathname.split('/').filter(i => i && i !== 'client').map((item, index, arr) => {
-        const url = `/client/${arr.slice(0, index + 1).join('/')}`;
-        const breadcrumbKey = `client.layout.breadcrumb.${item}`;
-        const breadcrumbLabel = t(breadcrumbKey) !== breadcrumbKey ? t(breadcrumbKey) : item.charAt(0).toUpperCase() + item.slice(1);
-        return {
-            label: breadcrumbLabel,
-            path: url,
-            isLast: index === arr.length - 1
-        };
-    });
 
     return (
         <SearchContext.Provider value={{ searchText, setSearchText }}>
@@ -448,20 +436,7 @@ const ClientLayout: React.FC = () => {
                 {/* Main Content */}
                 <main className="client-content">
                     <div className="client-content-inner">
-                        {/* Breadcrumbs */}
-                        <div className="client-breadcrumb">
-                            <Link to="/client/dashboard">{t('client.layout.home')}</Link>
-                            {breadcrumbItems.map((item) => (
-                                <React.Fragment key={item.path}>
-                                    <ChevronRight size={14} className="client-breadcrumb-separator" />
-                                    {item.isLast ? (
-                                        <span className="client-breadcrumb-current">{item.label}</span>
-                                    ) : (
-                                        <Link to={item.path}>{item.label}</Link>
-                                    )}
-                                </React.Fragment>
-                            ))}
-                        </div>
+
                         <Outlet />
                     </div>
                 </main>
