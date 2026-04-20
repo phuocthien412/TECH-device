@@ -66,8 +66,6 @@ const ClientProductList: React.FC = () => {
     const STORAGE_KEY_VISIBLE_COLUMNS = 'client_product_list_visible_columns';
 
     type ColKey =
-        | 'brand'
-        | 'category'
         | 'contract'
         | 'serial'
         | 'sla'
@@ -78,7 +76,7 @@ const ClientProductList: React.FC = () => {
         | 'note';
 
     const defaultVisibleColumns = (): Set<string> =>
-        new Set<ColKey>(['brand', 'category', 'contract', 'serial', 'sla', 'timeline', 'days_remaining', 'status', 'service_status', 'note']);
+        new Set<ColKey>(['contract', 'serial', 'sla', 'timeline', 'days_remaining', 'status', 'service_status', 'note']);
 
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(() => {
         const saved = localStorage.getItem(STORAGE_KEY_VISIBLE_COLUMNS);
@@ -221,8 +219,6 @@ const ClientProductList: React.FC = () => {
 
     const availableColumns = useMemo(
         () => [
-            { key: 'brand', title: t('cmp.device_list.brand', 'Brand') },
-            { key: 'category', title: t('common.category', 'Category') },
             { key: 'contract', title: t('cmp.device_list.contract', 'Contract') },
             { key: 'serial', title: t('cmp.device_list.serial', 'Serial') },
             { key: 'sla', title: t('cmp.device_list.sla', 'SLA') },

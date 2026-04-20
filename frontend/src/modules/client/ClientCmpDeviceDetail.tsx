@@ -92,7 +92,7 @@ const ClientCmpDeviceDetail: React.FC = () => {
 
     const renderGeneralInfo = () => {
         const info = device.display || {};
-        const priorityKeys = ['Product', 'Category', 'Price', 'Description', 'Site'];
+        const priorityKeys = ['Product', 'Price', 'Description', 'Site'];
 
         const getValue = (targetKey: string) => {
             if (info[targetKey]) return info[targetKey];
@@ -102,9 +102,6 @@ const ClientCmpDeviceDetail: React.FC = () => {
 
         return priorityKeys.map(key => {
             let val = getValue(key);
-            if (key === 'Category' && !val) {
-                val = device.category;
-            }
             if (!val) return null;
 
             let displayVal: React.ReactNode = String(val);
@@ -157,15 +154,25 @@ const ClientCmpDeviceDetail: React.FC = () => {
 
             <div className={`device-detail-header ${isMobile ? 'mobile' : ''}`}>
                 <div className={`device-detail-header-content ${isMobile ? 'mobile' : ''}`}>
-                    <div className="device-detail-title-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <Button
-                            variant="ghost"
-                            size="small"
-                            icon={<ArrowLeft size={20} />}
-                            onClick={() => navigate('/client/comparison')}
-                            style={{ margin: 0, padding: 0 }}
-                        />
-                        <h2 className="device-detail-title">{device.name}</h2>
+                    <div className="device-detail-title-wrapper" style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                        <div style={{ paddingTop: '4px' }}>
+                            <Button
+                                variant="ghost"
+                                size="small"
+                                icon={<ArrowLeft size={20} />}
+                                onClick={() => navigate('/client/comparison')}
+                                style={{ margin: 0, padding: 0 }}
+                            />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <h2 className="device-detail-title" style={{ margin: 0 }}>{device.name}</h2>
+                            {(device.brand || device.category) && (
+                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                    {device.brand && <Tag tone="blue" style={{ fontSize: '13px' }}>{device.brand}</Tag>}
+                                    {device.category && <Tag tone="green" style={{ fontSize: '13px' }}>{device.category}</Tag>}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -204,10 +211,7 @@ const ClientCmpDeviceDetail: React.FC = () => {
                             </div>
                         )}
 
-                        <div className="device-detail-tags">
-                            {device.brand && <Tag tone="blue">{device.brand}</Tag>}
-                            {device.category && <Tag tone="green">{device.category}</Tag>}
-                        </div>
+
                     </Card>
                 </div>
 

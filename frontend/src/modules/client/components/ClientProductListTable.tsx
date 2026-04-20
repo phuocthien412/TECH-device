@@ -85,8 +85,6 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
         return `${str.slice(0, maxLength - 1)}…`;
     };
 
-    const showBrand = visibleColumns.has('brand');
-    const showCategory = visibleColumns.has('category');
     const showContract = visibleColumns.has('contract');
     const showSerial = visibleColumns.has('serial');
     const showSla = visibleColumns.has('sla');
@@ -96,8 +94,6 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
     const showServiceStatus = visibleColumns.has('service_status');
     const showNote = visibleColumns.has('note');
 
-    const showBrandDesktop = !isMobile && showBrand;
-    const showCategoryDesktop = !isMobile && showCategory;
     const showContractDesktop = !isMobile && showContract;
     const showSerialDesktop = !isMobile && showSerial;
     const showSlaDesktop = !isMobile && showSla;
@@ -108,8 +104,6 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
     const showNoteDesktop = !isMobile && showNote;
 
     let visibleColumnCount = 1;
-    if (showBrandDesktop) visibleColumnCount++;
-    if (showCategoryDesktop) visibleColumnCount++;
     if (showContractDesktop) visibleColumnCount++;
     if (showSerialDesktop) visibleColumnCount++;
     if (showSlaDesktop) visibleColumnCount++;
@@ -124,9 +118,7 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
             <table className="simple-table">
                 <thead>
                     <tr>
-                        <th>{t('client.shared.product')}</th>
-                        {showBrandDesktop && <th>{t('common.brand', 'Brand')}</th>}
-                        {showCategoryDesktop && <th>{t('common.category', 'Category')}</th>}
+                        <th>{t('cmp.device_list.device', 'Device')}</th>
                         {showContractDesktop && <th>{t('cmp.device_list.contract')}</th>}
                         {showSerialDesktop && <th>{t('cmp.device_list.serial')}</th>}
                         {showSlaDesktop && <th>{t('cmp.device_list.sla')}</th>}
@@ -276,12 +268,12 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
                                                     {displayName}
                                                 </button>
                                                 <div className={isMobile ? 'client-product-list-product-tags client-product-list-product-tags-mobile' : 'client-product-list-product-tags'}>
-                                                    {showBrand && record.brand && (
+                                                    {record.brand && (
                                                         <Tag tone="blue" className="client-product-list-product-tag">
                                                             {record.brand}
                                                         </Tag>
                                                     )}
-                                                    {showCategory && record.category && (
+                                                    {record.category && (
                                                         <Tag tone="green" className="client-product-list-product-tag">
                                                             {record.category}
                                                         </Tag>
@@ -345,28 +337,7 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
                                             </div>
                                         </div>
                                     </td>
-                                    {showBrandDesktop && (
-                                        <td className="whitespace-nowrap">
-                                            {record.brand ? (
-                                                <Tag tone="blue" style={{ fontSize: '12px' }}>
-                                                    {record.brand}
-                                                </Tag>
-                                            ) : (
-                                                <span className="client-product-list-muted">-</span>
-                                            )}
-                                        </td>
-                                    )}
-                                    {showCategoryDesktop && (
-                                        <td className="whitespace-nowrap">
-                                            {record.category ? (
-                                                <Tag tone="green" style={{ fontSize: '12px' }}>
-                                                    {record.category}
-                                                </Tag>
-                                            ) : (
-                                                <span className="client-product-list-muted">-</span>
-                                            )}
-                                        </td>
-                                    )}
+
                                     {showContractDesktop && <td className="whitespace-nowrap font-medium">{contractValue || '-'}</td>}
                                     {showSerialDesktop && (
                                         <td className="whitespace-nowrap">
