@@ -588,6 +588,8 @@
     .admin-dashboard-title {
         font-size: 22px;
     }
+
+
 }
 
 @media (max-width: 576px) {
@@ -639,6 +641,8 @@
     .admin-dashboard-recent-device-meta-separator {
         display: none;
     }
+
+
 }
 
 /* Update progress label style for dashboard circles */
@@ -724,4 +728,20 @@
 
 .admin-dashboard-visibility-btn.is-hidden {
     color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+    .admin-dashboard-widget-settings {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        width: calc(100vw - 32px);
+        max-width: 360px;
+        z-index: 9999;
+        margin: 0;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
 }
