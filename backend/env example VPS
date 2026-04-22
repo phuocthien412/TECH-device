@@ -1,0 +1,103 @@
+MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
+DB_NAME=device_db
+
+SECRET_KEY=Rktml1ibSEHFc4z36W8t22Miajaq6U09RL5enG4IMCCl0vsiEDNIoWnvO7Q9HbKZ
+SECRET_KEY_PREVIOUS_KEYS=B2HqGRCWXYPzaKj9VYmzs9HkZj6lWkTNzGFiPpBOBVwxfkKKvAWqLrgNuTuqECSJ
+
+SMTP_ENCRYPTION_KEY=9V8_GWjHCKgd85lBls1of_mxFu64CZ9EAuY5fOM-Z2Y
+ALGORITHM=HS256
+
+# Access Token
+ACCESS_TOKEN_EXPIRE_MINUTES=15        # Không remember_me
+ACCESS_TOKEN_REMEMBER_ME_MINUTES=1440 # Remember_me (1 ngày = 1440 phút)
+
+# Refresh Token
+REFRESH_TOKEN_SHORT_EXPIRE_DAYS=1     # Không remember_me
+REFRESH_TOKEN_EXPIRE_DAYS=7           # Remember_me
+
+# Lockout
+LOGIN_MAX_ATTEMPTS=5
+LOGIN_LOCKOUT_MINUTES=5
+
+PROJECT_NAME="Modern Tech Backend"
+PROJECT_VERSION=4.1
+API_V1_STR=/api/v1
+DEBUG_MODE=False
+
+# Quan trọng cho Production (sau Nginx Proxy Manager)
+TRUSTED_PROXY=True
+VITE_BASE_URL="https://example.aitc-jsc.com"
+BACKEND_CORS_ORIGINS=["https://example.aitc-jsc.com"]
+
+# Maintenance / Lockdown
+MAINTENANCE_ALLOW_LOG_DEBOUNCE_SECONDS=300
+
+# Global API Rate Limit
+API_RATE_LIMIT_ENABLED=True
+API_RATE_LIMIT_MAX_REQUESTS=300
+API_RATE_LIMIT_WINDOW_SECONDS=60
+
+# Expiring Count Cache
+EXPIRING_COUNT_CACHE_TTL_SECONDS=60
+
+# Security Error Spike Alerts
+ERROR_SPIKE_ENABLED=True
+ERROR_SPIKE_THRESHOLD_COUNT=10
+ERROR_SPIKE_WINDOW_SECONDS=60
+ERROR_SPIKE_ALERT_COOLDOWN_SECONDS=120
+ERROR_SPIKE_STATUS_CODES=401,403,429,500,502,503,504
+
+# Public Lookup Security
+LOOKUP_SESSION_TTL_MINUTES=30
+LOOKUP_RATE_LIMIT_MAX=30
+LOOKUP_RATE_LIMIT_WINDOW=60
+LOOKUP_BAN_DURATION=3600
+LOOKUP_QUERY_MAX_LEN=300
+LOOKUP_MAX_TERMS=20
+LOOKUP_MAX_TERM_LEN=100
+
+# --- Expiry Email Notifications ---
+# Bật/tắt tự động gửi email cảnh báo hết hạn
+EXPIRY_EMAIL_ENABLED=True
+
+
+SRL_EMAIL_RECIPIENTS=example@gmail.com
+
+EXPIRY_EMAIL_IMMEDIATE_MILESTONES=True
+# Danh sách email nhận, cách nhau bởi dấu phẩy
+EXPIRY_EMAIL_RECIPIENTS=example@gmail.com
+# Daily digest chỉ gửi từ giờ này trở đi (UTC)
+EXPIRY_EMAIL_DAILY_HOUR=8
+# Múi giờ tính lịch gửi (khuyến nghị Asia/Bangkok cho Việt Nam)
+EXPIRY_EMAIL_TIMEZONE=Asia/Bangkok
+# Weekly digest: 0=Monday, 6=Sunday
+EXPIRY_EMAIL_WEEKLY_DAY=0
+EXPIRY_EMAIL_WEEKLY_HOUR=8
+# Monthly digest: ngày trong tháng
+EXPIRY_EMAIL_MONTHLY_DAY=1
+EXPIRY_EMAIL_MONTHLY_HOUR=8
+# Cửa sổ theo dõi tối đa cho thiết bị sắp hết hạn
+EXPIRY_EMAIL_LOOKAHEAD_DAYS=180
+# Ngưỡng nhắc hàng tuần cho core device
+EXPIRY_EMAIL_CORE_THRESHOLD_DAYS=60
+# Từ khóa nhận diện core device
+EXPIRY_EMAIL_CORE_KEYWORDS=core switch,firewall,server,core,router,wan
+# Tần suất scheduler (phút)
+EXPIRY_EMAIL_RETRY_DELAY_MINUTES=60
+# Số bản ghi tối đa mỗi lượt quét
+EXPIRY_EMAIL_BATCH_LIMIT=500
+# Debounce gửi trùng theo cùng payload (giây, 0 = tắt)
+EXPIRY_EMAIL_DEBOUNCE_SECONDS=72000
+# Cooldown manual send theo từng recipient (giây)
+EXPIRY_EMAIL_MANUAL_COOLDOWN_SECONDS=3600
+# Giới hạn số recipient tối đa cho mỗi request manual send
+EXPIRY_EMAIL_MANUAL_MAX_RECIPIENTS_PER_REQUEST=50
+# Throttle manual send theo actor/IP (giây)
+EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS=30
+
+# --- SRL Export ---
+SRL_EXPORT_DEPARTMENT_CODE=TEC
+SRL_EXPORT_DOC_TYPE_CODE=DOC
+SRL_EXPORT_SPECIFIC_NAME=ThietBiSRL
+# Version khởi tạo mỗi ngày, định dạng x.y (ví dụ 0.1 hoặc 1.1)
+SRL_EXPORT_BASE_VERSION=0.1
