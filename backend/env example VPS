@@ -1,7 +1,17 @@
 MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
 DB_NAME=device_db
 
+# ==========================================
+# BẢO MẬT & JWT SECRET KEYS (Tham khảo: docs/secret-rotation.md)
+# ==========================================
+# SECRET_KEY: Khóa bí mật HIỆN TẠI dùng để ký và tạo JWT mới cho người dùng. 
+# (Cách tạo: chạy script `python backend/scripts/generate_secrets.py`)
 SECRET_KEY=Rktml1ibSEHFc4z36W8t22Miajaq6U09RL5enG4IMCCl0vsiEDNIoWnvO7Q9HbKZ
+
+# SECRET_KEY_PREVIOUS_KEYS: Danh sách các khóa CŨ (cách nhau bởi dấu phẩy).
+# Mục đích: Giúp verify (xác thực) các Token cũ do hệ thống từng cấp phát, 
+# nhằm giữ cho người dùng đang hoạt động không bị văng đăng nhập ngay lập tức.
+# (Nên loại bỏ sau 7 ngày hoặc khi hết chu kì sống của Refresh Token dài nhất)
 SECRET_KEY_PREVIOUS_KEYS=B2HqGRCWXYPzaKj9VYmzs9HkZj6lWkTNzGFiPpBOBVwxfkKKvAWqLrgNuTuqECSJ
 
 SMTP_ENCRYPTION_KEY=9V8_GWjHCKgd85lBls1of_mxFu64CZ9EAuY5fOM-Z2Y
