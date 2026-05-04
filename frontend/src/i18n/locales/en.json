@@ -258,6 +258,7 @@
   "cmp": {
     "device_list": {
       "search": "Search",
+      "subtitle": "Manage device information",
       "search_placeholder": "Search by name, brand, contract, or serial...",
       "select_two_compare": "Select at least 2 devices to compare",
       "image": "Image",
