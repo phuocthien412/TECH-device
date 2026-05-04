@@ -13,6 +13,8 @@ import Spinner from '../../../components/ui/Spinner';
 import '../../../styles/client/client-comparison/client-comparison.css';
 import '../../../styles/admin/cmp/comparison/cmp-comparison.css';
 
+import type { ApiResponse } from '../../../types/device';
+
 const ComparisonMatrix: React.FC = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
@@ -36,8 +38,8 @@ const ComparisonMatrix: React.FC = () => {
     const fetchComparison = useCallback(async (ids: string[]) => {
         try {
             setLoading(true);
-            const response = await axiosClient.post('/cmp/compare', { device_ids: ids });
-            setMatrixData(response.data as ComparisonData);
+            const response = await axiosClient.post<ApiResponse<ComparisonData>>('/cmp/compare', { device_ids: ids });
+            setMatrixData(response.data);
         } catch (error: unknown) {
             const errorMessage = error instanceof Error ? error.message : 'Comparison failed';
             notify('error', t('common.error'), errorMessage);

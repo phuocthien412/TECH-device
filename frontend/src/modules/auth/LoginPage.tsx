@@ -3,6 +3,7 @@ import { Lock, User, Check, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import axiosClient, { resetAxiosAuthState } from "../../api/axiosClient";
+import type { ApiResponse } from "../../types/device";
 import { notificationService } from "../../services/notificationService";
 import { useAppStore } from "../../store/useAppStore";
 import { clearPostLoginTarget, getPostLoginTarget, rotateAuthSessionId, setUserRole, type UserRole } from "../../utils/auth";
@@ -67,9 +68,9 @@ const LoginPage: React.FC = () => {
   const fetchCaptcha = useCallback(async () => {
     setCaptchaLoading(true);
     try {
-      const res = await axiosClient.get("/auth/captcha");
-      setCaptchaId(res.data.captcha_id);
-      setCaptchaImageUrl(res.data.image);
+      const res = await axiosClient.get<ApiResponse<{ captcha_id: string; image: string }>>("/auth/captcha");
+      setCaptchaId(res.data?.captcha_id ?? null);
+      setCaptchaImageUrl(res.data?.image ?? null);
       setCaptchaInput("");
       setCaptchaError("");
     } catch {
@@ -195,8 +196,8 @@ const LoginPage: React.FC = () => {
 
         let fetchedName = "User";
         try {
-          const profileResponse = await axiosClient.get("/users/me");
-          const userData = profileResponse.data;
+          const profileResponse = await axiosClient.get<ApiResponse<any>>("/users/me");
+          const userData = profileResponse.data ?? {};
           fetchedName = userData.full_name || "User";
           login({
             _id: userData._id || "temp-id",

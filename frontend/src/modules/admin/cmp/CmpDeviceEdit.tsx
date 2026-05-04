@@ -148,7 +148,7 @@ const CmpDeviceEdit: React.FC = () => {
                         name: device.name,
                         brand: device.brand,
                         category: device.category,
-                        image: finalImageUrls.length > 0 ? (finalImageUrls[0] || null) : null,
+                        image: finalImageUrls.length > 0 ? (finalImageUrls[0] || undefined) : undefined,
                         images: finalImageUrls,
                         display: {
                             ...displayData,

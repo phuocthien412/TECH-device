@@ -2,6 +2,19 @@ import axios from 'axios';
 import type { AxiosRequestConfig } from 'axios';
 import { clearAppCaches, getAuthSessionId } from '../utils/auth';
 
+// --- Module Augmentation ---
+// The response interceptor returns `response.data` directly (not the full AxiosResponse).
+// We override the AxiosInstance method signatures so every call site gets the correct
+// return type without needing `as any` or `as unknown` casts.
+declare module 'axios' {
+    interface AxiosInstance {
+        get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T>;
+        post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+        put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+        delete<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T>;
+    }
+}
+
 const axiosClient = axios.create({
     baseURL: import.meta.env.VITE_FILE_BASE_URL + '/api/v1',
     headers: {
@@ -19,18 +32,17 @@ const inflightRequests = new Map<string, Promise<unknown>>();
 
 const originalGet = axiosClient.get.bind(axiosClient);
 
-const deduplicatedGet = <T = unknown, R = unknown, D = unknown>(
+const deduplicatedGet = <T = unknown>(
     url: string,
-    config?: AxiosRequestConfig<D>
-): Promise<R> => {
+    config?: AxiosRequestConfig
+): Promise<T> => {
     const key = `${url}?${JSON.stringify(config?.params || {})}`;
-    
+
     if (inflightRequests.has(key)) {
-        return inflightRequests.get(key) as Promise<R>;
+        return inflightRequests.get(key) as Promise<T>;
     }
 
-    const promise = originalGet<T, R, D>(url, config).finally(() => {
-
+    const promise = originalGet<T>(url, config).finally(() => {
         setTimeout(() => inflightRequests.delete(key), 100);
     });
 

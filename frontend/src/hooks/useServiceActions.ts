@@ -7,9 +7,8 @@ export const useServiceActions = (params: { start_date?: string; end_date?: stri
     return useQuery({
         queryKey: ['serviceActions', params],
         queryFn: async () => {
-            const res = await axiosClient.get('/srl/service-actions', { params });
-            const data = res as unknown as ApiResponse<ServiceActionRecord[]>;
-            return data.success && Array.isArray(data.data) ? data.data : [];
+            const res = await axiosClient.get<ApiResponse<ServiceActionRecord[]>>('/srl/service-actions', { params });
+            return res.success && Array.isArray(res.data) ? res.data : [];
         },
         staleTime: 5 * 60 * 1000,
     });

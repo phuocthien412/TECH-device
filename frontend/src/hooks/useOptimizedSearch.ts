@@ -35,17 +35,16 @@ export function useOptimizedSearch<T extends Record<string, any>>({
             if (query) params.search = query;
 
             const response = await axiosClient.get<ApiResponse<T[]>>(endpoint, { params });
-            const api = response as unknown as ApiResponse<T[]>;
             
-            if (api.success && Array.isArray(api.data)) {
+            if (response.success && Array.isArray(response.data)) {
                 if (!query) {
-                    setAllData(api.data);
+                    setAllData(response.data);
                     // If the initial full fetch yields a huge dataset, we switch to server mode for future searches.
-                    if (api.data.length >= threshold) {
+                    if (response.data.length >= threshold) {
                         setIsServerMode(true);
                     }
                 } else {
-                    setServerResults(api.data);
+                    setServerResults(response.data);
                 }
             }
         } catch (err) {

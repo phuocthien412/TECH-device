@@ -143,7 +143,7 @@ export const useSrlDeviceListData = ({
         try {
             const device = devices.find((d: Device) => d._id === id);
             if (!device) return;
-            await updateNoteMutation.mutateAsync({ id, note, display: device.display });
+            await updateNoteMutation.mutateAsync({ id, note, display: device.display || {} });
             notify('success', t('common.success'), t('cmp.device_list.update_note_success', 'Cập nhật ghi chú thành công'));
         } catch {
             notify('error', t('common.error'), t('common.update_failed', 'Cập nhật thất bại'));

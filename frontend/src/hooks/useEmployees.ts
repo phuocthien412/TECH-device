@@ -3,12 +3,7 @@ import { useEffect } from 'react';
 import axiosClient from '../api/axiosClient';
 import type { Employee, EmployeeCreate, EmployeeUpdate } from '../types/employee';
 import { useAppStore } from '../store/useAppStore';
-
-interface ApiResponse<T> {
-    data: T;
-    message?: string;
-    success?: boolean;
-}
+import type { ApiResponse } from '../types/device';
 
 export const useEmployees = () => {
     const queryClient = useQueryClient();
@@ -19,9 +14,8 @@ export const useEmployees = () => {
         queryKey: ['employees'],
         queryFn: async () => {
             const response = await axiosClient.get<ApiResponse<Employee[]>>('/employees');
-            const data = response as unknown as ApiResponse<Employee[]>;
             const currentEmail = currentUser?.email;
-            return (data.data ?? []).filter((emp) => {
+            return (response.data ?? []).filter((emp) => {
                 if (currentEmail && emp.email === currentEmail) return false;
                 return true;
             });

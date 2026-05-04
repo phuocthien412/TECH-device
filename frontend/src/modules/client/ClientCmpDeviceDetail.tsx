@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import axiosClient from '../../api/axiosClient';
 import { useNotify } from '../../hooks/useNotify';
 import type { CmpDevice } from '../../types/cmp';
+import type { ApiResponse } from '../../types/device';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
@@ -44,7 +45,7 @@ const ClientCmpDeviceDetail: React.FC = () => {
         const fetchDevice = async () => {
             try {
                 setLoading(true);
-                const res = await axiosClient.get(`/cmp/devices/${id}`);
+                const res = await axiosClient.get<ApiResponse<CmpDevice>>(`/cmp/devices/${id}`);
                 setDevice(res.data);
                 setPrimaryImageIndex(0);
             } catch (error) {

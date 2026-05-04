@@ -1,45 +1,57 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../api/axiosClient';
 import type { RoleItem } from '../types/admin';
+import type { ApiResponse } from '../types/device';
 
+interface RolePayload {
+    key: string;
+    name: string;
+    description?: string;
+    department_id?: string;
+    permissions?: string[];
+}
 
+interface RoleUpdatePayload {
+    name?: string;
+    description?: string;
+    department_id?: string | null;
+    permissions?: string[];
+}
 
 export const useRoles = () => {
-    return useQuery({
+    return useQuery<RoleItem[]>({
         queryKey: ['roles'],
         queryFn: async () => {
-            const response = await axiosClient.get('/roles');
-            return ((response as any).data || []) as RoleItem[];
+            const res = await axiosClient.get<ApiResponse<RoleItem[]>>('/roles');
+            return res.data ?? [];
         },
-        staleTime: 60 * 60 * 1000, // 1 hour
+        staleTime: 60 * 60 * 1000,
     });
 };
-
-
 
 export const useCreateRole = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (payload: { key: string; name: string; description?: string; department_id?: string; permissions?: string[] }) => {
-            const response = await axiosClient.post('/roles', payload);
-            return response;
+        mutationFn: async (payload: RolePayload) => {
+            const res = await axiosClient.post<ApiResponse<RoleItem>>('/roles', payload);
+            return res.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['roles'] });
-        }
+        },
     });
 };
 
 export const useUpdateRole = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async ({ key, payload }: { key: string; payload: any }) => {
-            const response = await axiosClient.put(`/roles/${key}`, payload);
-            return response;
+        mutationFn: async ({ key, payload }: { key: string; payload: RoleUpdatePayload }) => {
+            const res = await axiosClient.put<ApiResponse<RoleItem>>(`/roles/${key}`, payload);
+            return res.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['roles'] });
-        }
+        },
     });
 };
 
@@ -47,11 +59,11 @@ export const useDeleteRole = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (key: string) => {
-            const response = await axiosClient.delete(`/roles/${key}`);
-            return response;
+            const res = await axiosClient.delete<ApiResponse<null>>(`/roles/${key}`);
+            return res.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['roles'] });
-        }
+        },
     });
 };

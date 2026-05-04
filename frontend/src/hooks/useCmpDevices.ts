@@ -1,18 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../api/axiosClient';
 import type { CmpDevice } from '../types/cmp';
+import type { ApiResponse } from '../types/device';
 
 export const useCmpDevice = (id?: string) => {
     return useQuery<CmpDevice>({
         queryKey: ['cmpDevice', id],
         queryFn: async () => {
             if (!id) throw new Error('ID is required');
-            const res = await axiosClient.get(`/cmp/devices/${id}`);
-            const data = (res as any).data || res;
-            if (data && typeof data === 'object' && 'data' in data && !('name' in data)) {
-                return data.data;
-            }
-            return data;
+            const res = await axiosClient.get<ApiResponse<CmpDevice>>(`/cmp/devices/${id}`);
+            return res.data;
         },
         enabled: Boolean(id),
         staleTime: 5 * 60 * 1000,
@@ -22,9 +19,9 @@ export const useCmpDevice = (id?: string) => {
 export const useUpdateCmpDevice = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async ({ id, payload }: { id: string; payload: any }) => {
-            const res = await axiosClient.put(`/cmp/devices/${id}`, payload);
-            return (res as any).data || res;
+        mutationFn: async ({ id, payload }: { id: string; payload: Partial<CmpDevice> }) => {
+            const res = await axiosClient.put<ApiResponse<CmpDevice>>(`/cmp/devices/${id}`, payload);
+            return res.data;
         },
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: ['cmpDevice', variables.id] });
@@ -37,8 +34,8 @@ export const useDeleteCmpDevice = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (id: string) => {
-            const res = await axiosClient.delete(`/cmp/devices/${id}`);
-            return (res as any).data || res;
+            const res = await axiosClient.delete<ApiResponse<null>>(`/cmp/devices/${id}`);
+            return res.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['cmpDevicesList'] });
@@ -48,14 +45,13 @@ export const useDeleteCmpDevice = () => {
 };
 
 export const useCmpAllDevices = () => {
-    return useQuery({
+    return useQuery<CmpDevice[]>({
         queryKey: ['cmpAllDevices'],
         queryFn: async () => {
-            const res = await axiosClient.get('/cmp/devices', {
-                params: { limit: 10000 }
+            const res = await axiosClient.get<ApiResponse<CmpDevice[]>>('/cmp/devices', {
+                params: { limit: 10000 },
             });
-            const data = (res as any).data || res;
-            return Array.isArray(data) ? data : [];
+            return Array.isArray(res.data) ? res.data : [];
         },
         staleTime: 5 * 60 * 1000,
     });
@@ -65,30 +61,29 @@ export const useCmpDevicesList = (params: Record<string, unknown>) => {
     return useQuery<CmpDevice[]>({
         queryKey: ['cmpDevicesList', params],
         queryFn: async () => {
-            const res = await axiosClient.get('/cmp/devices', {
+            const res = await axiosClient.get<ApiResponse<CmpDevice[]>>('/cmp/devices', {
                 params,
                 paramsSerializer: { indexes: null },
             });
-            return (res as any).data as CmpDevice[];
+            return res.data ?? [];
         },
         staleTime: 5 * 60 * 1000,
-        keepPreviousData: true,
-    } as any);
+        placeholderData: (prev) => prev,
+    });
 };
 
 export const useCmpDevicesCount = (params: Record<string, unknown>) => {
-    // Remove skip, limit for count endpoint
-    const { skip, limit, ...countParams } = params;
+    const { skip: _skip, limit: _limit, ...countParams } = params;
     return useQuery<number>({
         queryKey: ['cmpDevicesCount', countParams],
         queryFn: async () => {
-            const res = await axiosClient.get('/cmp/devices/count', {
+            const res = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count', {
                 params: countParams,
                 paramsSerializer: { indexes: null },
             });
-            return (res as any).data?.count || 0;
+            return res.data?.count ?? 0;
         },
         staleTime: 5 * 60 * 1000,
-        keepPreviousData: true,
-    } as any);
+        placeholderData: (prev) => prev,
+    });
 };

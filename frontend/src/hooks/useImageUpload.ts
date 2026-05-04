@@ -21,13 +21,13 @@ export const useImageUpload = () => {
                 formData.append('folder', folder);
             }
 
-            const response = await axios.post<UploadResponse | any>(
+            const response = await axios.post<UploadResponse>(
                 import.meta.env.VITE_FILE_BASE_URL + '/api/v1/uploads/images', 
                 formData, 
                 { withCredentials: true }
             );
-            const data = response.data as any;
-            return (data?.url || data?.data?.url || '') as string;
+            const data = response.data;
+            return data?.url ?? '';
         }
     });
 

@@ -6,6 +6,7 @@ import '../../styles/admin/prompt-manager/admin-prompt-manager.css';
 import Card from '../../components/ui/Card';
 import Alert from '../../components/ui/Alert';
 import Spinner from '../../components/ui/Spinner';
+import type { ApiResponse } from '../../types/device';
 
 const PromptManager: React.FC = () => {
     const [prompt, setPrompt] = useState('');
@@ -23,8 +24,8 @@ const PromptManager: React.FC = () => {
         fetchingRef.current = true;
         try {
             setLoading(true);
-            const response = await axiosClient.get('/srl/import/standard-prompt');
-            setPrompt(response.data.content || '');
+            const response = await axiosClient.get<ApiResponse<{ content: string }>>('/srl/import/standard-prompt');
+            setPrompt(response.data?.content || '');
         } catch (error) {
             console.error(error);
             notificationService.alert(
@@ -41,7 +42,7 @@ const PromptManager: React.FC = () => {
     const handleSave = async () => {
         try {
             setSaving(true);
-            await axiosClient.put('/srl/import/standard-prompt', { content: prompt });
+            await axiosClient.put<ApiResponse<null>>('/srl/import/standard-prompt', { content: prompt });
             notificationService.alert(
                 t('admin.prompt_manager.notifications.title'),
                 t('admin.prompt_manager.save_success'),

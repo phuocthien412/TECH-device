@@ -7,7 +7,7 @@ import axiosClient from '../../api/axiosClient';
 import { areCategoriesCompatible } from '../../utils/categoryHelper';
 import { useNotify } from '../../hooks/useNotify';
 import type { ComparisonData, CmpDevice } from '../../types/cmp';
-
+import type { ApiResponse } from '../../types/device';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Tag from '../../components/ui/Tag';
@@ -31,10 +31,6 @@ const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
 type NamedOption = {
     name?: string;
-};
-
-type NamedOptionsPayload = {
-    data?: NamedOption[];
 };
 
 const getImageUrl = (path?: string) => {
@@ -162,16 +158,16 @@ const ClientComparison: React.FC = () => {
         const fetchFilterOptions = async () => {
             try {
                 const [brandsResponse, categoriesResponse] = await Promise.all([
-                    axiosClient.get<NamedOptionsPayload>('/brands', {
+                    axiosClient.get<ApiResponse<NamedOption[]>>('/brands', {
                         params: { skip: 0, limit: 1000, is_active: true },
                     }),
-                    axiosClient.get<NamedOptionsPayload>('/categories', {
+                    axiosClient.get<ApiResponse<NamedOption[]>>('/categories', {
                         params: { skip: 0, limit: 1000, is_active: true },
                     }),
                 ]);
 
-                const brandsRaw = Array.isArray(brandsResponse.data?.data) ? brandsResponse.data.data : [];
-                const categoriesRaw = Array.isArray(categoriesResponse.data?.data) ? categoriesResponse.data.data : [];
+                const brandsRaw = Array.isArray(brandsResponse.data) ? brandsResponse.data : [];
+                const categoriesRaw = Array.isArray(categoriesResponse.data) ? categoriesResponse.data : [];
 
                 const uniqSort = (arr: NamedOption[]): string[] =>
                     Array.from(
@@ -246,17 +242,17 @@ const ClientComparison: React.FC = () => {
             if (antenna.includes('Internal')) params.internal_antenna = true;
             if (antenna.includes('External')) params.external_antenna = true;
 
-            const res = await axiosClient.get('/cmp/devices', {
+            const res = await axiosClient.get<ApiResponse<CmpDevice[]>>('/cmp/devices', {
                 params,
                 paramsSerializer: { indexes: null },
             });
-            const data = (res.data as CmpDevice[]) || [];
+            const data = res.data ?? [];
 
-            const countRes = await axiosClient.get('/cmp/devices/count', {
+            const countRes = await axiosClient.get<ApiResponse<{ count: number }>>('/cmp/devices/count', {
                 params,
                 paramsSerializer: { indexes: null },
             });
-            const totalCount = (countRes.data as { count: number })?.count || 0;
+            const totalCount = countRes.data?.count || 0;
 
             setDevices(data);
             setTotal(totalCount);
@@ -308,7 +304,7 @@ const ClientComparison: React.FC = () => {
             if (!firstDevice) {
                 // Try to fetch it?
                 try {
-                    const res = await axiosClient.get(`/cmp/devices/${selectedIds[0]}`);
+                    const res = await axiosClient.get<ApiResponse<CmpDevice>>(`/cmp/devices/${selectedIds[0]}`);
                     firstDevice = res.data;
                 } catch {
                     // ignore
@@ -331,13 +327,7 @@ const ClientComparison: React.FC = () => {
     const handleSelectAll = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.checked) {
             // Select visible compatible devices up to limit
-            // Strategy: Filter devices compatible with CURRENT selection (if any)
             const candidates = [...devices];
-
-            if (selectedIds.length > 0) {
-                // Check compatibility with first selected
-                // (Similar logic to handleToggleSelect, simplified here)
-            }
 
             // Limit to remaining slots
             const slots = 5 - selectedIds.length;
@@ -524,8 +514,8 @@ const ClientComparison: React.FC = () => {
     const fetchMatrix = useCallback(async (ids: string[]) => {
         try {
             setLoadingMatrix(true);
-            const response = await axiosClient.post('/cmp/compare', { device_ids: ids });
-            setComparisonData(response.data as ComparisonData);
+            const response = await axiosClient.post<ApiResponse<ComparisonData>>('/cmp/compare', { device_ids: ids });
+            setComparisonData(response.data);
         } catch (error) {
             console.error('Failed to fetch comparison matrix:', error);
             notify('error', t('client.comparison.fetch_error'));

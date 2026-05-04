@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Search, X, Monitor, Calendar, Hash } from "lucide-react";
-import axios from "axios";
+import axios, { type AxiosResponse } from "axios";
 import "../../styles/client/public/public-lookup.css";
 import HighlightText from "../../components/common/HighlightText";
 
@@ -122,7 +122,7 @@ const PublicLookupPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await axios.get<{ data: LookupResult[] }>(
+      const res = await axios.get<AxiosResponse<{ data: LookupResult[] }>>(
         `${API_BASE}/srl/public/lookup`,
         {
           params: { q: q.trim() },

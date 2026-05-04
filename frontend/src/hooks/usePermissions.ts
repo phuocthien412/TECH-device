@@ -4,6 +4,7 @@ import { USER_ROLES } from '../utils/auth';
 import axiosClient from '../api/axiosClient';
 import { useAppStore } from '../store/useAppStore';
 import { getAuthSessionId } from '../utils/auth';
+import type { ApiResponse } from '../types/device';
 
 type RoutePermissionRule = {
     pattern: RegExp;
@@ -40,8 +41,8 @@ export const usePermissions = (userRole: string | null) => {
 
         setPermissionsLoading(true);
         try {
-            const res = await axiosClient.get('/roles');
-            const list = ((res as any)?.data || []) as RoleItem[];
+            const res = await axiosClient.get<ApiResponse<RoleItem[]>>('/roles');
+            const list = res.data ?? [];
             const currentRole = list.find((role) => role.key === userRole);
             const perms = currentRole?.permissions || [];
             console.log('Loaded permissions for role', userRole, ':', perms);
@@ -62,12 +63,13 @@ export const usePermissions = (userRole: string | null) => {
         loadPermissions();
 
         // Listen for role permission updates
-        const handlePermissionUpdate = (event: any) => {
-            const roleKey = event?.detail?.roleKey as string | undefined;
+        const handlePermissionUpdate = (event: Event) => {
+            const customEvent = event as CustomEvent<{ roleKey?: string }>;
+            const roleKey = customEvent.detail?.roleKey;
             if (!userRole) return;
             if (roleKey && roleKey !== userRole) return;
 
-            console.log('Received permission update event:', event.detail);
+            console.log('Received permission update event:', customEvent.detail);
             loadPermissions(true);
         };
 

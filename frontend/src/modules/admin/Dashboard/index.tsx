@@ -76,7 +76,7 @@ const Dashboard: React.FC = () => {
 
     const fetchRealTimeStats = useCallback(async () => {
         try {
-            const statsRes = await axiosClient.get<any, ApiResponse<SystemStats>>('/admin/stats');
+            const statsRes = await axiosClient.get<ApiResponse<SystemStats>>('/admin/stats');
             if (statsRes?.data) {
                 setAdminStats(statsRes.data);
                 setLastUpdated(dayjs().format('HH:mm:ss'));
