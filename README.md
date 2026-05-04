@@ -7,12 +7,12 @@ Hệ thống quản lý thiết bị công nghệ hiện đại, cung cấp kh�
 ## 🛠 Công nghệ sử dụng (Tech Stack)
 
 ### **Frontend (Client/Web)**
-- **Framework:** React 18
+- **Framework:** React 19.2.0
 - **Build Tool:** Vite
 - **Ngôn ngữ:** TypeScript
 - **State Management:** Zustand
-- **Routing:** React Router v6
-- **Đa ngôn ngữ (i18n):** react-i18next
+- **Routing:** React Router 7.9.6
+- **Đa ngôn ngữ (i18n):** react-i18next/
 - **Styling:** CSS thuần + Biến CSS linh hoạt (Module-based styles)
 
 ### **Backend (Server)**
