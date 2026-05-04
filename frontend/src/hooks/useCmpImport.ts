@@ -13,7 +13,7 @@ export interface DeviceImportPreviewItem {
     name?: string;
     brand?: string;
     category?: string;
-    display?: Record<string, string>;
+    display?: Record<string, unknown>;
     [key: string]: unknown;
 }
 

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import axiosClient from '../../../api/axiosClient';
 import { useNotify } from '../../../hooks/useNotify';
 import type { Employee } from '../../../types/employee';
+import type { ApiResponse, RoleItem } from '../../../types/admin';
 import dayjs from 'dayjs';
 import Modal from '../../../components/ui/Modal';
 import Card from '../../../components/ui/Card';
@@ -16,11 +17,6 @@ import Empty from '../../../components/ui/Empty';
 import AppPagination from '../../../components/common/AppPagination';
 import '../../../styles/admin/hrm/hrm-employee-detail.css';
 
-interface ApiResponse<T> {
-    data: T;
-    message?: string;
-    success?: boolean;
-}
 
 interface ApiError {
     response?: {
@@ -112,8 +108,8 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ visible, onCancel, empl
     useEffect(() => {
         const fetchRoles = async () => {
             try {
-                const res = await axiosClient.get('/roles');
-                const list = (res as any).data as { key: string; name?: string }[];
+                const res = await axiosClient.get<ApiResponse<RoleItem[]>>('/roles');
+                const list = res.data;
                 const map: Record<string, string> = {};
                 list?.forEach((r) => {
                     if (r?.key) {

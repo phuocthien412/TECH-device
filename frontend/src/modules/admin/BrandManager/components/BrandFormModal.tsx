@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import ImageUploader from '../../../../components/common/ImageUploader';
 import RequiredLabel from '../../../../components/common/RequiredLabel';
 
+import type { Brand, BrandFormData } from '../../../../types/brand';
+
 interface BrandFormModalProps {
     visible: boolean;
-    editingBrand: any | null;
-    formValues: any;
-    setFormValues: React.Dispatch<React.SetStateAction<any>>;
+    editingBrand: Brand | null;
+    formValues: BrandFormData;
+    setFormValues: React.Dispatch<React.SetStateAction<BrandFormData>>;
     onClose: () => void;
     onSubmit: (e: React.FormEvent) => void;
     selectedLogoFile: File | null;
@@ -57,7 +59,7 @@ export const BrandFormModal: React.FC<BrandFormModalProps> = ({
                                     value={formValues.name}
                                     onChange={(event) => {
                                         const value = event.target.value;
-                                        setFormValues((prev: any) => ({
+                                        setFormValues((prev) => ({
                                             ...prev,
                                             name: value,
                                             slug: !editingBrand && !slugTouched ? buildSlug(value) : prev.slug,
@@ -76,7 +78,7 @@ export const BrandFormModal: React.FC<BrandFormModalProps> = ({
                                     value={formValues.slug}
                                     onChange={(event) => {
                                         setSlugTouched(true);
-                                        setFormValues((prev: any) => ({ ...prev, slug: event.target.value }));
+                                        setFormValues((prev) => ({ ...prev, slug: event.target.value }));
                                     }}
                                     required
                                 />
@@ -89,7 +91,7 @@ export const BrandFormModal: React.FC<BrandFormModalProps> = ({
                                         type="checkbox"
                                         checked={formValues.is_active}
                                         onChange={(event) =>
-                                            setFormValues((prev: any) => ({ ...prev, is_active: event.target.checked }))
+                                            setFormValues((prev) => ({ ...prev, is_active: event.target.checked }))
                                         }
                                     />
                                     <span className="ui-switch-slider" />
@@ -106,7 +108,7 @@ export const BrandFormModal: React.FC<BrandFormModalProps> = ({
                                             setSelectedLogoFile(img);
                                         } else {
                                             setSelectedLogoFile(null);
-                                            setFormValues((prev: any) => ({ ...prev, logo: (img as string) || '' }));
+                                            setFormValues((prev) => ({ ...prev, logo: (img as string) || '' }));
                                         }
                                     }}
                                     maxCount={1}

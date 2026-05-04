@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { UploadCloud, Mail, User, Lock, ShieldCheck, Key, Layers, Eye, EyeOff, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -191,7 +192,7 @@ const ClientProfile: React.FC = () => {
             onConfirm: async () => {
                 setSaving(true);
                 try {
-                    const payload: any = {};
+                    const payload: Record<string, string | undefined> = {};
                     // Always send full_name and avatar if dirty, or check specifically
                     if (form.full_name !== profile?.full_name) payload.full_name = form.full_name;
                     if (form.avatar !== profile?.avatar) payload.avatar = form.avatar;
@@ -229,9 +230,10 @@ const ClientProfile: React.FC = () => {
                     }));
                     setShowPasswordSection(false);
                     // isDirty will auto-update via useEffect since profile changed
-                } catch (error: any) {
+                } catch (error: unknown) {
                     console.error('Update profile failed', error);
-                    notify('error', t('common.error'), error?.response?.data?.detail || t('client.profile.error_update'));
+                    const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
+                    notify('error', t('common.error'), detail || t('client.profile.error_update'));
                 } finally {
                     setSaving(false);
                 }

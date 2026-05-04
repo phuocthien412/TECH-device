@@ -45,9 +45,9 @@ export interface ClientDevice {
     image?: string;
     images?: string[];
     // raw_data removed
-    display?: Record<string, any>;
+    display?: Record<string, unknown>;
     spec_order?: string[];
-    filter?: Record<string, any>;
+    filter?: Record<string, unknown>;
 
     specs?: Record<string, unknown>; // Legacy, kept for compatibility if needed, but display is preferred
     created_at?: string;

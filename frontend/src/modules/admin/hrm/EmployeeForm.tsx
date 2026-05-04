@@ -248,7 +248,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                         : { ...formValues, avatar: avatarUrl };
 
                     if (isEdit) {
-                        const { confirm_password, password, current_password, ...rest } = payloadWithAvatar as any;
+                        const { confirm_password, password, current_password, ...rest } = payloadWithAvatar as FormState;
                         const payload: EmployeeUpdate & { employee_code?: string; email?: string; confirm_password?: string; current_password?: string; } = {
                             ...rest,
                             ...(password ? { password } : {}),
@@ -258,9 +258,10 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                         return;
                     }
 
+                    const { current_password, ...restCreate } = payloadWithAvatar as FormState;
                     const payload: EmployeeCreate & { confirm_password?: string } = {
-                        ...payloadWithAvatar,
-                    } as any;
+                        ...restCreate,
+                    };
                     onSubmit(payload);
                 } catch (error) {
                     console.error('Avatar upload failed', error);

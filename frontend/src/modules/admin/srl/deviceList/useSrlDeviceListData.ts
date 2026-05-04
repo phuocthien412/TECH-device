@@ -98,11 +98,11 @@ export const useSrlDeviceListData = ({
     const loading = countLoading || isDevicesLoading || isFetching || updateNoteMutation.isPending || deleteDeviceMutation.isPending;
 
     const brandFilterOptions = useMemo(() => {
-        return toUniqueSortedStrings(brandsData.map((b: any) => b.name));
+        return toUniqueSortedStrings(brandsData.map((b: { name: string }) => b.name));
     }, [brandsData]);
 
     const categoryFilterOptions = useMemo(() => {
-        return toUniqueSortedStrings(categoriesData.map((c: any) => c.name));
+        return toUniqueSortedStrings(categoriesData.map((c: { name: string }) => c.name));
     }, [categoriesData]);
 
     // Handle debouncing inside the hook to prevent flicker when typing fast

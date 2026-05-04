@@ -76,7 +76,7 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
         setActivePopup(activePopup === 'create_main_filter_menu' ? null : 'create_main_filter_menu');
     }
 
-    const handleOptionSelect = (groupKey: string, value: string, type: 'select' | 'multiple') => {
+    const handleOptionSelect = (groupKey: string, value: string, type: FilterGroup['type']) => {
         const currentValues = selectedFilters[groupKey] || [];
         let newValues: string[];
 
@@ -216,7 +216,7 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
                                         <button
                                             key={option.value}
                                             className={`device-filter-mega-chip ${isSelected ? 'selected' : ''}`}
-                                            onClick={() => handleOptionSelect(group.key, option.value, group.type as any)}
+                                            onClick={() => handleOptionSelect(group.key, option.value, group.type)}
                                         >
                                             {option.label}
                                         </button>
@@ -259,7 +259,7 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
                                                     <button
                                                         key={option.value}
                                                         className={`device-filter-mega-chip ${isSelected ? 'selected' : ''}`}
-                                                        onClick={() => handleOptionSelect(group.key, option.value, group.type as any)}
+                                                        onClick={() => handleOptionSelect(group.key, option.value, group.type)}
                                                     >
                                                         {option.label}
                                                     </button>
@@ -297,7 +297,7 @@ const DeviceFilter: React.FC<DeviceFilterProps> = ({
                             return (
                                 <div key={`${key}-${val}`} className="active-filter-tag">
                                     {group.type === 'boolean' ? group.label : `${group.label}: ${label}`}
-                                    <button onClick={() => handleOptionSelect(key, val, group.type as any)}>
+                                    <button onClick={() => handleOptionSelect(key, val, group.type)}>
                                         <X size={12} />
                                     </button>
                                 </div>

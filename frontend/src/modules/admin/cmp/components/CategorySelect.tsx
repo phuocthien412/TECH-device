@@ -2,6 +2,7 @@
 import React from 'react';
 import Select from '../../../../components/ui/Select';
 import { useCategories } from '../../../../hooks/useCategories';
+import type { Category } from '../../../../types/category';
 
 interface CategorySelectProps {
     value?: string;
@@ -18,23 +19,23 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ value, onChange, placeh
 
     const options = React.useMemo(() => {
         if (!categories) return [];
-        const activeCategories = categories.filter((c: any) => c.is_active !== false);
+        const activeCategories = categories.filter((c: Category) => c.is_active !== false);
 
-        const catMap = new Map<string, any>();
-        activeCategories.forEach((c: any) => catMap.set(c._id, c));
+        const catMap = new Map<string, Category>();
+        activeCategories.forEach((c: Category) => catMap.set(c._id, c));
 
-        const getPath = (cat: any): string => {
+        const getPath = (cat: Category): string => {
             if (!cat.parent_id || !catMap.has(cat.parent_id)) {
                 return cat.name;
             }
             const parent = catMap.get(cat.parent_id);
-            return `${getPath(parent)} / ${cat.name}`;
+            return `${getPath(parent!)} / ${cat.name}`;
         };
 
-        return activeCategories.map((c: any) => ({
+        return activeCategories.map((c: Category) => ({
             label: getPath(c),
             value: c.name
-        })).sort((a: any, b: any) => a.label.localeCompare(b.label));
+        })).sort((a, b) => a.label.localeCompare(b.label));
     }, [categories]);
 
     return (

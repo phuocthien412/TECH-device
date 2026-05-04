@@ -1,15 +1,12 @@
 import React, { useState, useRef } from 'react';
 import Cropper from 'react-cropper';
+import type { ReactCropperElement } from 'react-cropper';
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { RefreshCcw } from 'lucide-react';
 import 'cropperjs/dist/cropper.css';
 import '../../styles/common/media/image-crop-modal.css';
-
-interface ReactCropperElement extends HTMLImageElement {
-    cropper?: any;
-}
 
 interface ImageCropModalProps {
     isOpen: boolean;

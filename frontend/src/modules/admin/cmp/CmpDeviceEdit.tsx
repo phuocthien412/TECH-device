@@ -325,7 +325,7 @@ const CmpDeviceEdit: React.FC = () => {
                             general_info: displayData || {},
                             specifications: []
                         }}
-                        onChange={(newData: any) => {
+                        onChange={(newData) => {
                             if (newData.general_info) {
                                 setDisplayData(newData.general_info);
                             }
@@ -339,10 +339,10 @@ const CmpDeviceEdit: React.FC = () => {
                                 display: displayData || {},
                                 filter: filterData || {}
                             }}
-                            onChange={(newData: any) => {
+                            onChange={(newData) => {
                                 // Decompose and update states
-                                if (newData.display) setDisplayData(newData.display);
-                                if (newData.filter) setFilterData(newData.filter);
+                                if (newData.display) setDisplayData(newData.display as Record<string, unknown>);
+                                if (newData.filter) setFilterData(newData.filter as Record<string, unknown>);
                             }}
                         />
                     </Card>

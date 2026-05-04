@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
  * @param trigger Optional dependency array. If provided, the callback will only
  *                re-run if the dependencies change AND the initialization is reset.
  */
-export function useAsyncInit(callback: () => Promise<void>, deps: any[] = []) {
+export function useAsyncInit(callback: () => Promise<void>, deps: unknown[] = []) {
     const initializedRef = useRef(false);
 
     useEffect(() => {

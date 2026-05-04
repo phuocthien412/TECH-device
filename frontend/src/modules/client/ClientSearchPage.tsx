@@ -6,6 +6,8 @@ import { useSrlAllDevices } from '../../hooks/useSrlDevices';
 import { useCmpAllDevices } from '../../hooks/useCmpDevices';
 import { useBrands } from '../../hooks/useBrands';
 import { useCategories } from '../../hooks/useCategories';
+import type { Brand } from '../../types/brand';
+import type { Category } from '../../types/category';
 import '../../styles/client/search/client-search.css';
 import type { BrandOption, CategoryOption, ClientDevice } from '../../types/client';
 import Card from '../../components/ui/Card';
@@ -154,8 +156,8 @@ const ClientSearchPage: React.FC = () => {
     const categoriesLoading = isCategoriesLoading;
 
     const options = useMemo(() => ({
-        brands: brandsResult.filter((b: any) => b.is_active) as BrandOption[],
-        categories: categoriesResult.filter((c: any) => c.is_active) as CategoryOption[],
+        brands: brandsResult.filter((b: Brand) => b.is_active) as BrandOption[],
+        categories: categoriesResult.filter((c: Category) => c.is_active) as CategoryOption[],
     }), [brandsResult, categoriesResult]);
 
     useEffect(() => {

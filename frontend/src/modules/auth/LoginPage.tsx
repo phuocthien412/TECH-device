@@ -196,16 +196,16 @@ const LoginPage: React.FC = () => {
 
         let fetchedName = "User";
         try {
-          const profileResponse = await axiosClient.get<ApiResponse<any>>("/users/me");
+          const profileResponse = await axiosClient.get<ApiResponse<Record<string, unknown>>>("/users/me");
           const userData = profileResponse.data ?? {};
-          fetchedName = userData.full_name || "User";
+          fetchedName = (userData.full_name as string) || "User";
           login({
-            _id: userData._id || "temp-id",
-            email: userData.email || formValues.email,
+            _id: (userData._id as string) || "temp-id",
+            email: (userData.email as string) || formValues.email,
             full_name: fetchedName,
             role: role,
-            is_active: userData.is_active ?? true,
-            avatar: userData.avatar,
+            is_active: (userData.is_active as boolean) ?? true,
+            avatar: userData.avatar as string | undefined,
           });
         } catch (profileError) {
           console.error("Failed to fetch profile:", profileError);

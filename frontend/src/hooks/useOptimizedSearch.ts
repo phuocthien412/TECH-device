@@ -7,7 +7,7 @@ interface UseOptimizedSearchArgs<T> {
     threshold?: number;
     initialLimit?: number;
     filterFn: (item: T, query: string) => boolean;
-    onFetchError?: (err: any) => void;
+    onFetchError?: (err: unknown) => void;
 }
 
 /**
@@ -15,7 +15,7 @@ interface UseOptimizedSearchArgs<T> {
  * - If data length < threshold: Performs instant local searching.
  * - If data length >= threshold: Performs server-side searching.
  */
-export function useOptimizedSearch<T extends Record<string, any>>({
+export function useOptimizedSearch<T extends Record<string, unknown>>({
     endpoint,
     threshold = 2000,
     initialLimit = 10000,
@@ -31,7 +31,7 @@ export function useOptimizedSearch<T extends Record<string, any>>({
     const fetchData = useCallback(async (query: string = '') => {
         setLoading(true);
         try {
-            const params: Record<string, any> = { limit: initialLimit };
+            const params: Record<string, unknown> = { limit: initialLimit };
             if (query) params.search = query;
 
             const response = await axiosClient.get<ApiResponse<T[]>>(endpoint, { params });

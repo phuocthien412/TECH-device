@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Laptop, Layers, LayoutGrid, Users } from 'lucide-react';
@@ -6,6 +6,7 @@ import { useAppStore } from '../../../store/useAppStore';
 import { usePermissions } from '../../../hooks/usePermissions';
 import axiosClient from '../../../api/axiosClient';
 import type { ApiResponse, BrandOption, CategoryOption } from '../../../types/client';
+import type { PermissionKey } from '../../../types/admin';
 import Card from '../../../components/ui/Card';
 import AnimatedNumber from '../../../components/common/AnimatedNumber';
 
@@ -21,13 +22,7 @@ const DashboardStatsGrid: React.FC = () => {
 
     const hasFetched = useRef(false);
 
-    useEffect(() => {
-        if (hasFetched.current) return;
-        hasFetched.current = true;
-        fetchStats();
-    }, []);
-
-    const fetchStats = async () => {
+    const fetchStats = useCallback(async () => {
         try {
             const [srlCountRes, cmpCountRes, categoriesRes, brandsRes] = await Promise.allSettled([
                 axiosClient.get<ApiResponse<{ count: number }>>('/srl/devices/count'),
@@ -65,7 +60,14 @@ const DashboardStatsGrid: React.FC = () => {
         } catch (error) {
             console.error('Failed to fetch stats:', error);
         }
-    };
+    }, [setClientStats]);
+
+    useEffect(() => {
+        if (hasFetched.current) return;
+        hasFetched.current = true;
+        fetchStats();
+    }, [fetchStats]);
+
 
     const statCards = useMemo(
         () => {
@@ -118,7 +120,7 @@ const DashboardStatsGrid: React.FC = () => {
                 },
             ];
 
-            return cards.filter(card => !card.permission || hasPermission(card.permission as any));
+            return cards.filter(card => !card.permission || hasPermission(card.permission as PermissionKey));
         },
         [clientStats, t, hasPermission]
     );

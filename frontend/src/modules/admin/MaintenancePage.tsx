@@ -1,8 +1,9 @@
+import { isAxiosError } from 'axios';
 import React, { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Wrench, Shield, AlertTriangle, Plus, Trash2, RefreshCw, Activity, Lock, Globe, Server, Wifi, WifiOff } from 'lucide-react';
 import { maintenanceApi } from '../../api/maintenanceApi';
-import type { MaintenanceConfig, MaintenanceLogEntry } from '../../api/maintenanceApi';
+import type { MaintenanceConfig, MaintenanceLogEntry, TrustedIP } from '../../api/maintenanceApi';
 import { notificationService } from '../../services/notificationService';
 import Button from '../../components/ui/Button';
 import Switch from '../../components/ui/Switch';
@@ -164,9 +165,10 @@ const MaintenancePage: React.FC = () => {
             const data = await maintenanceApi.getConfig();
             setConfig(data);
             notificationService.toast('success', 'Đã thêm IP vào danh sách trắng');
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error);
-            notificationService.alert('Lỗi', error.response?.data?.message || 'Không thể thêm IP', 'error');
+            const message = isAxiosError(error) ? error.response?.data?.message : undefined;
+            notificationService.alert('Lỗi', message || 'Không thể thêm IP', 'error');
         } finally {
             setAddingIp(false);
         }
@@ -407,7 +409,7 @@ const MaintenancePage: React.FC = () => {
                                                 </td>
                                             </tr>
                                         ) : (
-                                            config.trusted_ips.map((ip: any) => (
+                                            config.trusted_ips.map((ip: TrustedIP) => (
                                                 <tr key={ip.ip}>
                                                     <td>
                                                         <span className="mnt-ip-addr">{ip.ip}</span>

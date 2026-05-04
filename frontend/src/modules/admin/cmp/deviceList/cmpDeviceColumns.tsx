@@ -7,6 +7,7 @@ import Tag from '../../../../components/ui/Tag';
 import HighlightText from '../../../../components/common/HighlightText';
 import { type ColumnType } from '../../../../components/common/SimpleTable';
 import type { CmpDevice } from '../../../../types/cmp';
+import type { PermissionKey } from '../../../../types/admin';
 import { detectBrandFromModel } from '../../../../utils/analyticsConstants';
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
@@ -29,7 +30,7 @@ type BuildCmpDeviceColumnsParams = {
     handleSelectAll: (e: React.ChangeEvent<HTMLInputElement>) => void;
     confirmDelete: (args: { title: string; content: string; onConfirm: () => void }) => void;
     handleDelete: (id: string) => void;
-    hasPermission: (permission?: any) => boolean;
+    hasPermission: (permission?: PermissionKey) => boolean;
     searchValue: string;
 };
 
@@ -146,39 +147,39 @@ export const buildCmpDeviceColumns = ({
             render: (_val, record) => {
                 const desc = record.display?.['Description'] || record.description;
                 return desc ? (
-                    <div className="device-list-info-desc" title={String(desc)}>{desc}</div>
+                    <div className="device-list-info-desc" title={String(desc)}>{String(desc)}</div>
                 ) : '-';
             }
         },
         {
             title: t('cmp.device_list.price') || 'Price',
             key: 'price',
-            render: (_val, record) => record.display?.['Price'] || '-'
+            render: (_val, record) => String(record.display?.['Price'] || '-')
         },
         {
             title: t('cmp.device_list.type') || 'Type',
             key: 'type',
-            render: (_val, record) => record.display?.['Type'] || record.display?.['Device Type'] || '-'
+            render: (_val, record) => String(record.display?.['Type'] || record.display?.['Device Type'] || '-')
         },
         {
             title: t('cmp.device_list.wifi_standard') || 'WiFi Standard',
             key: 'wifi_standard',
-            render: (_val, record) => record.display?.['WiFi Standard'] || record.display?.['WiFi Standard'] || '-'
+            render: (_val, record) => String(record.display?.['WiFi Standard'] || record.display?.['WiFi Standard'] || '-')
         },
         {
             title: t('cmp.device_list.mimo') || 'MIMO',
             key: 'mimo',
-            render: (_val, record) => record.display?.['MIMO'] || '-'
+            render: (_val, record) => String(record.display?.['MIMO'] || '-')
         },
         {
             title: t('cmp.device_list.spatial_streams') || 'Spatial Streams',
             key: 'spatial_streams',
-            render: (_val, record) => record.display?.['Spatial Streams'] || '-'
+            render: (_val, record) => String(record.display?.['Spatial Streams'] || '-')
         },
         {
             title: t('cmp.device_list.power_source') || 'Power Source',
             key: 'power_source',
-            render: (_val, record) => record.display?.['Power Source'] || record.display?.['Power Sources'] || '-'
+            render: (_val, record) => String(record.display?.['Power Source'] || record.display?.['Power Sources'] || '-')
         },
         {
             title: t('cmp.device_list.antenna') || 'Antenna',

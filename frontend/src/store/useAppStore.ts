@@ -3,6 +3,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '../types/auth';
+import type { SystemStats } from '../types/admin';
+import type { Brand } from '../types/brand';
+import type { Category } from '../types/category';
 
 type ThemeType = 'light' | 'dark';
 type LanguageType = 'vi' | 'en';
@@ -31,9 +34,9 @@ interface AppState {
         isLoaded: boolean;
     };
     adminStats: {
-        data: any | null; // SystemStats
-        brands: any[];
-        categories: any[];
+        data: SystemStats | null;
+        brands: Brand[];
+        categories: Category[];
         isLoaded: boolean;
         entitiesLoaded: boolean;
     };
@@ -49,8 +52,8 @@ interface AppState {
     
     // Actions
     setClientStats: (stats: Partial<AppState['clientStats']>) => void;
-    setAdminStats: (data: any) => void;
-    setAdminEntities: (entities: { brands?: any[]; categories?: any[] }) => void;
+    setAdminStats: (data: SystemStats) => void;
+    setAdminEntities: (entities: { brands?: Brand[]; categories?: Category[] }) => void;
     setExpiringCount: (count: number) => void;
     setExpiringOverview: (payload: { count: number; milestones?: Partial<ExpiringMilestonesState>; expiredCount?: number }) => void;
     

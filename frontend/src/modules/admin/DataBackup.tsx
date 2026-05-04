@@ -20,6 +20,13 @@ type DataSectionKey = typeof DATA_SECTIONS[number]['key'];
 type ViewMode = 'selector' | 'export' | 'import';
 type ExportType = 'combined' | 'separate';
 
+interface BackupData {
+    version: string;
+    timestamp: string;
+    data: Record<string, unknown[]>;
+    section?: string;
+}
+
 const DataBackup: React.FC = () => {
     const { t } = useTranslation();
     const [viewMode, setViewMode] = useState<ViewMode>('selector');
@@ -60,14 +67,14 @@ const DataBackup: React.FC = () => {
                 );
                 const results = await Promise.all(requests);
                 
-                const backupData: any = {
+                const backupData: BackupData = {
                     version: '1.2',
                     timestamp: new Date().toISOString(),
                     data: {}
                 };
 
                 sectionsToExport.forEach((section, index) => {
-                    backupData.data[section] = (results[index] as any).data || [];
+                    backupData.data[section] = ((results[index] as unknown) as { data: unknown[] }).data || [];
                 });
 
                 const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
@@ -75,11 +82,11 @@ const DataBackup: React.FC = () => {
             } else {
                 for (const section of sectionsToExport) {
                     const res = await axiosClient.get(urlMap[section as DataSectionKey], { params: { limit: 10000 } });
-                    const backupData = {
+                    const backupData: BackupData = {
                         version: '1.2',
                         section,
                         timestamp: new Date().toISOString(),
-                        data: { [section]: (res as any).data || [] }
+                        data: { [section]: ((res as unknown) as { data: unknown[] }).data || [] }
                     };
                     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
                     saveAs(blob, `backup_${section}_${new Date().toISOString().split('T')[0]}.json`);
@@ -134,7 +141,7 @@ const DataBackup: React.FC = () => {
         reader.readAsText(file);
     };
 
-    const processImport = async (data: any) => {
+    const processImport = async (data: BackupData['data']) => {
         setImporting(true);
         setImportLog([]);
         const logs: string[] = [];
@@ -147,7 +154,7 @@ const DataBackup: React.FC = () => {
         try {
             if (data.categories?.length) {
                 logMsg(`Importing ${data.categories.length} categories...`);
-                for (const item of data.categories) {
+                for (const item of data.categories as Record<string, unknown>[]) {
                     try {
                         const { _id, created_at, updated_at, children, ...cleanItem } = item;
                         await axiosClient.post('/categories', cleanItem);
@@ -158,7 +165,7 @@ const DataBackup: React.FC = () => {
 
             if (data.brands?.length) {
                 logMsg(`Importing ${data.brands.length} brands...`);
-                for (const item of data.brands) {
+                for (const item of data.brands as Record<string, unknown>[]) {
                     try {
                         const { _id, created_at, updated_at, ...cleanItem } = item;
                         await axiosClient.post('/brands', cleanItem);
@@ -169,7 +176,7 @@ const DataBackup: React.FC = () => {
 
             if (data.cmp_devices?.length) {
                 logMsg(`Importing ${data.cmp_devices.length} CMP devices...`);
-                for (const item of data.cmp_devices) {
+                for (const item of data.cmp_devices as Record<string, unknown>[]) {
                     try {
                         const { _id, created_at, updated_at, ...cleanItem } = item;
                         await axiosClient.post('/cmp/devices', cleanItem);
@@ -178,7 +185,7 @@ const DataBackup: React.FC = () => {
                 logMsg('CMP devices ok.');
             }
 
-            const srlData = data.devices || data.srl_devices;
+            const srlData = (data.devices || data.srl_devices) as Record<string, unknown>[] | undefined;
             if (srlData?.length) {
                 logMsg(`Importing ${srlData.length} SRL devices...`);
                 for (const item of srlData) {

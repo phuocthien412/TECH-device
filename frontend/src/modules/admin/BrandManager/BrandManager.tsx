@@ -48,7 +48,7 @@ const useBreakpoints = () => {
 
 const BrandManager: React.FC = () => {
     const { data: brandsData, isLoading: loadingBrands } = useBrands();
-    const brands = Array.isArray(brandsData) ? brandsData : ((brandsData as any)?.data || []);
+    const brands = brandsData || [];
     
     const createBrand = useCreateBrand();
     const updateBrand = useUpdateBrand();

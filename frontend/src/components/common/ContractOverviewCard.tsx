@@ -93,14 +93,14 @@ const ContractOverviewCard = <T extends BaseRow>({
         const visibleCols = allColumns.filter(col => visibleColumns.has(col.key as string));
 
         // Helper to extract text value from a record for a given column
-        const getValueFromRecord = (col: any, record: T) => {
+        const getValueFromRecord = (col: ColumnType<T>, record: T) => {
             let value = undefined;
             // 1. Try dataIndex
             if (col.dataIndex) {
                 if (Array.isArray(col.dataIndex)) {
-                    value = col.dataIndex.reduce((acc: any, curr: any) => acc?.[curr], record);
+                    value = col.dataIndex.reduce((acc: unknown, curr: string) => (acc as Record<string, unknown>)?.[curr], record);
                 } else {
-                    value = (record as any)[col.dataIndex];
+                    value = (record as Record<string, unknown>)[col.dataIndex as string];
                 }
             }
 
@@ -138,7 +138,7 @@ const ContractOverviewCard = <T extends BaseRow>({
             return {
                 ...col,
                 filters: filters.length > 0 ? filters : undefined,
-                onFilter: (value: any, record: T) => {
+                onFilter: (value: unknown, record: T) => {
                     const recordValue = getValueFromRecord(col, record);
                     return recordValue === value;
                 }

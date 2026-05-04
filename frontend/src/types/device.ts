@@ -27,7 +27,7 @@ export interface DeviceRecord {
     // Replaces raw_data: simplified list of keys for order
     spec_order?: string[];
     // Replaces specs: flat dictionary of specifications
-    display?: Record<string, any>;
+    display?: Record<string, unknown>;
     created_at?: string;
     updated_at?: string;
 }

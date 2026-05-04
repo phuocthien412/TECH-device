@@ -184,7 +184,7 @@ const ServiceCalendar: React.FC = () => {
         try {
             await createServiceAction({
                 device_id: formState.deviceId,
-                status: formState.status as any,
+                status: formState.status,
                 start_date: start.format('YYYY-MM-DD'),
                 end_date: end?.format('YYYY-MM-DD')
             });

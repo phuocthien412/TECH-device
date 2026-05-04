@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 import ImageUploader from '../../../../components/common/ImageUploader';
 import RequiredLabel from '../../../../components/common/RequiredLabel';
 
+import type { Category, CategoryFormData } from '../../../../types/category';
+
 interface CategoryFormModalProps {
     visible: boolean;
-    editingCategory: any | null;
-    formValues: any;
-    setFormValues: React.Dispatch<React.SetStateAction<any>>;
+    editingCategory: Category | null;
+    formValues: CategoryFormData;
+    setFormValues: React.Dispatch<React.SetStateAction<CategoryFormData>>;
     onClose: () => void;
     onSubmit: (e: React.FormEvent) => void;
-    parentOptions: any[];
+    parentOptions: (Category & { level: number })[];
     selectedImageFile: File | null;
     setSelectedImageFile: (file: File | null) => void;
     slugTouched: boolean;
@@ -56,7 +58,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                                     className="category-manager-input"
                                     value={formValues.parent_id ?? ''}
                                     onChange={(event) =>
-                                        setFormValues((prev: any) => ({
+                                        setFormValues((prev) => ({
                                             ...prev,
                                             parent_id: event.target.value || undefined,
                                         }))
@@ -80,7 +82,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                                     value={formValues.name}
                                     onChange={(event) => {
                                         const value = event.target.value;
-                                        setFormValues((prev: any) => ({
+                                        setFormValues((prev) => ({
                                             ...prev,
                                             name: value,
                                             slug: !editingCategory && !slugTouched ? buildSlug(value) : prev.slug,
@@ -99,7 +101,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                                     value={formValues.slug}
                                     onChange={(event) => {
                                         setSlugTouched(true);
-                                        setFormValues((prev: any) => ({ ...prev, slug: event.target.value }));
+                                        setFormValues((prev) => ({ ...prev, slug: event.target.value }));
                                     }}
                                     required
                                 />
@@ -115,7 +117,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                                             setSelectedImageFile(img);
                                         } else {
                                             setSelectedImageFile(null);
-                                            setFormValues((prev: any) => ({ ...prev, image: (img as string) || '' }));
+                                            setFormValues((prev) => ({ ...prev, image: (img as string) || '' }));
                                         }
                                     }}
                                     maxCount={1}
@@ -130,7 +132,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                                         type="checkbox"
                                         checked={formValues.is_active}
                                         onChange={(event) =>
-                                            setFormValues((prev: any) => ({
+                                            setFormValues((prev) => ({
                                                 ...prev,
                                                 is_active: event.target.checked,
                                             }))

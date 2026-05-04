@@ -5,16 +5,19 @@ import { useTranslation } from 'react-i18next';
 import Card from '../../../../components/ui/Card';
 import { SortableCategory, SortableAttribute } from './VisualSpecSortables';
 
+import type { DeviceRawData, SpecAttribute } from '../../../../types/device';
+import type { ConfirmPopupProps } from '../../../../components/common/ConfirmPopup';
+
 interface VisualSpecCategoryCardProps {
-    spec: any;
+    spec: NonNullable<DeviceRawData['specifications']>[number];
     index: number;
     isCollapsed: boolean;
     activeId: string | null;
-    visibleAttributes: Array<{ attr: any, originalIndex: number }>;
-    data: any;
+    visibleAttributes: Array<{ attr: SpecAttribute, originalIndex: number }>;
+    data: DeviceRawData;
     onToggleCollapse: (id: string) => void;
-    onUpdateSpecs: (newSpecs: any[]) => void;
-    onConfirmDelete: (options: any) => void;
+    onUpdateSpecs: (newSpecs: Required<DeviceRawData>['specifications']) => void;
+    onConfirmDelete: (options: Omit<ConfirmPopupProps, 'icon' | 'okType' | 'okText' | 'cancelText'>) => void;
     onGenerateUUID: () => string;
 }
 
@@ -33,20 +36,21 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
     const { t } = useTranslation();
 
     return (
-        <SortableCategory key={spec._id} id={spec._id} isDragging={activeId === spec._id}>
+        <SortableCategory key={spec._id} id={spec._id || ''} isDragging={activeId === spec._id}>
             <Card
                 title={
                     <div className="visual-spec-category-header">
                         <button
                             type="button"
                             className="ui-button ui-button-ghost"
-                            onClick={() => onToggleCollapse(spec._id)}
+                            onClick={() => onToggleCollapse(spec._id || '')}
                         >
                             {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                         </button>
                         <input
                             value={spec.category}
                             onChange={(e) => {
+                                if (!data.specifications) return;
                                 const newSpecs = [...data.specifications];
                                 newSpecs[index].category = e.target.value;
                                 onUpdateSpecs(newSpecs);
@@ -71,7 +75,7 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
                                     name: spec.category,
                                 }),
                                 onConfirm: () => {
-                                    const newSpecs = data.specifications.filter((_: any, i: number) => i !== index);
+                                    const newSpecs = (data.specifications || []).filter((_, i: number) => i !== index);
                                     onUpdateSpecs(newSpecs);
                                 },
                             });
@@ -86,12 +90,12 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
                     <>
                         <SortableContext
                             items={visibleAttributes
-                                .map(({ attr }: any) => attr._id)
-                                .filter((id: string | undefined): id is string => Boolean(id))}
+                                .map(({ attr }) => attr._id)
+                                .filter((id): id is string => Boolean(id))}
                             strategy={verticalListSortingStrategy}
                         >
                             <div className="visual-spec-attr-list">
-                                {visibleAttributes.map(({ attr, originalIndex }: any) => (
+                                {visibleAttributes.map(({ attr, originalIndex }) => (
                                     <SortableAttribute
                                         key={attr._id || `${spec._id}-${originalIndex}`}
                                         id={attr._id || `${spec._id}-${originalIndex}`}
@@ -102,9 +106,11 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
                                                 placeholder="Key"
                                                 value={attr.key}
                                                 onChange={(e) => {
-                                                    const newSpecs = [...data.specifications];
-                                                    newSpecs[index].attributes[originalIndex].key = e.target.value;
-                                                    onUpdateSpecs(newSpecs);
+                                                    const newSpecs = [...(data.specifications || [])];
+                                                    if (newSpecs[index]?.attributes) {
+                                                        newSpecs[index].attributes[originalIndex].key = e.target.value;
+                                                        onUpdateSpecs(newSpecs);
+                                                    }
                                                 }}
                                                 className="visual-spec-input"
                                             />
@@ -113,9 +119,11 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
                                                 placeholder="Value"
                                                 value={attr.value}
                                                 onChange={(e) => {
-                                                    const newSpecs = [...data.specifications];
-                                                    newSpecs[index].attributes[originalIndex].value = e.target.value;
-                                                    onUpdateSpecs(newSpecs);
+                                                    const newSpecs = [...(data.specifications || [])];
+                                                    if (newSpecs[index]?.attributes) {
+                                                        newSpecs[index].attributes[originalIndex].value = e.target.value;
+                                                        onUpdateSpecs(newSpecs);
+                                                    }
                                                 }}
                                                 className="visual-spec-textarea"
                                                 rows={1}
@@ -131,11 +139,13 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
                                                         name: attr.key,
                                                     }),
                                                     onConfirm: () => {
-                                                        const newSpecs = [...data.specifications];
-                                                        newSpecs[index].attributes = newSpecs[index].attributes.filter(
-                                                            (_: any, i: number) => i !== originalIndex,
-                                                        );
-                                                        onUpdateSpecs(newSpecs);
+                                                        const specs = data.specifications || [];
+                                                        if (specs[index]?.attributes) {
+                                                            specs[index].attributes = specs[index].attributes!.filter(
+                                                                (_, i: number) => i !== originalIndex,
+                                                            );
+                                                            onUpdateSpecs([...specs]);
+                                                        }
                                                     },
                                                 });
                                             }}
@@ -151,9 +161,9 @@ export const VisualSpecCategoryCard: React.FC<VisualSpecCategoryCardProps> = ({
                             type="button"
                             className="ui-button ui-button-outline visual-spec-add-attr"
                             onClick={() => {
-                                const newSpecs = [...data.specifications];
+                                const newSpecs = [...(data.specifications || [])];
                                 if (!newSpecs[index].attributes) newSpecs[index].attributes = [];
-                                newSpecs[index].attributes.push({
+                                newSpecs[index].attributes!.push({
                                     _id: onGenerateUUID(),
                                     key: '',
                                     value: '',

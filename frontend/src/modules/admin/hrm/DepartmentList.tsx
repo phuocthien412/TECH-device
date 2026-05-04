@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import React, { useMemo, useState } from 'react';
 import { Edit2, Plus, RefreshCw, Layers, Trash2, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -113,8 +114,9 @@ const DepartmentList: React.FC = () => {
                 notify('success', t('common.success'), t('hrm.departments.create_success', 'Department created'));
             }
             setModalVisible(false);
-        } catch (error: any) {
-            notify('error', t('common.error'), error?.response?.data?.detail || t('common.error_occurred'));
+        } catch (error: unknown) {
+            const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
+            notify('error', t('common.error'), detail || t('common.error_occurred'));
         }
     };
 

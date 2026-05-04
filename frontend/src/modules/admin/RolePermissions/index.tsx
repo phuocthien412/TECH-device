@@ -150,7 +150,7 @@ const RolePermissions: React.FC = () => {
             setCreateForm(EMPTY_FORM);
             setCreateErrors({});
             setSelectedRoleKey(newKey);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Create role failed', error);
             notificationService.alert(t('admin.role_permissions.msg.create_error'), t('admin.role_permissions.msg.create_error'), 'error');
         } finally {
@@ -173,7 +173,7 @@ const RolePermissions: React.FC = () => {
             notificationService.alert(t('admin.role_permissions.msg.save_success'), t('admin.role_permissions.msg.save_success'), 'success');
             setEditModalOpen(false);
             setSelectedRoleKey(editForm.key);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Edit role failed', error);
             notificationService.alert(t('admin.role_permissions.msg.save_error'), t('admin.role_permissions.msg.save_error'), 'error');
         } finally {

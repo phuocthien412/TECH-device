@@ -364,7 +364,6 @@ const ClientComparison: React.FC = () => {
             ),
             key: 'select',
             width: isMobile ? 0 : 40,
-            headerClassName: isMobile ? 'mobile-hide-column' : '',
             render: (_, record) => (
                 <div className={isMobile ? 'client-comparison-mobile-checkbox' : ''}>
                     <input
@@ -455,33 +454,33 @@ const ClientComparison: React.FC = () => {
         {
             title: t('cmp.device_list.price') || 'Price',
             key: 'price',
-            render: (_val, record) => record.display?.['Price'] || '-',
+            render: (_val, record) => String(record.display?.['Price'] || '-'),
         },
         {
             title: t('cmp.device_list.type') || 'Type',
             key: 'type',
-            render: (_val, record) => record.display?.['Type'] || record.display?.['Device Type'] || '-',
+            render: (_val, record) => String(record.display?.['Type'] || record.display?.['Device Type'] || '-'),
         },
         {
             title: t('cmp.device_list.wifi_standard') || 'WiFi Standard',
             key: 'wifi_standard',
-            render: (_val, record) => record.display?.['WiFi Standard'] || '-',
+            render: (_val, record) => String(record.display?.['WiFi Standard'] || '-'),
         },
         {
             title: t('cmp.device_list.mimo') || 'MIMO',
             key: 'mimo',
-            render: (_val, record) => record.display?.['MIMO'] || '-',
+            render: (_val, record) => String(record.display?.['MIMO'] || '-'),
         },
         {
             title: t('cmp.device_list.spatial_streams') || 'Spatial Streams',
             key: 'spatial_streams',
-            render: (_val, record) => record.display?.['Spatial Streams'] || '-',
+            render: (_val, record) => String(record.display?.['Spatial Streams'] || '-'),
         },
         {
             title: t('cmp.device_list.power_source') || 'Power Source',
             key: 'power_source',
             render: (_val, record) =>
-                record.display?.['Power Source'] || record.display?.['Power Sources'] || '-',
+                String(record.display?.['Power Source'] || record.display?.['Power Sources'] || '-'),
         },
         {
             title: t('cmp.device_list.antenna') || 'Antenna',

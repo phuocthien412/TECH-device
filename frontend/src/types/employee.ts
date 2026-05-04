@@ -11,7 +11,7 @@ export interface Employee {
     position?: string;
     phone?: string;
     avatar?: string;
-    profile_data?: Record<string, any>;
+    profile_data?: Record<string, unknown>;
     created_at?: string;
     updated_at?: string;
 }
@@ -27,7 +27,7 @@ export interface EmployeeCreate {
     position?: string;
     phone?: string;
     avatar?: string;
-    profile_data?: Record<string, any>;
+    profile_data?: Record<string, unknown>;
 }
 
 export interface EmployeeUpdate {
@@ -39,5 +39,5 @@ export interface EmployeeUpdate {
     position?: string;
     phone?: string;
     avatar?: string;
-    profile_data?: Record<string, any>;
+    profile_data?: Record<string, unknown>;
 }

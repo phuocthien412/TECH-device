@@ -47,9 +47,11 @@ const useBreakpoints = (): Breakpoints => {
 
 // --- Main Component ---
 
+import type { DeviceRawData } from '../../../../types/device';
+
 interface VisualSpecEditorProps {
-    data: any;
-    onChange: (data: any) => void;
+    data: DeviceRawData;
+    onChange: (data: DeviceRawData) => void;
     mode?: 'full' | 'flat';
 }
 
@@ -71,8 +73,8 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
     const screens = useBreakpoints();
 
     // History Management
-    const [history, setHistory] = useState<any[]>([]);
-    const initialDataRef = useRef<any | null>(null);
+    const [history, setHistory] = useState<DeviceRawData[]>([]);
+    const initialDataRef = useRef<DeviceRawData | null>(null);
 
     useEffect(() => {
         if (data && !initialDataRef.current) {
@@ -99,7 +101,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
         }
     };
 
-    const handleChange = (newData: any) => {
+    const handleChange = (newData: DeviceRawData) => {
         addToHistory();
         onChange(newData);
     };
@@ -124,7 +126,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
     };
 
     const handleCollapseAll = () => {
-        const allIds = (data.specifications || []).map((s: any) => s._id);
+        const allIds = (data?.specifications || []).map((s) => s._id).filter((id): id is string => !!id);
         setCollapsedCategories(new Set(allIds));
     };
 
@@ -148,15 +150,15 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
         const { active, over } = event;
         if (!over || active.id === over.id) return;
 
-        const specs = [...(data.specifications || [])];
+        const specs = [...(data?.specifications || [])];
 
-        const oldCatIndex = specs.findIndex((item: any) => item._id === active.id);
+        const oldCatIndex = specs.findIndex((item) => item._id === active.id);
         if (oldCatIndex !== -1) {
-            let newCatIndex = specs.findIndex((item: any) => item._id === over.id);
+            let newCatIndex = specs.findIndex((item) => item._id === over.id);
 
             if (newCatIndex === -1) {
-                specs.forEach((cat: any, index: number) => {
-                    if (cat.attributes && cat.attributes.some((attr: any) => attr._id === over.id)) {
+                specs.forEach((cat, index) => {
+                    if (cat.attributes && cat.attributes.some((attr) => attr._id === over.id)) {
                         newCatIndex = index;
                     }
                 });
@@ -173,7 +175,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
         let sourceAttrIndex = -1;
 
         specs.forEach((cat, cIdx) => {
-            const aIdx = (cat.attributes || []).findIndex((a: any) => a._id === active.id);
+            const aIdx = (cat.attributes || []).findIndex((a: SpecAttribute) => a._id === active.id);
             if (aIdx !== -1) {
                 sourceCatIndex = cIdx;
                 sourceAttrIndex = aIdx;
@@ -185,7 +187,7 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
             let targetAttrIndex = -1;
 
             specs.forEach((cat, cIdx) => {
-                const aIdx = (cat.attributes || []).findIndex((a: any) => a._id === over.id);
+                const aIdx = (cat.attributes || []).findIndex((a: SpecAttribute) => a._id === over.id);
                 if (aIdx !== -1) {
                     targetCatIndex = cIdx;
                     targetAttrIndex = aIdx;
@@ -194,25 +196,25 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
 
             if (targetCatIndex !== -1 && sourceCatIndex === targetCatIndex) {
                 const cat = { ...specs[sourceCatIndex] };
-                cat.attributes = arrayMove(cat.attributes, sourceAttrIndex, targetAttrIndex);
+                cat.attributes = arrayMove(cat.attributes || [], sourceAttrIndex, targetAttrIndex);
                 specs[sourceCatIndex] = cat;
                 onChange({ ...data, specifications: specs });
             } else if (targetCatIndex !== -1 && sourceCatIndex !== targetCatIndex) {
                 const newSpecs = [...specs];
-                const [movedAttribute] = newSpecs[sourceCatIndex].attributes.splice(sourceAttrIndex, 1);
+                const [movedAttribute] = newSpecs[sourceCatIndex].attributes!.splice(sourceAttrIndex, 1);
 
                 if (!newSpecs[targetCatIndex].attributes) newSpecs[targetCatIndex].attributes = [];
                 if (targetAttrIndex !== -1) {
-                    newSpecs[targetCatIndex].attributes.splice(targetAttrIndex, 0, movedAttribute);
+                    newSpecs[targetCatIndex].attributes!.splice(targetAttrIndex, 0, movedAttribute);
                 } else {
-                    newSpecs[targetCatIndex].attributes.push(movedAttribute);
+                    newSpecs[targetCatIndex].attributes!.push(movedAttribute);
                 }
                 onChange({ ...data, specifications: newSpecs });
             } else if (targetCatIndex === -1) {
-                const targetCategory = specs.find((cat: any) => cat._id === over.id);
+                const targetCategory = specs.find((cat) => cat._id === over.id);
                 if (targetCategory) {
                     const newSpecs = [...specs];
-                    const [movedAttribute] = newSpecs[sourceCatIndex].attributes.splice(sourceAttrIndex, 1);
+                    const [movedAttribute] = newSpecs[sourceCatIndex].attributes!.splice(sourceAttrIndex, 1);
                     const targetCatIdx = newSpecs.findIndex((cat) => cat._id === over.id);
                     if (!newSpecs[targetCatIdx].attributes) newSpecs[targetCatIdx].attributes = [];
                     newSpecs[targetCatIdx].attributes.push(movedAttribute);
@@ -222,11 +224,11 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
         }
     };
 
-    const handleGeneralInfoChange = (_: any, allValues: any) => {
+    const handleGeneralInfoChange = (_: unknown, allValues: Record<string, string>) => {
         handleChange({ ...data, general_info: allValues });
     };
 
-    const updateSpecs = (newSpecs: any[]) => {
+    const updateSpecs = (newSpecs: Required<DeviceRawData>['specifications']) => {
         handleChange({ ...data, specifications: newSpecs });
     };
 
@@ -248,11 +250,11 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
     const getActiveItemData = () => {
         if (!activeId) return null;
 
-        const category = (data.specifications || []).find((s: any) => s._id === activeId);
+        const category = (data?.specifications || []).find((s) => s._id === activeId);
         if (category) return { type: 'category', data: category };
 
-        for (const cat of data.specifications || []) {
-            const attr = (cat.attributes || []).find((a: any) => a._id === activeId);
+        for (const cat of data?.specifications || []) {
+            const attr = (cat.attributes || []).find((a) => a._id === activeId);
             if (attr) return { type: 'attribute', data: attr };
         }
         return null;
@@ -308,9 +310,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
                         onDragEnd={handleDragEnd}
                     >
                         {/* Sortable Context Logic - Keep existing */}
-                        <SortableContext items={(data.specifications || []).map((s: any) => s._id)} strategy={verticalListSortingStrategy}>
-                            {(data.specifications || []).map((spec: any, index: number) => {
-                                const isCollapsed = collapsedCategories.has(spec._id);
+                        <SortableContext items={(data.specifications || []).map((s) => s._id).filter((id): id is string => !!id)} strategy={verticalListSortingStrategy}>
+                            {(data.specifications || []).map((spec, index: number) => {
+                                const isCollapsed = collapsedCategories.has(spec._id || '');
                                 const visibleAttributes = (spec.attributes || [])
                                     .map((attr: SpecAttribute, originalIndex: number): VisibleAttribute => ({ attr, originalIndex }))
                                     .filter(({ attr }: VisibleAttribute) => !isHiddenSpecKey(attr.key));
@@ -335,9 +337,9 @@ const VisualSpecEditor: React.FC<VisualSpecEditorProps> = ({ data, onChange, mod
                         <DragOverlay dropAnimation={dropAnimation}>
                             {activeItem ? (
                                 activeItem.type === 'category' ? (
-                                    <CategoryOverlay category={activeItem.data} />
+                                    <CategoryOverlay category={activeItem.data as NonNullable<DeviceRawData['specifications']>[number]} />
                                 ) : (
-                                    <AttributeOverlay attr={activeItem.data} />
+                                    <AttributeOverlay attr={activeItem.data as SpecAttribute} />
                                 )
                             ) : null}
                         </DragOverlay>

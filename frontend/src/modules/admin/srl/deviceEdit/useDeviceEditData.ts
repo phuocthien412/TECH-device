@@ -1,13 +1,14 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
+import type { TFunction } from 'i18next';
 import { useSrlDevice, useUpdateSrlDevice, useSyncServiceActions, useDeleteServiceActionsByDevice } from '../../../../hooks/useSrlDevices';
 import { useImageUpload } from '../../../../hooks/useImageUpload';
 import type { DeviceRecord, DeviceRawData, SpecAttribute, ServiceStatus } from '../../../../types/device';
 import { useConfirmPopup } from '../../../../components/common/ConfirmPopup';
 import { useNotify } from '../../../../hooks/useNotify';
 
-export const useDeviceEditData = (id: string | undefined, t: any) => {
+export const useDeviceEditData = (id: string | undefined, t: TFunction) => {
     const navigate = useNavigate();
     const { confirm } = useConfirmPopup();
     const { notify } = useNotify();
@@ -79,7 +80,7 @@ export const useDeviceEditData = (id: string | undefined, t: any) => {
         };
 
         if (newData.specifications) {
-            newData.specifications = newData.specifications.map((spec: any) => {
+            newData.specifications = newData.specifications.map((spec: { category: string; attributes?: SpecAttribute[]; _id?: string }) => {
                 const seenKeys = new Set<string>();
                 const dedupedAttrs = (spec.attributes || []).reduce((acc: SpecAttribute[], attr: SpecAttribute) => {
                     const normKey = String(attr.key || '').trim().toLowerCase();
@@ -101,15 +102,15 @@ export const useDeviceEditData = (id: string | undefined, t: any) => {
         if (!nextData.specifications) nextData.specifications = [{ category: 'General', attributes: [] }];
 
         const normalizedKey = key.trim().toLowerCase();
-        let targetCategory = nextData.specifications.find((cat: any) =>
-            (cat.attributes || []).some((attr: any) => String(attr.key || '').trim().toLowerCase() === normalizedKey),
+        let targetCategory = nextData.specifications.find((cat: { category: string; attributes?: SpecAttribute[]; _id?: string }) =>
+            (cat.attributes || []).some((attr: SpecAttribute) => String(attr.key || '').trim().toLowerCase() === normalizedKey),
         );
 
         if (!targetCategory) targetCategory = nextData.specifications[0];
         if (!targetCategory.attributes) targetCategory.attributes = [];
 
         const existing = targetCategory.attributes.find(
-            (attr: any) => String(attr.key || '').trim().toLowerCase() === normalizedKey,
+            (attr: SpecAttribute) => String(attr.key || '').trim().toLowerCase() === normalizedKey,
         );
 
         if (existing) {
@@ -232,7 +233,7 @@ export const useDeviceEditData = (id: string | undefined, t: any) => {
                     const flatSpecs: Record<string, string> = {};
                     const specOrder: string[] = [];
 
-                    editorData.specifications?.forEach((cat: any) => {
+                    editorData.specifications?.forEach((cat: { category: string; attributes?: SpecAttribute[]; _id?: string }) => {
                         cat.attributes?.forEach((attr: SpecAttribute) => {
                             if (attr.key) {
                                 flatSpecs[attr.key] = attr.value;

@@ -72,7 +72,7 @@ const useBreakpoints = () => {
 
 const CategoryManager: React.FC = () => {
     const { data: categoriesData, isLoading: loadingCategories } = useCategories();
-    const categoriesList = Array.isArray(categoriesData) ? categoriesData : ((categoriesData as any)?.data || []);
+    const categoriesList = categoriesData || [];
     const categories = useMemo(() => buildTree(categoriesList), [categoriesList]);
 
     const createCategory = useCreateCategory();

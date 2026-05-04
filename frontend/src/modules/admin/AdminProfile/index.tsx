@@ -3,6 +3,7 @@ import { Loader2, Save, Trash2, Upload, User, Layers, Phone } from 'lucide-react
 import axios, { AxiosError } from 'axios';
 import { useAppStore } from '../../../store/useAppStore';
 import { notificationService } from '../../../services/notificationService';
+import { UserRole } from '../../../types/auth';
 import { useProfile, useUpdateProfile, useRoles } from '../../../hooks/useProfile';
 import { useImageUpload } from '../../../hooks/useImageUpload';
 import { useTranslation } from 'react-i18next';
@@ -61,7 +62,7 @@ const AdminProfile: React.FC = () => {
 
     useEffect(() => {
         if (userData) {
-            setInitialData(userData as any);
+            setInitialData(userData as UserData);
             setFormValues((prev) => {
                 // Chỉ set nếu avatar chưa bị đổi trong quá trình preview
                 const currentFormAvatar = prev.avatar === avatarPreview ? prev.avatar : userData.avatar ?? '';
@@ -76,7 +77,12 @@ const AdminProfile: React.FC = () => {
             setDepartmentName(userData.department || '');
             // Đồng bộ Redux/Zustand Store
             if (user) {
-                login({ ...user, full_name: userData.full_name ?? user.full_name ?? '', avatar: userData.avatar ?? user.avatar, role: (userData.role as any) ?? user.role });
+                login({
+                    ...user,
+                    full_name: userData.full_name ?? user.full_name ?? '',
+                    avatar: userData.avatar ?? user.avatar,
+                    role: (userData.role ?? user.role) as UserRole
+                });
             }
         }
     }, [userData]);
@@ -184,7 +190,12 @@ const AdminProfile: React.FC = () => {
             const updatedUser = await updateProfileMutation.mutateAsync(requestPayload);
 
             if (user && updatedUser) {
-                login({ ...user, full_name: updatedUser.full_name ?? user.full_name ?? '', avatar: updatedUser.avatar ?? formValues.avatar ?? user.avatar, role: updatedUser.role ?? user.role });
+                login({
+                    ...user,
+                    full_name: updatedUser.full_name ?? user.full_name ?? '',
+                    avatar: updatedUser.avatar ?? formValues.avatar ?? user.avatar,
+                    role: (updatedUser.role ?? user.role) as UserRole
+                });
                 setAvatarPreview(undefined);
             }
             setInitialData(updatedUser);

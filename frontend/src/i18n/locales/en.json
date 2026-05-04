@@ -1225,7 +1225,7 @@
     },
     "expiring": {
       "title": "Warranty & Contract Expiry",
-      "subtitle": "Devices with 180 days (or less) remaining before warranty/contract expiration.",
+      "subtitle": "Devices with 180 days remaining before warranty/contract expiration.",
       "product": "Product",
       "customer": "Customer",
       "end_date": "Expiration Date",

@@ -34,6 +34,10 @@ interface ConfigState {
   EXPIRY_EMAIL_MANUAL_ACTOR_THROTTLE_SECONDS: number;
 }
 
+interface BulkConfigResponse {
+  success: boolean;
+  data: Partial<ConfigState>;
+}
 
 const NotificationSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -72,7 +76,7 @@ const NotificationSettings: React.FC = () => {
   const fetchConfigs = useCallback(async () => {
     try {
       setLoading(true);
-      const response: any = await axiosClient.post('/admin/configs/bulk', configKeys);
+      const response = await axiosClient.post<BulkConfigResponse>('/admin/configs/bulk', configKeys);
       if (response.success && response.data) {
           // Sync with server values, keeping defaults for missing ones
           setFormValues(prev => ({
@@ -99,7 +103,7 @@ const NotificationSettings: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target as HTMLInputElement;
-    let newValue: any = value;
+    let newValue: string | number | boolean = value;
 
     if (type === 'checkbox') {
       newValue = (e.target as HTMLInputElement).checked;
@@ -117,7 +121,7 @@ const NotificationSettings: React.FC = () => {
   const handleSave = async () => {
     try {
       setSaving(true);
-      const response: any = await axiosClient.put('/admin/configs/bulk', formValues);
+      const response = await axiosClient.put<BulkConfigResponse>('/admin/configs/bulk', formValues);
       if (response.success) {
         notify('success', t('common.success'), t('common.toast.save_success'));
         setIsDirty(false);

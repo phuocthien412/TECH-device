@@ -1,5 +1,6 @@
 // src/modules/hrm/EmployeeList.tsx
 // Version: 2.0 - Custom UI with responsive cards
+import { isAxiosError } from 'axios';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Edit2, Plus, RefreshCw, Users, Layers, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -159,8 +160,9 @@ const EmployeeList: React.FC = () => {
             }
             setModalVisible(false);
             setEditingEmployee(null);
-        } catch (error: any) {
-            notify('error', t('common.error'), error?.response?.data?.detail || t('hrm.submit_error'));
+        } catch (error: unknown) {
+            const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
+            notify('error', t('common.error'), detail || t('hrm.submit_error'));
         }
     };
 
@@ -225,8 +227,9 @@ const EmployeeList: React.FC = () => {
                 try {
                     await deleteEmployee(record.employee_code as string);
                     notify('success', t('common.success'), t('hrm.delete_success'));
-                } catch (error: any) {
-                    notify('error', t('common.error'), error?.response?.data?.detail || t('hrm.delete_error'));
+                } catch (error: unknown) {
+                    const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
+                    notify('error', t('common.error'), detail || t('hrm.delete_error'));
                     throw error;
                 }
             },

@@ -2,6 +2,7 @@ import React from 'react';
 import { CSS } from '@dnd-kit/utilities';
 import { useSortable } from '@dnd-kit/sortable';
 import { GripVertical, Move } from 'lucide-react';
+import type { DeviceRawData, SpecAttribute } from '../../../../types/device';
 
 export const SortableCategory = ({ id, children, isDragging }: { id: string; children: React.ReactNode; isDragging?: boolean }) => {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
@@ -39,7 +40,7 @@ export const SortableAttribute = ({ id, children, isDragging }: { id: string; ch
     );
 };
 
-export const CategoryOverlay = ({ category }: { category: any }) => (
+export const CategoryOverlay = ({ category }: { category: NonNullable<DeviceRawData['specifications']>[number] }) => (
     <div className="visual-spec-overlay-card">
         <div className="visual-spec-overlay-header">
             <div className="visual-spec-overlay-title">
@@ -51,7 +52,7 @@ export const CategoryOverlay = ({ category }: { category: any }) => (
     </div>
 );
 
-export const AttributeOverlay = ({ attr }: { attr: any }) => (
+export const AttributeOverlay = ({ attr }: { attr: SpecAttribute }) => (
     <div className="visual-spec-overlay-attr">
         <Move size={16} />
         <input className="visual-spec-input" value={attr.key} disabled />

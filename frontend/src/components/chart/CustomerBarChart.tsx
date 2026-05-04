@@ -48,8 +48,8 @@ const CustomerBarChart: React.FC<CustomerBarChartProps> = ({
     }
 
     const { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } = recharts;
-    const BarChartAny = BarChart as unknown as React.ComponentType<any>;
-    const BarAny = Bar as unknown as React.ComponentType<any>;
+    const BarChartAny = BarChart as unknown as React.ComponentType<Record<string, unknown>>;
+    const BarAny = Bar as unknown as React.ComponentType<Record<string, unknown>>;
 
     // Calculate dynamic margin based on label length to avoid clipping
     const maxNameLength = Math.max(...data.map((d) => d.name.length), 0);

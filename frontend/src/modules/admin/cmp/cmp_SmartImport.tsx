@@ -7,7 +7,7 @@ import { downloadExcelSample } from '../../../utils/excelSampleGenerator';
 import { getJSONSampleString } from '../../../utils/jsonSampleDataCMP';
 import { detectBrandFromModel, detectCategoryFromModel } from '../../../utils/analyticsConstants';
 import { useNotify } from '../../../hooks/useNotify';
-import type { Brand, SmartImportProps, AxiosError } from '../../../types/cmp';
+import type { Brand, SmartImportProps } from '../../../types/cmp';
 
 import Button from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
@@ -212,8 +212,8 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
             const data = await previewMutation(formData);
             setJsonContent(JSON.stringify(data, null, 2));
             setCurrentStep(1);
-        } catch (error: unknown) {
-            const msg = error instanceof Error && 'response' in error ? (error as AxiosError).response?.data?.detail : t('cmp.smart_import.preview_failed');
+        } catch (error: any) {
+            const msg = error?.response?.data?.detail || t('cmp.smart_import.preview_failed');
             notify('error', String(msg || 'Failed'));
         } finally {
             setLoading(false);
@@ -222,19 +222,23 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
 
     const handleSave = async () => {
         try {
-            let parsedJson: any;
+            let parsedJson: Record<string, unknown>[];
             try {
-                parsedJson = JSON.parse(jsonContent);
-                if (!Array.isArray(parsedJson)) parsedJson = [parsedJson];
+                const parsed = JSON.parse(jsonContent);
+                parsedJson = Array.isArray(parsed) ? parsed : [parsed];
             } catch {
                 return notify('error', t('cmp.smart_import.invalid_json'));
             }
 
+            if (!parsedJson || parsedJson.length === 0 || !parsedJson[0]) {
+                return notify('error', t('cmp.smart_import.no_data'));
+            }
+
             setLoading(true);
-            const payload = parsedJson.map((record: any) => {
-                let display = record.display || record.specs || {};
-                let filter = record.filter || record.Filter || generateFilter(display);
-                let spec_order = Array.isArray(record.spec_order) ? record.spec_order : Object.keys(display);
+            const payload = parsedJson.map((record) => {
+                const display = (record.display || record.specs || {}) as Record<string, unknown>;
+                const filter = record.filter || record.Filter || generateFilter(display);
+                const spec_order = Array.isArray(record.spec_order) ? record.spec_order : Object.keys(display);
                 return { ...record, display, spec_order, filter, brand_id: brandId, category_id: categoryValue };
             });
 
@@ -242,8 +246,8 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
             notify('success', t('cmp.smart_import.import_success'));
             setIsModalOpen(false);
             if (onSuccess) onSuccess();
-        } catch (error: unknown) {
-            const msg = error instanceof Error && 'response' in error ? (error as AxiosError).response?.data?.detail : t('cmp.smart_import.save_failed');
+        } catch (error: any) {
+            const msg = error?.response?.data?.detail || t('cmp.smart_import.save_failed');
             notify('error', String(msg || 'Failed to save'));
         } finally {
             setLoading(false);

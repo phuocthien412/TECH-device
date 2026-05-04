@@ -17,11 +17,11 @@ export interface Notification {
             to?: string;
         }>;
         translation_key?: string;
-        translation_params?: Record<string, any>;
+        translation_params?: Record<string, unknown>;
         title_translation_key?: string;
-        title_translation_params?: Record<string, any>;
+        title_translation_params?: Record<string, unknown>;
         threshold?: number;
-        [key: string]: any;
+        [key: string]: unknown;
     };
     user_id?: string;
     target_id?: string;
@@ -51,8 +51,8 @@ export const notificationApi = {
     }): Promise<Notification[]> => {
         const response = await axiosClient.get<NotificationListResponse>('/notifications', { params });
         // axiosClient interceptor returns response.data directly, which is { success, data, message }
-        if (response && (response as any).success && (response as any).data) {
-            return (response as any).data as Notification[];
+        if (response && response.success && response.data) {
+            return response.data;
         }
         return [];
     },
@@ -60,8 +60,8 @@ export const notificationApi = {
     getUnreadCount: async (): Promise<number> => {
         const response = await axiosClient.get<UnreadCountResponse>('/notifications/unread-count');
         // axiosClient interceptor returns response.data directly
-        if (response && (response as any).success && (response as any).data) {
-            return (response as any).data.count || 0;
+        if (response && response.success && response.data) {
+            return response.data.count || 0;
         }
         return 0;
     },

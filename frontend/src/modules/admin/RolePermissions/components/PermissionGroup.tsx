@@ -48,10 +48,10 @@ const PermissionGroup: React.FC<PermissionGroupProps> = ({
                             <div className={`permission-row ${hasChildren ? 'permission-row-parent' : ''}`}>
                                 <div className="permission-info">
                                     <span className="permission-label">
-                                        {t(`admin.role_permissions.features.${normalized}_label` as any)}
+                                        {t(`admin.role_permissions.features.${normalized}_label` as string)}
                                     </span>
                                     <div className="permission-desc">
-                                        {t(`admin.role_permissions.features.${normalized}_desc` as any)}
+                                        {t(`admin.role_permissions.features.${normalized}_desc` as string)}
                                     </div>
                                 </div>
                                 <div className="permission-switch-wrap">
@@ -73,10 +73,10 @@ const PermissionGroup: React.FC<PermissionGroupProps> = ({
                                             <div key={childKey} className="permission-row permission-child">
                                                 <div className="permission-info">
                                                     <span className="permission-label">
-                                                        {t(`admin.role_permissions.features.${childNorm}_label` as any)}
+                                                        {t(`admin.role_permissions.features.${childNorm}_label` as string)}
                                                     </span>
                                                     <div className="permission-desc">
-                                                        {t(`admin.role_permissions.features.${childNorm}_desc` as any)}
+                                                        {t(`admin.role_permissions.features.${childNorm}_desc` as string)}
                                                     </div>
                                                 </div>
                                                 <Switch

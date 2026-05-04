@@ -70,7 +70,7 @@ export const isEmpty = (value: unknown): boolean => {
 };
 
 // Safely extract a value from the dynamic 'display' object of a device/record
-export const getSpecValue = (record: { display?: Record<string, any> } | null | undefined, key: string): string => {
+export const getSpecValue = (record: { display?: Record<string, unknown> } | null | undefined, key: string): string => {
     const display = record?.display;
     if (!display) return '';
     const val = display[key];
@@ -86,7 +86,7 @@ export const getSpecValue = (record: { display?: Record<string, any> } | null | 
  * Get customer name using multiple fallback fields:
  * End User (and aliases) -> Deal Name -> SI
  */
-export const getCustomerName = (record: { display?: Record<string, any> } | null | undefined): string => {
+export const getCustomerName = (record: { display?: Record<string, unknown> } | null | undefined): string => {
     if (!record?.display) return '';
 
     // 1. Try common Customer aliases (End User, customer_name, etc.)

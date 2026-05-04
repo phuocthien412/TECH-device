@@ -40,12 +40,26 @@ interface CustomerPieChartProps {
     useActiveShape?: boolean;
 }
 
-const renderActiveShape = (SectorComp: React.ComponentType<any>) => (props: any) => {
-    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
+interface ActiveShapeProps {
+    cx?: number;
+    cy?: number;
+    innerRadius?: number;
+    outerRadius?: number;
+    startAngle?: number;
+    endAngle?: number;
+    fill?: string;
+    payload?: { name: string };
+    percent?: number;
+    value?: number;
+    [key: string]: unknown;
+}
+
+const renderActiveShape = (SectorComp: React.ComponentType<Record<string, unknown>>) => (props: ActiveShapeProps) => {
+    const { cx = 0, cy = 0, innerRadius = 0, outerRadius = 0, startAngle = 0, endAngle = 0, fill, payload, percent = 0, value = 0 } = props;
     return (
         <g>
             <text x={cx} y={cy} dy={-16} textAnchor="middle" fill="#666" fontSize={14}>
-                {payload.name}
+                {payload?.name || ''}
             </text>
             <text x={cx} y={cy} dy={16} textAnchor="middle" fill="#333" fontSize={28} fontWeight={700}>
                 {value}
@@ -96,7 +110,7 @@ const CustomerPieChart: React.FC<CustomerPieChartProps> = ({
     }
 
     const { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, Sector } = recharts;
-    const PieAny = Pie as unknown as React.ComponentType<any>;
+    const PieAny = Pie as unknown as React.ComponentType<Record<string, unknown>>;
     const activeShape = useActiveShape ? renderActiveShape(Sector) : undefined;
 
     return (

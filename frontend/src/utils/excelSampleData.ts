@@ -1,6 +1,7 @@
 /**
  * Utility for generating sample Excel data for AITC Tracking Contracts
  */
+import type { Workbook, Column } from 'exceljs';
 
 /**
  * Format date as DD/MM/YYYY
@@ -26,7 +27,7 @@ export const getDateOffsetDMY = (days: number): string => {
  * Build the sample Excel workbook for AITC Tracking Contract
  * @param workbook An instance of ExcelJS.Workbook
  */
-export const buildSampleExcelWorkbook = (workbook: any) => {
+export const buildSampleExcelWorkbook = (workbook: Workbook) => {
     const now = new Date();
     const startYearDate = formatDateDMY(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
 
@@ -43,7 +44,7 @@ export const buildSampleExcelWorkbook = (workbook: any) => {
         'Distributor X', 'distributor@example.com', '0281234567'
     ]);
     customerSheet.getRow(1).font = { bold: true };
-    customerSheet.columns.forEach((col: any) => { col.width = 20; });
+    customerSheet.columns.forEach((col: Partial<Column>) => { col.width = 20; });
 
     // === Sheet 2: Devices ===
     const deviceSheet = workbook.addWorksheet('Devices');
@@ -96,7 +97,7 @@ export const buildSampleExcelWorkbook = (workbook: any) => {
         startYearDate, getDateOffsetDMY(365), 'Còn hạn'
     ]);
     deviceSheet.getRow(1).font = { bold: true };
-    deviceSheet.columns.forEach((col: any) => { col.width = 20; });
+    deviceSheet.columns.forEach((col: Partial<Column>) => { col.width = 20; });
 
     // === Sheet 3: Dropdowns ===
     const wsDropdowns = workbook.addWorksheet('Dropdowns');
@@ -115,7 +116,7 @@ export const buildSampleExcelWorkbook = (workbook: any) => {
     wsDropdowns.addRow(['Progress', '60%']);
     wsDropdowns.addRow(['Done', '100%']);
     wsDropdowns.addRow(['Close', '0%']);
-    wsDropdowns.columns.forEach((col: any) => { col.width = 15; });
+    wsDropdowns.columns.forEach((col: Partial<Column>) => { col.width = 15; });
 
     return workbook;
 };

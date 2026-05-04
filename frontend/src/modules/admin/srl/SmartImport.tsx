@@ -335,8 +335,8 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             title: 'Milestone',
             key: 'milestone',
             width: 120,
-            render: (_: any, record: any) => {
-                const days = getDaysRemaining(record.end_date);
+            render: (_: unknown, record: Record<string, unknown>) => {
+                const days = getDaysRemaining(record.end_date as string);
                 if (days === null) return <span className="milestone-badge milestone-active">N/A</span>;
                 if (days < 0) return <span className="milestone-badge milestone-expired">HẾT HẠN</span>;
                 if (days <= 30) return <span className="milestone-badge milestone-30">SẮP HẾT HẠN</span>;

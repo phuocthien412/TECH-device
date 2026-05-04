@@ -82,23 +82,30 @@ const getCellValue = (cellValue: CellValue): RowValue => {
     if (cellValue === null || cellValue === undefined) return null;
 
     if (typeof cellValue === 'object') {
+        const obj = cellValue as {
+            richText?: Array<{ text: string }>;
+            text?: string;
+            formula?: string;
+            result?: unknown;
+        };
+
         // Rich text
-        if ('richText' in cellValue && Array.isArray((cellValue as any).richText)) {
-            return (cellValue as any).richText.map((r: any) => r.text).join('');
+        if ('richText' in cellValue && Array.isArray(obj.richText)) {
+            return obj.richText.map(r => r.text).join('');
         }
 
         // Hyperlink
-        if ('text' in cellValue && typeof (cellValue as any).text === 'string') {
-            return (cellValue as any).text;
+        if ('text' in cellValue && typeof obj.text === 'string') {
+            return obj.text;
         }
 
         // Formula
         if ('formula' in cellValue) {
             // Ưu tiên result nếu có
-            const result = (cellValue as any).result;
+            const result = obj.result;
             if (result !== undefined && result !== null) {
                 // Check if result is an error object
-                if (typeof result === 'object' && 'error' in result) return null;
+                if (typeof result === 'object' && result !== null && 'error' in result) return null;
                 return result as string | number | Date;
             }
             // Không stringify formula nữa → coi như empty
@@ -122,7 +129,7 @@ const getCellValue = (cellValue: CellValue): RowValue => {
             try {
                 const parsed = JSON.parse(trimmed);
                 if (Array.isArray(parsed.richText)) {
-                    return parsed.richText.map((r: any) => r.text).join('');
+                    return parsed.richText.map((r: { text: string }) => r.text).join('');
                 }
             } catch {
                 // ignore error, return original string

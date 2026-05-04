@@ -7,8 +7,7 @@ import TooltipHelp from '../../../../components/ui/TooltipHelp';
 import HighlightText from '../../../../components/common/HighlightText';
 import { type ColumnType } from '../../../../components/common/SimpleTable';
 import type { Device } from '../../../../types/device';
-
-
+import type { PermissionKey } from '../../../../types/admin';
 type BuildSrlDeviceColumnsParams = {
     t: TFunction;
     navigate: NavigateFunction;
@@ -30,7 +29,7 @@ type BuildSrlDeviceColumnsParams = {
     confirmDelete: (args: { title: string; content: string; onConfirm: () => void }) => void;
     formatDate: (value: string) => string;
     truncateText: (value: string, maxLength: number) => string;
-    hasPermission: (permission?: any) => boolean;
+    hasPermission: (permission?: PermissionKey) => boolean;
     searchValue: string;
 };
 
@@ -124,7 +123,7 @@ export const buildSrlDeviceColumns = ({
             title: t('cmp.device_list.image'),
             key: 'image',
             width: 80,
-            render: (_value: any, record: Device) => {
+            render: (_value: unknown, record: Device) => {
                 const primaryImage = getPrimaryImage(record);
                 const imgSrc = primaryImage ? getImageUrl(primaryImage) : '/images/customer-logo.png';
                 return (
@@ -147,7 +146,7 @@ export const buildSrlDeviceColumns = ({
         {
             title: t('cmp.device_list.device_name'),
             key: 'name',
-            render: (_value: any, record: Device) => {
+            render: (_value: unknown, record: Device) => {
                 // Strip trailing " - <serial>" suffix from display name (e.g. "Aruba 7030 - SN-ACT-001" -> "Aruba 7030")
                 const displayName = record.name?.includes(' - ')
                     ? record.name.split(' - ').slice(0, -1).join(' - ').trim()
@@ -297,7 +296,7 @@ export const buildSrlDeviceColumns = ({
             title: t('common.brand', 'Thương hiệu'),
             key: 'brand',
             width: 120,
-            render: (_value: any, record: Device) => {
+            render: (_value: unknown, record: Device) => {
                 const brand = getDeviceBrand(record);
                 return brand ? (
                     <Tag tone="blue" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>{brand}</Tag>
@@ -308,7 +307,7 @@ export const buildSrlDeviceColumns = ({
             title: t('common.category', 'Danh mục'),
             key: 'category',
             width: 120,
-            render: (_value: any, record: Device) => {
+            render: (_value: unknown, record: Device) => {
                 const category = getDeviceCategory(record);
                 return category ? (
                     <Tag tone="green" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>{category}</Tag>
@@ -322,7 +321,7 @@ export const buildSrlDeviceColumns = ({
             {
                 title: t('cmp.device_list.contract'),
                 key: 'contract',
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const contractId = getSpecValue(record, 'Contract ID') || getSpecValue(record, 'contract_id');
                     const dealName = getSpecValue(record, 'Deal Name') || getSpecValue(record, 'deal_name');
                     return (
@@ -337,7 +336,7 @@ export const buildSrlDeviceColumns = ({
                 title: t('cmp.device_list.serial'),
                 key: 'serial',
                 width: 160,
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const serial = getSpecValue(record, 'Serial Number') || getSpecValue(record, 'serial_number');
                     if (!serial) return <span className="device-list-muted">-</span>;
                     return (
@@ -359,7 +358,7 @@ export const buildSrlDeviceColumns = ({
             {
                 title: 'SLA',
                 key: 'sla',
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const slaDetail = getSpecValue(record, 'Service Level Agreement') || getSpecValue(record, 'SLA') || getSpecValue(record, 'service_level_agreement') || getSpecValue(record, 'sla');
                     const year = getSpecValue(record, 'Maintenance Year') || getSpecValue(record, 'year') || getSpecValue(record, 'maintenance_year');
                     return (
@@ -386,7 +385,7 @@ export const buildSrlDeviceColumns = ({
                     </button>
                 ),
                 key: 'timeline',
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const start = getSpecValue(record, 'Start Date') || getSpecValue(record, 'start_date');
                     const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                     const startText = start ? formatDate(start) : '-';
@@ -415,7 +414,7 @@ export const buildSrlDeviceColumns = ({
                     </button>
                 ),
                 key: 'days_remaining',
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                     const days = getDaysRemaining(end);
                     let daysTone: React.ComponentProps<typeof Tag>['tone'] = 'green';
@@ -477,7 +476,7 @@ export const buildSrlDeviceColumns = ({
                 ),
                 key: 'status',
                 width: 120,
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const end = getSpecValue(record, 'End Date') || getSpecValue(record, 'end_date');
                     const days = getDaysRemaining(end);
                     const statusLabel = days === null
@@ -514,7 +513,7 @@ export const buildSrlDeviceColumns = ({
                     </button>
                 ),
                 key: 'service_status',
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const serviceMeta = getServiceStatusMeta(record.service_status);
                     return serviceMeta ? <Tag tone={serviceMeta.tone}>{serviceMeta.label}</Tag> : <span className="device-list-muted">-</span>;
                 },
@@ -522,7 +521,7 @@ export const buildSrlDeviceColumns = ({
             {
                 title: t('cmp.device_list.note'),
                 key: 'note',
-                render: (_value: any, record: Device) => {
+                render: (_value: unknown, record: Device) => {
                     const note = getSpecValue(record, 'Note') || getSpecValue(record, 'note') || '';
                     return (
                         <EditableNote
@@ -542,7 +541,7 @@ export const buildSrlDeviceColumns = ({
         baseColumns.push({
             title: t('cmp.device_list.actions'),
             key: 'actions',
-            render: (_value: any, record: Device) => (
+            render: (_value: unknown, record: Device) => (
                 <div className="device-list-actions">
                     {hasPermission('devices.edit') && (
                         <button

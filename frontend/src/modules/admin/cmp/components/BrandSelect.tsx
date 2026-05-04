@@ -2,6 +2,7 @@
 import React from 'react';
 import Select from '../../../../components/ui/Select';
 import { useBrands } from '../../../../hooks/useBrands';
+import type { Brand } from '../../../../types/brand';
 
 interface BrandSelectProps {
     value?: string;
@@ -19,8 +20,8 @@ const BrandSelect: React.FC<BrandSelectProps> = ({ value, onChange, placeholder 
     const options = React.useMemo(() => {
         if (!brands) return [];
         return brands
-            .filter((b: any) => b.is_active !== false)
-            .map((b: any) => ({ label: b.name, value: b.name }));
+            .filter((b: Brand) => b.is_active !== false)
+            .map((b: Brand) => ({ label: b.name, value: b.name }));
     }, [brands]);
 
     return (

@@ -26,9 +26,9 @@ export interface ColumnType<T> {
     key: string;
     dataIndex?: string | string[];
     width?: number | string;
-    render?: (value: any, record: T, index: number) => React.ReactNode;
+    render?: (value: unknown, record: T, index: number) => React.ReactNode;
     filters?: { text: string; value: string }[];
-    onFilter?: (value: any, record: T) => boolean;
+    onFilter?: (value: unknown, record: T) => boolean;
     sorter?: (a: T, b: T) => number;
 }
 
@@ -151,7 +151,7 @@ const FilterDropdown = ({
 
 const DEFAULT_PAGINATION = { pageSize: 10 };
 
-export const SimpleTable = <T extends any>({
+export const SimpleTable = <T,>({
     columns,
     dataSource,
     loading,
@@ -212,11 +212,11 @@ export const SimpleTable = <T extends any>({
             const accessorFn = col.dataIndex
                 ? (row: T) => {
                     if (Array.isArray(col.dataIndex)) {
-                        return col.dataIndex.reduce((acc: any, curr: any) => acc?.[curr], row);
+                        return col.dataIndex.reduce((acc: unknown, curr: string) => (acc as Record<string, unknown>)?.[curr], row);
                     }
-                    return (row as any)[col.dataIndex as any];
+                    return (row as Record<string, unknown>)[col.dataIndex as string];
                 }
-                : (row: T) => (row as any)[col.key];
+                : (row: T) => (row as Record<string, unknown>)[col.key];
 
             return {
                 id: col.key,
@@ -286,7 +286,7 @@ export const SimpleTable = <T extends any>({
 
     const getRowKey = (record: T, index: number): string => {
         if (typeof rowKey === 'function') return rowKey(record);
-        if (rowKey && (record as any)[rowKey]) return (record as any)[rowKey];
+        if (rowKey && (record as Record<string, unknown>)[rowKey]) return String((record as Record<string, unknown>)[rowKey]);
         return String(index);
     };
 

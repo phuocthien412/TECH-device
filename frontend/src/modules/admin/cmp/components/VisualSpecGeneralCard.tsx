@@ -3,11 +3,14 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Card from '../../../../components/ui/Card';
 
+import type { DeviceRawData } from '../../../../types/device';
+import type { ConfirmPopupProps } from '../../../../components/common/ConfirmPopup';
+
 interface VisualSpecGeneralCardProps {
-    data: any;
+    data: DeviceRawData;
     mode: 'full' | 'flat';
-    onGeneralInfoChange: (e: any, allValues: any) => void;
-    onConfirmDelete: (options: any) => void;
+    onGeneralInfoChange: (e: unknown, allValues: Record<string, string>) => void;
+    onConfirmDelete: (options: Omit<ConfirmPopupProps, 'icon' | 'okType' | 'okText' | 'cancelText'>) => void;
 }
 
 export const VisualSpecGeneralCard: React.FC<VisualSpecGeneralCardProps> = ({ data, mode, onGeneralInfoChange, onConfirmDelete }) => {
@@ -24,10 +27,10 @@ export const VisualSpecGeneralCard: React.FC<VisualSpecGeneralCardProps> = ({ da
                                 className="visual-spec-input visual-spec-key"
                                 value={key}
                                 onChange={(e) => {
-                                    const newInfo = { ...data.general_info };
+                                    const newInfo = { ...(data.general_info || {}) };
                                     const val = newInfo[key];
                                     delete newInfo[key];
-                                    newInfo[e.target.value] = val;
+                                    newInfo[e.target.value] = val || '';
                                     onGeneralInfoChange(null, newInfo);
                                 }}
                                 placeholder="Field Name"
@@ -36,7 +39,7 @@ export const VisualSpecGeneralCard: React.FC<VisualSpecGeneralCardProps> = ({ da
                                 className="visual-spec-textarea"
                                 value={value as string}
                                 onChange={(e) => {
-                                    const newInfo = { ...data.general_info };
+                                    const newInfo = { ...(data.general_info || {}) };
                                     newInfo[key] = e.target.value;
                                     onGeneralInfoChange(null, newInfo);
                                 }}
@@ -53,7 +56,7 @@ export const VisualSpecGeneralCard: React.FC<VisualSpecGeneralCardProps> = ({ da
                                             name: key,
                                         }),
                                         onConfirm: () => {
-                                            const newInfo = { ...data.general_info };
+                                            const newInfo = { ...(data.general_info || {}) };
                                             delete newInfo[key];
                                             onGeneralInfoChange(null, newInfo);
                                         },
@@ -68,7 +71,7 @@ export const VisualSpecGeneralCard: React.FC<VisualSpecGeneralCardProps> = ({ da
                     type="button"
                     className="ui-button ui-button-outline visual-spec-add"
                     onClick={() => {
-                        const newInfo = { ...data.general_info, '': '' };
+                        const newInfo = { ...(data.general_info || {}), '': '' };
                         onGeneralInfoChange(null, newInfo);
                     }}
                 >

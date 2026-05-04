@@ -31,7 +31,7 @@ export interface CmpDevice {
      * New minimal structure: flattened specs for display/comparison.
      * Should include Brand and Category for consistency.
      */
-    display?: Record<string, any>;
+    display?: Record<string, unknown>;
     /**
      * New minimal structure: order of fields in `display`.
      */
@@ -39,10 +39,10 @@ export interface CmpDevice {
     /**
      * New minimal structure: precomputed filter info.
      */
-    filter?: Record<string, any>;
+    filter?: Record<string, unknown>;
 
     // Legacy field (deprecated)
-    specs?: Record<string, any>;
+    specs?: Record<string, unknown>;
     created_at?: string;
     updated_at?: string;
 }

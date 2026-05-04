@@ -12,7 +12,7 @@ interface SmartImportPreviewProps {
     deviceCount: number;
     previewTab: 'json' | 'table';
     setPreviewTab: (val: 'json' | 'table') => void;
-    tableData: any[];
+    tableData: Record<string, unknown>[];
     jsonContent: string;
     setJsonContent: (val: string) => void;
     onCancel: () => void;

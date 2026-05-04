@@ -38,8 +38,8 @@ export const getValue = (item: Record<string, unknown>, keys: string[]) => {
 };
 
 // HELPER: Generate Filter Object
-export const generateFilter = (display: Record<string, any>) => {
-    const filter: Record<string, any> = {};
+export const generateFilter = (display: Record<string, unknown>) => {
+    const filter: Record<string, unknown> = {};
 
     // 1. Basic Fields
     if (display['Category']) filter['Category'] = display['Category'];
@@ -66,7 +66,7 @@ export const generateFilter = (display: Record<string, any>) => {
     // If input is "Object\nNormal\n..." it means import raw text is broken.
     // Assuming effective string input like: "Power Inputs: DC: 10.9W..."
     const powerRaw = (String(display['Power Inputs'] || '') + ' ' + String(display['Maximum Power Rating'] || '')).trim();
-    const powerFilter: any = {};
+    const powerFilter: Record<string, unknown> = {};
     let hasPowerData = false;
 
     // A. Parse Power Specs (if available)
@@ -192,7 +192,7 @@ export const TABLE_COLUMNS: ColumnType<Record<string, unknown>>[] = [
 ];
 
 export const mapTableData = (
-    parsedPreview: any[],
+    parsedPreview: Record<string, unknown>[],
     brandId: string,
     categoryValue: string,
     brands: Brand[]
@@ -289,7 +289,7 @@ export const SRL_TABLE_COLUMNS: ColumnType<Record<string, unknown>>[] = [
     { title: 'Note', key: 'note', dataIndex: 'note', width: 220 },
 ];
 
-export const mapSrlTableData = (parsedPreview: any[]) => {
+export const mapSrlTableData = (parsedPreview: Record<string, unknown>[]) => {
     return parsedPreview.map((item, idx) => {
         const record = item as Record<string, unknown>;
         const rawBrand = getSrlValue(record, ['brand', 'Brand']);
