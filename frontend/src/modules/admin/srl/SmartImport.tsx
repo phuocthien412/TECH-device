@@ -124,7 +124,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             const devices = await parseContractTrackingExcel(file);
 
             if (devices.length === 0) {
-                notify('warning', t('common.warning'), 'Không tìm thấy dữ liệu thiết bị trong file Excel');
+                notify('warning', t('common.warning'), t('cmp.smart_import.no_devices_in_excel'));
                 return;
             }
 
@@ -152,7 +152,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
 
             if (importMode === 'excel') {
                 if (!excelFile) {
-                    notify('error', t('common.error'), 'Vui lòng chọn file Excel');
+                    notify('error', t('common.error'), t('cmp.smart_import.choose_excel_file'));
                     setLoading(false);
                     return;
                 }
@@ -337,11 +337,12 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             width: 120,
             render: (_: unknown, record: Record<string, unknown>) => {
                 const days = getDaysRemaining(record.end_date as string);
-                if (days === null) return <span className="milestone-badge milestone-active">N/A</span>;
-                if (days < 0) return <span className="milestone-badge milestone-expired">HẾT HẠN</span>;
-                if (days <= 30) return <span className="milestone-badge milestone-30">SẮP HẾT HẠN</span>;
-                if (days <= 90) return <span className="milestone-badge milestone-90">CÒN HẠN</span>;
-                return <span className="milestone-badge milestone-180">CÒN HẠN</span>;
+                if (days === null) return <span className="milestone-badge milestone-na">N/A</span>;
+                if (days < 0) return <span className="milestone-badge milestone-expired">{t('cmp.smart_import.milestone_expired')}</span>;
+                if (days <= 30) return <span className="milestone-badge milestone-30">{t('cmp.smart_import.milestone_30', { days })}</span>;
+                if (days <= 90) return <span className="milestone-badge milestone-90">{t('cmp.smart_import.milestone_90', { days })}</span>;
+                if (days <= 180) return <span className="milestone-badge milestone-180">{t('cmp.smart_import.milestone_180', { days })}</span>;
+                return <span className="milestone-badge milestone-active">{t('cmp.smart_import.milestone_active', { days })}</span>;
             }
         };
         if (endDateIdx !== -1) {
@@ -529,12 +530,12 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                         children: (
                                             <div>
                                                 <Alert
-                                                    message="Mẫu Excel AITC - Tracking Contract"
+                                                    message={t('cmp.smart_import.excel_guide_title')}
                                                     description={
                                                         <div>
-                                                            <p><strong>Sheet Customer_Requests:</strong> Contract_ID, Deal_Name, ENDUSER, thông tin liên hệ Distributor/SI.</p>
-                                                            <p><strong>Sheet Devices:</strong> Contract_ID, Deal_Name, SI, Product/Model, Serial Number, Quantity, Service Level Agreement, Year, Start/End Date, Note.</p>
-                                                            <p><strong>Quy tắc:</strong> Dòng thiết bị không có Contract_ID sẽ kế thừa giá trị dòng trước, dữ liệu Customer_Requests sẽ tự động ghép theo Contract_ID.</p>
+                                                            <p><strong>{t('cmp.smart_import.excel_sheet_customer')}:</strong> {t('cmp.smart_import.excel_sheet_customer_desc')}</p>
+                                                            <p><strong>{t('cmp.smart_import.excel_sheet_devices')}:</strong> {t('cmp.smart_import.excel_sheet_devices_desc')}</p>
+                                                            <p><strong>{t('cmp.smart_import.excel_rules')}:</strong> {t('cmp.smart_import.excel_rules_desc')}</p>
                                                         </div>
                                                     }
                                                     tone="info"
@@ -549,7 +550,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                                         variant="outline"
                                                         style={{ marginBottom: 8 }}
                                                     >
-                                                        Tải xuống file Excel mẫu (.xlsx)
+                                                        {t('cmp.smart_import.download_sample_excel')}
                                                     </Button>
                                                 </div>
 
@@ -567,7 +568,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                                                     || file.name.endsWith('.xlsx')
                                                                     || file.name.endsWith('.xls');
                                                                 if (!isExcel) {
-                                                                    notify('error', t('common.error'), 'Chỉ chấp nhận file Excel (.xlsx, .xls)');
+                                                                    notify('error', t('common.error'), t('cmp.smart_import.excel_format_error'));
                                                                     return;
                                                                 }
                                                                 setExcelFile(file);
@@ -575,14 +576,14 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                                             }}
                                                         />
                                                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                                            <Upload size={14} /> Chọn file Excel
+                                                            <Upload size={14} /> {t('cmp.smart_import.choose_excel_file')}
                                                         </span>
                                                     </label>
                                                     {excelFileName && (
                                                         <span style={{ fontSize: 13, color: '#374151' }}>{excelFileName}</span>
                                                     )}
                                                     {excelFile && (
-                                                        <Button variant="text" onClick={() => { setExcelFile(null); setExcelFileName(''); }}>Xóa</Button>
+                                                        <Button variant="text" onClick={() => { setExcelFile(null); setExcelFileName(''); }}>{t('common.delete')}</Button>
                                                     )}
                                                 </div>
                                             </div>

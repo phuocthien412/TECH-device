@@ -169,7 +169,7 @@ const CustomerOverview: React.FC = () => {
                         setDetailVisible(true);
                     }}
                 >
-                    {text}
+                    {text as string}
                 </span>
             )
         },

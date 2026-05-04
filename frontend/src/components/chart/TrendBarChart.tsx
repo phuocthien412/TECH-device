@@ -63,7 +63,7 @@ const TrendBarChart: React.FC<TrendBarChartProps> = ({ title, data, tagLabel, fo
                                 />
                                 <recharts.Bar 
                                     dataKey="value" 
-                                    shape={(props: React.ComponentProps<RechartsModule['Rectangle']>) => <recharts.Rectangle {...props} radius={[8, 8, 0, 0]} />}
+                                    shape={(props: unknown) => <recharts.Rectangle {...(props as Record<string, unknown>)} radius={[8, 8, 0, 0]} />}
                                     barSize={48}
                                 >
                                     {data.map((_, index) => (

@@ -270,11 +270,12 @@
     min-width: 60px;
 }
 
-.milestone-30 { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
-.milestone-90 { background: #ffedd5; color: #d97706; border: 1px solid #fed7aa; }
-.milestone-180 { background: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
-.milestone-expired { background: #450a0a; color: #ffffff; }
-.milestone-active { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+.milestone-30      { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }  /* red   ≤ 30d  */
+.milestone-90      { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }  /* orange ≤ 90d  */
+.milestone-180     { background: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }  /* yellow ≤ 180d */
+.milestone-expired { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; font-weight: 800; }  /* deep red */
+.milestone-active  { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }  /* green > 180d */
+.milestone-na      { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }  /* neutral N/A  */
 
 .smart-import-milestone-indicator {
     display: flex;
@@ -287,8 +288,8 @@
     background: #f1f5f9;
 }
 
-.smart-import-milestone-indicator.m30 { background-color: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
-.smart-import-milestone-indicator.m90 { background-color: #ffedd5; color: #d97706; border: 1px solid #fed7aa; }
+.smart-import-milestone-indicator.m30  { background-color: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+.smart-import-milestone-indicator.m90  { background-color: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
 .smart-import-milestone-indicator.m180 { background-color: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
 
 /* Dark mode (SRL + CMP Smart Import shared base) */
