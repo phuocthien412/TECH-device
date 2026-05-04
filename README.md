@@ -13,16 +13,14 @@ Hệ thống quản lý thiết bị công nghệ hiện đại, cung cấp kh�
 - **State Management:** Zustand
 - **Routing:** React Router v6
 - **Đa ngôn ngữ (i18n):** react-i18next
-- **Kéo thả (DnD):** @dnd-kit (Dùng cho thiết lập Dashboard widgets)
-- **Biểu đồ:** Recharts
 - **Styling:** CSS thuần + Biến CSS linh hoạt (Module-based styles)
 
 ### **Backend (Server)**
 - **Framework:** FastAPI
-- **Ngôn ngữ:** Python 3.x
+- **Ngôn ngữ:** Python 3.14.3
 - **Database:** MongoDB
 - **Xác thực:** JWT (JSON Web Tokens)
-- **Logic:** Pydantic (Validate), Uvicorn (Server)
+- **Logic:** Pydantic (Validate), Uvicorn (Server) 
 
 ---
 
