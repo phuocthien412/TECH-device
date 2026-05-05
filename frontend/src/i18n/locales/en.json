@@ -206,6 +206,7 @@
     "delete_type_phrase_instruction": "Type \"{{phrase}}\" to confirm deletion.",
     "delete_type_phrase_placeholder": "Enter confirmation phrase",
     "delete_phrase_mismatch": "Confirmation phrase does not match",
+    "department_subtitle": "Manage roles and access permissions for each department",
     "departments": {
       "title": "Department Management",
       "list_title": "Department List",
