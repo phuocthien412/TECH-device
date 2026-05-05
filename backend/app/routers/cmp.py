@@ -196,6 +196,11 @@ async def save_import(
         existing = await db["cmp_devices"].find_one({"name": device_name})
         
         if existing:
+            # Preserve existing images if incoming item doesn't provide new ones
+            if not item.get("images"):
+                if "images" in existing:
+                    device_doc["images"] = existing.get("images", [])
+
             await db["cmp_devices"].update_one(
                 {"_id": existing["_id"]},
                 {"$set": device_doc}

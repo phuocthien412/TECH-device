@@ -1,17 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 
-interface UploadResponse {
-    success: boolean;
-    data: {
-        url: string;
-        filename: string;
-        id: string;
-        full_url: string;
-    };
-    message: string;
-}
-
 export const useImageUpload = () => {
     const mutation = useMutation({
         mutationFn: async ({ file, folder }: { file: File, folder?: string }) => {
@@ -21,13 +10,13 @@ export const useImageUpload = () => {
                 formData.append('folder', folder);
             }
 
-            const response = await axios.post<UploadResponse>(
+            // The global module augmentation changes axios return type, but we use raw axios here.
+            const response: any = await axios.post(
                 import.meta.env.VITE_FILE_BASE_URL + '/api/v1/uploads/images', 
                 formData, 
                 { withCredentials: true }
             );
-            const data = response.data;
-            return data?.url ?? '';
+            return response.data?.data?.url ?? '';
         }
     });
 

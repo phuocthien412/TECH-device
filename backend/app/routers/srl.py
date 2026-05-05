@@ -374,6 +374,13 @@ async def save_import(
         existing = await db["srl_devices"].find_one({"name": device_name})
         
         if existing:
+            # Preserve existing image/images if incoming item doesn't provide new ones
+            if not item.get("images") and not item.get("image"):
+                if "images" in existing:
+                    device_doc["images"] = existing.get("images", [])
+                if "image" in existing:
+                    device_doc["image"] = existing.get("image")
+
             # Preserve note edited on web: do not overwrite existing non-empty note from import.
             existing_display = existing.get("display") if isinstance(existing.get("display"), dict) else {}
             incoming_display = device_doc.get("display") if isinstance(device_doc.get("display"), dict) else {}
