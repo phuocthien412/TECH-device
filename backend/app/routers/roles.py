@@ -24,8 +24,9 @@ async def list_roles(
     can_manage_roles = await has_permissions(current_user, ["roles.manage"], db)
     projection = None
     if not can_manage_roles:
-        # Keep minimal data needed for frontend permission checks.
-        projection = {"key": 1, "name": 1, "permissions": 1}
+        # Include department_id so DepartmentList can match roles to departments.
+        # Keep permissions minimal for non-managers.
+        projection = {"key": 1, "name": 1, "permissions": 1, "department_id": 1}
 
     cursor = db["roles"].find({}, projection)
     roles = await cursor.to_list(length=200)

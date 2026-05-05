@@ -160,6 +160,7 @@ const EmployeeList: React.FC = () => {
             }
             setModalVisible(false);
             setEditingEmployee(null);
+            fetchEmployees();
         } catch (error: unknown) {
             const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
             notify('error', t('common.error'), detail || t('hrm.submit_error'));

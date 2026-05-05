@@ -114,6 +114,7 @@ const DepartmentList: React.FC = () => {
                 notify('success', t('common.success'), t('hrm.departments.create_success', 'Department created'));
             }
             setModalVisible(false);
+            fetchDepartments();
         } catch (error: unknown) {
             const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
             notify('error', t('common.error'), detail || t('common.error_occurred'));
@@ -204,15 +205,14 @@ const DepartmentList: React.FC = () => {
             width: 160,
             render: (_, record) => (
                 <div className="dept-actions">
-                    {hasPermission('departments.edit') && (
-                        <Button
-                            variant="text"
-                            icon={<Users size={16} />}
-                            onClick={() => handleOpenManageRoles(record)}
-                            title={t('hrm.departments.manage_roles', 'Manage Roles')}
-                            className="text-primary"
-                        />
-                    )}
+                    {/* View roles: available to anyone who can access this page */}
+                    <Button
+                        variant="text"
+                        icon={<Users size={16} />}
+                        onClick={() => handleOpenManageRoles(record)}
+                        title={t('hrm.departments.manage_roles', 'Manage Roles')}
+                        className="text-primary"
+                    />
                     {hasPermission('departments.edit') && (
                         <Button
                             variant="text"
@@ -349,31 +349,34 @@ const DepartmentList: React.FC = () => {
                 width={600}
             >
                 <div className="role-manage-container">
-                    <div className="role-add-row">
-                        <div className="role-select-wrapper">
-                            <label className="dept-label">
-                                {t('hrm.departments.add_role_label', 'Add new role to department')}
-                            </label>
-                            <Select
-                                options={availableRoles.map(r => ({
-                                    label: `${r.name} (${r.department_id ? t('hrm.departments.assigned_elsewhere', 'Assigned elsewhere') : t('hrm.departments.unassigned', 'Unassigned')})`,
-                                    value: r.key
-                                }))}
-                                value={roleToAssign}
-                                onChange={setRoleToAssign}
-                                placeholder={t('hrm.departments.add_role_placeholder', 'Select a role to add...')}
-                            />
+                    {/* Add role: only for users with departments.edit permission */}
+                    {hasPermission('departments.edit') && (
+                        <div className="role-add-row">
+                            <div className="role-select-wrapper">
+                                <label className="dept-label">
+                                    {t('hrm.departments.add_role_label', 'Add new role to department')}
+                                </label>
+                                <Select
+                                    options={availableRoles.map(r => ({
+                                        label: `${r.name} (${r.department_id ? t('hrm.departments.assigned_elsewhere', 'Assigned elsewhere') : t('hrm.departments.unassigned', 'Unassigned')})`,
+                                        value: r.key
+                                    }))}
+                                    value={roleToAssign}
+                                    onChange={setRoleToAssign}
+                                    placeholder={t('hrm.departments.add_role_placeholder', 'Select a role to add...')}
+                                />
+                            </div>
+                            <Button
+                                variant="primary"
+                                icon={<Plus size={16} />}
+                                disabled={!roleToAssign || submitting}
+                                loading={submitting}
+                                onClick={handleAssignRole}
+                            >
+                                {t('common.add')}
+                            </Button>
                         </div>
-                        <Button
-                            variant="primary"
-                            icon={<Plus size={16} />}
-                            disabled={!roleToAssign || submitting}
-                            loading={submitting}
-                            onClick={handleAssignRole}
-                        >
-                            {t('common.add')}
-                        </Button>
-                    </div>
+                    )}
 
                     <div>
                         <h4 className="role-list-title">
@@ -394,10 +397,11 @@ const DepartmentList: React.FC = () => {
                                         key: 'name',
                                         render: (_, r) => <strong>{r.name}</strong>
                                     },
-                                    {
+                                    // Remove column: only for users with departments.edit permission
+                                    ...(hasPermission('departments.edit') ? [{
                                         title: t('common.actions'),
                                         key: 'actions',
-                                        render: (_, r) => (
+                                        render: (_: unknown, r: typeof assignedRoles[0]) => (
                                             <Button
                                                 variant="text"
                                                 icon={<Trash2 size={14} />}
@@ -406,7 +410,7 @@ const DepartmentList: React.FC = () => {
                                                 loading={submitting}
                                             />
                                         )
-                                    }
+                                    }] : [])
                                 ]}
                                 dataSource={assignedRoles}
                                 pagination={false}

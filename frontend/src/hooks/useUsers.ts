@@ -25,7 +25,7 @@ export const useRoles = () => {
             const res = await axiosClient.get<ApiResponse<RoleItem[]>>('/roles');
             return res.data ?? [];
         },
-        staleTime: 60 * 60 * 1000,
+        staleTime: 30 * 1000, // 30 seconds
     });
 };
 

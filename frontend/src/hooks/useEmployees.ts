@@ -16,11 +16,15 @@ export const useEmployees = () => {
             const response = await axiosClient.get<ApiResponse<Employee[]>>('/employees');
             const currentEmail = currentUser?.email;
             return (response.data ?? []).filter((emp) => {
+                // Exclude own account
                 if (currentEmail && emp.email === currentEmail) return false;
+                // Exclude admin-role accounts (already filtered by backend for non-admin users,
+                // but kept here as extra safety layer)
+                if (emp.role === 'admin') return false;
                 return true;
             });
         },
-        staleTime: 5 * 60 * 1000,
+        staleTime: 30 * 1000, // 30 seconds
     });
 
     // Handle SSE Stream internally in the hook
@@ -36,7 +40,10 @@ export const useEmployees = () => {
                 const payload = JSON.parse(messageEvent.data) as { employees?: Employee[] };
                 const currentEmail = currentUser?.email;
                 const filtered = (payload.employees ?? []).filter((emp) => {
+                    // Exclude own account
                     if (currentEmail && emp.email === currentEmail) return false;
+                    // Exclude admin-role accounts
+                    if (emp.role === 'admin') return false;
                     return true;
                 });
                 

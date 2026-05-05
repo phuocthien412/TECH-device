@@ -38,7 +38,7 @@ async def _get_department_scope(db, current_user: Any) -> tuple[str | None, bool
 @router.post("", response_model=APIResponse[dict])
 async def create_employee(
     payload: EmployeeCreate,
-    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can create employees
+    current_user = Depends(require_permissions(["employees.create"]))
 ) -> Any:
     db = get_database()
 
@@ -132,12 +132,14 @@ async def get_employees(
     current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employees
 ) -> Any:
     db = get_database()
-    department_scope, is_admin = await _get_department_scope(db, current_user)
+    _, is_admin = await _get_department_scope(db, current_user)
     query = {}
     if search:
         query["$text"] = {"$search": search}
-    if department_scope and not is_admin:
-        query["department"] = department_scope
+    
+    # Non-admin users should not see admin-role accounts in the list
+    if not is_admin:
+        query["role"] = {"$ne": "admin"}
     
     cursor = db["employees"].find(query).skip(skip).limit(limit)
     employees = await cursor.to_list(length=limit)
@@ -153,7 +155,7 @@ async def stream_employees(
 ) -> Any:
     """Stream employees list updates to replace periodic client polling."""
     db = get_database()
-    department_scope, is_admin = await _get_department_scope(db, current_user)
+    _, is_admin = await _get_department_scope(db, current_user)
 
     async def event_generator():
         last_signature: str | None = None
@@ -167,8 +169,9 @@ async def stream_employees(
                 break
 
             query = {}
-            if department_scope and not is_admin:
-                query["department"] = department_scope
+            # Non-admin users should not see admin-role accounts
+            if not is_admin:
+                query["role"] = {"$ne": "admin"}
             cursor = db["employees"].find(query).skip(skip).limit(limit)
             employees = await cursor.to_list(length=limit)
             signature = json.dumps(employees, default=str, sort_keys=True)
@@ -195,19 +198,17 @@ async def stream_employees(
 @router.get("/{employee_code}", response_model=APIResponse[EmployeeResponse])
 async def get_employee_by_code(
     employee_code: str,
-    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can view employee details
+    current_user = Depends(require_permissions(["employees.manage"]))
 ) -> Any:
     db = get_database()
-    department_scope, is_admin = await _get_department_scope(db, current_user)
+    # Any user with employees.manage can view any employee's details.
+    # (Consistent with the list endpoint showing all employees.)
     employee = await db["employees"].find_one({
         "employee_code": employee_code
     })
 
     if not employee:
         raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
-
-    if department_scope and not is_admin and employee.get("department") != department_scope:
-        raise HTTPException(status_code=403, detail="Access denied. Employee is outside your department scope.")
 
     return success(data=employee, message="Lấy thông tin nhân viên thành công")
 
@@ -216,7 +217,7 @@ async def get_employee_by_code(
 async def update_employee(
     employee_code: str,
     payload: EmployeeUpdate,
-    current_user = Depends(require_permissions(["employees.manage"]))  # Only manager/admin can update employees
+    current_user = Depends(require_permissions(["employees.edit"]))
 ) -> Any:
     db = get_database()
     department_scope, is_admin = await _get_department_scope(db, current_user)

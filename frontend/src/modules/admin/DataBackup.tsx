@@ -210,12 +210,12 @@ const DataBackup: React.FC = () => {
         <div className="role-permissions-container">
             
             <div className="backup-header">
-                <div>
-                    <div className="client-profile-title-row">
-                        <Database size={24} className="backup-title-icon" />
-                        <h2>{t('admin.backup.title')}</h2>
+                <div className="backup-header-content">
+                    <Database size={32} className="backup-title-icon" />
+                    <div className="backup-title-group">
+                        <h2 className="backup-title">{t('admin.backup.title')}</h2>
+                        <p className="backup-subtitle">{t('admin.backup.subtitle')}</p>
                     </div>
-                    <p>{t('admin.backup.subtitle')}</p>
                 </div>
             </div>
 

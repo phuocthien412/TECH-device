@@ -175,11 +175,12 @@ async def has_permissions(current_user: UserInDB, required: List[str], db) -> bo
         if required_perm in perms_set:
             return True
 
-        # Backward-compatible hierarchy: '*.manage' includes '*.view'.
-        if required_perm.endswith(".view"):
-            perm_prefix = required_perm[:-5]
-            if f"{perm_prefix}.manage" in perms_set:
-                return True
+        # Hierarchy: '*.manage' satisfies '*.view', '*.create', '*.edit', '*.delete'
+        for suffix in (".view", ".create", ".edit", ".delete"):
+            if required_perm.endswith(suffix):
+                perm_prefix = required_perm[: -len(suffix)]
+                if f"{perm_prefix}.manage" in perms_set:
+                    return True
 
         return False
 

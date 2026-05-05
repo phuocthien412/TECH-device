@@ -29,11 +29,8 @@ async def list_departments(
     query = {}
     if search:
         query["$text"] = {"$search": search}
-    if scope["department_id"] and not scope["is_admin"]:
-        try:
-            query["_id"] = ObjectId(scope["department_id"])
-        except Exception:
-            return success(data=[], message="Successfully fetched departments")
+    
+    # All users with 'departments.manage' permission can see the full org structure.
         
     cursor = db["departments"].find(query)
     depts = await cursor.to_list(length=1000)
@@ -53,7 +50,7 @@ async def list_departments(
 async def create_department(
     payload: DepartmentCreate,
     db = Depends(get_database),
-    current_user = Depends(require_permissions(["departments.manage"])) # Updated permission
+    current_user = Depends(require_permissions(["departments.create"]))
 ) -> Any:
     existing = None
     if payload.code:
@@ -112,7 +109,7 @@ async def update_department(
     dept_id: str,
     payload: DepartmentUpdate,
     db = Depends(get_database),
-    current_user = Depends(require_permissions(["departments.manage"]))
+    current_user = Depends(require_permissions(["departments.edit"]))
 ) -> Any:
     try:
         oid = ObjectId(dept_id)
@@ -159,7 +156,7 @@ async def update_department(
 async def delete_department(
     dept_id: str,
     db = Depends(get_database),
-    current_user = Depends(require_permissions(["departments.manage"]))
+    current_user = Depends(require_permissions(["departments.delete"]))
 ) -> Any:
     try:
         oid = ObjectId(dept_id)
