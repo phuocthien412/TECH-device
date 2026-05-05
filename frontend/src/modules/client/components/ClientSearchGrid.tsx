@@ -126,7 +126,7 @@ const ClientSearchGrid: React.FC<ClientSearchGridProps> = ({
                             <img
                                 alt={device.name}
                                 src={primaryImage}
-                                className="client-search-list-row-image"
+                                className="client-search-list-row-img"
                                 onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     if (target.src !== window.location.origin + '/images/customer-logo.png') {
@@ -134,15 +134,15 @@ const ClientSearchGrid: React.FC<ClientSearchGridProps> = ({
                                     }
                                 }}
                             />
-                            <span className={`client-search-source-badge client-search-source-badge--${device._source}`}>
-                                {device._source.toUpperCase()}
-                            </span>
                         </div>
                         <div className="client-search-list-row-content">
                             <h4 className="client-search-list-row-title">
                                 <HighlightText text={device.name || ''} query={keyword || ''} />
                             </h4>
                             <div className="client-search-list-row-tags">
+                                <span className={`client-search-source-chip client-search-source-chip--${device._source}`}>
+                                    {device._source.toUpperCase()}
+                                </span>
                                 {device.brand && <Tag tone="blue">{device.brand}</Tag>}
                                 {device.category && <Tag tone="green">{device.category}</Tag>}
                             </div>
