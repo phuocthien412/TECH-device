@@ -16,47 +16,33 @@
     animation: scaleIn 0.3s ease-out forwards;
 }
 
+/* Header & Base Containers */
 .backup-header {
-    margin-bottom: 40px;
+    margin-bottom: 32px;
 }
 
 .backup-header-content {
     display: flex;
-    align-items: center;
-    gap: 20px;
+    align-items: flex-start;
 }
 
 .backup-title-icon {
-    color: var(--accent);
-    background: rgba(37, 99, 235, 0.1);
-    padding: 12px;
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin-right: 16px;
+    margin-top: 2px;
+    color: var(--primary-color);
+    flex-shrink: 0;
 }
 
-.backup-title-group {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.backup-title {
-    margin: 0;
-    font-size: 32px;
-    font-weight: 800;
-    line-height: 1.1;
-    color: var(--text-primary);
-    letter-spacing: -0.02em;
-}
-
-.backup-subtitle {
-    margin: 6px 0 0 0;
-    color: var(--text-secondary);
-    font-size: 16px;
-    opacity: 0.85;
+.backup-header-text h2 {
     font-weight: 500;
+    margin: 0 0 4px 0;
+    font-size: 24px;
+}
+
+.backup-header-text p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 15px;
 }
 
 .backup-selector-grid {

@@ -211,10 +211,10 @@ const DataBackup: React.FC = () => {
             
             <div className="backup-header">
                 <div className="backup-header-content">
-                    <Database size={32} className="backup-title-icon" />
-                    <div className="backup-title-group">
-                        <h2 className="backup-title">{t('admin.backup.title')}</h2>
-                        <p className="backup-subtitle">{t('admin.backup.subtitle')}</p>
+                    <Database size={28} className="backup-title-icon" />
+                    <div className="backup-header-text">
+                        <h2>{t('admin.backup.title')}</h2>
+                        <p>{t('admin.backup.subtitle')}</p>
                     </div>
                 </div>
             </div>
