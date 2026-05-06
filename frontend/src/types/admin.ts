@@ -1,11 +1,5 @@
 import { UserRole } from './auth';
-
-export interface ApiResponse<T> {
-    success?: boolean;
-    message?: string;
-    data: T;
-    error_code?: string;
-}
+export type { ApiResponse } from './common';
 
 // Dashboard
 export interface SystemStats {

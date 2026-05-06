@@ -8,6 +8,7 @@ import Card from '../../../components/ui/Card';
 import Spinner from '../../../components/ui/Spinner';
 import { useNotify } from '../../../hooks/useNotify';
 import '../../../styles/admin/email/smtp-settings.css';
+import type { ApiResponse } from '../../../types/common';
 
 interface SMTPConfig {
   mail_provider: 'gmail' | 'outlookmail';
@@ -31,12 +32,6 @@ interface ApiErrorResponse {
   message?: string;
 }
 
-interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-  error_code?: string;
-}
 
 const SMTPSettings: React.FC = () => {
   const { t } = useTranslation();

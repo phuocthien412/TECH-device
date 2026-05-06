@@ -12,12 +12,8 @@ export interface CustomerGroup {
     categories: Record<string, number>;
 }
 
-export interface ApiResponse<T> {
-    success: boolean;
-    message: string;
-    data: T;
-    error_code?: string;
-}
+export type { ApiResponse } from './common';
+
 
 export interface Device {
     _id: string;

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import '../../styles/admin/srl/admin-device-detail.css';
 import type { ClientDevice } from '../../types/client';
+import useBreakpoints from '../../hooks/useBreakpoints';
 import Card from '../../components/ui/Card';
 import Tag from '../../components/ui/Tag';
 import Spinner from '../../components/ui/Spinner';
@@ -13,41 +14,7 @@ import DeviceDetailQuickSearch from '../../components/srl/DeviceDetailQuickSearc
 
 const FILE_BASE_URL = import.meta.env.VITE_FILE_BASE_URL;
 
-type Breakpoints = {
-    sm: boolean;
-    md: boolean;
-};
 
-const useBreakpoints = (): Breakpoints => {
-    const [state, setState] = useState<Breakpoints>({
-        sm: false,
-        md: false,
-    });
-
-    useEffect(() => {
-        const smQuery = window.matchMedia('(min-width: 576px)');
-        const mdQuery = window.matchMedia('(min-width: 768px)');
-
-        const update = () => {
-            setState({
-                sm: smQuery.matches,
-                md: mdQuery.matches,
-            });
-        };
-
-        update();
-
-        smQuery.addEventListener?.('change', update);
-        mdQuery.addEventListener?.('change', update);
-
-        return () => {
-            smQuery.removeEventListener?.('change', update);
-            mdQuery.removeEventListener?.('change', update);
-        };
-    }, []);
-
-    return state;
-};
 
 import { useSrlDevice } from '../../hooks/useSrlDevices';
 

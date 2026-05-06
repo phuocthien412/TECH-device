@@ -8,15 +8,11 @@ import Card from '../../../components/ui/Card';
 import Spinner from '../../../components/ui/Spinner';
 import { useNotify } from '../../../hooks/useNotify';
 import '../../../styles/admin/email/scheduler-test.css';
+import type { ApiResponse } from '../../../types/common';
 
 type ModeOption = 'daily' | 'weekly' | 'monthly' | 'all';
 type MilestonePreset = 'none' | '180' | '90' | '30' | '7' | '0';
 
-type ApiResponse<T> = {
-  success: boolean;
-  message: string;
-  data: T;
-};
 
 type ConfigValue = string | number | boolean | null;
 

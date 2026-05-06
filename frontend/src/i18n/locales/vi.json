@@ -915,16 +915,48 @@
       },
       "history": {
         "title": "Lịch sử hoạt động gửi mail",
-        "subtitle": "Các hoạt động liên quan tới SMTP, gửi digest và kiểm tra kết nối.",
+        "subtitle": "Toàn bộ lịch sử gửi email từ hệ thống — tự động và thủ công.",
         "hint": "Xem tất cả hoạt động gửi mail, trạng thái và người nhận trong hệ thống.",
-        "empty": "Chưa có lịch sử gửi mail nào",
+        "empty": "Chưa có lịch sử email nào",
         "load_error": "Không thể tải lịch sử email",
+        "details": "Chi tiết kỹ thuật",
+        "technical_info": "Thông tin kỹ thuật (context)",
+        "all_recipients": "Tất cả người nhận",
+        "executed_at": "Thời gian thực hiện:",
+        "status_success": "THÀNH CÔNG",
+        "status_failed": "THẤT BẠI",
+        "meta_recipients": "NGƯỜI NHẬN",
+        "meta_provider": "NHÀ CUNG CẤP",
+        "meta_sender": "NGƯỜI GỬI",
+        "meta_activity": "LOẠI HOẠT ĐỘNG",
+        "stats_total": "Tổng email",
+        "stats_sent": "Thành công",
+        "stats_failed": "Thất bại",
+        "sort_newest": "Mới nhất",
+        "sort_oldest": "Cũ nhất",
+        "label_sent": "thành công",
+        "label_failed": "thất bại",
+        "label_results": "kết quả",
         "recipients": "Người nhận",
         "provider": "Nhà cung cấp",
         "sender": "Người gửi",
         "module": "Loại hoạt động",
         "time": "Thời gian",
-        "status": "Trạng thái"
+        "status": "Trạng thái",
+        "modules": {
+          "srl_import": "SRL Export · Import",
+          "srl_manual": "SRL Export · Thủ công",
+          "srl_scheduled": "SRL Export · Lịch biểu",
+          "expiry_manual": "Hết hạn · Thủ công",
+          "expiry_scheduled": "Hết hạn · Lịch biểu",
+          "account_created": "Tạo tài khoản",
+          "srl_crud": "Thông báo SRL CRUD",
+          "other": "Khác"
+        },
+        "filters": {
+          "all": "Tất cả",
+          "other": "Khác"
+        }
       }
     },
     "expiring": {
@@ -1167,7 +1199,8 @@
     "select_all": "Chọn tất cả",
     "deselect_all": "Bỏ chọn tất cả",
     "column_settings": "Cài đặt cột",
-    "exit": "Thoát"
+    "exit": "Thoát",
+    "collapse": "Thu gọn"
   },
   "login": {
     "title": "Đăng nhập hệ thống",

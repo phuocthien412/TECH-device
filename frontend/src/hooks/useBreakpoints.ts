@@ -1,9 +1,5 @@
 import { useState, useEffect } from 'react';
-
-type Breakpoints = {
-    sm: boolean;
-    md: boolean;
-};
+import type { Breakpoints } from '../types/common';
 
 const useBreakpoints = (): Breakpoints => {
     const [state, setState] = useState<Breakpoints>({ sm: false, md: false });

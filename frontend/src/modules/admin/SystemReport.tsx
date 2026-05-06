@@ -10,11 +10,7 @@ import Spinner from '../../components/ui/Spinner';
 import { useNotify } from '../../hooks/useNotify';
 import '../../styles/admin/system-report/admin-system-report.css';
 
-type ApiResponse<T> = {
-    data: T;
-    success?: boolean;
-    message?: string;
-};
+import type { ApiResponse } from '../../types/common';
 
 type SimpleItem = {
     name?: string;

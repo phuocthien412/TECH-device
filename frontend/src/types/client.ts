@@ -1,11 +1,5 @@
 // Shared client-facing interfaces
-
-export interface ApiResponse<T> {
-    data: T;
-    message?: string;
-    success?: boolean;
-}
-
+export type { ApiResponse } from './common';
 export interface ClientUserProfile {
     _id?: string;
     email: string;

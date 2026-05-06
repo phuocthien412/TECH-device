@@ -108,7 +108,8 @@
     "select_all": "Select All",
     "deselect_all": "Deselect All",
     "column_settings": "Column Settings",
-    "exit": "Exit"
+    "exit": "Exit",
+    "collapse": "Collapse"
   },
   "login": {
     "title": "System Login",
@@ -1520,17 +1521,49 @@
         "current": "Current Config"
       },
       "history": {
-        "title": "Email activity history",
-        "subtitle": "Activities related to SMTP, digest sending, and connection tests.",
+        "title": "Email Activity History",
+        "subtitle": "Comprehensive history of all automated and manual emails sent from the system.",
         "hint": "View all email activities, statuses, and recipients in the system.",
         "empty": "No email history yet",
         "load_error": "Failed to load email history",
+        "details": "Technical details",
+        "technical_info": "Technical information (context)",
+        "all_recipients": "All recipients",
+        "executed_at": "Executed at:",
+        "status_success": "SUCCESS",
+        "status_failed": "FAILED",
+        "meta_recipients": "RECIPIENTS",
+        "meta_provider": "PROVIDER",
+        "meta_sender": "SENDER",
+        "meta_activity": "ACTIVITY TYPE",
+        "stats_total": "Total Emails",
+        "stats_sent": "Success",
+        "stats_failed": "Failed",
+        "sort_newest": "Newest",
+        "sort_oldest": "Oldest",
+        "label_sent": "success",
+        "label_failed": "failed",
+        "label_results": "results",
         "recipients": "Recipients",
         "provider": "Provider",
         "sender": "Sender",
         "module": "Activity type",
         "time": "Time",
-        "status": "Status"
+        "status": "Status",
+        "modules": {
+          "srl_import": "SRL Export · Import",
+          "srl_manual": "SRL Export · Manual",
+          "srl_scheduled": "SRL Export · Scheduled",
+          "expiry_manual": "Expiry · Manual",
+          "expiry_scheduled": "Expiry · Scheduled",
+          "account_created": "Account Created",
+          "srl_crud": "SRL CRUD Notify",
+          "other": "Other"
+        },
+        "filters": {
+          "all": "All",
+          "other": "Other"
+        }
       }
     },
     "maintenance": {

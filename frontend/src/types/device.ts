@@ -49,8 +49,4 @@ export interface ServiceActionRecord {
     updated_at?: string;
 }
 
-export interface ApiResponse<T> {
-    success: boolean;
-    data: T;
-    message?: string;
-}
+export type { ApiResponse } from './common';
