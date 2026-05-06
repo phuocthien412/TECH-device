@@ -1,6 +1,6 @@
 .simple-table-container {
     width: 100%;
-    overflow-x: auto;
+    overflow: hidden;
     border: 1px solid var(--border-color);
     border-radius: 8px;
     background: var(--bg-surface);

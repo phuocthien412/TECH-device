@@ -114,7 +114,7 @@ const ClientProductListTable: React.FC<ClientProductListTableProps> = ({
     if (showNoteDesktop) visibleColumnCount++;
 
     return (
-        <div className="client-product-list-table">
+        <div className="client-product-list-table" style={{ overflowX: 'auto' }}>
             <table className="simple-table">
                 <thead>
                     <tr>

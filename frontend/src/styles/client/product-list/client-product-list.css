@@ -85,7 +85,6 @@
 .client-product-list-table {
     margin-top: 16px;
     width: 100%;
-    overflow-x: auto;
 }
 
 .client-product-list-table .simple-table thead {
