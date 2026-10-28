@@ -1,11 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../api/axiosClient';
 import type { ApiResponse } from '../types/device';
 
 // Query keys
 export const CMP_IMPORT_KEYS = {
     all: ['cmp', 'import'] as const,
-    standardPrompt: () => [...CMP_IMPORT_KEYS.all, 'standard-prompt'] as const,
 };
 
 // Types
@@ -16,21 +15,6 @@ export interface DeviceImportPreviewItem {
     display?: Record<string, unknown>;
     [key: string]: unknown;
 }
-
-/**
- * Fetch the standard AI instructions prompt for JSON scraping.
- */
-export const useCmpImportStandardPrompt = (enabled = false) => {
-    return useQuery<string>({
-        queryKey: CMP_IMPORT_KEYS.standardPrompt(),
-        queryFn: async () => {
-            const response = await axiosClient.get<ApiResponse<string>>('/cmp/import/standard-prompt');
-            return response.data ?? 'No instructions found.';
-        },
-        enabled,
-        staleTime: 60 * 60 * 1000,
-    });
-};
 
 /**
  * Validates and previews the import JSON content.

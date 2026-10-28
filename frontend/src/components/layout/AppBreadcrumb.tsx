@@ -50,8 +50,7 @@ const AppBreadcrumb: React.FC = () => {
                 } else if (item === 'expiring') {
                     breadcrumbKey = 'admin.layout.breadcrumb.expiring';
                 }
-            } else if (parent === 'settings' && item === 'prompts') {
-                breadcrumbKey = 'admin.layout.breadcrumb.prompts';
+
             } else if (parent === 'settings' && item === 'roles') {
                 breadcrumbKey = 'admin.layout.breadcrumb.roles';
             } else if (parent === 'settings' && item === 'reports') {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Info, Copy, FileSpreadsheet, Download } from 'lucide-react';
+import { Copy, FileSpreadsheet, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Alert from '../../../../components/ui/Alert';
 import Button from '../../../../components/ui/Button';
@@ -9,14 +9,12 @@ import { getMinimalJSONString } from '../../../../utils/jsonSampleDataCMP';
 interface SmartImportJsonInputProps {
     textData: string;
     setTextData: (val: string) => void;
-    onFetchAiPrompt: () => void;
     onCopySample: () => void;
 }
 
 export const SmartImportJsonInput: React.FC<SmartImportJsonInputProps> = ({
     textData,
     setTextData,
-    onFetchAiPrompt,
     onCopySample,
 }) => {
     const { t } = useTranslation();
@@ -40,9 +38,6 @@ export const SmartImportJsonInput: React.FC<SmartImportJsonInputProps> = ({
             </div>
 
             <div className="smart-import-json-actions">
-                <Button size="small" variant="outline" icon={<Info size={14} />} onClick={onFetchAiPrompt}>
-                    {t('cmp.smart_import.get_ai_instructions')}
-                </Button>
                 <Button size="small" variant="outline" icon={<Copy size={14} />} onClick={onCopySample}>
                     {t('cmp.smart_import.copy_sample_json')}
                 </Button>

@@ -24,7 +24,6 @@ class NotificationModule(str, Enum):
     DEVICES = "devices"
     BRANDS = "brands"
     CATEGORIES = "categories"
-    PROMPTS = "prompts"
     SYSTEM = "system"
 
 class NotificationInDB(BaseModel):

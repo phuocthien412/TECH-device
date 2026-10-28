@@ -1,36 +1,22 @@
+// src/modules/admin/HelpGuide/tabs/SettingsTab.tsx
+// Version: 1.1 - Settings Guide Tab (Prompts removed)
+
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '../../../../components/ui/Alert';
 import Collapse from '../../../../components/ui/Collapse';
 
 const SettingsTab: React.FC = () => {
     const { t } = useTranslation();
 
     return (
-        <div className="hg-tab-content">
-            <div className="hg-tab-header">
-                <h3 className="hg-tab-title">{t('admin.layout.help.settings_guide.title')}</h3>
-                <p className="hg-tab-desc">{t('admin.layout.help.settings_guide.description')}</p>
-            </div>
+        <div className="hg-tab-container">
+            <h2 className="hg-section-title">{t('admin.layout.help.settings_guide.title')}</h2>
+            <p className="hg-section-desc">{t('admin.layout.help.settings_guide.intro')}</p>
 
             <Collapse
                 items={[
                     {
                         key: '1',
-                        label: t('admin.layout.help.settings_guide.prompts_title'),
-                        children: (
-                            <div>
-                                <p className="hg-collapse-text">{t('admin.layout.help.settings_guide.prompts_desc')}</p>
-                                <ol className="hg-ordered-list">
-                                    <li className="hg-collapse-text">{t('admin.layout.help.settings_guide.prompts_step_1')}</li>
-                                    <li className="hg-collapse-text">{t('admin.layout.help.settings_guide.prompts_step_2')}</li>
-                                    <li className="hg-collapse-text">{t('admin.layout.help.settings_guide.prompts_step_3')}</li>
-                                </ol>
-                            </div>
-                        ),
-                    },
-                    {
-                        key: '2',
                         label: t('admin.layout.help.settings_guide.reports_title'),
                         children: (
                             <div>
@@ -43,7 +29,7 @@ const SettingsTab: React.FC = () => {
                         ),
                     },
                     {
-                        key: '3',
+                        key: '2',
                         label: t('admin.layout.help.settings_guide.export_title'),
                         children: (
                             <div>
@@ -56,7 +42,7 @@ const SettingsTab: React.FC = () => {
                         ),
                     },
                     {
-                        key: '4',
+                        key: '3',
                         label: t('admin.layout.help.settings_guide.backup_title'),
                         children: (
                             <div>
@@ -70,7 +56,7 @@ const SettingsTab: React.FC = () => {
                         ),
                     },
                     {
-                        key: '5',
+                        key: '4',
                         label: t('admin.layout.help.settings_guide.smtp_title', 'SMTP Configuration'),
                         children: (
                             <div>
@@ -86,7 +72,7 @@ const SettingsTab: React.FC = () => {
                         ),
                     },
                     {
-                        key: '6',
+                        key: '5',
                         label: t('admin.layout.help.settings_guide.notification_title', 'Notification Settings'),
                         children: (
                             <div>
@@ -102,13 +88,6 @@ const SettingsTab: React.FC = () => {
                         ),
                     },
                 ]}
-            />
-
-            <Alert
-                message={t('admin.layout.help.settings_guide.prompts_warning')}
-                tone="warning"
-                showIcon
-                className="hg-alert"
             />
         </div>
     );

@@ -354,33 +354,8 @@ async def preview_import(
         
     return success(data=parsed_data, message="Preview generated successfully")
         
-@router.get("/import/standard-prompt", response_model=APIResponse[str])
-async def get_standard_prompt(
-    current_user = Depends(require_permissions(["cmp.devices.manage"]))
-) -> Any:
-    try:
-        # Path to the standard prompt file
-        # Assuming backend/app/routers/cmp.py -> backend/app/prompts/DEVICE_JSON_STANDARD.txt
-        # ../prompts/DEVICE_JSON_STANDARD.txt
-        import os
-        from pathlib import Path
-        
-        base_dir = Path(__file__).resolve().parent.parent
-        prompt_path = base_dir / "prompts" / "DEVICE_JSON_STANDARD_4.txt"
-        
-        if not prompt_path.exists():
-             raise HTTPException(status_code=404, detail="Standard prompt file not found")
-             
-        with open(prompt_path, "r", encoding="utf-8") as f:
-            content = f.read()
-            
-        return success(data=content, message="Standard prompt retrieved")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 @router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
-@router.get("/devices", response_model=APIResponse[List[DeviceResponse]])
+
 async def get_devices(
     skip: int = 0,
     limit: int = 10000,

@@ -7,7 +7,7 @@ export interface Notification {
     id: string;
     type: 'success' | 'error' | 'warning' | 'info';
     action: 'create' | 'update' | 'delete' | 'status_change';
-    module: 'users' | 'employees' | 'devices' | 'brands' | 'categories' | 'prompts' | 'system';
+    module: 'users' | 'employees' | 'devices' | 'brands' | 'categories' | 'system';
     title: string;
     message: string;
     metadata?: {

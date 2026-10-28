@@ -143,20 +143,6 @@
       "avatar_upload_success": "Tải ảnh thành công",
       "avatar_upload_failed": "Tải ảnh thất bại"
     },
-    "prompt_manager": {
-      "title": "Quản lý Prompt",
-      "subtitle": "Xem và chỉnh sửa prompt hướng dẫn nhập thiết bị (chuẩn).",
-      "save_button": "Lưu",
-      "card_title": "Prompt hướng dẫn nhập (Chuẩn)",
-      "alert_title": "Prompt có thể chỉnh sửa",
-      "alert_description": "Prompt này được lưu trong cơ sở dữ liệu. Thay đổi sẽ áp dụng ngay cho quy trình nhập.",
-      "fetch_error": "Không thể tải prompt",
-      "save_success": "Lưu prompt thành công",
-      "save_error": "Lưu prompt thất bại",
-      "notifications": {
-        "title": "Quản lý Prompt"
-      }
-    },
     "reports": {
       "menu": "Báo cáo tổng hợp",
       "title": "Báo cáo tổng hợp hệ thống",
@@ -451,7 +437,6 @@
         "compare": "So sánh",
         "calendar": "Lịch dịch vụ",
         "settings": "Cài đặt",
-        "prompts": "AI Prompts",
         "reports": "Báo cáo tổng hợp",
         "email": "Email",
         "notification_settings": "Cài đặt thông báo",
@@ -575,12 +560,6 @@
           "description": "Hướng dẫn chi tiết cho từng mục trong khu vực Cài đặt.",
           "theme": "Giao diện: Chuyển đổi giữa chế độ Sáng và Tối để có tầm nhìn tốt hơn",
           "language": "Ngôn ngữ: Chuyển đổi giữa Tiếng Anh và Tiếng Việt",
-          "prompts": "AI Prompts: Quản lý prompt hệ thống được sử dụng cho nhập dữ liệu hỗ trợ AI",
-          "prompts_title": "Quản lý AI Prompt",
-          "prompts_desc": "Trình quản lý AI Prompt cho phép bạn chỉnh sửa prompt hệ thống hướng dẫn AI trong quá trình nhập dữ liệu thiết bị. Thay đổi có hiệu lực ngay lập tức và ảnh hưởng đến tất cả các lần nhập trong tương lai.",
-          "prompts_step_1": "Vào Cài đặt > AI Prompts để xem mẫu hướng dẫn hiện tại.",
-          "prompts_step_2": "Chỉnh sửa cẩn thận và lưu; thay đổi áp dụng ngay cho các lần import mới.",
-          "prompts_step_3": "Nên test bằng file mẫu nhỏ trước khi dùng dữ liệu thật.",
           "reports_title": "Báo cáo tổng hợp",
           "reports_desc": "Tạo báo cáo theo tháng và thống kê theo module để theo dõi vận hành nhanh.",
           "reports_step_1": "Chọn mốc báo cáo (1 tháng hoặc 3 tháng) và xem biểu đồ module/trạng thái dịch vụ.",
@@ -593,8 +572,7 @@
           "backup_desc": "Tạo bản sao lưu JSON và khôi phục khi cần.",
           "backup_step_1": "Dùng chế độ Xuất để sao lưu định kỳ (1 file gộp hoặc tách file).",
           "backup_step_2": "Chỉ dùng chế độ Nhập với file sao lưu đáng tin cậy.",
-          "backup_step_3": "Xác nhận số lượng bản ghi trước khi nhập để tránh trùng lặp hoặc ghi đè.",
-          "prompts_warning": "Cảnh báo: Sửa đổi AI prompt có thể ảnh hưởng đến độ chính xác nhập. Chỉ quản trị viên có kinh nghiệm mới nên thực hiện thay đổi đối với các prompt này."
+          "backup_step_3": "Xác nhận số lượng bản ghi trước khi nhập để tránh trùng lặp hoặc ghi đè."
         },
         "tips": {
           "title": "Mẹo & Thực hành Tốt nhất",
@@ -1134,7 +1112,6 @@
     "brands": "Thương hiệu",
     "categories": "Danh mục",
     "profile": "Hồ sơ cá nhân",
-    "ai_prompts": "AI Prompts",
     "settings": "Cài đặt",
     "theme": "Giao diện",
     "language": "Ngôn ngữ",
@@ -1476,7 +1453,8 @@
       "unsaved_changes_warning": "Bạn có các thay đổi chưa lưu. Bạn có chắc chắn muốn rời khỏi trang không?",
       "reset_confirm": "Bạn có chắc chắn muốn hủy tất cả các thay đổi không?",
       "service_start_date": "Ngày bắt đầu dịch vụ",
-      "service_end_date": "Ngày kết thúc dịch vụ"
+      "service_end_date": "Ngày kết thúc dịch vụ",
+      "not_found": "Không tìm thấy thiết bị"
     },
     "editor": {
       "delete_field_confirm": "Bạn có chắc chắn muốn xóa trường \"{{name}}\"?",
@@ -1500,7 +1478,6 @@
       "json_format_2": "Trường 'general_info': Thông tin cơ bản (tùy chọn)",
       "json_format_3": "Trường 'specifications': Mảng các danh mục thông số",
       "example_title": "Ví dụ JSON:",
-      "get_ai_instructions": "Lấy hướng dẫn AI",
       "copy_sample_json": "Sao chép JSON mẫu",
       "paste_placeholder": "Dán nội dung JSON vào đây...",
       "next_preview": "Tiếp theo: Xem trước",
@@ -1509,19 +1486,12 @@
       "save_import": "Lưu & Nhập",
       "confirm_save_title": "Xác nhận nhập",
       "confirm_save_desc": "Bạn sắp nhập {{count}} thiết bị. Bạn có muốn tiếp tục không?",
-      "ai_modal_title": "Hướng dẫn nhập AI (Chuẩn)",
-      "copy_instructions": "Sao chép hướng dẫn",
-      "instructions_copied": "Đã sao chép hướng dẫn",
-      "source_trust_title": "Nguồn tin cậy duy nhất",
-      "source_trust_description": "Các hướng dẫn này được tải từ 'backend/app/prompts/DEVICE_JSON_STANDARD.txt'. Để sửa đổi, vui lòng cập nhật tệp trong mã nguồn.",
       "enter_content": "Vui lòng nhập nội dung",
       "invalid_json": "Định dạng JSON không hợp lệ. Vui lòng kiểm tra cú pháp.",
       "preview_failed": "Xem trước thất bại",
       "import_success": "Nhập thành công",
       "save_failed": "Lưu thất bại",
-      "fetch_ai_failed": "Không thể tải hướng dẫn AI",
       "sample_copied": "Đã sao chép JSON mẫu chuẩn vào bộ nhớ tạm",
-      "no_json_found": "Không tìm thấy khối JSON trong prompt chuẩn",
       "table_preview": "Xem trước bảng",
       "view_json": "Xem JSON",
       "edit_preview_item": "Chỉnh sửa thiết bị (Xem trước)",

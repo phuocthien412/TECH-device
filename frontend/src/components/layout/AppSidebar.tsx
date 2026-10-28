@@ -136,11 +136,6 @@ const buildMenuItems = (t: AppSidebarProps['t']): NavItem[] => [
                 label: t('common.settings'),
                 children: [
                     {
-                        key: '/admin/settings/prompts',
-                        label: t('common.ai_prompts'),
-                        requiredPermission: 'prompts.manage',
-                    },
-                    {
                         key: '/admin/settings/export',
                         label: t('admin.export.menu'),
                         requiredPermission: 'settings.export',

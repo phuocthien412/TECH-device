@@ -37,9 +37,6 @@ export function resolveNotificationRoute(notif: {
         case 'employees':
             return '/admin/hrm/employees';
 
-        case 'prompts':
-            return '/admin/settings/prompts';
-
         case 'roles':
             return '/admin/settings/roles';
 

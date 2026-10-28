@@ -27,7 +27,6 @@ const Dashboard = lazy(() => import('./modules/admin/Dashboard'));
 const AdminProfile = lazy(() => import('./modules/admin/AdminProfile'));
 const HelpGuide = lazy(() => import('./modules/admin/HelpGuide'));
 const NotificationList = lazy(() => import('./modules/admin/NotificationList'));
-const PromptManager = lazy(() => import('./modules/admin/PromptManager'));
 const RolePermissions = lazy(() => import('./modules/admin/RolePermissions'));
 const SystemReport = lazy(() => import('./modules/admin/SystemReport'));
 const MaintenancePage = lazy(() => import('./modules/admin/MaintenancePage'));
@@ -141,7 +140,6 @@ const R = {
   ServiceCalendar: s(<ServiceCalendar />),
   EmployeeList: s(<EmployeeList />),
   DepartmentList: s(<DepartmentList />),
-  PromptManager: s(<PromptManager />),
   RolePermissions: s(<RolePermissions />),
   SystemReport: s(<SystemReport />),
   MaintenancePage: s(<MaintenancePage />),
@@ -222,7 +220,6 @@ const App: React.FC = () => {
             <Route path="hrm/departments" element={R.DepartmentList} />
 
             {/* Admin Configs */}
-            <Route path="settings/prompts" element={R.PromptManager} />
             <Route path="settings/roles" element={R.RolePermissions} />
             <Route path="settings/reports" element={R.SystemReport} />
             <Route path="settings/maintenance" element={R.MaintenancePage} />

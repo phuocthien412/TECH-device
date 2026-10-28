@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Upload, FileText, Save, CheckCircle2, Copy, Bot, FileSpreadsheet, Download } from 'lucide-react';
+import { Upload, FileText, Save, CheckCircle2, Copy, FileSpreadsheet, Download } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import CategorySelect from '../cmp/components/CategorySelect';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +22,7 @@ import '../../../styles/admin/srl/smart-import.css';
 
 
 import { useBrands } from '../../../hooks/useBrands';
-import { useSmartImportPrompt, useSmartImportPreview, useSaveImportSrlDevices } from '../../../hooks/useSrlDevices';
+import { useSmartImportPreview, useSaveImportSrlDevices } from '../../../hooks/useSrlDevices';
 
 interface SmartImportProps {
     onSuccess?: () => void;
@@ -49,7 +49,6 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const brands = useMemo(() => brandsConfig.filter((b) => b.is_active !== false), [brandsConfig]);
     const { mutateAsync: getPreview } = useSmartImportPreview();
     const { mutateAsync: saveImport } = useSaveImportSrlDevices();
-    const { data: cachedAiPrompt } = useSmartImportPrompt();
 
     // Form Data
     const [textData, setTextData] = useState('');
@@ -58,10 +57,6 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
     const [excelFile, setExcelFile] = useState<File | null>(null);
     const [excelFileName, setExcelFileName] = useState<string>('');
     const [previewTab, setPreviewTab] = useState<'json' | 'table'>('table');
-
-    // AI Prompt
-    const [promptModalOpen, setPromptModalOpen] = useState(false);
-    const [aiPrompt, setAiPrompt] = useState('');
 
     useEffect(() => {
         if (isModalOpen) {
@@ -75,15 +70,6 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             setCategoryValue('');
         }
     }, [isModalOpen]);
-
-    const fetchAiPrompt = async () => {
-        try {
-            setAiPrompt(cachedAiPrompt as string);
-            setPromptModalOpen(true);
-        } catch {
-            notify('error', t('common.error'), t('cmp.smart_import.fetch_ai_failed'));
-        }
-    };
 
     const handleCopySample = () => {
         try {
@@ -559,9 +545,6 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                                 </div>
 
                                                 <div style={{ marginBottom: 8, textAlign: 'right' }}>
-                                                    <Button icon={<Bot size={14} />} size="small" onClick={fetchAiPrompt} style={{ marginRight: 8 }}>
-                                                        {t('cmp.smart_import.get_ai_instructions')}
-                                                    </Button>
                                                     <Button icon={<Copy size={14} />} size="small" onClick={handleCopySample}>
                                                         {t('cmp.smart_import.copy_sample_json')}
                                                     </Button>
@@ -758,35 +741,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                 </div>
             </Modal>
 
-            {/* AI Instructions Modal */}
-            <Modal
-                title={t('cmp.smart_import.ai_modal_title')}
-                open={promptModalOpen}
-                onClose={() => setPromptModalOpen(false)}
-                width={800}
-                footer={(
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                        <Button icon={<Copy size={14} />} onClick={() => {
-                            navigator.clipboard.writeText(aiPrompt);
-                            notify('success', t('common.success'), t('cmp.smart_import.instructions_copied'));
-                        }}>
-                            {t('cmp.smart_import.copy_instructions')}
-                        </Button>
-                        <Button variant="outline" onClick={() => setPromptModalOpen(false)}>
-                            {t('common.cancel')}
-                        </Button>
-                    </div>
-                )}
-            >
-                <Alert
-                    message={t('cmp.smart_import.source_trust_title')}
-                    description={t('cmp.smart_import.source_trust_description')}
-                    tone="info"
-                    showIcon
-                    style={{ marginBottom: 16 }}
-                />
-                <Input multiline rows={20} value={aiPrompt} readOnly className="font-mono" />
-            </Modal>
+
         </>
     );
 };

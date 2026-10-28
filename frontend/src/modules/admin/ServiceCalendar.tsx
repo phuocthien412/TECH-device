@@ -130,8 +130,10 @@ const ServiceCalendar: React.FC = () => {
     const calendarDays = useMemo(() => {
         const startOfMonth = currentDate.startOf('month');
         const endOfMonth = currentDate.endOf('month');
-        const startDate = startOfMonth.startOf('week');
-        const endDate = endOfMonth.endOf('week');
+        // Đảm bảo lịch luôn bắt đầu từ Chủ Nhật (CN/Sun = day 0) để khớp 100% với header tuần
+        // Bỏ qua weekStart của locale (locale vi mặc định Thứ 2 khiến lịch bị lệch 1 ngày)
+        const startDate = startOfMonth.subtract(startOfMonth.day(), 'day');
+        const endDate = endOfMonth.add(6 - endOfMonth.day(), 'day');
 
         const days: Dayjs[] = [];
         let d = startDate;

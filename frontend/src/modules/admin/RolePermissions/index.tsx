@@ -19,7 +19,6 @@ type PermissionNode = { key: PermissionKey; children?: PermissionKey[] };
 
 const systemKeys: (PermissionKey | PermissionNode)[] = [
     'configs.manage',
-    'prompts.manage',
     {
         key: 'email.manage',
         children: ['configs.notifications.manage', 'configs.notifications.test', 'smtp.manage', 'expiry.email.manage'],

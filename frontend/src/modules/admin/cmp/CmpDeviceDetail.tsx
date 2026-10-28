@@ -82,7 +82,7 @@ const CmpDeviceDetail: React.FC = () => {
         return (
             <div className="device-detail-container">
                 {contextHolder}
-                <Empty description="Device not found" />
+                <Empty description={t('cmp.device_detail.not_found', 'Device not found')} />
             </div>
         );
     }

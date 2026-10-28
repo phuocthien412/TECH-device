@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Upload, Copy } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { parseExcelToDevicesV2 } from '../../../utils/excelParser';
@@ -13,13 +13,12 @@ import Button from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import Alert from '../../../components/ui/Alert';
 import Tabs from '../../../components/ui/Tabs';
-import Input from '../../../components/ui/Input';
 import Select from '../../../components/ui/Select';
 import CategorySelect from './components/CategorySelect';
 import { generateFilter, mapTableData } from '../../../utils/smartImportConfig';
 
 import { useBrands } from '../../../hooks/useBrands';
-import { useCmpImportStandardPrompt, useCmpImportPreview, useCmpImportSave } from '../../../hooks/useCmpImport';
+import { useCmpImportPreview, useCmpImportSave } from '../../../hooks/useCmpImport';
 import { SmartImportJsonInput, SmartImportExcelInput } from './components/SmartImportInputs';
 import { SmartImportPreview } from './components/SmartImportPreview';
 import { SmartImportStepsProgress } from './components/SmartImportStepsProgress';
@@ -33,7 +32,6 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
     
     // Core Modals
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [promptModalOpen, setPromptModalOpen] = useState(false);
     
     // Step & State Management
     const [currentStep, setCurrentStep] = useState(0);
@@ -52,11 +50,9 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
     const { data: allBrands = [] } = useBrands();
     const activeBrands = useMemo(() => allBrands.filter((b: Brand) => b.is_active !== false), [allBrands]);
     
-    const { refetch: fetchStandardPrompt } = useCmpImportStandardPrompt(false);
     const { mutateAsync: previewMutation } = useCmpImportPreview();
     const { mutateAsync: saveMutation } = useCmpImportSave();
 
-    const [aiPrompt, setAiPrompt] = useState<string>('');
 
     const deviceCount = useMemo(() => {
         try {
@@ -82,19 +78,6 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
         setTextData('');
         setImportMode('json');
         setExcelFile(null);
-    };
-
-    const fetchAiPrompt = async () => {
-        try {
-            setLoading(true);
-            const res = await fetchStandardPrompt();
-            if (res.data) setAiPrompt(res.data);
-            setPromptModalOpen(true);
-        } catch {
-            notify('error', t('cmp.smart_import.fetch_ai_failed'));
-        } finally {
-            setLoading(false);
-        }
     };
 
     const handleCopySample = () => {
@@ -306,7 +289,7 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
                             activeKey={importMode}
                             onChange={(key) => setImportMode(key as 'json' | 'excel')}
                             items={[
-                                { key: 'json', label: 'JSON', children: <SmartImportJsonInput textData={textData} setTextData={setTextData} onFetchAiPrompt={fetchAiPrompt} onCopySample={handleCopySample} /> },
+                                { key: 'json', label: 'JSON', children: <SmartImportJsonInput textData={textData} setTextData={setTextData} onCopySample={handleCopySample} /> },
                                 { key: 'excel', label: 'Excel', children: <SmartImportExcelInput excelFile={excelFile} onDownloadSample={() => downloadExcelSample()} onFileSelect={(e) => { const f = e.target.files?.[0]; if (f) { if (f.name.endsWith('.xlsx')) setExcelFile(f); else notify('error', 'Chỉ Excel (.xlsx)'); } }} /> }
                             ]}
                         />
@@ -331,17 +314,7 @@ const CmpSmartImport: React.FC<SmartImportProps & { trigger?: React.ReactNode }>
                 )}
             </Modal>
 
-            <Modal title={t('cmp.smart_import.ai_modal_title')} isOpen={promptModalOpen} onClose={() => setPromptModalOpen(false)} width={800} footer={
-                <div className="smart-import-ai-modal-footer">
-                    <Button variant="outline" icon={<Copy size={16} />} onClick={() => { navigator.clipboard.writeText(aiPrompt); notify('success', t('cmp.smart_import.instructions_copied')); }}>
-                        {t('cmp.smart_import.copy_instructions')}
-                    </Button>
-                    <Button variant="ghost" onClick={() => setPromptModalOpen(false)}>{t('common.cancel')}</Button>
-                </div>
-            }>
-                <Alert tone="info" message={t('cmp.smart_import.source_trust_title')} description={t('cmp.smart_import.source_trust_description')} className="mb-4" />
-                <Input multiline rows={20} value={aiPrompt} readOnly className="smart-import-code-input-readonly" />
-            </Modal>
+
         </>
     );
 };

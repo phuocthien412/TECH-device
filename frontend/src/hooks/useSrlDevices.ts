@@ -206,17 +206,6 @@ export const useSaveImportSrlDevices = () => {
     });
 };
 
-export const useSmartImportPrompt = () => {
-    return useQuery<string>({
-        queryKey: ['smartImportPrompt'],
-        queryFn: async () => {
-            const res = await axiosClient.get<ApiResponse<string>>('/srl/import/standard-prompt');
-            return res.data ?? 'No instructions found.';
-        },
-        staleTime: Infinity,
-    });
-};
-
 export const useSmartImportPreview = () => {
     return useMutation({
         mutationFn: async (textData: string) => {

@@ -19,7 +19,6 @@ const ADMIN_PORTAL_ENTRY_PERMISSIONS: PermissionKey[] = [
     'employees.manage',
     'departments.manage',
     'roles.manage',
-    'prompts.manage',
     'smtp.manage',
     'expiry.email.manage',
     'maintenance.manage',

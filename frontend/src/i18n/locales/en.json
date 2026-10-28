@@ -393,7 +393,8 @@
       "unsaved_changes_warning": "You have unsaved changes. Are you sure you want to leave?",
       "reset_confirm": "Are you sure you want to discard all changes?",
       "service_start_date": "Service Start Date",
-      "service_end_date": "Service End Date"
+      "service_end_date": "Service End Date",
+      "not_found": "Device not found"
     },
     "editor": {
       "delete_field_confirm": "Are you sure you want to delete the field \"{{name}}\"?",
@@ -417,7 +418,6 @@
       "json_format_2": "Field 'general_info': Basic information (optional)",
       "json_format_3": "Field 'specifications': Array of specification categories",
       "example_title": "JSON Example:",
-      "get_ai_instructions": "Get AI Instructions",
       "copy_sample_json": "Copy Sample JSON",
       "paste_placeholder": "Paste JSON content here...",
       "next_preview": "Next: Preview",
@@ -426,19 +426,12 @@
       "save_import": "Save & Import",
       "confirm_save_title": "Confirm Import",
       "confirm_save_desc": "You are about to import {{count}} devices. Do you want to continue?",
-      "ai_modal_title": "AI Import Instructions (Standard)",
-      "copy_instructions": "Copy Instructions",
-      "instructions_copied": "Instructions copied",
-      "source_trust_title": "Single Source of Trust",
-      "source_trust_description": "These instructions are loaded from 'backend/app/prompts/DEVICE_JSON_STANDARD.txt'. To modify them, please update the file in the source code.",
       "enter_content": "Please enter content",
       "invalid_json": "Invalid JSON format. Please check your syntax.",
       "preview_failed": "Preview failed",
       "import_success": "Import successful",
       "save_failed": "Save failed",
-      "fetch_ai_failed": "Failed to fetch AI instructions",
       "sample_copied": "Standard Sample JSON copied to clipboard",
-      "no_json_found": "No JSON block found in standard prompt",
       "fetch_sample_failed": "Failed to fetch sample JSON",
       "preview_total": "Total items: {{count}}",
       "preview_contracts": "Contracts: {{count}}",
@@ -882,20 +875,6 @@
         "import_failed": "Import failed"
       }
     },
-    "prompt_manager": {
-      "title": "AI Prompt Manager",
-      "subtitle": "Edit the system prompt used for AI-assisted data import.",
-      "save_button": "Save Changes",
-      "card_title": "Import Instruction Prompt (Standard)",
-      "alert_title": "Editable Prompt",
-      "alert_description": "This prompt is now stored in the database. Changes will be applied immediately to the import process.",
-      "fetch_error": "Failed to fetch prompt",
-      "save_success": "Prompt saved successfully",
-      "save_error": "Failed to save prompt",
-      "notifications": {
-        "title": "Prompt Manager"
-      }
-    },
     "reports": {
       "menu": "Summary Reports",
       "title": "System Summary Report",
@@ -1035,7 +1014,6 @@
         "customers": "Customers",
         "compare": "Compare",
         "settings": "Settings",
-        "prompts": "AI Prompts",
         "reports": "Summary Reports",
         "email": "Email",
         "notification_settings": "Notification Settings",
@@ -1159,12 +1137,6 @@
           "description": "Guide for each module under Settings.",
           "theme": "Theme: Switch between Light and Dark modes for better visibility",
           "language": "Language: Toggle between English and Vietnamese",
-          "prompts": "AI Prompts: Manage system prompts used for AI-assisted data import",
-          "prompts_title": "AI Prompt Management",
-          "prompts_desc": "The AI Prompt Manager allows you to edit the system prompt that guides AI during device data import. Changes take effect immediately and affect all future imports.",
-          "prompts_step_1": "Open Settings > AI Prompts to view the current instruction template.",
-          "prompts_step_2": "Edit carefully and save; changes apply immediately to new imports.",
-          "prompts_step_3": "Test with a small sample import before using production files.",
           "reports_title": "Summary Reports",
           "reports_desc": "Generate monthly comparison and module statistics for quick operations review.",
           "reports_step_1": "Choose report range (1 month or 3 months) and inspect module/service charts.",
@@ -1177,8 +1149,7 @@
           "backup_desc": "Create JSON backups and restore data when required.",
           "backup_step_1": "Use Export mode for periodic backups (single file or separated files).",
           "backup_step_2": "Use Import mode only with trusted backup files.",
-          "backup_step_3": "Confirm record counts before importing to avoid duplicates or overwrite.",
-          "prompts_warning": "Warning: Modifying AI prompts can affect import accuracy. Only experienced administrators should make changes to these prompts."
+          "backup_step_3": "Confirm record counts before importing to avoid duplicates or overwrite."
         },
         "tips": {
           "title": "Tips & Best Practices",
