@@ -253,8 +253,24 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                 onConfirm: async () => {
                     setLoading(true);
                     try {
-                        await saveImport(payload);
-                        notify('success', t('common.success'), t('cmp.smart_import.import_success'));
+                        const res = await saveImport(payload) as any;
+                        const responseData = res?.data || res;
+                        const updatedCount = Number(responseData?.updated_count ?? 0);
+                        const createdCount = Number(responseData?.created_count ?? 0);
+                        const duplicateSerials: string[] = responseData?.duplicate_serials || [];
+
+                        if (updatedCount > 0 || duplicateSerials.length > 0) {
+                            const snDetail = duplicateSerials.length > 0
+                                ? ` (S/N: ${duplicateSerials.slice(0, 5).join(', ')}${duplicateSerials.length > 5 ? '...' : ''})`
+                                : '';
+                            notify(
+                                'warning',
+                                'Nhập dữ liệu thành công',
+                                `Đã thêm mới ${createdCount} thiết bị. Phát hiện và CẬP NHẬT ${updatedCount} thiết bị trùng Serial Number/Tên${snDetail} mà không bỏ qua.`
+                            );
+                        } else {
+                            notify('success', t('common.success'), t('cmp.smart_import.import_success'));
+                        }
                         setIsModalOpen(false);
                         if (onSuccess) onSuccess();
                     } catch (error: unknown) {
@@ -328,8 +344,50 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
         };
     }, [tableData]);
 
+    const duplicateSerialsInFile = useMemo(() => {
+        const counts = new Map<string, number>();
+        tableData.forEach((row) => {
+            const sn = String(row.serial_number || '').trim();
+            if (sn) {
+                counts.set(sn, (counts.get(sn) || 0) + 1);
+            }
+        });
+        return Array.from(counts.entries())
+            .filter(([_, count]) => count > 1)
+            .map(([sn]) => sn);
+    }, [tableData]);
+
     const srlPreviewColumns = useMemo(() => {
         const cols = [...SRL_TABLE_COLUMNS];
+        const serialIdx = cols.findIndex(c => c.key === 'serial_number');
+        if (serialIdx !== -1) {
+            cols[serialIdx] = {
+                ...cols[serialIdx],
+                render: (val: unknown) => {
+                    const sn = String(val || '').trim();
+                    const isDup = sn && duplicateSerialsInFile.includes(sn);
+                    return (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span>{sn || '-'}</span>
+                            {isDup && (
+                                <span style={{
+                                    fontSize: 10,
+                                    padding: '1px 5px',
+                                    background: '#fef3c7',
+                                    color: '#b45309',
+                                    border: '1px solid #fde68a',
+                                    borderRadius: 4,
+                                    fontWeight: 600,
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    Trùng S/N
+                                </span>
+                            )}
+                        </div>
+                    );
+                }
+            };
+        }
         const endDateIdx = cols.findIndex(c => c.key === 'end_date');
         const milestoneCol = {
             title: 'Milestone',
@@ -351,7 +409,7 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
             cols.push(milestoneCol);
         }
         return cols;
-    }, []);
+    }, [duplicateSerialsInFile]);
 
     return (
         <>
@@ -604,6 +662,15 @@ const SmartImport: React.FC<SmartImportProps> = ({ onSuccess, trigger }) => {
                                 showIcon
                                 style={{ marginBottom: 16 }}
                             />
+                            {duplicateSerialsInFile.length > 0 && (
+                                <Alert
+                                    message={`Phát hiện ${duplicateSerialsInFile.length} Serial Number bị trùng trong file`}
+                                    description={`Các Serial Number sau xuất hiện nhiều hơn 1 lần: ${duplicateSerialsInFile.slice(0, 5).join(', ')}${duplicateSerialsInFile.length > 5 ? '...' : ''}. Khi lưu, hệ thống sẽ tự động cập nhật bản ghi mới nhất chứ không bỏ qua.`}
+                                    tone="warning"
+                                    showIcon
+                                    style={{ marginBottom: 12 }}
+                                />
+                            )}
                             {previewParseError && (
                                 <Alert
                                     message={t('cmp.smart_import.invalid_json')}

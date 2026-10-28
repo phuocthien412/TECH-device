@@ -15,7 +15,13 @@ from app.core.auth import require_permissions, require_client_portal_read_access
 from app.services.csv_parser import parse_csv_to_json
 from app.schemas.device import DeviceResponse, DeviceUpdate, DeviceBase
 from app.schemas.service_action import ServiceActionCreate, ServiceActionUpdate, ServiceActionResponse
-from app.services.notification_service import create_crud_notification, create_notification, ensure_expiry_notifications
+from app.services.notification_service import (
+    create_crud_notification,
+    create_notification,
+    ensure_expiry_notifications,
+    publish_srl_devices_changed,
+    scan_all_devices_for_expiry_notifications,
+)
 from app.services.expiry_email_service import queue_expiry_email_for_data_change, queue_immediate_crud_notification
 from app.models.notification import NotificationAction, NotificationModule, NotificationType
 from datetime import datetime, date, timedelta
@@ -371,7 +377,20 @@ async def save_import(
                     device_doc["category"] = ensured_category["name"]
                     device_doc["category_id"] = ObjectId(ensured_category["id"])
         
-        existing = await db["srl_devices"].find_one({"name": device_name})
+        # Check duplicate by name OR by Serial Number
+        incoming_sn = None
+        if isinstance(display_data, dict):
+            raw_sn = display_data.get("Serial Number") or display_data.get("serial_number") or display_data.get("SERIAL NUMBER")
+            if raw_sn:
+                incoming_sn = str(raw_sn).strip()
+
+        lookup_conditions = [{"name": device_name}]
+        if incoming_sn:
+            lookup_conditions.append({"display.Serial Number": incoming_sn})
+            lookup_conditions.append({"display.serial_number": incoming_sn})
+            lookup_conditions.append({"display.SERIAL NUMBER": incoming_sn})
+
+        existing = await db["srl_devices"].find_one({"$or": lookup_conditions})
         
         if existing:
             # Preserve existing image/images if incoming item doesn't provide new ones
@@ -421,7 +440,16 @@ async def save_import(
             await db["srl_devices"].insert_one(device_doc)
             action = "Created"
             
-        results.append({"name": device_name, "action": action})
+        results.append({
+            "name": device_name,
+            "action": action,
+            "serial": incoming_sn,
+            "is_duplicate_serial": bool(existing and incoming_sn),
+        })
+
+    if results:
+        await publish_srl_devices_changed("imported")
+        asyncio.create_task(scan_all_devices_for_expiry_notifications())
     
     # Create notification for bulk import
     user_id = None
@@ -490,10 +518,25 @@ async def save_import(
             actor_email=user_email,
             include_srl_export=True
         )
-        
+
+    created_count = sum(1 for r in results if r["action"] == "Created")
+    updated_count = sum(1 for r in results if r["action"] == "Updated")
+    duplicate_serials = [r["serial"] for r in results if r.get("serial") and r.get("is_duplicate_serial")]
+    duplicate_serials_unique = list(dict.fromkeys(duplicate_serials))
+
+    if updated_count > 0:
+        message = f"Đã nhập {created_count} thiết bị mới và cập nhật {updated_count} thiết bị trùng Serial Number/Tên."
+    else:
+        message = f"Đã nhập thành công {created_count} thiết bị."
+
     return success(
-        data=results,
-        message=f"Imported {len(results)} devices successfully"
+        data={
+            "items": results,
+            "created_count": created_count,
+            "updated_count": updated_count,
+            "duplicate_serials": duplicate_serials_unique,
+        },
+        message=message
     )
 
 @router.post("/upload", response_model=APIResponse[dict])
@@ -670,7 +713,6 @@ async def get_devices(
         
     cursor = db["srl_devices"].find(query).skip(skip).limit(limit)
     devices = await cursor.to_list(length=limit)
-    await ensure_expiry_notifications(devices)
     return success(data=devices, message="Lấy danh sách thiết bị thành công")
 
 
@@ -896,9 +938,13 @@ async def update_device(
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Device not found")
+
+    await publish_srl_devices_changed("updated", device_id)
     
     # Get device name for notification
     device = await db["srl_devices"].find_one({"_id": ObjectId(device_id)})
+    if device:
+        asyncio.create_task(ensure_expiry_notifications([device]))
     device_name = device.get("name", "Device") if device else "Device"
     
     # Create notification
@@ -936,7 +982,7 @@ async def update_device(
             changes=changes,
             include_srl_export=True
         )
-        
+
     return success(message="Device updated successfully")
 
 @router.delete("/devices/{device_id}", response_model=APIResponse[dict])
@@ -954,6 +1000,8 @@ async def delete_device(
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Device not found")
+
+    await publish_srl_devices_changed("deleted", device_id)
     
     # Create notification
     user_id = None
@@ -979,7 +1027,7 @@ async def delete_device(
             actor_email=user_email,
             include_srl_export=True
         )
-        
+
     return success(message="Device deleted successfully")
 
 

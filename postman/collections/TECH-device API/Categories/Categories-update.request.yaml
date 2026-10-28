@@ -1,0 +1,15 @@
+$kind: http-request
+name: Update Category
+order: 3000
+url: '{{base_url}}/api/v1/categories/{{category_id}}'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Network Switch",
+      "is_active": true
+    }

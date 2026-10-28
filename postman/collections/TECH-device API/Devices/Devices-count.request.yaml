@@ -1,0 +1,15 @@
+$kind: http-request
+name: Get Devices Count
+order: 2000
+url: '{{base_url}}/api/v1/srl/devices/count'
+method: GET
+queryParams:
+  - key: search
+    value: ''
+    disabled: true
+  - key: brand_id
+    value: '{{brand_id}}'
+    disabled: true
+  - key: category_id
+    value: '{{category_id}}'
+    disabled: true

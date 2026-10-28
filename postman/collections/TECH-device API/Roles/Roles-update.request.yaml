@@ -1,0 +1,16 @@
+$kind: http-request
+name: Update Role
+order: 3000
+url: '{{base_url}}/api/v1/roles/{role_key}'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Staff Updated",
+      "description": "Updated description",
+      "permissions": ["devices.manage", "brands.manage"]
+    }

@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import axiosClient from '../api/axiosClient';
 import type { Device, ApiResponse, ServiceActionRecord } from '../types/device';
+import { notificationStream } from '../services/notificationService';
 
 interface BaseDeviceListParams {
     skip?: number;
@@ -46,6 +48,30 @@ export const useSrlAllDevices = () => {
         },
         staleTime: 5 * 60 * 1000,
     });
+};
+
+export const useSrlDevicesRealtime = () => {
+    const queryClient = useQueryClient();
+
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+
+        const unsubscribe = notificationStream.subscribeSrlDevicesChanged(() => {
+            if (timer) clearTimeout(timer);
+
+            // Debounce kết hợp random jitter (150ms - 450ms)
+            // Giúp triệt tiêu hiện tượng thundering herd khi nhiều tab/client cùng nhận event SSE
+            const jitter = Math.floor(Math.random() * 300) + 150;
+            timer = setTimeout(() => {
+                void queryClient.invalidateQueries({ queryKey: ['srlAllDevices'] });
+            }, jitter);
+        });
+
+        return () => {
+            if (timer) clearTimeout(timer);
+            unsubscribe();
+        };
+    }, [queryClient]);
 };
 
 export const useSrlDevicesCount = (search?: string) => {
@@ -169,12 +195,13 @@ export const useSaveImportSrlDevices = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (payload: Record<string, unknown>[]) => {
-            const res = await axiosClient.post<ApiResponse<unknown>>('/srl/import/save', payload);
-            return res.data;
+            const res = await axiosClient.post<ApiResponse<any>>('/srl/import/save', payload);
+            return res;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['srlDevices'] });
             queryClient.invalidateQueries({ queryKey: ['srlDevicesCount'] });
+            queryClient.invalidateQueries({ queryKey: ['srlAllDevices'] });
         },
     });
 };

@@ -1,0 +1,21 @@
+$kind: http-request
+name: Import Preview
+order: 7000
+url: '{{base_url}}/api/v1/srl/import/preview'
+method: POST
+body:
+  type: formdata
+  content:
+    - key: content
+      type: text
+      value: |-
+        [
+          {
+            "name": "Cisco Switch 2960",
+            "display": {
+              "Serial Number": "SN-001",
+              "Start Date": "2024-01-01",
+              "End Date": "2026-12-31"
+            }
+          }
+        ]

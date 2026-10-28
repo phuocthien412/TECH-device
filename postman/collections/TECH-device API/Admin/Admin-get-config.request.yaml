@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get System Config
+order: 6000
+url: '{{base_url}}/api/v1/admin/configs/{key}'
+method: GET

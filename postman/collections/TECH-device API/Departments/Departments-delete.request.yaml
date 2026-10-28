@@ -1,0 +1,5 @@
+$kind: http-request
+name: Delete Department
+order: 4000
+url: '{{base_url}}/api/v1/departments/{dept_id}'
+method: DELETE

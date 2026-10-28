@@ -1,0 +1,16 @@
+name: TECH-device Local
+values:
+  - key: base_url
+    value: ''
+  - key: access_token
+    value: ''
+  - key: device_id
+    value: ''
+  - key: brand_id
+    value: ''
+  - key: category_id
+    value: ''
+  - key: employee_code
+    value: ''
+  - key: action_id
+    value: ''

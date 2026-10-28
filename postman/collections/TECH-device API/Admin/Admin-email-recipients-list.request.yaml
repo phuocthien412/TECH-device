@@ -1,0 +1,8 @@
+$kind: http-request
+name: List Email Recipients
+order: 12000
+url: '{{base_url}}/api/v1/admin/email-recipients'
+method: GET
+queryParams:
+  - key: group
+    value: 'expiry'

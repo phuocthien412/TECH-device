@@ -1,0 +1,12 @@
+$kind: http-request
+name: Get Bulk System Configs
+order: 8000
+url: '{{base_url}}/api/v1/admin/configs/bulk'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    ["EXPIRY_EMAIL_ENABLED", "EXPIRY_EMAIL_DAILY_HOUR", "EXPIRY_EMAIL_TIMEZONE"]

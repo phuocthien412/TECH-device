@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get SMTP Config
+order: 2000
+url: '{{base_url}}/api/v1/admin/smtp-config'
+method: GET

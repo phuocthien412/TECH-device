@@ -1,0 +1,9 @@
+$kind: http-request
+name: List Departments
+order: 1000
+url: '{{base_url}}/api/v1/departments'
+method: GET
+queryParams:
+  - key: search
+    value: ''
+    disabled: true

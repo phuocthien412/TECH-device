@@ -1,42 +1,107 @@
+"""Safely identify and optionally remove malformed comparison documents.
+
+The script is read-only by default. Deletion requires both --execute and --yes.
+"""
+
+import argparse
 import asyncio
 import os
 import sys
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
-# Add backend directory to sys.path to allow imports if needed, 
-# though we are using direct motor connection here.
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
-
-from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
+from motor.motor_asyncio import AsyncIOMotorClient
 
-# Load env from backend/.env
-env_path = os.path.join(os.path.dirname(__file__), '..', '.env')
-load_dotenv(env_path)
 
-MONGO_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
-DB_NAME = os.getenv("DATABASE_NAME", "app_core_db")
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BACKEND_DIR / ".env")
 
-async def clean():
-    print(f"Connecting to {MONGO_URL} - DB: {DB_NAME}")
-    client = AsyncIOMotorClient(MONGO_URL)
-    db = client[DB_NAME]
-    
-    collections = ["cmp_brands", "cmp_categories", "cmp_devices"]
-    
-    for col_name in collections:
-        col = db[col_name]
-        # Delete documents where _id is null
-        res = await col.delete_many({"_id": None})
-        print(f"[{col_name}] Deleted {res.deleted_count} documents with _id=null")
-        
-        # Also delete documents where id field exists as null (if it was inserted as a field)
-        res2 = await col.delete_many({"id": None})
-        if res2.deleted_count > 0:
-             print(f"[{col_name}] Deleted {res2.deleted_count} documents with id=null")
+COLLECTIONS = ("cmp_brands", "cmp_categories", "cmp_devices")
+NULL_FIELD_QUERY = {"id": {"$type": 10}}
 
-    print("Cleanup complete.")
+
+def redact_mongo_url(url: str) -> str:
+    """Hide credentials before a MongoDB URL is written to the console."""
+    try:
+        parsed = urlsplit(url)
+        if parsed.username is None and parsed.password is None:
+            return url
+        hostname = parsed.hostname or ""
+        if ":" in hostname and not hostname.startswith("["):
+            hostname = f"[{hostname}]"
+        host = f"{hostname}:{parsed.port}" if parsed.port else hostname
+        return urlunsplit((parsed.scheme, host, parsed.path, parsed.query, parsed.fragment))
+    except ValueError:
+        return "<redacted MongoDB URL>"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Find documents whose id field is explicitly BSON null."
+    )
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="Delete the reported documents. Without this flag the script only reports counts.",
+    )
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="Confirm deletion. Required together with --execute.",
+    )
+    return parser.parse_args()
+
+
+async def clean(execute: bool) -> int:
+    mongo_url = os.getenv("MONGODB_URL")
+    db_name = os.getenv("DB_NAME")
+    if not mongo_url:
+        raise RuntimeError("MONGODB_URL is required; refusing to use a default database.")
+    if not db_name:
+        raise RuntimeError("DB_NAME is required; refusing to use a default database.")
+
+    client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=5000)
+    try:
+        await client.admin.command("ping")
+        db = client[db_name]
+        print(f"Connected to MongoDB at {redact_mongo_url(mongo_url)} - DB: {db_name}")
+
+        total = 0
+        for collection_name in COLLECTIONS:
+            collection = db[collection_name]
+            count = await collection.count_documents(NULL_FIELD_QUERY)
+            total += count
+            action = "Deleted" if execute else "Found"
+            print(f"[{collection_name}] {action} {count} documents with id explicitly set to null")
+            if execute and count:
+                result = await collection.delete_many(NULL_FIELD_QUERY)
+                if result.deleted_count != count:
+                    raise RuntimeError(
+                        f"[{collection_name}] expected to delete {count}, "
+                        f"deleted {result.deleted_count}"
+                    )
+
+        if execute:
+            print(f"Cleanup complete. Deleted {total} documents.")
+        else:
+            print(f"Dry run complete. {total} documents would be deleted.")
+        return total
+    finally:
+        client.close()
+
+
+def main() -> None:
+    args = parse_args()
+    if args.yes and not args.execute:
+        raise SystemExit("--yes can only be used together with --execute.")
+    if args.execute and not args.yes:
+        raise SystemExit("Deletion is disabled unless both --execute and --yes are provided.")
+
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    asyncio.run(clean(execute=args.execute))
+
 
 if __name__ == "__main__":
-    if sys.platform == 'win32':
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    asyncio.run(clean())
+    main()

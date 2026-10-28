@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Clock, RefreshCw, SearchX } from 'lucide-react';
+import { ArrowUpDown, Clock, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { useSrlAllDevices } from '../../hooks/useSrlDevices';
+import { useSrlAllDevices, useSrlDevicesRealtime } from '../../hooks/useSrlDevices';
 import type { ClientDevice } from '../../types/client';
 import AppPagination from '../../components/common/AppPagination';
-import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import { getDaysRemaining, getExpiringMilestoneCounts } from '../../utils/dateUtils';
 import { getCustomerName } from '../../utils/commonHelpers';
 import { useAppStore } from '../../store/useAppStore';
@@ -23,14 +22,14 @@ const getImageUrl = (path?: string) => {
 const ClientExpiringProducts: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { confirm } = useConfirmPopup();
     
     // Store
     const setExpiringOverview = useAppStore(state => state.setExpiringOverview);
     
     // State
     const [devicesLocal, setDevicesLocal] = useState<Array<ClientDevice & { daysRemaining: number | null; endDateValue?: string }>>([]);
-    const { data: fetchDevicesResult = [], isLoading: loading, refetch: refetchDevices } = useSrlAllDevices();
+    useSrlDevicesRealtime();
+    const { data: fetchDevicesResult = [], isLoading: loading } = useSrlAllDevices();
     const [pagination, setPagination] = useState({ current: 1, pageSize: 12 });
     const [selectedSegments, setSelectedSegments] = useState<ExpiringSegment[]>(['within30', 'within90', 'within180', 'expired']);
     const [sortMenuOpen, setSortMenuOpen] = useState(false);
@@ -198,21 +197,6 @@ const ClientExpiringProducts: React.FC = () => {
                                         </div>
                                     )}
                                 </div>
-                                <button
-                                    type="button"
-                                    className="expiring-refresh"
-                                    onClick={() => {
-                                        confirm({
-                                            title: t('common.confirm', 'Confirm'),
-                                            content: t('client.expiring.confirm_refresh', 'Tải lại danh sách sản phẩm?'),
-                                            onConfirm: () => { refetchDevices(); },
-                                        });
-                                    }}
-                                    title={t('common.refresh')}
-                                    aria-label={t('common.refresh')}
-                                >
-                                    <RefreshCw size={18} />
-                                </button>
                             </div>
                         </div>
                     </div>

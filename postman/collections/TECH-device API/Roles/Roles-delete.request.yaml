@@ -1,0 +1,5 @@
+$kind: http-request
+name: Delete Role
+order: 4000
+url: '{{base_url}}/api/v1/roles/{role_key}'
+method: DELETE

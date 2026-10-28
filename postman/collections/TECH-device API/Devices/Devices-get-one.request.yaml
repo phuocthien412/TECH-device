@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get Device Detail
+order: 4000
+url: '{{base_url}}/api/v1/srl/devices/{{device_id}}'
+method: GET

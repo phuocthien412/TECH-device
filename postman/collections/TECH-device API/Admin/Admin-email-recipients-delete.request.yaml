@@ -1,0 +1,8 @@
+$kind: http-request
+name: Delete Email Recipient
+order: 14000
+url: '{{base_url}}/api/v1/admin/email-recipients/{email}'
+method: DELETE
+queryParams:
+  - key: group
+    value: 'expiry'

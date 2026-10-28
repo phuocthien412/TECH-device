@@ -6,10 +6,9 @@ import {
     Tag,
     Layers,
     PieChart,
-    RefreshCw
 } from 'lucide-react';
 
-import { useSrlAllDevices } from '../../hooks/useSrlDevices';
+import { useSrlAllDevices, useSrlDevicesRealtime } from '../../hooks/useSrlDevices';
 import type { CustomerRow, CustomerGroup, Device } from '../../types/customer';
 import { COLOR_PALETTE, KEY_ALIASES, detectBrandFromModel, detectCategoryFromModel } from '../../utils/analyticsConstants';
 
@@ -21,7 +20,6 @@ import Modal from '../../components/ui/Modal';
 import Empty from '../../components/ui/Empty';
 import Spinner from '../../components/ui/Spinner';
 import { SimpleTable, type ColumnType } from '../../components/common/SimpleTable';
-import { useConfirmPopup } from '../../components/common/ConfirmPopup';
 import SearchActionInput from '../../components/common/SearchActionInput';
 import { getSpecValue, getCustomerName } from '../../utils/commonHelpers';
 
@@ -30,7 +28,6 @@ const CustomerBarChart = lazy(() => import('../../components/chart/CustomerBarCh
 
 const CustomerOverview: React.FC = () => {
     const { t } = useTranslation();
-    useConfirmPopup(); // Imported as requested, avoiding unused variable error
     const [customers, setCustomers] = useState<CustomerGroup[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
     const [detailVisible, setDetailVisible] = useState(false);
@@ -103,7 +100,8 @@ const CustomerOverview: React.FC = () => {
         return Array.from(map.values()).sort((a, b) => a.customer.localeCompare(b.customer));
     };
 
-    const { data: devices = [], isLoading: loading, refetch: fetchDevices } = useSrlAllDevices();
+    useSrlDevicesRealtime();
+    const { data: devices = [], isLoading: loading } = useSrlAllDevices();
 
     useEffect(() => {
         if (!devices || devices.length === 0) {
@@ -258,15 +256,6 @@ const CustomerOverview: React.FC = () => {
                     <p style={{ margin: '0 0 16px', color: 'var(--text-secondary)' }}>
                         {t('client.customer_insights.hero.subtitle')}
                     </p>
-                    <Button
-                        onClick={() => fetchDevices()}
-                        disabled={loading}
-                        variant="secondary"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
-                    >
-                        {loading ? <Spinner size={16} /> : <RefreshCw size={16} />}
-                        {t('client.customer_insights.actions.reload')}
-                    </Button>
                 </div>
             </Card>
 

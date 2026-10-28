@@ -1,0 +1,14 @@
+$kind: http-request
+name: Update System Config
+order: 7000
+url: '{{base_url}}/api/v1/admin/configs/{key}'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "value": "new_value"
+    }

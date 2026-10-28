@@ -1,0 +1,10 @@
+$kind: http-request
+name: Run Expiry Email Now
+order: 10000
+url: '{{base_url}}/api/v1/admin/expiry-email/run'
+method: POST
+queryParams:
+  - key: force
+    value: 'true'
+  - key: window
+    value: 'all'

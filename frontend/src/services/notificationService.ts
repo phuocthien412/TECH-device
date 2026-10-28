@@ -19,15 +19,28 @@ interface PermissionUpdateEventPayload {
     source?: string;
 }
 
+export interface SrlDevicesChangedEventPayload {
+    event: 'srl_devices_changed';
+    operation?: string;
+    target_id?: string | null;
+    updated_at?: string;
+}
+
 type NotificationStreamListener = (notification: Notification) => void;
+type SrlDevicesChangedListener = (payload: SrlDevicesChangedEventPayload) => void;
 
 let notificationStreamSource: EventSource | null = null;
 const notificationStreamListeners = new Set<NotificationStreamListener>();
+const srlDevicesChangedListeners = new Set<SrlDevicesChangedListener>();
+let notificationStreamHasOpened = false;
 
 const getNotificationStreamUrl = () => `${import.meta.env.VITE_FILE_BASE_URL || ''}/api/v1/notifications/stream`;
 
 const ensureNotificationStream = () => {
-    if (notificationStreamSource || notificationStreamListeners.size === 0) {
+    if (
+        notificationStreamSource ||
+        (notificationStreamListeners.size === 0 && srlDevicesChangedListeners.size === 0)
+    ) {
         return;
     }
 
@@ -68,6 +81,28 @@ const ensureNotificationStream = () => {
         }
     });
 
+    notificationStreamSource.addEventListener('srl_devices_changed', (event) => {
+        const messageEvent = event as MessageEvent<string>;
+        if (!messageEvent.data) return;
+
+        try {
+            const payload = JSON.parse(messageEvent.data) as SrlDevicesChangedEventPayload;
+            srlDevicesChangedListeners.forEach((listener) => listener(payload));
+        } catch (error) {
+            console.warn('Invalid SRL devices stream payload', error);
+        }
+    });
+
+    notificationStreamSource.onopen = () => {
+        if (notificationStreamHasOpened) {
+            srlDevicesChangedListeners.forEach((listener) => listener({
+                event: 'srl_devices_changed',
+                operation: 'reconnected',
+            }));
+        }
+        notificationStreamHasOpened = true;
+    };
+
     notificationStreamSource.onerror = () => {
         // Let EventSource handle reconnects automatically.
         // Do not close here to avoid reconnect churn.
@@ -81,9 +116,31 @@ export const notificationStream = {
 
         return () => {
             notificationStreamListeners.delete(listener);
-            if (notificationStreamListeners.size === 0 && notificationStreamSource) {
+            if (
+                notificationStreamListeners.size === 0 &&
+                srlDevicesChangedListeners.size === 0 &&
+                notificationStreamSource
+            ) {
                 notificationStreamSource.close();
                 notificationStreamSource = null;
+                notificationStreamHasOpened = false;
+            }
+        };
+    },
+    subscribeSrlDevicesChanged(listener: SrlDevicesChangedListener) {
+        srlDevicesChangedListeners.add(listener);
+        ensureNotificationStream();
+
+        return () => {
+            srlDevicesChangedListeners.delete(listener);
+            if (
+                notificationStreamListeners.size === 0 &&
+                srlDevicesChangedListeners.size === 0 &&
+                notificationStreamSource
+            ) {
+                notificationStreamSource.close();
+                notificationStreamSource = null;
+                notificationStreamHasOpened = false;
             }
         };
     },

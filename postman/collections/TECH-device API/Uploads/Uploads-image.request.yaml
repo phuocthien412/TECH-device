@@ -1,0 +1,14 @@
+$kind: http-request
+name: Upload Image
+order: 1000
+url: '{{base_url}}/api/v1/uploads/images'
+method: POST
+body:
+  type: formdata
+  content:
+    - key: file
+      type: file
+      src: ''
+    - key: folder
+      type: text
+      value: 'general'

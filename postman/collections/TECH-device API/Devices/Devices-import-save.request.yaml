@@ -1,0 +1,25 @@
+$kind: http-request
+name: Import Save
+order: 8000
+url: '{{base_url}}/api/v1/srl/import/save'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    [
+      {
+        "name": "Cisco Switch 2960",
+        "brand_id": "{{brand_id}}",
+        "category_id": "{{category_id}}",
+        "service_status": "normal",
+        "display": {
+          "Serial Number": "SN-001",
+          "Start Date": "2024-01-01",
+          "End Date": "2026-12-31"
+        },
+        "spec_order": ["Serial Number", "Start Date", "End Date"]
+      }
+    ]

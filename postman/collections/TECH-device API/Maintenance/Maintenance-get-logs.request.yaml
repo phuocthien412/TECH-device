@@ -1,0 +1,13 @@
+$kind: http-request
+name: Get Maintenance Logs
+order: 3000
+url: '{{base_url}}/api/v1/admin/maintenance/logs'
+method: GET
+queryParams:
+  - key: page
+    value: '1'
+  - key: limit
+    value: '50'
+  - key: action
+    value: 'ALL'
+    disabled: true

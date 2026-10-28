@@ -1,0 +1,5 @@
+$kind: http-request
+name: Delete Category
+order: 4000
+url: '{{base_url}}/api/v1/categories/{{category_id}}'
+method: DELETE

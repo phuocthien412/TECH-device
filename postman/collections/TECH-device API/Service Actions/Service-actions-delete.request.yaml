@@ -1,0 +1,5 @@
+$kind: http-request
+name: Delete Service Action
+order: 4000
+url: '{{base_url}}/api/v1/srl/service-actions/{{action_id}}'
+method: DELETE

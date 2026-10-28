@@ -1,0 +1,20 @@
+$kind: http-request
+name: Test SMTP Config
+order: 5000
+url: '{{base_url}}/api/v1/admin/smtp-config/test'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "mail_provider": "gmail",
+      "smtp_host": "smtp.gmail.com",
+      "smtp_port": 587,
+      "smtp_user": "your@gmail.com",
+      "smtp_password": "your_app_password",
+      "from_email": "your@gmail.com",
+      "use_tls": true
+    }

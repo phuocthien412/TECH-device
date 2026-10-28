@@ -1,20 +1,24 @@
 MONGODB_URL=mongodb://aitc-jsc:AITC%402025@db:27017/
 DB_NAME=device_db
 
+# Optional upload location for the container/host. Defaults to uploads when omitted.
+# UPLOAD_DIR=/app/data/uploads
+
 # ==========================================
 # BẢO MẬT & JWT SECRET KEYS (Tham khảo: docs/secret-rotation.md)
 # ==========================================
 # SECRET_KEY: Khóa bí mật HIỆN TẠI dùng để ký và tạo JWT mới cho người dùng. 
 # (Cách tạo: chạy script `python backend/scripts/generate_secrets.py`)
-SECRET_KEY=Rktml1ibSEHFc4z36W8t22Miajaq6U09RL5enG4IMCCl0vsiEDNIoWnvO7Q9HbKZ
+SECRET_KEY=SECRET_KEY_HERE
 
 # SECRET_KEY_PREVIOUS_KEYS: Danh sách các khóa CŨ (cách nhau bởi dấu phẩy).
 # Mục đích: Giúp verify (xác thực) các Token cũ do hệ thống từng cấp phát, 
 # nhằm giữ cho người dùng đang hoạt động không bị văng đăng nhập ngay lập tức.
 # (Nên loại bỏ sau 7 ngày hoặc khi hết chu kì sống của Refresh Token dài nhất)
-SECRET_KEY_PREVIOUS_KEYS=B2HqGRCWXYPzaKj9VYmzs9HkZj6lWkTNzGFiPpBOBVwxfkKKvAWqLrgNuTuqECSJ
+SECRET_KEY_PREVIOUS_KEYS=SECRET_KEY_OLD_HERE
 
-SMTP_ENCRYPTION_KEY=9V8_GWjHCKgd85lBls1of_mxFu64CZ9EAuY5fOM-Z2Y
+# SMTP
+SMTP_ENCRYPTION_KEY=SMTP_KEY_HERE
 ALGORITHM=HS256
 
 # Access Token
@@ -67,7 +71,6 @@ LOOKUP_MAX_TERMS=20
 LOOKUP_MAX_TERM_LEN=100
 
 # --- Expiry Email Notifications ---
-# Bật/tắt tự động gửi email cảnh báo hết hạn
 EXPIRY_EMAIL_ENABLED=True
 
 
@@ -111,3 +114,7 @@ SRL_EXPORT_DOC_TYPE_CODE=DOC
 SRL_EXPORT_SPECIFIC_NAME=ThietBiSRL
 # Version khởi tạo mỗi ngày, định dạng x.y (ví dụ 0.1 hoặc 1.1)
 SRL_EXPORT_BASE_VERSION=0.1
+
+# Optional: used only by backend/scripts/create_admin.py
+# INITIAL_ADMIN_EMAIL=admin@example.com
+# INITIAL_ADMIN_PASSWORD=change-me

@@ -1,0 +1,14 @@
+$kind: http-request
+name: Update SMTP Status
+order: 4000
+url: '{{base_url}}/api/v1/admin/smtp-config/status'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "enabled": true
+    }

@@ -1,0 +1,15 @@
+$kind: http-request
+name: List Service Actions
+order: 1000
+url: '{{base_url}}/api/v1/srl/service-actions'
+method: GET
+queryParams:
+  - key: device_id
+    value: '{{device_id}}'
+    disabled: true
+  - key: start_date
+    value: '2024-01-01'
+    disabled: true
+  - key: end_date
+    value: '2026-12-31'
+    disabled: true

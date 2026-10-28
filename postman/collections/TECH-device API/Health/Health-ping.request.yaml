@@ -1,0 +1,5 @@
+$kind: http-request
+name: Health Ping
+order: 1000
+url: '{{base_url}}/api/v1/health/ping'
+method: GET

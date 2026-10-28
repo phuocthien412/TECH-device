@@ -1,0 +1,22 @@
+$kind: http-request
+name: Update Device
+order: 5000
+url: '{{base_url}}/api/v1/srl/devices/{{device_id}}'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Updated Device Name",
+      "brand_id": "{{brand_id}}",
+      "category_id": "{{category_id}}",
+      "service_status": "normal",
+      "display": {
+        "Serial Number": "SN-001",
+        "Start Date": "2024-01-01",
+        "End Date": "2026-12-31"
+      }
+    }

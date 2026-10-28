@@ -1,0 +1,8 @@
+$kind: http-request
+name: Expiry Email Milestones Preview
+order: 11000
+url: '{{base_url}}/api/v1/admin/expiry-email/milestones-preview'
+method: GET
+queryParams:
+  - key: limit
+    value: '3'

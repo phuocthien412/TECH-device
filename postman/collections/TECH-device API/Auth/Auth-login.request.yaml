@@ -1,0 +1,46 @@
+$kind: http-request
+name: Login
+order: 2000
+url: '{{base_url}}/api/v1/auth/login'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@example.com",
+      "password": "your_password",
+      "remember_me": false
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // Extract access_token from Set-Cookie header
+      const setCookieHeader = pm.response.headers.get('Set-Cookie');
+      if (setCookieHeader) {
+          const cookies = setCookieHeader.split(',');
+          for (const cookie of cookies) {
+              const match = cookie.trim().match(/^access_token=([^;]+)/);
+              if (match) {
+                  pm.environment.set('access_token', match[1]);
+                  console.log('✅ access_token saved to environment');
+                  break;
+              }
+          }
+      } else {
+          const token = pm.cookies.get('access_token');
+          if (token) {
+              pm.environment.set('access_token', token);
+              console.log('✅ access_token saved from cookie jar');
+          } else {
+              console.warn('⚠️ access_token not found in response');
+          }
+      }
+      const json = pm.response.json();
+      if (json && json.data && json.data.logged_in) {
+          console.log('Login successful. Role:', json.data.role);
+          pm.test('Login successful', () => pm.response.to.have.status(200));
+      }

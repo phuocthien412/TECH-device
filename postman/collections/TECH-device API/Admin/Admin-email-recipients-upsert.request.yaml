@@ -1,0 +1,15 @@
+$kind: http-request
+name: Upsert Email Recipient
+order: 13000
+url: '{{base_url}}/api/v1/admin/email-recipients'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "recipient@example.com",
+      "recipient_group": "expiry"
+    }

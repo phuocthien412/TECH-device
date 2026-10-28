@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get Expiring Devices Count
+order: 3000
+url: '{{base_url}}/api/v1/srl/devices/expiring-count'
+method: GET

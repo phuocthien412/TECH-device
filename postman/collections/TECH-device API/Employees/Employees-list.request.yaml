@@ -1,0 +1,16 @@
+$kind: http-request
+name: List Employees
+order: 1000
+url: '{{base_url}}/api/v1/employees'
+method: GET
+queryParams:
+  - key: skip
+    value: '0'
+  - key: limit
+    value: '100'
+  - key: search
+    value: ''
+    disabled: true
+  - key: department
+    value: ''
+    disabled: true

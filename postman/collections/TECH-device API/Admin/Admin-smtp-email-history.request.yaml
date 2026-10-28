@@ -1,0 +1,10 @@
+$kind: http-request
+name: Get SMTP Email History
+order: 15000
+url: '{{base_url}}/api/v1/admin/smtp-email-history'
+method: GET
+queryParams:
+  - key: skip
+    value: '0'
+  - key: limit
+    value: '100'

@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get System Stats
+order: 1000
+url: '{{base_url}}/api/v1/admin/stats'
+method: GET

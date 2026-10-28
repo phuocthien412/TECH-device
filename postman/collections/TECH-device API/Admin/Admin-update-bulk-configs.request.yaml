@@ -1,0 +1,16 @@
+$kind: http-request
+name: Update Bulk System Configs
+order: 9000
+url: '{{base_url}}/api/v1/admin/configs/bulk'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "EXPIRY_EMAIL_ENABLED": true,
+      "EXPIRY_EMAIL_DAILY_HOUR": 8,
+      "EXPIRY_EMAIL_TIMEZONE": "Asia/Bangkok"
+    }

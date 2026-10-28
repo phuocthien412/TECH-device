@@ -1,0 +1,13 @@
+$kind: http-request
+name: List Brands
+order: 1000
+url: '{{base_url}}/api/v1/brands'
+method: GET
+queryParams:
+  - key: skip
+    value: '0'
+  - key: limit
+    value: '100'
+  - key: is_active
+    value: 'true'
+    disabled: true

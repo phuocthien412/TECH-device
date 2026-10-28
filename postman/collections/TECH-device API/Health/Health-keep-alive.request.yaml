@@ -1,0 +1,5 @@
+$kind: http-request
+name: Keep Alive
+order: 2000
+url: '{{base_url}}/api/v1/health/keep-alive'
+method: GET

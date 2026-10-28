@@ -1,0 +1,5 @@
+$kind: http-request
+name: List Roles
+order: 1000
+url: '{{base_url}}/api/v1/roles'
+method: GET

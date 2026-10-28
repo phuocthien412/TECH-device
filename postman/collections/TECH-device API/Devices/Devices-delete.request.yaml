@@ -1,0 +1,5 @@
+$kind: http-request
+name: Delete Device
+order: 6000
+url: '{{base_url}}/api/v1/srl/devices/{{device_id}}'
+method: DELETE

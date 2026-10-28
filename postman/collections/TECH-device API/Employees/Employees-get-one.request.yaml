@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get Employee Detail
+order: 3000
+url: '{{base_url}}/api/v1/employees/{{employee_code}}'
+method: GET

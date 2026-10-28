@@ -1,8 +1,9 @@
 # app/services/notification_service.py
-# Version: 1.0 - Notification Service
+# Version: 1.1 - Notification Service with Background Expiry Scan
 
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+import logging
 from app.core.database import get_database
 from app.models.notification import (
     NotificationType,
@@ -11,6 +12,20 @@ from app.models.notification import (
     NotificationInDB
 )
 from app.services.notification_broker import notification_broker
+
+logger = logging.getLogger(__name__)
+
+async def publish_srl_devices_changed(
+    operation: str,
+    target_id: Optional[str] = None,
+) -> None:
+    """Notify authenticated clients that the SRL device snapshot is stale."""
+    await notification_broker.publish({
+        "event": "srl_devices_changed",
+        "operation": operation,
+        "target_id": target_id,
+        "updated_at": datetime.now().isoformat(),
+    })
 
 async def create_notification(
     type: NotificationType,
@@ -198,3 +213,15 @@ async def ensure_expiry_notifications(devices: List[Dict[str, Any]]) -> None:
             }
         )
 
+async def scan_all_devices_for_expiry_notifications() -> None:
+    """Scan all devices in background and trigger expiry notifications if needed."""
+    try:
+        db = get_database()
+        if db is None:
+            return
+        cursor = db["srl_devices"].find({}, {"display": 1, "name": 1})
+        devices = await cursor.to_list(length=100000)
+        if devices:
+            await ensure_expiry_notifications(devices)
+    except Exception as e:
+        logger.error(f"Error scanning devices for expiry notifications: {e}")

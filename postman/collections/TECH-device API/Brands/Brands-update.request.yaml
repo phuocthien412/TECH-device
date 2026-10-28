@@ -1,0 +1,15 @@
+$kind: http-request
+name: Update Brand
+order: 3000
+url: '{{base_url}}/api/v1/brands/{{brand_id}}'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Cisco Systems",
+      "is_active": true
+    }

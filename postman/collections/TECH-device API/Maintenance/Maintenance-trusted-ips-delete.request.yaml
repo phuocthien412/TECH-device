@@ -1,0 +1,5 @@
+$kind: http-request
+name: Delete Trusted IP
+order: 5000
+url: '{{base_url}}/api/v1/admin/maintenance/trusted-ips/{ip}'
+method: DELETE

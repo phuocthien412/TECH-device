@@ -54,6 +54,11 @@ async def stream_notifications(
 
                 event_name = payload.get("event") or "notification"
 
+                if event_name == "srl_devices_changed":
+                    data = json.dumps(payload)
+                    yield f"event: {event_name}\ndata: {data}\n\n"
+                    continue
+
                 if event_name == "permissions_updated":
                     role_key = payload.get("role_key")
                     if role_key and user_role not in ["admin", role_key]:
@@ -317,4 +322,3 @@ async def create_test_notification(
     )
     
     return success(data={"notification_id": notification_id}, message="Test notification created")
-

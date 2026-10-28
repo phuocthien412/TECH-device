@@ -1,0 +1,16 @@
+$kind: http-request
+name: Create Category
+order: 2000
+url: '{{base_url}}/api/v1/categories'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Switch",
+      "slug": "switch",
+      "is_active": true
+    }

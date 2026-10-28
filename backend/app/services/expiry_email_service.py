@@ -808,6 +808,12 @@ async def run_expiry_email_scheduler(stop_event: asyncio.Event) -> None:
         except Exception as exc:
             logger.exception("Expiry email scheduler failed: %s", exc)
 
+        try:
+            from app.services.notification_service import scan_all_devices_for_expiry_notifications
+            await scan_all_devices_for_expiry_notifications()
+        except Exception as exc:
+            logger.exception("Background expiry notification scan failed: %s", exc)
+
         # Reload retry interval dynamically so admin config changes apply
         # without requiring backend restart.
         try:

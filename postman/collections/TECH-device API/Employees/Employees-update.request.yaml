@@ -1,0 +1,17 @@
+$kind: http-request
+name: Update Employee
+order: 4000
+url: '{{base_url}}/api/v1/employees/{{employee_code}}'
+method: PUT
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "full_name": "Nguyen Van A Updated",
+      "position": "Senior Engineer",
+      "phone": "0909999999",
+      "is_active": true
+    }

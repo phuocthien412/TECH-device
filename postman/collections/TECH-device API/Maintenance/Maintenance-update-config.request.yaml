@@ -1,0 +1,17 @@
+$kind: http-request
+name: Update Maintenance Config
+order: 2000
+url: '{{base_url}}/api/v1/admin/maintenance'
+method: PATCH
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "lockdown_enabled": false,
+      "logging_enabled": true,
+      "log_max_size_mb": 50,
+      "log_max_archives": 5
+    }
