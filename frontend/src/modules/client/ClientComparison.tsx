@@ -524,7 +524,7 @@ const ClientComparison: React.FC = () => {
     }, [t, notify]);
 
     useEffect(() => {
-        if (viewMode === 'matrix' && selectedIds.length > 0) {
+        if (viewMode === 'matrix' && selectedIds.length >= 2) {
             fetchMatrix(selectedIds);
         } else if (viewMode === 'matrix' && selectedIds.length === 0) {
             setComparisonData(null);
@@ -532,6 +532,10 @@ const ClientComparison: React.FC = () => {
     }, [viewMode, selectedIds, fetchMatrix]);
 
     const handleRemoveFromMatrix = (id: string) => {
+        if (selectedIds.length <= 2) {
+            notify('warning', t('client.comparison.min_devices_warning'));
+            return;
+        }
         const newIds = selectedIds.filter(itemId => itemId !== id);
         setSelectedIds(newIds);
         if (newIds.length === 0) {

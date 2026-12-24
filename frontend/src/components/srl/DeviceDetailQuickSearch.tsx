@@ -27,7 +27,28 @@ const formatDisplayValue = (val: unknown): string => {
     return String(val);
 };
 
-const buildPreviewRows = (device: DeviceRecord, maxRows: number): { label: string; value: string }[] => {
+const SERIAL_KEYS = ['serial number', 'serial_number', 'serial'];
+
+const findSerialEntry = (device: DeviceRecord): { key: string; value: string } | null => {
+    const display = device.display;
+    if (!display || typeof display !== 'object') return null;
+
+    for (const key of Object.keys(display)) {
+        if (SERIAL_KEYS.includes(key.trim().toLowerCase())) {
+            const str = formatDisplayValue(display[key]);
+            if (str && str !== 'null' && str !== 'undefined') {
+                return { key, value: str };
+            }
+        }
+    }
+    return null;
+};
+
+const buildPreviewRows = (
+    device: DeviceRecord,
+    maxRows: number,
+    excludeKeys: Set<string> = new Set(),
+): { label: string; value: string }[] => {
     const display = device.display;
     if (!display || typeof display !== 'object') return [];
 
@@ -37,6 +58,7 @@ const buildPreviewRows = (device: DeviceRecord, maxRows: number): { label: strin
 
     for (const key of uniqueOrder) {
         if (rows.length >= maxRows) break;
+        if (excludeKeys.has(key)) continue;
         const val = display[key];
         if (val === undefined) continue;
         const str = formatDisplayValue(val);
@@ -161,10 +183,21 @@ const DeviceDetailQuickSearch: React.FC<DeviceDetailQuickSearchProps> = ({
         setQuery('');
     };
 
-    const previewRows = previewDevice ? buildPreviewRows(previewDevice, MAX_PREVIEW_ROWS) : [];
+    const serialEntry = previewDevice ? findSerialEntry(previewDevice) : null;
+    const excludedKeys = serialEntry ? new Set([serialEntry.key]) : new Set<string>();
+    const specRows = previewDevice ? buildPreviewRows(previewDevice, MAX_PREVIEW_ROWS, excludedKeys) : [];
+    const pinnedRows = previewDevice
+        ? [
+              { label: t('client.device_detail.brand'), value: previewDevice.brand || '—' },
+              { label: t('client.device_detail.category'), value: previewDevice.category || '—' },
+              { label: t('client.overview.serial', 'Serial Number'), value: serialEntry?.value || '—' },
+          ]
+        : [];
+    const previewRows = [...pinnedRows, ...specRows];
     const totalKeys = previewDevice ? countDisplayKeys(previewDevice) : 0;
+    const shownDisplayKeysCount = specRows.length + (serialEntry ? 1 : 0);
     const truncatedCount =
-        previewDevice && totalKeys > previewRows.length ? totalKeys - previewRows.length : 0;
+        previewDevice && totalKeys > shownDisplayKeysCount ? totalKeys - shownDisplayKeysCount : 0;
 
     const showPreviewBlock =
         previewLoading || previewError || sameDeviceHint || previewDevice !== null;

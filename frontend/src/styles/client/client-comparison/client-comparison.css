@@ -153,6 +153,12 @@
     opacity: 1;
 }
 
+.client-comparison-device-remove[aria-disabled="true"],
+.client-comparison-device-remove[aria-disabled="true"]:hover {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
 .client-comparison-device-name {
     font-weight: 600;
     margin-bottom: 4px;

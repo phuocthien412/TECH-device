@@ -22,6 +22,23 @@ const getImageUrl = (path?: string) => {
 const ClientExpiringProducts: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const mouseDownPosRef = useRef<{ x: number; y: number } | null>(null);
+
+    const handleRowMouseDown = (e: React.MouseEvent<HTMLTableRowElement>) => {
+        mouseDownPosRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleRowClick = (e: React.MouseEvent<HTMLTableRowElement>, deviceId: string) => {
+        const selection = window.getSelection();
+        if (selection && selection.toString().length > 0) {
+            return;
+        }
+        const startPos = mouseDownPosRef.current;
+        if (startPos && (Math.abs(e.clientX - startPos.x) > 5 || Math.abs(e.clientY - startPos.y) > 5)) {
+            return;
+        }
+        navigate(`/client/products/${deviceId}`);
+    };
     
     // Store
     const setExpiringOverview = useAppStore(state => state.setExpiringOverview);
@@ -250,7 +267,8 @@ const ClientExpiringProducts: React.FC = () => {
                                     return (
                                         <tr
                                             key={device._id}
-                                            onClick={() => navigate(`/client/products/${device._id}`)}
+                                            onMouseDown={handleRowMouseDown}
+                                            onClick={(e) => handleRowClick(e, device._id)}
                                             style={{ cursor: 'pointer' }}
                                         >
                                             <td data-label={t('client.expiring.product', 'Sản phẩm')}>

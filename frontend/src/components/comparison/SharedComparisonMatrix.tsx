@@ -177,6 +177,8 @@ const SharedComparisonMatrix: React.FC<SharedComparisonMatrixProps> = ({
                                                             size="small"
                                                             icon={<Trash2 size={14} />}
                                                             onClick={() => onRemoveDevice(d.id)}
+                                                            aria-disabled={displayDevices.length <= 2}
+                                                            title={displayDevices.length <= 2 ? t('client.comparison.min_devices_warning') : t('client.shared.remove_from_compare')}
                                                             className="client-comparison-device-remove"
                                                         />
                                                     )}

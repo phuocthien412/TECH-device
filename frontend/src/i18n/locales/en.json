@@ -1738,6 +1738,7 @@
       "add": "Add",
       "added": "Added",
       "no_devices_found": "No devices found",
+      "no_data": "No data",
       "clear_all": "Clear All",
       "clear_all_tooltip": "Clear all selections",
       "product": "Product",
@@ -1865,7 +1866,8 @@
       "showing": "Showing",
       "all_features": "All Features",
       "different_only": "Different Only",
-      "diff": "Diff"
+      "diff": "Diff",
+      "min_devices_warning": "At least 2 devices are required for comparison"
     },
     "search": {
       "fetch_error": "Failed to load products",
